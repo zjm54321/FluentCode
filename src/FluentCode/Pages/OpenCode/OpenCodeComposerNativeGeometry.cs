@@ -225,6 +225,20 @@ internal static class OpenCodeComposerNativeGeometry
     {
         internal double ToViewport(double nativeY) => nativeY - StoryTop - VerticalOffset;
         internal double ToNative(double viewportY) => viewportY + StoryTop + VerticalOffset;
+
+        /// <summary>The distance below the top of the first line, which scrolling does not change.</summary>
+        internal double ToContent(double nativeY) => nativeY - StoryTop;
+
+        /// <summary>
+        /// How far the scrolled text is moved, in device pixels: always a whole number, rounded on its own. The row a line
+        /// is drawn on is RoundPixel(content baseline x scale) + ScrollPixels, not RoundPixel((baseline - offset) x scale):
+        /// measured on Windows App SDK 2.6.5 at 125% for offsets 0 to 52.8 DIP and font sizes 13 to 18, 82 lines.
+        /// </summary>
+        internal int ScrollPixels(double scale)
+        {
+            Positive(scale, double.MaxValue, nameof(scale));
+            return RoundPixel(-VerticalOffset * scale);
+        }
     }
 
     internal static TextViewport Viewport(double storyTop, double verticalOffset)

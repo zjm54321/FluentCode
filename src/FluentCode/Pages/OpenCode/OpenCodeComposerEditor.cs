@@ -138,6 +138,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
         LayoutUpdated += (_, _) => { if (_restoreSelectionPending) RestoreReparentedFocus(); };
         RegisterPropertyChangedCallback(FontSizeProperty, (_, _) => QueueNativeRender());
         RegisterPropertyChangedCallback(FontFamilyProperty, (_, _) => QueueNativeRender());
+        InitializeChipLayer();
     }
 
     protected override void OnCharacterReceived(CharacterReceivedRoutedEventArgs args)
@@ -171,6 +172,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
         base.OnApplyTemplate();
         _contentScroller = GetTemplateChild("ContentElement") as ScrollViewer;
         _placeholder = GetTemplateChild("PlaceholderTextContentPresenter") as TextBlock;
+        AttachChipLayer();
         try { UpdateLineMetrics(); }
         catch (Exception error) when (OpenCodeComposerNativeGeometry.IsRecoverable(error)) { ReportNativeBoundary("template metrics", error); }
     }
@@ -327,6 +329,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
             DocumentChanged?.Invoke();
             QueueNativeRender();
             QueueChipGeometryCheck();
+            QueueChipLayerRefresh();
         });
     }
     internal bool TryReparent(Panel target, int? index = null)
@@ -468,6 +471,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
         _observation = null;
         NativeFailure = null;
         QueueNativeRender();
+        QueueChipLayerRefresh();
     }
 
     private void CaptureBefore(bool arm = false)
@@ -564,7 +568,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
             ? options | SelectionOptions.StartActive : options & ~SelectionOptions.StartActive;
     }
     internal double TextScale => _settings.TextScaleFactor;
-    private string StyleKey => $"{ActualTheme}|{_accessibility.HighContrast}|{FontFamily.Source}|{FontSize}|{_settings.TextScaleFactor}|{XamlRoot?.RasterizationScale ?? 1}|{_colorsVersion}|{OpenCodeComposerBitmapCache.OnlineEnabled()}|{OpenCodeComposerBitmapCache.IconOptions()}";
+    private string StyleKey => $"{ActualTheme}|{_accessibility.HighContrast}|{FontFamily.Source}|{FontSize}|{_settings.TextScaleFactor}|{XamlRoot?.RasterizationScale ?? 1}|{_colorsVersion}|{OpenCodeComposerBitmapCache.OnlineEnabled()}|{OpenCodeComposerBitmapCache.IconOptions()}|{(LiveChips ? "live" : "pictures")}";
     private void OnTextScaleChanged(UISettings sender, object args) => DispatcherQueue.TryEnqueue(QueueNativeRender);
     private void OnColorsChanged(UISettings sender, object args) => DispatcherQueue.TryEnqueue(() =>
     {
@@ -598,6 +602,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
         Guid? renderingToken = null;
         var images = new List<(int Position, Guid Id, OpenCodeComposerBitmapCache.Bitmap Bitmap,
             (int Width, int Height, int Ascent) Size, InMemoryRandomAccessStream Stream)>();
+        var chips = new List<LiveChip>();
         try
         {
             RefreshReadOnly();
@@ -606,7 +611,10 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
                 renderingToken = item.Token.Id;
                 byte[]? thumbnail = null;
                 if (item.Token.AttachmentId is { } attachment) _thumbnails.TryGetValue(attachment, out thumbnail);
-                var bitmap = await OpenCodeComposerBitmapCache.GetAsync(this, item.Token, thumbnail);
+                // Drawn live, the chip leaves a transparent picture with its box in the document; otherwise the picture is the chip.
+                var chip = await PrepareLiveChipAsync(item.Token, thumbnail);
+                if (chip is not null) chips.Add(chip);
+                var bitmap = chip?.Placeholder ?? await OpenCodeComposerBitmapCache.GetAsync(this, item.Token, thumbnail);
                 var size = OpenCodeComposerNativeGeometry.ImageSize(bitmap.Width, bitmap.Height, bitmap.Ascent);
                 if (bitmap.Png.Length == 0) throw new ArgumentException("Composer image data must not be empty.");
                 var stream = new InMemoryRandomAccessStream();
@@ -615,7 +623,10 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
                 stream.Seek(0);
             }
             if (!IsLoaded || _composing || version != _renderVersion || revision != _revision || !_model.SameContent(document)) return;
+            // The live layer ended while this render was preparing: the finally block renders again, with pictures only.
+            if (chips.Count != 0 && (!LiveChips || chips.Count != images.Count)) return;
             _writing++;
+            _chipPatching = true;
             try
             {
                 // TOM rejects SetText on a read-only RichEditBox. Unlock ONLY this synchronous guarded patch,
@@ -642,9 +653,11 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
                 _canonicalChipSizes.Clear();
                 for (var i = 0; i < document.Objects.Count; i++)
                     _canonicalChipSizes.Add(document.Objects[i].Token.Id, new(images[i].Size.Width, images[i].Size.Height));
+                CommitLiveChips(document, chips);
             }
             finally
             {
+                _chipPatching = false;
                 try { RefreshReadOnly(); }
                 finally { _writing--; }
             }
@@ -668,10 +681,12 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
         finally
         {
             foreach (var image in images) image.Stream.Dispose();
+            DiscardLiveChips(chips);
             _renderJobs--;
             try
             {
                 RefreshReadOnly();
+                RefreshChipLayer();
                 RestoreReparentedFocus();
                 if (_renderJobs == 0)
                 {

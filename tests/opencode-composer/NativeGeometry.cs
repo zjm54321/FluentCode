@@ -284,6 +284,16 @@ internal static partial class Program
         Reject(() => OpenCodeComposerNativeGeometry.Viewport(double.NaN, 0), "a viewport without a story top is rejected");
         Reject(() => OpenCodeComposerNativeGeometry.Viewport(0, -1), "a negative scroll offset is rejected");
         Reject(() => OpenCodeComposerNativeGeometry.Viewport(0, double.PositiveInfinity), "an infinite scroll offset is rejected");
+        foreach (var storyTop in new[] { 0d, -38 })
+            Check(OpenCodeComposerNativeGeometry.Viewport(storyTop, 38).ToContent(storyTop + 53) == 53, "the distance below the first line does not depend on how TOM reports a scrolled box");
+        // Measured at 125% (tests/richedit-prototype, chip probe): the scrolled text moves by a whole number of pixels.
+        foreach (var (offset, pixels) in new[] { (0d, 0), (1, -1), (2, -2), (3, -4), (4, -5), (19, -24), (38, -47), (47.6, -59) })
+            Check(OpenCodeComposerNativeGeometry.Viewport(0, offset).ScrollPixels(1.25) == pixels, "scrolling moves the text by whole device pixels, a half rounding up");
+        // The third and fourth line, scrolled by 38 DIP: 67 and 91, where rounding the difference would give 66 and 90.
+        foreach (var (baseline, row) in new[] { (91d, 67), (110, 91) })
+            Check(OpenCodeComposerNativeGeometry.RoundPixel(baseline * 1.25) + OpenCodeComposerNativeGeometry.Viewport(0, 38).ScrollPixels(1.25) == row
+                && OpenCodeComposerNativeGeometry.RoundPixel((baseline - 38) * 1.25) == row - 1, "a line's pixel row is its own rounding plus the scroll's rounding");
+        Reject(() => OpenCodeComposerNativeGeometry.Viewport(0, 5).ScrollPixels(0), "scrolling without a scale is rejected");
 
         // Device-pixel placement of the live chip at every scale.
         Console.WriteLine("live chip per scale (content 121.3 DIP, line 19 DIP, picture at x 40 DIP on the third line, baseline 53 DIP)");
