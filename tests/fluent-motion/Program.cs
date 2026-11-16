@@ -375,6 +375,31 @@ internal static class Program
     // from the stock templates in the lane report, not here.
     private static void StockControlRows(Func<string, string> Read)
     {
+        // A50 / A06. A Border dot became a stock InfoBadge in its dot form: same size, no Value, and out of the
+        // screen-reader views. The radius is pinned locally to the old value: the control's own radius is half the
+        // actual height, and the actual height of a 6 px dot is 6.4 at 125% scale.
+        var home = StripComments(Read("Pages/OpenCode/OpenCodeHomeView.cs"));
+        var badgeStart = home.IndexOf("private static InfoBadge ConnectedBadge()", StringComparison.Ordinal);
+        var badge = badgeStart < 0 ? string.Empty : home[badgeStart..(home.IndexOf("return badge;", badgeStart, StringComparison.Ordinal) + 1)];
+        Check(home.Contains("private readonly InfoBadge _connectedDot = ConnectedBadge();", StringComparison.Ordinal)
+            && badge.Contains("new InfoBadge { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center, Style = OpenCodeInteractionUi.TryStyle(\"SuccessDotInfoBadgeStyle\") }", StringComparison.Ordinal)
+            && badge.Contains("AutomationProperties.SetAccessibilityView(badge, AccessibilityView.Raw);", StringComparison.Ordinal)
+            && !badge.Contains("Value", StringComparison.Ordinal),
+            "STATIC home connected dot is an 8 px stock success InfoBadge dot, silent to screen readers");
+        var browser = StripComments(Read("Pages/OpenCode/OpenCodeBrowserButton.cs"));
+        var browserDots = browser.Split('\n').Where(line => line.Contains("InfoBadge _statusDot", StringComparison.Ordinal) || line.Contains("InfoBadge _dot", StringComparison.Ordinal)).ToArray();
+        Check(browserDots.Length == 2
+            && browserDots.All(line => line.Contains("Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Background = null", StringComparison.Ordinal)
+                && !line.Contains("Value", StringComparison.Ordinal))
+            && browser.Contains("foreach (var dot in new[] { _statusDot, _dot }) AutomationProperties.SetAccessibilityView(dot, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);", StringComparison.Ordinal)
+            && browser.Contains("_dot.Background = _statusDot.Background = Services.Appearance.ThemeResources.Brush(this,", StringComparison.Ordinal)
+            && !browser.Contains("new Border", StringComparison.Ordinal) && !browser.Contains("Border _", StringComparison.Ordinal),
+            "STATIC browser status dots are 6 px stock InfoBadge dots: no fill before the themed brush arrives, silent to screen readers");
+        // Kept on purpose: an Ellipse is a Shape, an InfoBadge dot is a rounded Grid. The two go through different
+        // rasterisers, so the unread dot could not be shown to keep its edge pixels.
+        Check(Read("Pages/OpenCode/OpenCodeTabStatusSlot.cs").Contains("new Ellipse { Style = OpenCodeInteractionUi.TryStyle(OpenCodeInteractionUi.AttentionDotStyleKey) }", StringComparison.Ordinal),
+            "STATIC the tab unread dot stays an Ellipse (not provably identical as an InfoBadge)");
+
         // A21 / A22 and their sibling chip row: stock subtle style, local geometry, transparent at rest in every theme
         // (the stock subtle fill at rest is ButtonFace in high contrast), 3 px selection rail untouched.
         foreach (var (file, field) in new[] { ("OpenCodeToolPartView.cs", "_row"), ("OpenCodeReasoningRowView.cs", "_row"), ("OpenCodeTimelineChipView.cs", "_chip") })

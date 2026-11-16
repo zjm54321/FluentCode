@@ -81,7 +81,7 @@ public sealed class OpenCodeHomeView : UserControl
     private readonly ContentControl _settingsHost = new() { IsTabStop = false, Visibility = Visibility.Collapsed, Margin = new Thickness(10, 0, 0, 0) };
     private Button? _wideSettingsButton;
     private readonly Border _wordmarkHost = new() { Height = 30, HorizontalAlignment = HorizontalAlignment.Left };
-    private readonly Border _connectedDot = Dot(OpenCodeToolTheme.Success, 8);
+    private readonly InfoBadge _connectedDot = ConnectedBadge();
     private readonly TextBlock _connectionText = new() { TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
     private readonly ScrollViewer _chipScroller = new() { Visibility = Visibility.Collapsed };
     private readonly StackPanel _chips = new() { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -1089,6 +1089,19 @@ public sealed class OpenCodeHomeView : UserControl
         card.Shadow = new ThemeShadow();
         card.Translation = new Vector3(0, 0, 16);
         return card;
+    }
+
+    /// <summary>
+    /// 行 A50：“已连接”圆点是原生 InfoBadge（不设 Value，即圆点形态），8×8，绿色来自原生 SuccessDotInfoBadgeStyle
+    /// 的 {ThemeResource SystemFillColorSuccessBrush}，与此前 Border 用的是同一个画刷键。模板只有一个带圆角的 Grid
+    /// （无内边距、无描边），与圆角 Border 走同一条绘制路径。圆角在本地写成 4：控件默认取“实际高度的一半”，而实际高度在
+    /// 非整数缩放下会被取整，写死才与此前的 Border 在任何缩放下一致。圆点没有名称，因此没有自动化对等项；连接状态由卡片的名称朗读。
+    /// </summary>
+    private static InfoBadge ConnectedBadge()
+    {
+        var badge = new InfoBadge { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center, Style = OpenCodeInteractionUi.TryStyle("SuccessDotInfoBadgeStyle") };
+        AutomationProperties.SetAccessibilityView(badge, AccessibilityView.Raw);
+        return badge;
     }
 
     private static Border Dot(string brush, double size)
