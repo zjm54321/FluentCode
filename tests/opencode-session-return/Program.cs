@@ -30,6 +30,7 @@ internal static partial class Program
         GroupFinalizesWhenFollowed();
         TranscriptMessageMenus();
         PendingImageBubbles();
+        CardSelectionBubbles();
         await ImageBindings();
         await ChildPreviewLifecycle();
         await CardReturnAndFailures();

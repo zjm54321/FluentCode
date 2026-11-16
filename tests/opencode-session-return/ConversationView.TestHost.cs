@@ -388,6 +388,10 @@ namespace FluentCode.Pages.OpenCode
         internal void SetExpanded(bool expanded) => IsExpanded = expanded;
         internal FrameworkElement Element { get; }
         internal bool Delivered { get; }
+        // What the real bubble was last told to paint under the sentence (null = an ordinary message, no 卡片选择 line).
+        internal NativeUiCardSelection? CardSelection { get; private set; }
+        internal int CardSelectionUpdates { get; private set; }
+        internal void SetCardSelection(NativeUiCardSelection? selection) { CardSelection = selection; CardSelectionUpdates++; }
         internal OpenCodeUserBubbleView(FrameworkElement content, bool delivered = true, FrameworkElement? attachments = null)
         {
             Delivered = delivered;
