@@ -4,7 +4,8 @@ using System.Text.RegularExpressions;
 
 namespace FluentCode.Pages.OpenCode;
 
-/// <summary>One loaded user turn: its row key and the accepted prompt text (verbatim).</summary>
+/// <summary>One loaded user turn: its row key and the accepted prompt text (verbatim; for a card click, its
+/// sentence without the card data, as the bubble shows it).</summary>
 internal sealed record OpenCodeTurnOutlineItem(string Key, string Prompt);
 
 /// <summary>Hover card for one turn, built lazily: the user's question and the turn's reply text, both verbatim.</summary>

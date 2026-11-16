@@ -1,6 +1,8 @@
 using System;
+using FluentCode.Services.NativeUi;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
@@ -13,28 +15,50 @@ namespace FluentCode.Pages.OpenCode;
 /// 内容元素（富文本呈现器的根）实例不重建；折叠只限制可见高度（内部 ScrollViewer 以无限高度测量内容，
 /// 据 ExtentHeight 判断是否超出两行），不截断或改写文本。展开状态在同一气泡的后续更新中保留。
 /// 普通 sealed 业务类（不是控件子类）：原生 Border + Grid + ScrollViewer + Button，内置样式与主题画刷。
+/// <para>
+/// 卡片点击发出的消息（<see cref="NativeUiCardSelectionText"/>）在句子下面多一行“卡片选择”：小图标、标签和
+/// “名称：值”条目，Caption 字号、次要文字色，不可选中（右键仍是这条消息自己的菜单）。它和句子在同一个两行折叠区里：
+/// Body 一行 20 + 间距 4 + Caption 一行 16 = 40，所以一行句子加一行数据与两行消息一样高、不出现 chevron；
+/// 句子更长或条目更多时，多出的部分收在折叠线以下，由同一个 chevron 展开。
+/// </para>
 /// </summary>
 internal sealed class OpenCodeUserBubbleView
 {
     /// <summary>折叠时的可见高度：Body 文本两行（行高 20）。</summary>
     internal const double CollapsedHeight = 40;
 
+    /// <summary>“卡片选择”行与句子之间的间距；与待投递气泡里附件说明行的间距相同。</summary>
+    internal const double CardSelectionGap = 4;
+
+    /// <summary>“卡片选择”行的行高（Caption 的标准行高）。固定下来，使两行折叠的算术不随用户所选字体变化。</summary>
+    internal const double CardSelectionLineHeight = 16;
+
+    // Segoe Fluent Icons "CheckboxComposite": a ticked box, for a choice made on a card.
+    private const string CardSelectionGlyph = "\uE73A";
+
     private readonly Border _bubble;
     private readonly ScrollViewer _clip;
+    private readonly StackPanel _stack;
     private readonly Button _toggle;
     private readonly FontIcon _chevron;
     private bool _expanded;
     private bool _overflows;
     private FrameworkElement? _widthOwner;
+    private Grid? _cardSelection;
+    private TextBlock? _cardSelectionEntries;
 
     /// <param name="content">要承载的内容元素（实例不重建；由本视图入树）。</param>
     internal OpenCodeUserBubbleView(FrameworkElement content, bool delivered = true, FrameworkElement? attachments = null)
     {
         ArgumentNullException.ThrowIfNull(content);
 
+        // The clip holds the content and, under it, the card data of a card click (added when there is one).
+        // Built once: the content is never moved to another parent afterwards.
+        _stack = new StackPanel();
+        _stack.Children.Add(content);
         _clip = new ScrollViewer
         {
-            Content = content,
+            Content = _stack,
             MaxHeight = CollapsedHeight,
             VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
             VerticalScrollMode = ScrollMode.Disabled,
@@ -44,7 +68,7 @@ internal sealed class OpenCodeUserBubbleView
             IsTabStop = false,
         };
         _clip.SizeChanged += (_, _) => UpdateOverflow();
-        content.SizeChanged += (_, _) => UpdateOverflow();
+        _stack.SizeChanged += (_, _) => UpdateOverflow();
 
         _chevron = new FontIcon { Glyph = "\uE70D", FontSize = 12 };
         _toggle = new Button
@@ -132,10 +156,66 @@ internal sealed class OpenCodeUserBubbleView
 
     internal bool IsExpanded => _expanded;
 
+    /// <summary>
+    /// 卡片点击发出的消息：在句子下面显示（或更新）“卡片选择”一行；null 或没有可显示的条目时不显示。
+    /// 只影响显示：复制、撤回、放回输入框用的仍是消息的完整原文。
+    /// </summary>
+    internal void SetCardSelection(NativeUiCardSelection? selection)
+    {
+        if (selection is null || selection.IsEmpty)
+        {
+            if (_cardSelection is not null) _cardSelection.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        if (_cardSelection is null)
+        {
+            // [icon | 卡片选择 | name：value · name：value …]; the entries wrap under themselves, not under the label.
+            var icon = new FontIcon
+            {
+                Glyph = CardSelectionGlyph,
+                FontSize = 12,
+                Margin = new Thickness(0, (CardSelectionLineHeight - 12) / 2, 0, 0), // Centred on the first line.
+                VerticalAlignment = VerticalAlignment.Top,
+                IsHitTestVisible = false,
+            };
+            OpenCodeToolTheme.Apply(icon, OpenCodeToolTheme.Icon(OpenCodeToolTheme.TextSecondary));
+            AutomationProperties.SetAccessibilityView(icon, AccessibilityView.Raw); // Decorative: the label says it.
+            var label = CardSelectionLine(NativeUiCardSelectionText.Label, TextWrapping.NoWrap);
+            label.Margin = new Thickness(4, 0, 8, 0);
+            _cardSelectionEntries = CardSelectionLine(string.Empty, TextWrapping.Wrap);
+            _cardSelection = new Grid { Margin = new Thickness(0, CardSelectionGap, 0, 0) };
+            _cardSelection.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            _cardSelection.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            _cardSelection.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            Grid.SetColumn(label, 1);
+            Grid.SetColumn(_cardSelectionEntries, 2);
+            _cardSelection.Children.Add(icon);
+            _cardSelection.Children.Add(label);
+            _cardSelection.Children.Add(_cardSelectionEntries);
+            AutomationProperties.SetAutomationId(_cardSelection, "OpenCodeUserMessageCardSelection");
+            _stack.Children.Add(_cardSelection);
+        }
+
+        _cardSelectionEntries!.Text = selection.Summary;
+        _cardSelection.Visibility = Visibility.Visible;
+    }
+
+    // Caption size in the secondary text colour (a ThemeResource inside the shared style: light, dark and high
+    // contrast follow by themselves). Not selectable, so a right-click reaches the bubble's own message menu.
+    private static TextBlock CardSelectionLine(string text, TextWrapping wrapping)
+    {
+        var line = OpenCodeInteractionUi.StyledText(text, OpenCodeInteractionUi.CaptionSubtleStyleKey);
+        line.TextWrapping = wrapping;
+        line.LineHeight = CardSelectionLineHeight;
+        line.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+        line.VerticalAlignment = VerticalAlignment.Top;
+        return line;
+    }
+
     private void UpdateOverflow()
     {
-        var content = _clip.Content as FrameworkElement;
-        var full = Math.Max(_clip.ExtentHeight, content?.ActualHeight ?? 0);
+        var full = Math.Max(_clip.ExtentHeight, _stack.ActualHeight);
         var overflows = full > CollapsedHeight + 1;
         if (overflows == _overflows)
         {

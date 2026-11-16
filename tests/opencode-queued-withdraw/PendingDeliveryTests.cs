@@ -28,6 +28,7 @@ internal static partial class Program
             ("queue header shows link labels, not addresses", QueueHeaderLinks),
             ("a queued row renders finished text: no link waits", QueueRowCompleteText),
             ("a pending bubble renders finished text: no link waits", SteerBubbleCompleteText),
+            ("a waiting card click shows its sentence, and copies whole", CardSelectionRows),
             ("touch reveal helper", TouchRevealHelper),
             ("receipt-projected steer switch", ReceiptProjectedSwitch),
             ("empty inbox retires uncertainty", EmptyInboxRetiresUncertainty),
@@ -427,6 +428,54 @@ internal static partial class Program
         await page.Change(Inbox, "steer");
         Check(RenderedMessage(page.Conversation) is { RenderedAsComplete: true, Text: ending },
             "switched back, the new bubble is complete text again");
+    }
+
+    // A card click (NativeUiCardSelectionText) while it waits. In the queue it is listed by its sentence alone; as a
+    // pending bubble it is painted like a delivered one (sentence, plus the card data for the 卡片选择 line). Copying
+    // gives the whole message in both places.
+    private static async Task CardSelectionRows()
+    {
+        const string sentence = "界面迁移剩余项：建议";
+        // Exactly what 1.2611.23 sent for the card in the user's report.
+        const string card = sentence + "\n\n[交互卡片选择]\n{\"context\":null,\"formState\":{\"$choice\":\"\\u5EFA\\u8BAE\"}}";
+        static TextBlock? CardLine(UIElement root) => Descendants(root).OfType<TextBlock>()
+            .SingleOrDefault(t => t.AutomationId == "OpenCodeUserMessageCardSelection");
+        static bool Raw(string? text) => text is not null && (text.Contains("formState", StringComparison.Ordinal) || text.Contains("交互卡片选择", StringComparison.Ordinal));
+        var server = new FakeServer();
+        server.Inbox.Add(UserItem(Inbox, card, 1000));
+        using var client = server.Client();
+        var page = await DeliveryPage(server, client);
+        var row = QueueRow(page, Inbox);
+        Check(QueueHeader(page).Text == "排队 1 条 · 下一条：" + sentence, "the header previews the sentence: " + QueueHeader(page).Text);
+        Check(RenderedMessage(row) is { RenderedAsComplete: true, Text: sentence } && row.AutomationName == sentence + "，当前回合结束后发送",
+            "the row shows and names the sentence alone");
+        Check(QueueButton(page, "OpenCodeQueuedPromptWithdraw.")?.AutomationName == "撤回待投递消息：" + sentence
+            && QueueButton(page, "OpenCodePendingDelivery.")?.AutomationName == "改为插入当前回合：" + sentence,
+            "both row buttons are named by the sentence");
+        Check(!Descendants(page.Queue).Any(e => Raw(e.ToolTip as string) || Raw(e.AutomationName) || e is TextBlock { Text: var shown } && Raw(shown)),
+            "neither the marker nor the JSON is shown, named or in a tooltip anywhere in the queue");
+        Check(CardLine(page.Queue) is null, "the queue row has no data line: the sentence is enough there");
+        Check((row.ContextFlyout as OpenCodeMessageMenuProbe)?.Text() == card, "复制整段 on the row still copies the whole message, card data included");
+
+        await page.Change(Inbox, "steer");
+        Check(RenderedMessage(page.Conversation) is { RenderedAsComplete: true, Text: sentence }, "as a pending bubble the text is the sentence");
+        Check(CardLine(page.Conversation) is { Text: "choice：建议", Visibility: Visibility.Visible }, "the bubble is told the card data for its 卡片选择 line");
+        Check(SteerSwitch(page)?.AutomationName == "改为排队：" + sentence, "the bubble's switch is named by the sentence");
+        Check((page.Conversation.TextMenu(Inbox) as OpenCodeMessageMenuProbe)?.Text() == card, "复制整段 on the bubble copies the whole message too");
+
+        server.Inbox[0] = UserItem(Inbox, "改成普通消息", 1000) with { Delivery = "steer" };
+        page.Publish(await client.GetInboxAsync(Session, CancellationToken.None));
+        Check(RenderedMessage(page.Conversation).Text == "改成普通消息" && CardLine(page.Conversation) is null or { Visibility: Visibility.Collapsed },
+            "a pending message that is no card click has no data line");
+
+        // Strict: text after the JSON makes it an ordinary message, shown as written everywhere.
+        const string lookalike = sentence + "\n\n[交互卡片选择]\n{\"formState\":{}} 后面还有字";
+        var plainServer = new FakeServer();
+        plainServer.Inbox.Add(UserItem(Inbox, lookalike, 1000));
+        using var plainClient = plainServer.Client();
+        var plain = await DeliveryPage(plainServer, plainClient);
+        Check(RenderedMessage(QueueRow(plain, Inbox)).Text == lookalike && QueueRow(plain, Inbox).AutomationName == lookalike + "，当前回合结束后发送",
+            "a message that only looks like a card click is listed as written");
     }
 
     // The queue row no longer hides anything, but other views still do (browser strip, tool rows): keep the shared

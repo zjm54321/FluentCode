@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using FluentCode.Services.NativeUi;
 using FluentCode.Services.OpenCode;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -18,6 +19,8 @@ namespace FluentCode.Pages.OpenCode;
 /// <see cref="OpenCodeQueuedPromptWithdrawal"/> 判定（204 不能证明撤回成功，绝不自动重发）。
 /// 可切换的条目每行常驻一个只有图标的“改为插入当前回合”按钮（AutomationId <c>OpenCodePendingDelivery.{id}</c>），
 /// 与待投递气泡左侧的“改为排队”按钮成对；右键菜单提供同一项。视图只发出 <see cref="DeliveryChangeRequested"/>。
+/// 卡片点击发出的消息（<see cref="NativeUiCardSelectionText"/>）在这里只显示用户的那句话：行、标题行、提示和朗读名称都是如此；
+/// 右键“复制整段”与撤回后放回输入框的仍是完整原文。
 /// </remarks>
 internal sealed class OpenCodeQueuedPromptsView : Grid
 {
@@ -174,7 +177,8 @@ internal sealed class OpenCodeQueuedPromptsView : Grid
 
     private static string DescribeContent(OpenCodeInboxItem item)
     {
-        var text = ReadText(item.Payload);
+        // A queued card click is listed by its sentence; the card data is still sent with it.
+        var text = NativeUiCardSelectionText.Sentence(ReadText(item.Payload));
         return text is { Length: > 0 } ? text : "（仅附件）";
     }
 
@@ -234,9 +238,11 @@ internal sealed class OpenCodeQueuedPromptsView : Grid
 
         var files = OpenCodeUserAttachments.FromInbox(item);
         var rawText = ReadText(item.Payload);
+        // What the row shows and names: the message, or a card click's sentence. rawText stays the full message for copying.
+        var shownText = NativeUiCardSelectionText.Sentence(rawText);
         // A queued prompt is finished text: a link at its very end is a chip at once, like every other link in it.
         var presenter = new OpenCodeRichTextPresenter { AttachmentCounts = OpenCodeUserAttachments.Counts(files), TextIsComplete = true };
-        presenter.Render(files.Count == 0 ? text : rawText, OpenCodeRichTextStyle.Body);
+        presenter.Render(files.Count == 0 ? text : shownText, OpenCodeRichTextStyle.Body);
         var attachments = new OpenCodeUserAttachmentsView();
         attachments.Update(files, !string.IsNullOrEmpty(rawText));
         _attachments.Add(attachments);
@@ -267,7 +273,7 @@ internal sealed class OpenCodeQueuedPromptsView : Grid
             change.Click += (_, _) => RequestDeliveryChange(new(id, OpenCodeDeliveryModes.Steer));
             AutomationProperties.SetAutomationId(change, "OpenCodePendingDelivery." + id);
             // Several entries can be queued at once, so the name says which one this button moves.
-            AutomationProperties.SetName(change, SteerSwitchLabel + "：" + (rawText is { Length: > 0 } ? rawText : "附件消息"));
+            AutomationProperties.SetName(change, SteerSwitchLabel + "：" + (shownText is { Length: > 0 } ? shownText : "附件消息"));
             ToolTipService.SetToolTip(change, SteerSwitchLabel);
             Grid.SetColumn(change, 3);
             grid.Children.Add(change);

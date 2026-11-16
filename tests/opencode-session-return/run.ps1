@@ -93,6 +93,8 @@ $production = @()
     $production += Join-Path "$repo/src/FluentCode/Pages/OpenCode" $_
 }
 $production += Join-Path "$repo/src/FluentCode/Services/NativeUi" 'NativeUiHostContracts.cs'
+# The transcript reads a card click back for display with the real recogniser (pure: System.Text.Json only).
+$production += Join-Path "$repo/src/FluentCode/Services/NativeUi" 'NativeUiCardSelection.cs'
 @('NativeUiAssistantRequestedEventArgs.cs', 'NativeUiBrowserRequestedEventArgs.cs') | ForEach-Object {
     $production += Join-Path "$repo/src/FluentCode/Pages/OpenCode/NativeUi" $_
 }
@@ -113,6 +115,7 @@ $tests += Join-Path $PSScriptRoot 'SubagentUpdateTests.cs'
 $tests += Join-Path $PSScriptRoot 'ImageCompletionNoticeTests.cs'
 $tests += Join-Path $PSScriptRoot 'SwitchPerformanceTests.cs'
 $tests += Join-Path $PSScriptRoot 'TurnEndProjectionTests.cs'
+$tests += Join-Path $PSScriptRoot 'CardSelectionBubbleTests.cs'
 $assembly = Join-Path $output 'OpenCodeSessionReturnTests.dll'
 $arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $assembly + '"'))
 $references = @(Get-ChildItem (Join-Path $pack.FullName 'ref/net10.0/*.dll'))
