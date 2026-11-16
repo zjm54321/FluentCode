@@ -24,6 +24,7 @@ internal static partial class Program
         SidebarPrimaryScope();
         SidebarModelNames();
         SessionToolViews();
+        SessionReader();
         QuestionAndDuration();
         QuestionTodoFormat(args[0]);
         RedesignSourceContracts(args[0]);
@@ -363,6 +364,7 @@ internal static partial class Program
                 {
                     "session_read" => OpenCodeBuiltinToolView.SessionRead,
                     "session_list" => OpenCodeBuiltinToolView.SessionList,
+                    "session_diff" => OpenCodeBuiltinToolView.SessionDiff,
                     _ => OpenCodeBuiltinToolView.None,
                 }, id + " detail routing");
                 if (id == "session_read") Check(model.Target == "ses_test", id + " unparsed output keeps the requested session id as target");
