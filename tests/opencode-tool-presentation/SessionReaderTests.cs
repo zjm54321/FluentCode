@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using FluentCode.Pages.OpenCode;
 
 /// <summary>
@@ -64,6 +65,7 @@ internal static partial class Program
         ReaderRows();
         ReaderList();
         ReaderDiff();
+        ReaderOneParse();
     }
 
     // ------------------------------------------------------------------ mode=recent / slice, brief
@@ -511,5 +513,64 @@ internal static partial class Program
         var patched = OpenCodeToolRowPresentation.Build(Tool("session_read", "completed", new { sessionID = "ses_shed01", mode = "diff" }, "## a.txt (+1/-0)\n\n```text\n--- before\n\n+++ after\nx\n```",
             new { title = "Tidy the garden shed", mode = "diff", files = 1, additions = 1, deletions = 0, count = 1 }));
         Check(patched.Summary == "1 个文件 · +1 −0" && OpenCodeSessionToolData.Changes(patched) is { State: OpenCodeSessionChangeState.Recorded }, "session_read mode=diff with patches");
+    }
+    // ------------------------------------------------------------------ one parse per tool result
+
+    private static void ReaderOneParse()
+    {
+        var input = new { sessionID = "ses_shed01", mode = "recent" };
+        var listing = Lines(ReaderHead, "", "Messages #1–#2 of 2", "", "## #1 user · 03-04 09:15", "", "Where is the rake?", "", "## #2 assistant · 03-04 09:16 · maple-2", "", "Behind the door.");
+        var part = Tool("session_read", "completed", input, listing, new { });
+        var before = OpenCodeSessionToolData.Parses;
+        var row = OpenCodeToolRowPresentation.Build(part);
+        // No title in the metadata, so the target and the summary both need the 0.1.2 reader and then the 0.2.0 reader: each runs once.
+        Check(row.Target == "Tidy the garden shed" && row.Summary == "第 1–2 条，共 2 条" && OpenCodeSessionToolData.Parses - before == 2, "one parse: building a row reads its output once per reader");
+
+        // What the detail view and every later row request ask for comes from the remembered answer.
+        before = OpenCodeSessionToolData.Parses;
+        var reading = OpenCodeSessionToolData.Reading(row);
+        for (var i = 0; i < 3; i++)
+        {
+            Check(OpenCodeSessionToolData.RowTarget(row) == "Tidy the garden shed" && OpenCodeSessionToolData.RowSummary(row) == "第 1–2 条，共 2 条"
+                && OpenCodeSessionToolData.Read(row) is null && ReferenceEquals(OpenCodeSessionToolData.Reading(row), reading), "one parse: repeated requests return the same answer");
+        }
+
+        Check(reading is { Entries.Count: 2 } && OpenCodeSessionToolData.Parses == before, "one parse: the second and later requests for an output do not parse again");
+
+        // Another presentation of the same part snapshot (here: marked as moved to the background) carries the same output string.
+        var variant = OpenCodeToolRowPresentation.Build(part, manualBackground: true);
+        Check(!ReferenceEquals(variant, row) && ReferenceEquals(variant.OutputText, row.OutputText) && ReferenceEquals(OpenCodeSessionToolData.Reading(variant), reading)
+            && OpenCodeSessionToolData.Parses == before, "one parse: every presentation of one part snapshot shares the output string and its answer");
+
+        // A new snapshot is a new string, even with the same text: it is read on its own.
+        var again = OpenCodeToolRowPresentation.Build(Tool("session_read", "completed", input, listing, new { }));
+        Check(!ReferenceEquals(again.OutputText, row.OutputText) && again.OutputText == row.OutputText && OpenCodeSessionToolData.Parses - before == 2
+            && !ReferenceEquals(OpenCodeSessionToolData.Reading(again), reading) && OpenCodeSessionToolData.Reading(again)!.Brief == reading!.Brief, "one parse: a new snapshot is parsed for itself");
+
+        // Two outputs never share a result; a tool that is still streaming gets an answer per snapshot.
+        var longer = listing + "\n\n## #3 idle · 03-04 09:17\n\nOutcome: succeeded";
+        var other = OpenCodeToolRowPresentation.Build(Tool("session_read", "completed", input, longer.Replace("#1–#2 of 2", "#1–#3 of 3", StringComparison.Ordinal), new { }));
+        var growing = OpenCodeToolRowPresentation.Build(Tool("session_read", "running", input, listing[..listing.IndexOf("\n\n## #2", StringComparison.Ordinal)], new { }));
+        Check(OpenCodeSessionToolData.Reading(other) is { Entries.Count: 3, Brief: "第 1–3 条，共 3 条" } && OpenCodeSessionToolData.Reading(growing) is { Entries.Count: 1, Brief: "第 1 条，共 2 条" }
+            && OpenCodeSessionToolData.Reading(row) is { Entries.Count: 2 } && ReferenceEquals(OpenCodeSessionToolData.Reading(row), reading), "one parse: different outputs keep different answers");
+
+        // The 0.1.2 reader, the list and the diff answer also depend on the call: the same output string with other arguments is read again.
+        OpenCodeToolRowModel Model(string tool, object arguments, object metadata, string output)
+            => new() { ToolName = tool, State = JsonSerializer.SerializeToElement(new { status = "completed", input = arguments, metadata }), OutputText = output };
+        var empty = new string("[]\n\nPagination: {}".ToCharArray());
+        var bySearch = Model("session_list", new { search = "pots" }, new { }, empty);
+        var byParent = Model("session_list", new { parentID = "ses_p" }, new { }, empty);
+        Check(OpenCodeSessionToolData.List(bySearch) is { Search: "pots", ParentSession: null } && OpenCodeSessionToolData.List(byParent) is { Search: null, ParentSession: "ses_p" }
+            && OpenCodeSessionToolData.List(bySearch) is { Search: "pots", ParentSession: null }, "one parse: a list answer is not served for another search or parent");
+        before = OpenCodeSessionToolData.Parses;
+        Check(ReferenceEquals(OpenCodeSessionToolData.List(bySearch), OpenCodeSessionToolData.List(bySearch)) && OpenCodeSessionToolData.Parses == before, "one parse: the same list call is read once");
+        var gone = new string("Session not found:".ToCharArray());
+        Check(OpenCodeSessionToolData.Read(Model("session_read", new { sessionID = "ses_a", mode = "recent" }, new { }, gone)) is { SessionId: "ses_a", Mode: "recent" }
+            && OpenCodeSessionToolData.Read(Model("session_read", new { sessionID = "ses_b", mode = "slice" }, new { }, gone)) is { SessionId: "ses_b", Mode: "slice" }
+            && OpenCodeSessionToolData.Read(Model("session_read", new { sessionID = "ses_b", mode = "diff" }, new { }, gone)) is null, "one parse: a transcript is not served for another mode or session id");
+        var sentence = new string("Snapshot diffs are not recorded for this session.".ToCharArray());
+        Check(OpenCodeSessionToolData.Changes(Model("session_diff", new { sessionID = "ses_a" }, new { files = 0 }, sentence)) is { State: OpenCodeSessionChangeState.NotRecorded }
+            && OpenCodeSessionToolData.Changes(Model("session_diff", new { sessionID = "ses_a" }, new { files = 2, additions = 5, deletions = 1 }, sentence)) is { State: OpenCodeSessionChangeState.Recorded, Brief: "2 个文件 · +5 −1" }
+            && OpenCodeSessionToolData.Changes(Model("session_diff", new { sessionID = "ses_a" }, new { files = 0 }, sentence)) is { Brief: "未记录文件改动" }, "one parse: a diff answer is not served for other metadata counts");
     }
 }

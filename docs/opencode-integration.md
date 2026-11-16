@@ -132,6 +132,8 @@ Desktop Bridge 的握手结果对应五种状态：已连接、未安装（HTTP 
 - **`session_list`**：`updated` 的数字和 ISO 两种形式都换算成“5 分钟前”这样的相对时间。子会话一行在 ID 前显示它的智能体；`outcome` 为 `failed` / `interrupted` 时在更新时间下方显示“失败”/“已中断”，工具行摘要里也计数（“3 个会话 · 1 个失败”）。带 `parentID` 的调用，工具行目标是“ses_4f2a9c1e 的子会话”（会话 ID 的前 12 个字符；列表里没有父会话的标题），`parentID` 为字面量 `null` 时是“仅主会话”。
 - **`session_diff` 与 `session_read` 的 `diff` 模式**：摘要取自输出里的那句话，不取 `metadata.files`，因为“没有记录差异”和“确实没有改动”时它都是 0。“未记录文件改动”（后面可带“ · 写入过 3 个文件”）、“这个文件没有记录改动”、“无法读取文件改动”、“没有文件改动”（仅 0.1.2 的 `No file diffs for this session.`）各自对应一种输出；`metadata.files` 大于 0 时为“3 个文件 · +12 −4”。没有补丁时详情显示这句说明和写入文件列表，有补丁时沿用通用视图。
 
+- **同一份输出只解析一次。** 工具行的目标、摘要和每次打开的详情共用一份解析结果，结果记在输出文本的字符串实例上（弱引用键，随消息快照一起释放；记住的只有解析出的数据，不含控件）。同一个工具片段快照的各种呈现共用同一个输出字符串（`OpenCodeToolRowPresentation.JoinTextOutput`）；流式输出每次更新都是新的字符串，各自解析。0.1.2 的记录、会话列表和差异结果还取决于调用的输入或元数据（模式与会话 ID、搜索词与 `parentID`、文件数与增删行数），这些参数不同时重新解析。
+
 实现在 `Pages/OpenCode/OpenCodeSessionToolData.cs`（解析与工具行文字，不依赖 WinUI）和 `Pages/OpenCode/OpenCodeToolDetailSessions.cs`（详情视图），由 `tests/opencode-tool-presentation`（`SessionReaderTests.cs` 为 0.2.0，`Program.cs` 的 `SessionToolViews` 为 0.1.2）覆盖。
 
 ### 附件规范（Attachments）

@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text;
+using System.Threading;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using FluentCode.Services.OpenCode;
@@ -153,6 +155,34 @@ internal static class OpenCodeSessionToolData
     private static readonly Regex Showing = new(@"^Showing the last (?<n>\d+) of (?<total>\d+) active-context messages\.$", RegexOptions.CultureInvariant);
     private const string Truncated = "\n… [truncated]";
 
+    // ------------------------------------------------------------------ one parse per tool result
+    //
+    // A row asks for its target and summary, and its detail asks again every time it is built; each used to parse the
+    // output anew. The parsed answers are remembered against the output string instance instead. A string cannot change,
+    // so an entry always belongs to exactly that text: a streaming tool's next snapshot is another instance and is read
+    // on its own. The instance is the same for every presentation of one part snapshot (see
+    // OpenCodeToolRowPresentation.JoinTextOutput) and is carried unchanged into the detail's model. Keys are weak, so the
+    // answers go when the snapshot's text goes; the values are the pure records, which hold no control.
+    //
+    // Only the 0.2.0 reader depends on the output alone. The 0.1.2 reader, the list and the diff answer also take
+    // arguments from the call's input or metadata, so each of those is remembered together with the arguments it was
+    // read with and is read again when they differ.
+
+    private sealed class Answers
+    {
+        internal bool HasReading;
+        internal OpenCodeSessionReading? Reading;
+        internal (string? Mode, string? Id, OpenCodeSessionTranscript? Value)? Transcript;
+        internal (string? Search, string? Parent, OpenCodeSessionList? Value)? List;
+        internal (int? Files, int? Additions, int? Deletions, OpenCodeSessionChanges? Value)? Changes;
+    }
+
+    private static readonly ConditionalWeakTable<string, Answers> Parsed = new();
+    private static int _parses;
+
+    /// <summary>How many times an output was actually parsed (ParseRead / ParseReading / ParseList / ParseChanges); for the headless tests.</summary>
+    internal static int Parses => Volatile.Read(ref _parses);
+
     internal static bool IsSessionRead(string? tool) => string.Equals(tool?.Trim(), "session_read", StringComparison.OrdinalIgnoreCase);
     internal static bool IsSessionList(string? tool) => string.Equals(tool?.Trim(), "session_list", StringComparison.OrdinalIgnoreCase);
 
@@ -215,11 +245,21 @@ internal static class OpenCodeSessionToolData
         var input = OpenCodeToolDetailBuiltinData.Input(model);
         var search = OpenCodeToolDetailBuiltinData.StringValue(input, "search");
         var parent = OpenCodeToolDetailBuiltinData.StringValue(input, "parentID");
-        return ParseList(model.OutputText, string.IsNullOrWhiteSpace(search) ? null : search.Trim(), string.IsNullOrWhiteSpace(parent) ? null : parent.Trim());
+        search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        parent = string.IsNullOrWhiteSpace(parent) ? null : parent.Trim();
+        if (model.OutputText is not { } output) return null;
+        var answers = Parsed.GetOrCreateValue(output);
+        lock (answers)
+        {
+            if (answers.List is not { } known || known.Search != search || known.Parent != parent)
+                answers.List = known = (search, parent, ParseList(output, search, parent));
+            return known.Value;
+        }
     }
 
     internal static OpenCodeSessionList? ParseList(string? output, string? search = null, string? parent = null)
     {
+        Interlocked.Increment(ref _parses);
         if (string.IsNullOrWhiteSpace(output)) return null;
         var text = Normalize(output);
         var hasMore = false;
@@ -283,11 +323,20 @@ internal static class OpenCodeSessionToolData
     {
         var input = OpenCodeToolDetailBuiltinData.Input(model);
         var mode = OpenCodeToolDetailBuiltinData.StringValue(input, "mode")?.Trim().ToLowerInvariant();
-        return ParseRead(model.OutputText, mode, OpenCodeToolDetailBuiltinData.StringValue(input, "sessionID"));
+        var id = OpenCodeToolDetailBuiltinData.StringValue(input, "sessionID");
+        if (model.OutputText is not { } output) return null;
+        var answers = Parsed.GetOrCreateValue(output);
+        lock (answers)
+        {
+            if (answers.Transcript is not { } known || known.Mode != mode || known.Id != id)
+                answers.Transcript = known = (mode, id, ParseRead(output, mode, id));
+            return known.Value;
+        }
     }
 
     internal static OpenCodeSessionTranscript? ParseRead(string? output, string? mode = null, string? requestedId = null)
     {
+        Interlocked.Increment(ref _parses);
         // Diff mode returns file patches, which the generic view already shows faithfully.
         if (string.IsNullOrWhiteSpace(output) || mode == "diff") return null;
         var text = Normalize(output).Trim();
@@ -476,10 +525,24 @@ internal static class OpenCodeSessionToolData
 
     /// <summary>The 0.2.0 answer of a <c>session_read</c> call; null for 0.1.2 output, mode=diff and anything unrecognised.</summary>
     internal static OpenCodeSessionReading? Reading(OpenCodeToolRowModel model)
-        => IsSessionRead(model.ToolName) ? ParseReading(model.OutputText) : null;
+    {
+        if (!IsSessionRead(model.ToolName) || model.OutputText is not { } output) return null;
+        var answers = Parsed.GetOrCreateValue(output);
+        lock (answers)
+        {
+            if (!answers.HasReading)
+            {
+                answers.Reading = ParseReading(output);
+                answers.HasReading = true;
+            }
+
+            return answers.Reading;
+        }
+    }
 
     internal static OpenCodeSessionReading? ParseReading(string? output)
     {
+        Interlocked.Increment(ref _parses);
         if (string.IsNullOrWhiteSpace(output)) return null;
         // Declared payload lengths count the characters the plugin printed, so the text is read as sent first.
         return ReadingOf(output.Trim()) ?? (output.Contains('\r', StringComparison.Ordinal) ? ReadingOf(Normalize(output).Trim()) : null);
@@ -1265,11 +1328,21 @@ internal static class OpenCodeSessionToolData
         if (!IsSessionDiff(model)) return null;
         int? Int(string name) => model.State is { ValueKind: JsonValueKind.Object } state && state.TryGetProperty("metadata", out var metadata) && metadata.ValueKind == JsonValueKind.Object
             && metadata.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : null;
-        return ParseChanges(model.OutputText, Int("files"), Int("additions"), Int("deletions"));
+        int? files = Int("files"), additions = Int("additions"), deletions = Int("deletions");
+        // Without an output there is nothing to remember against (and nothing to parse: the counts alone decide).
+        if (model.OutputText is not { } output) return ParseChanges(null, files, additions, deletions);
+        var answers = Parsed.GetOrCreateValue(output);
+        lock (answers)
+        {
+            if (answers.Changes is not { } known || known.Files != files || known.Additions != additions || known.Deletions != deletions)
+                answers.Changes = known = (files, additions, deletions, ParseChanges(output, files, additions, deletions));
+            return known.Value;
+        }
     }
 
     internal static OpenCodeSessionChanges? ParseChanges(string? output, int? files = null, int? additions = null, int? deletions = null)
     {
+        Interlocked.Increment(ref _parses);
         // Real patches: the counts are the server's (metadata.files > 0), never a guess from the text.
         if (files is > 0)
             return new OpenCodeSessionChanges(OpenCodeSessionChangeState.Recorded, Count(files.Value) + " 个文件"

@@ -1624,9 +1624,18 @@ internal static class OpenCodeToolRowPresentation
         }
     }
 
+    // OpenCodeToolStates.ReadPart decodes a part snapshot once, so its state object stands for that snapshot. Remembering the
+    // joined text against it gives every presentation variant of the part (completion / background / file index) the same
+    // string instance, which is what the per-output caches are keyed on (StructuredOutputs here, the parsed session answers
+    // in OpenCodeSessionToolData). Weak keys: the text is released with the snapshot.
+    private static readonly ConditionalWeakTable<OpenCodeToolState, StrongBox<string?>> JoinedOutputs = new();
+
     private static string? JoinTextOutput(OpenCodeToolState? state)
+        => state is null ? null : JoinedOutputs.GetValue(state, static snapshot => new(JoinText(snapshot))).Value;
+
+    private static string? JoinText(OpenCodeToolState state)
     {
-        if (state?.Content is not { Count: > 0 } contents)
+        if (state.Content is not { Count: > 0 } contents)
         {
             return null;
         }
