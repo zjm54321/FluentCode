@@ -66,6 +66,10 @@ internal static class NativeUiStyleMath
     // CSS border-radius scales down when it exceeds the box (a "full" radius becomes a pill); before layout keep the request.
     internal static double FitRadius(double radius, double width, double height)
         => width > 0 && height > 0 ? Math.Min(Math.Max(0, radius), Math.Min(width, height) / 2) : Math.Max(0, radius);
+    // A List draws the marker of each of its items, and renders them under ".../items/N" of its own key. A ListItem
+    // anywhere else (a Card, a Col, the children of another item) has nobody to draw its marker and draws it itself.
+    private static readonly System.Text.RegularExpressions.Regex ListOwnedItem = new(@":List/items/\d+#[^/#]*:ListItem$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    internal static bool ListItemOwnsMarker(string key) => !ListOwnedItem.IsMatch(key);
     internal static string? Glyph(string name) => name.Length > 0 && Glyphs.TryGetValue(name.Trim().ToLowerInvariant(), out var glyph) ? glyph : null;
     // Lucide names (the OIU icon set) mapped to Segoe Fluent Icons; unknown names render nothing, as upstream.
     private static readonly Dictionary<string, string> Glyphs = new(StringComparer.Ordinal)

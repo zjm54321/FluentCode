@@ -2,7 +2,9 @@
 // Places where the client and the server plugin (opencode-qol kernel/plugins/native-ui) disagreed about what a
 // valid card is. Each check runs the client code; none of them reads the server.
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using FluentCode.Pages.OpenCode;
 using FluentCode.Services.NativeUi;
 
 internal static class ContractGapTests
@@ -52,6 +54,22 @@ internal static class ContractGapTests
             "The confirmation flyout refuses such a URL before it would show it");
         Check(Source("NativeUiRenderer.Content.cs").Contains("link.IsEnabled = refusal is null && !_runtime.IsExecuting; ToolTipService.SetToolTip(link, refusal ?? S(node, \"url\"));", StringComparison.Ordinal),
             "A Link with such a URL is disabled and its tooltip gives the reason instead of the URL");
+
+        // ListItem.marker: drawn by the List for its items, by the item itself everywhere else.
+        Check(NativeUiStyleMath.ListItemOwnsMarker("root#root:Card/children/0#:ListItem") && NativeUiStyleMath.ListItemOwnsMarker("root#root:Col/children/3#step:ListItem")
+            && NativeUiStyleMath.ListItemOwnsMarker("root#root:Card/children/0#:List/items/1#:ListItem/children/0#:ListItem"),
+            "A ListItem outside a List, or nested in another item's children, draws its own marker");
+        Check(!NativeUiStyleMath.ListItemOwnsMarker("root#root:Card/children/0#:List/items/2#:ListItem") && !NativeUiStyleMath.ListItemOwnsMarker("root#root:Card/children/0#steps:List/items/12#first:ListItem"),
+            "A ListItem that is an item of a List leaves the marker to the List, so it is not drawn twice");
+        using (var runtime = new NativeUiRuntime(parser.Parse("root = Card([ListItem(\"Pack\", \"Tonight\", \"1.\")])"), catalog))
+            Check(runtime.EvaluateRoot() is { } card && card.Props["children"] is IReadOnlyList<object?> { Count: 1 } children
+                && children[0] is NativeUiElement { TypeName: "ListItem" } alone && NativeUiValues.Text(alone.Props.GetValueOrDefault("marker")) == "1.",
+                "The marker of a standalone ListItem reaches the renderer's model");
+        var content = Source("NativeUiRenderer.Content.cs");
+        Check(content.Contains("var ownMarker = NativeUiStyleMath.ListItemOwnsMarker(key);", StringComparison.Ordinal)
+            && content.Contains("itemMarker.Text = ownMarker ? S(node, \"marker\") : \"\";", StringComparison.Ordinal)
+            && content.Contains("var custom = values[i] is NativeUiElement entry ? S(entry, \"marker\") : \"\";", StringComparison.Ordinal),
+            "The renderer shows a standalone item's marker and the List still reads its items' markers");
 
         Console.WriteLine($"PASS native-ui contract gaps; {checks} checks");
     }
