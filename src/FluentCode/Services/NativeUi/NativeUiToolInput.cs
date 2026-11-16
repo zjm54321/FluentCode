@@ -60,11 +60,13 @@ internal static class NativeUiComposerPolicy
         if (message.StartsWith('!') || message.StartsWith('/')) return new(false, "", null, "卡片只能发送普通会话文本，不能执行命令");
         if (agentWorking && !queueSupported) return new(false, "", null, "AI 正在工作，当前来源不支持排队；未发送");
         NativeUiSafety.Check(request.Context, limits); NativeUiSafety.Check(request.FormState, limits);
-        if (request.Context is not null || request.FormState.Count > 0)
-        {
-            var data = new JsonObject { ["context"] = NativeUiValues.ToJson(request.Context), ["formState"] = NativeUiValues.ToJson(request.FormState) };
-            message += "\n\n[交互卡片选择]\n" + data.ToJsonString();
-        }
+        // The model is told only that form state accompanies the message, so the marker line and the JSON stay.
+        // NativeUiCardSelectionText writes them (readable characters, no "context" without one) and reads them back
+        // for the conversation's display.
+        var context = NativeUiValues.ToJson(request.Context);
+        if (context is not null || request.FormState.Count > 0)
+            message = NativeUiCardSelectionText.Compose(message, context, NativeUiValues.ToJson(request.FormState) as JsonObject);
+        // Checked on the text that is sent, data included.
         if (message.Length > limits.StringLength) return new(false, "", null, "消息与选项数据超过长度限制，未发送");
         return new(true, message, queueSupported ? agentWorking ? "queue" : "steer" : null,
             agentWorking ? "已交给受保护的排队发送流程" : "已交给受保护的发送流程");

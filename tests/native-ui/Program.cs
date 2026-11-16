@@ -191,6 +191,7 @@ internal static class Program
             Require(!NativeUiComposerPolicy.Create(payload, true, false, catalog.Limits).Allowed, "Unsupported queue fails closed");
             Require(!NativeUiComposerPolicy.Create(payload with { Message = "!rm -rf /" }, false, true, catalog.Limits).Allowed
                 && !NativeUiComposerPolicy.Create(payload with { Message = "/btw do this" }, false, true, catalog.Limits).Allowed, "Cards cannot enter command routes");
+            CardSelectionTests.Run(Require);
             var inputJson = JsonSerializer.Serialize(new { source = "root = Text(\"History\")", title = "Example" });
             var streamingState = JsonSerializer.SerializeToElement(new { status = "streaming", input = inputJson });
             Require(NativeUiToolInput.Read(streamingState, catalog.Limits).Streaming, "Complete-looking prefix remains a placeholder");
