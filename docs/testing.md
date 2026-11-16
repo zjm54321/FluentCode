@@ -78,7 +78,7 @@ python tests/run-suite.py --windows --root "artifacts\windows-ci-suite-$(Get-Dat
 | 24 | `tests/desktop-bridge-qol/run.ps1` | 桌面增强 QoL 功能：紧凑 Token 格式化（如 `82.3K` / `1M`）、Billion 上下文遥测与压缩块列表投影 |
 | 25 | `tests/opencode-persistent-pty/run.ps1` | 原生终端卡片布局、WinUI 空域（Airspace）同步遮挡与恢复、Windows Terminal 子窗口生命周期 |
 | 26 | `tests/opencode-persistent-pty-transport/run-backend.ps1` | 终端底层 WebSocket 传输协议、VT100 字节流解析、服务端权威网格尺寸协商（Resize）与控制权接管 |
-| 27 | `tests/opencode-tool-presentation/run.ps1` | 工具行呈现：会话/终端类工具按精确名称命名与配图标、不套用文件读取/差异视图，会话工具两代输出（session-reader 0.1.2 与 0.2.0 的各种读取方式、截断说明、认不出时回退）的解析与工具行文字，通用详情构建与分组仅标题行悬停高亮；悬停预览与来源行之间让出相邻一整行、详情浮层跟随应用/Windows 主题、完成通知使用 Fluent 完成/出错字形；悬停提示文案简洁，快捷键统一为“名称（快捷键）”，并保留标题、路径等隐藏值 |
+| 27 | `tests/opencode-tool-presentation/run.ps1` | 工具行呈现：会话/终端类工具按精确名称命名与配图标、不套用文件读取/差异视图，会话工具两代输出（session-reader 0.1.2 与 0.2.0 的各种读取方式、截断说明、认不出时回退）的解析与工具行文字，通用详情构建与分组仅标题行悬停高亮；悬停预览与来源行之间让出相邻一整行、详情浮层跟随应用/Windows 主题、大详情视图对读屏软件标为带名称的对话框且标题为一级标题、悬停预览只接没有被其他控件用掉的 Esc 并在预览关闭时停止监听（规则按真值表执行，接线读语法树；读屏实际读出的内容和按键本身不在此覆盖）、完成通知使用 Fluent 完成/出错字形；悬停提示文案简洁，快捷键统一为“名称（快捷键）”，并保留标题、路径等隐藏值 |
 | 28 | `tests/opencode-tabs/run.ps1` | 标题栏标签的保存与恢复：顺序与选中项往返、损坏/更高版本文件、恢复前不写入（连接失败后退出保留原文件）、重连后恢复、已删除会话移除、列表外会话按 ID 查询、通知目标优先、不同服务器互不影响、首页不记录、设置标签唯一、延迟合并写入与原子替换、恢复失败后不写入、列表到达前的 404 不算删除、退出保存后不再写入、按 ID 读入的会话不增加刷新页数 |
 | 29 | `tests/native-ui/run.ps1` | 原生卡片：OpenUI Lang 1.1.0 解析器一致性与本地响应式运行时；不依赖 WinUI 的渲染规则（颜色对比度、百分比长度、弹性份额、图标字形）、按压块规则、地图瓦片与导航、媒体与地图外框 |
 | 30 | `tests/browser-runtime/runtime.test.mjs` | Node.js 侧运行时单元测试：本地 HTTP/CONNECT/WebSocket 隧道代理、TCP 半关闭与背压控制 |

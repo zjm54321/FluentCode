@@ -89,7 +89,7 @@ internal interface IOpenCodeDetailContentSource
 /// <list type="bullet">
 /// <item><b>悬停预览</b>（AutomationId <c>OpenCodeToolDetailPreview</c>）：鼠标停留 <see cref="HoverOpenDelayMs"/> 后显示的小浮层
 /// （原生 <see cref="FlyoutPresenter"/>：亚克力、Flyout 描边、OverlayCornerRadius + ThemeShadow），在来源行上/下方并让出相邻一行（<see cref="OpenCodeDetailPopupLayout.PreviewGap"/>），<b>没有关闭按钮</b>；
-/// 鼠标离开行即隐藏（移入预览可保持；行与预览都离开即隐藏）。不移动键盘焦点。在预览内点击 = 打开大视图。</item>
+/// 鼠标离开行即隐藏（移入预览可保持；行与预览都离开即隐藏）；按 Esc 也隐藏，不论键盘焦点在哪里，前提是这次 Esc 没有被别的控件用掉（<see cref="ObserveEscape"/>）。不移动键盘焦点。在预览内点击 = 打开大视图。</item>
 /// <item><b>大详情视图</b>（AutomationId <c>OpenCodeToolDetailPopup</c>，遮罩 <c>OpenCodeToolDetailOverlay</c>）：点击行 / Enter / Space 打开，
 /// 按内容收缩（最大约为应用窗口的 80%；并排 diff / 浏览器 / 图片占满这一宽度）、居中，系统遮罩层（SmokeFillColorDefaultBrush）+ 原生 FlyoutPresenter 表面，内容完整（不截断）纵向滚动；
 /// ✕ 按钮 / Esc / 点击遮罩关闭，随窗口大小改变；打开时焦点移入（Tab 在视图内循环），关闭后还给原焦点（与 ContentDialog 一致）。</item>
@@ -139,6 +139,7 @@ internal sealed class OpenCodeToolDetailPopup
     private ScrollViewer? _scroller;
     private FrameworkElement? _previewAnchor;
     private XamlRoot? _observedRoot;
+    private UIElement? _escapeRoot;
     private FrameworkElement? _themeAnchor;
     private UIElement? _restoreFocus;
     private bool _updatingToggles;
@@ -294,6 +295,10 @@ internal sealed class OpenCodeToolDetailPopup
             Child = _overlay,
             IsLightDismissEnabled = false,
         };
+        // 读屏：大视图是一个对话框。ContentDialog 也是在自己的 Popup 上设置这一标记
+        // （microsoft-ui-xaml winui3/release/2.6.5, src/dxaml/xcp/dxaml/lib/ContentDialog_Partial.cpp, PreparePopup），
+        // Popup 的 peer 据此上报 IsDialog。只标在 Popup 上，不同时标在表面上——否则读屏会读到两层对话框。
+        AutomationProperties.SetIsDialog(_dialogPopup, true);
     }
 
     internal static OpenCodeToolDetailPopup Shared => _shared ??= new OpenCodeToolDetailPopup();
@@ -404,6 +409,7 @@ internal sealed class OpenCodeToolDetailPopup
         }
 
         ObserveRoot(null);
+        ObserveEscape(null);
         FollowTheme(null);
         var previous = _source;
         _source = null;
@@ -605,6 +611,7 @@ internal sealed class OpenCodeToolDetailPopup
             }
 
             _previewAnchor = null;
+            ObserveEscape(null); // The large view handles its own Esc on its overlay.
             if (previousMode != OpenCodeDetailPopupMode.Large)
             {
                 _restoreFocus = FocusManager.GetFocusedElement(root) as UIElement;
@@ -652,6 +659,8 @@ internal sealed class OpenCodeToolDetailPopup
             {
                 _previewPopup.IsOpen = true;
             }
+
+            ObserveEscape(root.Content);
         }
 
         Notify(source, true, mode == OpenCodeDetailPopupMode.Large);
@@ -682,7 +691,16 @@ internal sealed class OpenCodeToolDetailPopup
         var header = content.DetailHeader;
         chrome.Set(header.Glyph, header.Title, header.Target, header.StatusText, header.StatusBrushKey ?? OpenCodeToolTheme.TextSecondary, header.DurationText);
         _viewModeButton.Visibility = Visibility.Collapsed;
-        var name = "详情：" + (header.AccessibleName.Length > 0 ? header.AccessibleName : header.Title);
+        SetAccessibleName("详情：" + (header.AccessibleName.Length > 0 ? header.AccessibleName : header.Title));
+    }
+
+    /// <summary>
+    /// 预览与大视图共用的无障碍名称。大视图的 Popup 也带上它：上报“对话框”的是 Popup 的 peer，
+    /// 没有名称时读屏只会读出系统通用的弹出窗口名称，而不是这是哪一项的详情。
+    /// </summary>
+    private void SetAccessibleName(string name)
+    {
+        AutomationProperties.SetName(_dialogPopup, name);
         AutomationProperties.SetName(_dialogPresenter, name);
         AutomationProperties.SetName(_previewPresenter, name);
     }
@@ -733,9 +751,7 @@ internal sealed class OpenCodeToolDetailPopup
         _updatingToggles = true;
         _viewModeButton.SelectedItem = _options.Unified ? _unifiedItem : _sideBySideItem;
         _updatingToggles = false;
-        var name = "工具详情：" + model.AccessibleName;
-        AutomationProperties.SetName(_dialogPresenter, name);
-        AutomationProperties.SetName(_previewPresenter, name);
+        SetAccessibleName("工具详情：" + model.AccessibleName);
     }
 
     private void Rebuild(bool keepScroll)
@@ -1145,6 +1161,45 @@ internal sealed class OpenCodeToolDetailPopup
     }
 
     /// <summary>
+    /// Esc 关闭悬停预览，不论键盘焦点在哪里。预览自己从不获得焦点，所以只能在按键路由的终点——窗口的根内容——
+    /// 上听：主视觉树里的按键一路冒泡到这里，其他浮层（菜单、Flyout、对话框）里的按键也从 PopupRoot 转到这里
+    /// （microsoft-ui-xaml winui3/release/2.6.5, src/dxaml/xcp/core/dll/eventmgr.cpp, GetParentForRoutedEventBubbling）。
+    /// 用普通的 KeyDown 订阅（不含已处理的事件）：凡是途中有人认领的 Esc 都到不了这里。
+    /// 只在预览打开期间订阅：预览打开后挂上，关闭或转为大视图时摘下，不留任何窗口级监听。
+    /// </summary>
+    private void ObserveEscape(UIElement? content)
+    {
+        if (ReferenceEquals(_escapeRoot, content))
+        {
+            return;
+        }
+
+        if (_escapeRoot is { } old)
+        {
+            old.KeyDown -= OnRootKeyDown;
+        }
+
+        _escapeRoot = content;
+        if (content is not null)
+        {
+            content.KeyDown += OnRootKeyDown;
+        }
+    }
+
+    private void OnRootKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (!OpenCodeDetailPopupLayout.PreviewTakesEscape(e.Key == VirtualKey.Escape, e.Handled, _mode))
+        {
+            return;
+        }
+
+        // 不把按键标为已处理。这里已是路由终点，之后只剩框架自己的步骤：文字输入对这次按键的处理（标为已处理会把它关掉，
+        // 输入法用 Esc 取消候选时不能受影响；KeyboardInputProcessor.cpp, ProcessKeyboardInput）和全局快捷键。
+        // 关掉一个悬停预览不构成“用掉”这次按键，和鼠标移开时预览消失是同一类事。
+        Close();
+    }
+
+    /// <summary>
     /// Popups are separate visual roots: they never inherit the window root's RequestedTheme, so their
     /// ThemeResources would otherwise stay on Application.RequestedTheme (the startup theme). Mirror the
     /// source row's ActualTheme — set by AppThemeController for app and live Windows changes — onto both
@@ -1282,6 +1337,8 @@ internal sealed class OpenCodeToolDetailPopup
             Name = OpenCodeInteractionUi.StyledText(string.Empty, large ? OpenCodeInteractionUi.SubtitleStyleKey : OpenCodeInteractionUi.BodyStrongStyleKey, false);
             Name.VerticalAlignment = VerticalAlignment.Center;
             Name.TextWrapping = TextWrapping.Wrap;
+            // 读屏的标题导航：大视图的标题是一级标题。预览不获得焦点，不设。
+            if (large) AutomationProperties.SetHeadingLevel(Name, Microsoft.UI.Xaml.Automation.Peers.AutomationHeadingLevel.Level1);
             Target = OpenCodeInteractionUi.StyledText(string.Empty, OpenCodeInteractionUi.CodeStyleKey, false);
             Target.TextWrapping = TextWrapping.NoWrap;
             Target.TextTrimming = TextTrimming.CharacterEllipsis;

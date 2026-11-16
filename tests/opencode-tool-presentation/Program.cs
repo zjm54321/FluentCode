@@ -32,6 +32,8 @@ internal static partial class Program
         HomeSettingsLayouts(args[0]);
         PreviewThemeAndPlacement(args[0]);
         LargeViewFitsContent(args[0]);
+        DetailPopupAccessibility(args[0]);
+        DetailPreviewEscape(args[0]);
         UnifiedRunningIndicator(args[0]);
         IndicatorCaptureSourceContracts(args[0]);
         TooltipCopy(args[0]);
