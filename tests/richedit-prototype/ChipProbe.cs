@@ -16,7 +16,10 @@ namespace RichEditPrototype;
 
 /// <summary>
 /// Silent measurement of composer chips:
-/// `--chip-probe --out directory [--place left|right] [--theme dark|light] [--scale 100] [--pictures]`.
+/// `--chip-probe --out directory [--place left|right] [--theme dark|light] [--scale 100] [--via x,y] [--pictures] [--mark-candidate file]`.
+/// --mark-candidate file: a path string to draw beside the production brand marks, converted the way production does.
+/// --via x,y moves the window, while it is still hidden, to that point of the desktop first: an attempt to give it the
+/// scale of the monitor there before it is placed outside every monitor and shown. The log's first line says what it got.
 /// --scale 100 gives the window no DPI awareness, so XAML renders it at 100% whatever the monitors are set to (a window
 /// outside every monitor always gets the primary monitor's scale). --pictures ends the live chip layer first, so the same
 /// build shows the opaque pictures it falls back to.
@@ -42,6 +45,9 @@ internal sealed class ChipProbeWindow : Window
     private readonly string _place;
     private readonly bool _dark;
     private readonly bool _pictures;
+    private readonly string _via;
+    private readonly string _candidate;
+    private uint _viaDpi;
     private readonly Grid _root = new() { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Width = 760, Height = 620 };
     private readonly StackPanel _stack = new() { Spacing = 14, Margin = new Thickness(24) };
     private readonly Grid _editorHost = new() { Width = 640, HorizontalAlignment = HorizontalAlignment.Left };
@@ -84,12 +90,14 @@ internal sealed class ChipProbeWindow : Window
         _logPath = Path.Combine(directory, "chip-probe.log");
         // This thread's windows only; it changes nothing for any other window or process.
         if (Option("--scale", "") == "100") ChipProbeNative.SetThreadDpiAwarenessContext(-1);
-        var window = new ChipProbeWindow(directory, Option("--place", "left"), Option("--theme", "dark") != "light", arguments.Contains("--pictures"));
+        var window = new ChipProbeWindow(directory, Option("--place", "left"), Option("--theme", "dark") != "light", arguments.Contains("--pictures"), Option("--via", ""), Option("--mark-candidate", ""));
         return window.ShowSilently() ? window : null;
     }
 
-    private ChipProbeWindow(string directory, string place, bool dark, bool pictures)
+    private ChipProbeWindow(string directory, string place, bool dark, bool pictures, string via, string candidate)
     {
+        _candidate = candidate;
+        _via = via;
         _pictures = pictures;
         _out = directory;
         _place = place;
@@ -134,6 +142,18 @@ internal sealed class ChipProbeWindow : Window
         var width = ChipProbeNative.GetSystemMetrics(78);
         const int windowWidth = 1100, windowHeight = 900, margin = 800;
         var x = _place == "right" ? left + width + margin : left - windowWidth - margin;
+        if (_via.Split(',') is [var viaX, var viaY] && int.TryParse(viaX, out var atX) && int.TryParse(viaY, out var atY))
+        {
+            // Only a window that has never been shown may be over a monitor.
+            if (ChipProbeNative.IsWindowVisible(_hwnd))
+            {
+                File.WriteAllText(_logPath, "NOT SHOWN: the window is visible before it was placed\n", Encoding.UTF8);
+                Environment.Exit(4);
+                return false;
+            }
+            AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(atX, atY, 400, 300));
+            _viaDpi = ChipProbeNative.GetDpiForWindow(_hwnd);
+        }
         for (var pass = 0; pass < 2; pass++) // A change of scale on the way resizes the window: place it twice.
             AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(x, 200, windowWidth, windowHeight));
         if (Violation(shown: false) is { } before)
@@ -466,7 +486,7 @@ internal sealed class ChipProbeWindow : Window
             ChipProbeNative.GetWindowRect(_hwnd, out var rect);
             // The log starts with the scale the window actually got.
             File.WriteAllText(_logPath, FormattableString.Invariant(
-                $"scale={Scale} dpi={ChipProbeNative.GetDpiForWindow(_hwnd)} place={_place} theme={(_dark ? "dark" : "light")} overlay={Overlay} window=({rect.Left},{rect.Top})-({rect.Right},{rect.Bottom}) on-monitor=no activated=no topmost=no\n"),
+                $"scale={Scale} dpi={ChipProbeNative.GetDpiForWindow(_hwnd)} place={_place} theme={(_dark ? "dark" : "light")} overlay={Overlay} via={(_via.Length == 0 ? "none" : _via)} dpi-there={_viaDpi} window=({rect.Left},{rect.Top})-({rect.Right},{rect.Bottom}) on-monitor=no activated=no topmost=no\n"),
                 Encoding.UTF8);
             Guard("start");
             await Run();
@@ -618,6 +638,62 @@ internal sealed class ChipProbeWindow : Window
         PlainGeometry("plain-selected");
         await Capture("plain-selected");
 
+        // 6a. The brand marks, which are path strings XAML parses when a chip is built: does each one build, and what does
+        //     it look like? In the input box as chips, and once large, straight from the production icon factory.
+        var marks = new[] { "https://github.com/cli/cli", "https://gitlab.com/gitlab-org/gitlab", "https://gitee.com/mindspore/docs", "https://codeberg.org/forgejo/forgejo" };
+        var large = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, HorizontalAlignment = HorizontalAlignment.Left };
+        var icons = new List<object>();
+        var markRuns = new List<OpenCodeComposerRun> { new OpenCodeComposerTextRun("HH") };
+        foreach (var url in marks)
+        {
+            var link = OpenCodeLinkChipParser.Parse(url)!;
+            string? error = null;
+            string type = "";
+            double[]? bounds = null;
+            try
+            {
+                var icon = OpenCodeLinkChipView.CreateIcon(link, _dark);
+                type = icon.GetType().Name;
+                if (icon is Microsoft.UI.Xaml.Shapes.Path path) bounds = A(path.Data.Bounds);
+                large.Children.Add(new Viewbox { Width = 96, Height = 96, Child = icon });
+            }
+            catch (Exception failure) // Whatever the parser throws is the finding.
+            {
+                error = $"{failure.GetType().Name} 0x{failure.HResult:X8} {failure.Message}";
+                large.Children.Add(new Border { Width = 96, Height = 96 });
+            }
+            icons.Add(new { url, site = link.Site.ToString(), label = link.Label, icon = type, bounds, error });
+            markRuns.Add(Link(url));
+            markRuns.Add(new OpenCodeComposerTextRun(" "));
+        }
+        markRuns.Add(new OpenCodeComposerTextRun("HH"));
+        if (_candidate.Length != 0)
+        {
+            string? error = null;
+            double[]? bounds = null;
+            try
+            {
+                var shape = new Microsoft.UI.Xaml.Shapes.Path { Fill = _reference.Foreground, Stretch = Stretch.Uniform, Width = 14, Height = 14 };
+                shape.Data = (Geometry)Microsoft.UI.Xaml.Markup.XamlBindingHelper.ConvertValue(typeof(Geometry), File.ReadAllText(_candidate).Trim());
+                bounds = A(shape.Data.Bounds);
+                large.Children.Add(new Viewbox { Width = 96, Height = 96, Child = shape });
+            }
+            catch (Exception failure) { error = $"{failure.GetType().Name} 0x{failure.HResult:X8} {failure.Message}"; }
+            icons.Add(new { url = "candidate " + System.IO.Path.GetFileName(_candidate), site = "", label = "", icon = "Path", bounds, error });
+        }
+        _stack.Children.Add(large);
+        string? renderError = null;
+        try { await Install(OpenCodeComposerDocument.Empty.Replace(0, 0, markRuns), "marks"); }
+        catch (InvalidOperationException failure) { renderError = failure.Message; }
+        await Settle();
+        // A chip that cannot be built is turned into plain text by the editor: fewer objects than links.
+        Data(new { kind = "marks", icons, links = marks.Length, objects = _current.Objects.Count, pictures = OpenCodeComposerNativeGeometry.PicturePositions(_editor.ReadStory()).Length,
+            nativeFailure = _editor.NativeFailure, renderError, large = Pixels(large), monochrome = OpenCodeLinkChipView.Monochrome });
+        Geometry("marks", [(0, 2)]);
+        await Capture("marks");
+        _stack.Children.Remove(large);
+        await Install(lines, "lines after the marks");
+
 #if CHIP_OVERLAY
         // 6b. An input box without chips: the layer must not read the document, whatever happens in the box.
         if (_editor.LiveChips)
@@ -633,6 +709,8 @@ internal sealed class ChipProbeWindow : Window
             await Settle();
             _editorHost.Width = 640;
             await Settle();
+            Geometry("no-chips", [(0, 16), (17, 11)]);
+            await Capture("no-chips");
             Data(new { kind = "no-chips", readsBefore = before, readsAfter = _editor.ChipLayerReads, live = _editor.LiveChips, layerFailure = _editor.ChipLayerFailure, chips = _editor.LiveChipBoxes.Count });
             // The last chip deleted natively: hidden at once, gone from the layer once the edit is accepted.
             await Install(OpenCodeComposerDocument.Text("ab").InsertToken(1, 0, a), "one chip");
@@ -653,8 +731,9 @@ internal sealed class ChipProbeWindow : Window
         if (_editor.LiveChips)
         {
             _editor.FailChipLayer("the probe ended the layer");
+            // Logged in the same turn: the chips are still placed. No capture here: a capture waits for a frame, and by then
+            // the pictures are written (the write and the removal of the chips are one synchronous block, so one frame).
             Geometry("fallback-at-once", lineTexts);
-            await Capture("fallback-at-once");
             await WaitRendered("fallback");
             Geometry("fallback", lineTexts);
             await Capture("fallback");
