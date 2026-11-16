@@ -368,6 +368,39 @@ internal static class Program
             && !settings.Contains("InfoBarSeverity.Success") && !settings.Contains("已保存\""),
             "STATIC settings: editable font boxes, in-place save feedback, no success text/InfoBars");
         Foundation(repo, Read, sources);
+        StockControlRows(Read);
+    }
+
+    // Stock-control migration rows: the rules that hold without WinUI. Text scans; what the controls paint is argued
+    // from the stock templates in the lane report, not here.
+    private static void StockControlRows(Func<string, string> Read)
+    {
+        // A18. No WinUI geometry parser runs here, so the two new marks must stay inside the path grammar the older
+        // marks already use in the running application: a letter for every segment, exactly its number of arguments,
+        // an absolute first move, one closing Z per figure.
+        var links = Read("Pages/OpenCode/OpenCodeLinkChipView.cs");
+        foreach (var name in new[] { "GitLabMark", "CodebergMark" })
+        {
+            var data = System.Text.RegularExpressions.Regex.Match(links, "private const string " + name + " = \"([^\"]+)\";").Groups[1].Value;
+            var segments = System.Text.RegularExpressions.Regex.Matches(data, "([A-Za-z])([^A-Za-z]*)");
+            var arity = new System.Collections.Generic.Dictionary<char, int> { ['M'] = 2, ['L'] = 2, ['H'] = 1, ['V'] = 1, ['C'] = 6, ['A'] = 7, ['Z'] = 0 };
+            var wellFormed = segments.Count > 8 && segments.Sum(segment => segment.Length) == data.Length;
+            var closes = 0;
+            for (var i = 0; i < segments.Count && wellFormed; i++)
+            {
+                var letter = char.ToUpperInvariant(segments[i].Groups[1].Value[0]);
+                var numbers = System.Text.RegularExpressions.Regex.Matches(segments[i].Groups[2].Value, @"[+-]?(?:\d+\.?\d*|\.\d+)");
+                wellFormed = arity.TryGetValue(letter, out var expected) && numbers.Count == expected
+                    && numbers.Sum(number => number.Length) == segments[i].Groups[2].Value.Replace(" ", string.Empty, StringComparison.Ordinal).Length
+                    && (letter != 'Z' || (i > 0 && char.ToUpperInvariant(segments[i - 1].Groups[1].Value[0]) != 'Z'));
+                if (letter == 'Z') closes++;
+            }
+            Check(wellFormed && data.StartsWith('M') && data.EndsWith('Z') && closes == (name == "GitLabMark" ? 1 : 4),
+                "STATIC " + name + " is spelled in the path grammar the other marks already use");
+        }
+        Check(!links.Contains("M8 15.2 1 9.9 2.5 1.4 4.6 6.6h6.8l2.1-5.2 1.5 8.5Z", StringComparison.Ordinal) && !links.Contains("M8 1.5 15.2 14.5H.8Z", StringComparison.Ordinal)
+            && links.Contains("Stretch = Stretch.Uniform, Width = 14, Height = 14", StringComparison.Ordinal),
+            "STATIC the approximate GitLab / Codeberg marks are gone and the 14 px host is unchanged");
     }
 
     // Guards over lane F's published contract (App.xaml keys + Controls/CommunityTextBadge.cs). Text scans, because a
