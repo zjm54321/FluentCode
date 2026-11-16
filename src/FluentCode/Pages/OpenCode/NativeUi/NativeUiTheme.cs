@@ -510,7 +510,8 @@ internal static class NativeUiTheme
     internal static void RadioCard(RadioButton radio)
     {
         var selected = radio.IsChecked == true;
-        radio.Padding = new Thickness(12); radio.CornerRadius = new CornerRadius(SmallRadius); radio.BorderThickness = new Thickness(1);
+        // The inset of a tile is NativeUiRadioTile's: Padding on a RadioButton moves the text only, not the circle.
+        radio.CornerRadius = new CornerRadius(SmallRadius); radio.BorderThickness = new Thickness(1);
         radio.Style = OpenCodeThemedXaml.BrushStyle("RadioButton", ("BorderBrush", selected ? "AccentFillColorDefaultBrush" : "CardStrokeColorDefaultBrush"),
             ("Background", selected && Palette ? "NativeUiSelectionTintBrush" : "SubtleFillColorTransparentBrush"));
     }

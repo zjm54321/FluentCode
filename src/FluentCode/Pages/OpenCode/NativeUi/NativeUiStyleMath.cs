@@ -11,6 +11,29 @@ namespace FluentCode.Pages.OpenCode;
 // compiles this file directly).
 internal static class NativeUiStyleMath
 {
+    /// <summary>The line height of body text at the default text size.</summary>
+    internal const double BodyLine = 20;
+    /// <summary>
+    /// Where the parts of a radio option go. The stock template puts the circle (20 DIP) in a 32 DIP high box at the
+    /// top of its root grid, so the circle's centre is 16 below the grid's padding; the text sits beside it, pushed down
+    /// by <c>TextTop</c>. For the circle to be centred on a first line of height <paramref name="line"/>:
+    /// <c>TextTop + line / 2 = 16</c>. With 20 DIP lines that is the stock 6.
+    /// A `cards` tile adds 12 DIP between its border and both the circle and the text, on every side: the text starts
+    /// 12 below the border (the circle, when the line is lower than the circle), so the grid's top padding is
+    /// <c>12 - min(TextTop, 6)</c>; a one-line tile is 44 high.
+    /// A plain option has no inset; its grid only makes room above when the line is taller than the circle's box.
+    /// </summary>
+    internal readonly record struct RadioFit(double Side, double Top, double Bottom, double TextLeft, double TextTop, double TextBottom);
+    internal static RadioFit RadioTile(double line, bool card)
+    {
+        if (!double.IsFinite(line) || line <= 0) line = BodyLine;
+        const double centre = 16, inset = 12, gap = 8;
+        var textTop = centre - line / 2;
+        // The circle starts 6 below the grid's padding, the text TextTop below it: whichever is higher keeps the inset.
+        var top = Math.Max(0, (card ? inset : 0) - Math.Min(textTop, 6));
+        // Below: the circle's box ends 16 under its centre, the text line/2 under it. Both end `inset` above the border.
+        return card ? new(inset, top, inset / 2, gap, textTop, inset / 2) : new(0, top, 0, gap, textTop, 0);
+    }
     // #rgb, #rrggbb or #aarrggbb; the catalog's only raw colour form (no CSS functions are parsed).
     internal static bool TryHex(string token, out byte a, out byte r, out byte g, out byte b)
     {
