@@ -329,7 +329,7 @@ internal sealed class NativeUiRuntime : IDisposable
                     case "reset": Reset(step.Targets!); break;
                     case "run": Status = "未支持：Query、Mutation 和 @Run（第二阶段）"; return;
                     case "open_url":
-                        if (!NativeUiSafety.HttpUrl(step.Url)) { Status = "仅允许 http(s) URL"; return; }
+                        if (NativeUiSafety.UrlRefusal(step.Url) is { } refusal) { Status = refusal; return; }
                         var opened = OpenUrl is null ? new NativeUiHostResult(false, "当前卡片无法打开链接") : await OpenUrl(step.Url!);
                         if (_disposed) return;
                         Status = opened.Message; if (!opened.Accepted) return;
@@ -353,6 +353,18 @@ internal sealed class NativeUiRuntime : IDisposable
 internal static class NativeUiSafety
 {
     internal static bool HttpUrl(string? value) => Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" && uri.Host.Length > 0;
+    /// <summary>
+    /// Why a Link or @OpenUrl target is not opened, or null when it may be. Besides what <see cref="HttpUrl"/> refuses,
+    /// a URL with a user-info part (https://name:password@host) is refused: the skill tells the model not to put
+    /// credentials in URLs, and opening one would hand them to the browser and its history. The answer never repeats
+    /// the URL, so the secret part is not shown. Text that merely mentions such a URL is not affected: that check
+    /// (<see cref="Check"/>) stays as lenient as the server's validator.
+    /// </summary>
+    internal static string? UrlRefusal(string? value)
+    {
+        if (!HttpUrl(value)) return "仅允许 http(s) URL";
+        return new Uri(value!.Trim()).UserInfo.Length > 0 ? "链接带有账号或密码，不能打开" : null;
+    }
     private static bool UnsafeUrl(string value) => System.Text.RegularExpressions.Regex.Matches(value,
         "[a-z][a-z\\d+.-]*://[^\\s<>\"')\\]]*|\\b(?:file|javascript|data|vbscript|mailto|shell|ms-appx|ms-appdata):[^\\s<>\"')\\]]+",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant).Any(match => !HttpUrl(match.Value));

@@ -129,7 +129,7 @@ internal sealed partial class NativeUiRenderer
     }
     private async Task<NativeUiHostResult> ConfirmUrlAsync(string url)
     {
-        if (!NativeUiSafety.HttpUrl(url)) return new(false, "仅允许 http(s) URL");
+        if (NativeUiSafety.UrlRefusal(url) is { } refusal) return new(false, refusal);
         if (_root.XamlRoot is null) return new(false, "卡片当前不可见");
         var completion = new TaskCompletionSource<bool>();
         var content = new StackPanel { Spacing = NativeUiTheme.Gap(3), MaxWidth = 480 };

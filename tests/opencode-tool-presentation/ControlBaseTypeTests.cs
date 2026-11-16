@@ -1,0 +1,103 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+internal static partial class Program
+{
+    // XAML gives a control its default style by the control's type, and it knows two kinds of type: those of its own
+    // core (Button, Grid, RadioButton ...) and those the app's markup declares. A control of the WinUI controls library
+    // (InfoBar, Expander, TabView, NavigationView ...) is of neither kind once a class written in code only derives
+    // from it: XAML takes the object for a plain Control, refuses the library's style ("Cannot apply a Style with
+    // TargetType 'Microsoft.UI.Xaml.Controls.InfoBar' to an object of type 'Microsoft.UI.Xaml.Controls.Control'",
+    // 0x800F1000) and the process ends although the app marks the error as handled. NativeUiErrorInfoBar : InfoBar
+    // did that to every card that could not be drawn, from 1.2611.21 to 1.2611.23.
+    //
+    // The rule: the base class of a class in src/FluentCode is declared in src/FluentCode, or is on one of the two
+    // lists below, or the class is declared in markup (x:Class), which puts it in the type table XAML is given.
+    // How to place a new base type, in https://github.com/microsoft/microsoft-ui-xaml at the tag of the
+    // Microsoft.WindowsAppSDK version in src/FluentCode/FluentCode.csproj (winui3/release/2.6.5):
+    //   core            src/dxaml/xcp/dxaml/lib/winrtgeneratedclasses/<Name>.g.h exists (Application: FrameworkApplication.g.h)
+    //   controls library  a runtimeclass of an .idl under src/controls/dev; never goes on a list: use the stock control
+    //                     and set it up from outside, or declare the subclass in markup
+    // Names are compared without their namespaces: this is a rule over the syntax, not a proof.
+    private static readonly HashSet<string> CoreBases = new(StringComparer.Ordinal)
+    {
+        "Application", "Window", "Page", "UserControl", "Panel", "Grid", "StackPanel", "Canvas", "Button", "RadioButton",
+        "ComboBox", "ComboBoxItem", "TextBox", "RichEditBox", "FrameworkElementAutomationPeer",
+    };
+    // Not controls: nothing gives them a style. TableViewColumn is WinUI.TableView's column description.
+    private static readonly HashSet<string> OtherBases = new(StringComparer.Ordinal)
+    {
+        "EventArgs", "Exception", "IOException", "AggregateException", "Stream", "MemoryStream", "ReadOnlyCollection", "TableViewColumn",
+    };
+
+    /// <summary>The classes whose base class is not declared in the sources, not on a list, and not made known to XAML by markup.</summary>
+    private static List<string> UnreviewedBases(IReadOnlyList<(string File, string Text)> sources, IReadOnlySet<string> markupClasses)
+    {
+        var types = sources.SelectMany(source => CSharpSyntaxTree.ParseText(source.Text).GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()
+            .Select(type => (source.File, Type: type))).ToList();
+        var own = types.Select(item => item.Type.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
+        var found = new List<string>();
+        foreach (var (file, type) in types)
+        {
+            // Only a class has a base class, and it is the first entry of its base list; an interface there means none.
+            if (type.BaseList is not { } bases || type is StructDeclarationSyntax or InterfaceDeclarationSyntax
+                || type is RecordDeclarationSyntax { ClassOrStructKeyword: var keyword } && keyword.IsKind(SyntaxKind.StructKeyword)) continue;
+            var name = SimpleName(bases.Types[0].Type);
+            var isInterface = name.Length > 1 && name[0] == 'I' && char.IsUpper(name[1]);
+            if (isInterface || own.Contains(name) || CoreBases.Contains(name) || OtherBases.Contains(name) || markupClasses.Contains(type.Identifier.ValueText)) continue;
+            found.Add($"{type.Identifier.ValueText} : {name} ({file})");
+        }
+        return found;
+    }
+
+    private static string SimpleName(TypeSyntax type) => type switch
+    {
+        QualifiedNameSyntax qualified => SimpleName(qualified.Right),
+        AliasQualifiedNameSyntax alias => SimpleName(alias.Name),
+        GenericNameSyntax generic => generic.Identifier.ValueText,
+        _ => type.ToString(),
+    };
+
+    private static void ControlBaseTypes(string repo)
+    {
+        // The declaration that ended the app, among shapes the rule must let pass.
+        (string, string)[] sample =
+        [
+            ("Sample.cs", "namespace FluentCode.Pages.OpenCode;\n"
+                + "internal sealed partial class NativeUiErrorInfoBar : InfoBar { }\n"
+                + "internal sealed partial class Tile : RadioButton { }\n"
+                + "internal sealed class Slot : Microsoft.UI.Xaml.Controls.Panel { private sealed class Inner : Tile { } }\n"
+                + "internal sealed class Peer(Tile owner) : FrameworkElementAutomationPeer(owner), System.IDisposable { public void Dispose() { } }\n"
+                + "internal sealed class Changed(int value) : System.EventArgs { internal int Value => value; }\n"
+                + "internal sealed class Names : System.Collections.ObjectModel.ReadOnlyCollection<string> { internal Names() : base([]) { } }\n"
+                + "internal sealed class Lease : System.IDisposable { public void Dispose() { } }\n"
+                + "internal readonly record struct Extent(double Width) : System.IEquatable<Extent>;\n"
+                + "internal interface IFlip : System.IDisposable { }\n"),
+        ];
+        var caught = UnreviewedBases(sample, new HashSet<string>());
+        Check(caught.Count == 1 && caught[0] == "NativeUiErrorInfoBar : InfoBar (Sample.cs)",
+            "source guard: a class written in code only that derives from InfoBar is reported, and only that class: " + string.Join("; ", caught));
+        Check(UnreviewedBases(sample, new HashSet<string> { "NativeUiErrorInfoBar" }).Count == 0,
+            "source guard: the same class declared in markup is known to XAML and passes");
+
+        var root = Path.Combine(repo, "src/FluentCode");
+        static bool Built(string path) => path.Replace('\\', '/') is var text && (text.Contains("/obj/", StringComparison.Ordinal) || text.Contains("/bin/", StringComparison.Ordinal));
+        var sources = Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories).Where(path => !Built(path))
+            .Select(path => (Path.GetRelativePath(root, path).Replace('\\', '/'), File.ReadAllText(path))).ToList();
+        var markup = Directory.EnumerateFiles(root, "*.xaml", SearchOption.AllDirectories).Where(path => !Built(path))
+            .SelectMany(path => Regex.Matches(File.ReadAllText(path), "x:Class=\"(?:[\\w.]+\\.)?(\\w+)\"").Select(match => match.Groups[1].Value))
+            .ToHashSet(StringComparer.Ordinal);
+        Check(sources.Count >= 400 && markup.Contains("MainWindow") && markup.Contains("OpenCodePage"),
+            $"source guard: the base type rule reads the product's sources and markup ({sources.Count} files, {markup.Count} markup classes)");
+        var unreviewed = UnreviewedBases(sources, markup);
+        Check(unreviewed.Count == 0,
+            "source guard: a class written in code only derives from a type of src/FluentCode, a core XAML type or a reviewed type, never from a control of the "
+            + "WinUI controls library (XAML cannot give such a subclass its style and the app ends; see ControlBaseTypeTests.cs): " + string.Join("; ", unreviewed));
+    }
+}

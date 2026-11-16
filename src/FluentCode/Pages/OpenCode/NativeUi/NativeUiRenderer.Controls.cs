@@ -86,7 +86,9 @@ internal sealed partial class NativeUiRenderer
                             {
                                 var tileLabel = new StackPanel { Spacing = NativeUiTheme.Gap(1) }; tileLabel.Children.Add(NativeUiComponentTheme.Text(choice.Label));
                                 if (choice.Description.Length > 0) tileLabel.Children.Add(NativeUiComponentTheme.Text(choice.Description, true));
-                                host.Items.Add(new RadioButton { Content = tileLabel, Tag = choice.Value });
+                                // Selectable text takes the pointer press for itself, so a click on the label would not choose the option.
+                                foreach (var line in tileLabel.Children.OfType<TextBlock>()) line.IsTextSelectionEnabled = false;
+                                host.Items.Add(new NativeUiRadioTile(tileLabel, cardStyle) { Tag = choice.Value });
                             }
                             host.Loaded += (_, _) => FitTiles();
                             // The commit point is unchanged: a new selection writes the field immediately. The host also

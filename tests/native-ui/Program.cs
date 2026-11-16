@@ -166,6 +166,8 @@ internal static class Program
             await BaiduMapTests.Run(repo, Require);
             NativeUiCoreTests.Run(repo, Require, args.Length > 1 ? args[1] : null);
             NativeUiEffectsTests.Run(repo, Require);
+            ContractGapTests.Run(repo, Require);
+            TableLayoutTests.Run(repo, Require);
             await MediaAndMapChromeTests.Run(repo, Require);
             foreach (var source in new[] { "http://example.org/a.mp4", "file:///a.mp4", "https://user:secret@example.org/a.mp4", "javascript:alert(1)" }) Require(!NativeUiMediaPolicy.Https(source), "Media disallows non-HTTPS and credential URLs");
             Require(NativeUiMediaPolicy.Https("https://example.org/full/video.mp4?token=1#track") && NativeUiMediaPolicy.YouTubeId("https://youtu.be/dQw4w9WgXcQ") == "dQw4w9WgXcQ" && NativeUiMediaPolicy.YouTubeId("https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ") is null, "Full HTTPS media and allowlisted YouTube IDs");

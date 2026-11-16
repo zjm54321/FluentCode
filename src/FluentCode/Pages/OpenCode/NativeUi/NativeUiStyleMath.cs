@@ -11,6 +11,29 @@ namespace FluentCode.Pages.OpenCode;
 // compiles this file directly).
 internal static class NativeUiStyleMath
 {
+    /// <summary>The line height of body text at the default text size.</summary>
+    internal const double BodyLine = 20;
+    /// <summary>
+    /// Where the parts of a radio option go. The stock template puts the circle (20 DIP) in a 32 DIP high box at the
+    /// top of its root grid, so the circle's centre is 16 below the grid's padding; the text sits beside it, pushed down
+    /// by <c>TextTop</c>. For the circle to be centred on a first line of height <paramref name="line"/>:
+    /// <c>TextTop + line / 2 = 16</c>. With 20 DIP lines that is the stock 6.
+    /// A `cards` tile adds 12 DIP between its border and both the circle and the text, on every side: the text starts
+    /// 12 below the border (the circle, when the line is lower than the circle), so the grid's top padding is
+    /// <c>12 - min(TextTop, 6)</c>; a one-line tile is 44 high.
+    /// A plain option has no inset; its grid only makes room above when the line is taller than the circle's box.
+    /// </summary>
+    internal readonly record struct RadioFit(double Side, double Top, double Bottom, double TextLeft, double TextTop, double TextBottom);
+    internal static RadioFit RadioTile(double line, bool card)
+    {
+        if (!double.IsFinite(line) || line <= 0) line = BodyLine;
+        const double centre = 16, inset = 12, gap = 8;
+        var textTop = centre - line / 2;
+        // The circle starts 6 below the grid's padding, the text TextTop below it: whichever is higher keeps the inset.
+        var top = Math.Max(0, (card ? inset : 0) - Math.Min(textTop, 6));
+        // Below: the circle's box ends 16 under its centre, the text line/2 under it. Both end `inset` above the border.
+        return card ? new(inset, top, inset / 2, gap, textTop, inset / 2) : new(0, top, 0, gap, textTop, 0);
+    }
     // #rgb, #rrggbb or #aarrggbb; the catalog's only raw colour form (no CSS functions are parsed).
     internal static bool TryHex(string token, out byte a, out byte r, out byte g, out byte b)
     {
@@ -66,6 +89,10 @@ internal static class NativeUiStyleMath
     // CSS border-radius scales down when it exceeds the box (a "full" radius becomes a pill); before layout keep the request.
     internal static double FitRadius(double radius, double width, double height)
         => width > 0 && height > 0 ? Math.Min(Math.Max(0, radius), Math.Min(width, height) / 2) : Math.Max(0, radius);
+    // A List draws the marker of each of its items, and renders them under ".../items/N" of its own key. A ListItem
+    // anywhere else (a Card, a Col, the children of another item) has nobody to draw its marker and draws it itself.
+    private static readonly System.Text.RegularExpressions.Regex ListOwnedItem = new(@":List/items/\d+#[^/#]*:ListItem$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    internal static bool ListItemOwnsMarker(string key) => !ListOwnedItem.IsMatch(key);
     internal static string? Glyph(string name) => name.Length > 0 && Glyphs.TryGetValue(name.Trim().ToLowerInvariant(), out var glyph) ? glyph : null;
     // Lucide names (the OIU icon set) mapped to Segoe Fluent Icons; unknown names render nothing, as upstream.
     private static readonly Dictionary<string, string> Glyphs = new(StringComparer.Ordinal)

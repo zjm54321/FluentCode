@@ -76,7 +76,14 @@ internal sealed class OpenCodeNativeUiPartView : IDisposable
         catch (NativeUiLimitException error) { Error(error.Message); }
     }
     private void Error(string message)
-    { ClearRuntime(); _root.Children.Clear(); _root.Children.Add(NativeUiTheme.Notice("交互卡片无法渲染", NativeUiToolInput.Compact(message), error: true)); }
+    {
+        ClearRuntime();
+        // The server reports a tool part more than once. The bar that already shows this failure stays: a new one
+        // would close and open again in front of the reader and be announced a second time.
+        var text = NativeUiToolInput.Compact(message);
+        if (_root.Children.Count == 1 && _root.Children[0] is InfoBar { Content: TextBlock { Text: var shown } } && shown == text) return;
+        _root.Children.Clear(); _root.Children.Add(NativeUiTheme.Notice("交互卡片无法渲染", text, error: true));
+    }
     private void ClearRuntime()
     {
         SaveState();
