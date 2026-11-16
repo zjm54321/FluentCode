@@ -11,6 +11,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 
 namespace FluentCode.Pages.OpenCode;
 
@@ -368,17 +369,24 @@ internal sealed class OpenCodePersistentPtyInventoryView : Grid
     }
 }
 
-/// <summary>The overlay's collapsible side list (220): the same entries as the right-panel strip.</summary>
+/// <summary>
+/// The overlay's collapsible side list (220): the same entries as the right-panel strip, in a stock ListView.
+/// The selected item is the terminal shown in the card; Up/Down move focus, Enter, Space or a click show that terminal.
+/// </summary>
 internal sealed class OpenCodeTerminalSwitcher : Grid
 {
     internal const double ExpandedWidth = 220;
     private readonly OpenCodePersistentPtyInventoryView _inventory;
-    private readonly StackPanel _rows = new() { Spacing = 2 };
+    // Stock items with the stock selection fill and 3×16 indicator. Arrow keys move focus only, so passing over a
+    // terminal does not attach to it. Rows appear without the stock list transitions: motion belongs to the app's own layer.
+    private readonly ListView _list = new() { IsItemClickEnabled = true, SingleSelectionFollowsFocus = false, ItemContainerTransitions = new TransitionCollection() };
+    private readonly List<Row> _rows = new();
     private readonly TextBlock _count = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
     private readonly Button _create = OpenCodeTerminalUi.IconButton("\uE710", "新建终端", 28, 28, 12);
+    private bool _syncing;
     internal event Action? CountChanged;
     internal int Count => _inventory.Entries.Count;
-    internal bool IsRenaming => _rows.Children.OfType<Row>().Any(row => row.IsRenaming);
+    internal bool IsRenaming => _rows.Any(row => row.IsRenaming);
     /// <summary>The view border currently hosting this single list instance.</summary>
     internal Border? Host { get; set; }
 
@@ -390,14 +398,21 @@ internal sealed class OpenCodeTerminalSwitcher : Grid
         var heading = new TextBlock { Text = "终端", FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
         OpenCodeTerminalUi.Themed(heading, "Foreground", "TextFillColorSecondaryBrush");
         OpenCodeTerminalUi.Themed(_count, "Foreground", "TextFillColorTertiaryBrush");
-        var header = new Grid { Height = 44, Margin = new Thickness(0, 0, 0, 2) };
+        // 1 DIP here plus the stock 2-DIP inset of the first item's plate, less the item's -1 margin: the first plate starts 46 below the top, as before.
+        var header = new Grid { Height = 44, Margin = new Thickness(0, 0, 0, 1) };
         header.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(10, 0, 0, 0), Children = { heading, _count } });
         _create.HorizontalAlignment = HorizontalAlignment.Right; ToolTipService.SetToolTip(_create, "新建终端（Ctrl+Shift+T）");
         _create.Click += (_, _) => _inventory.RequestCreate();
         header.Children.Add(_create);
         Children.Add(header);
-        var scroll = new ScrollViewer { Content = _rows, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        Grid.SetRow(scroll, 1); Children.Add(scroll);
+        // The stock item draws its plate 4 DIP inside the item, so the list reaches 4 DIP into the padding and the plates stay 204 wide.
+        _list.Margin = new Thickness(-4, 0, -4, 0);
+        AutomationProperties.SetLabeledBy(_list, heading);
+        _list.ItemClick += (_, args) => Show(args.ClickedItem);
+        // The selection only mirrors the card. A selection made another way (Ctrl+Space, a screen reader) is a request
+        // like a click; the mark returns to the shown terminal until the card has switched.
+        _list.SelectionChanged += (_, args) => { if (_syncing) return; var chosen = args.AddedItems.FirstOrDefault(); Select(); Show(chosen); };
+        Grid.SetRow(_list, 1); Children.Add(_list);
         AutomationProperties.SetName(this, "终端列表");
         AutomationProperties.SetAutomationId(this, "OpenCodeTerminalSwitcher");
         inventory.EntriesChanged += Render;
@@ -409,41 +424,57 @@ internal sealed class OpenCodeTerminalSwitcher : Grid
         var entries = _inventory.Entries;
         _count.Text = entries.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
         _create.IsEnabled = _inventory.CanCreate;
-        while (_rows.Children.Count > entries.Count) _rows.Children.RemoveAt(_rows.Children.Count - 1);
+        // Reconcile in place: a row that stays keeps hover, focus and an open rename box during the 2 s inventory refresh.
+        _syncing = true;
+        while (_rows.Count > entries.Count) { _list.Items.RemoveAt(_rows.Count - 1); _rows.RemoveAt(_rows.Count - 1); }
         for (var index = 0; index < entries.Count; index++)
         {
-            if (index >= _rows.Children.Count) _rows.Children.Add(new Row(_inventory));
-            ((Row)_rows.Children[index]).Update(entries[index], entries[index].Id == _inventory.OpenId);
+            if (index >= _rows.Count) { _rows.Add(new Row(_inventory)); _list.Items.Add(_rows[index].Item); }
+            _rows[index].Update(entries[index], entries[index].Id == _inventory.OpenId);
         }
+        _syncing = false;
+        Select();
         CountChanged?.Invoke();
     }
 
-    private sealed class Row : Grid
+    private void Select()
+    {
+        _syncing = true;
+        _list.SelectedItem = _rows.FirstOrDefault(row => row.Entry?.Id == _inventory.OpenId)?.Item;
+        _syncing = false;
+    }
+
+    /// <summary>Posted, because showing a terminal moves this list to that terminal's view; the list finishes its own click first.</summary>
+    private void Show(object? item)
+    {
+        if (item is not ListViewItem { Tag: Row row }) return;
+        DispatcherQueue.TryEnqueue(() => { if (row.Entry is { } entry && entry.Id != _inventory.OpenId) _inventory.Open(entry); });
+    }
+
+    /// <summary>One stock ListViewItem: icon, title over state, then the status dot, which gives way to × on hover or focus.</summary>
+    private sealed class Row
     {
         private readonly OpenCodePersistentPtyInventoryView _inventory;
-        private readonly Button _open = new() { Height = 44, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Padding = new Thickness(10, 0, 6, 0), CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(0) };
-        private readonly Border _selected = new() { CornerRadius = new CornerRadius(4), IsHitTestVisible = false };
-        private readonly Border _bar = new() { Width = 3, Height = 16, CornerRadius = new CornerRadius(1.5), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
+        // Stock container at the old row's metrics. The stock plate is the item less 4,2,4,2: 48 keeps the 44-DIP plate and
+        // the -1 margins keep the 46-DIP pitch. The stock presenter keeps 7 DIP at the left for its selection indicator
+        // (4 + 3), so the content starts 3 DIP inside the plate; the margins below place icon, text and rename box where they were.
+        internal readonly ListViewItem Item = new() { MinHeight = 48, Margin = new Thickness(0, -1, 0, -1), Padding = new Thickness(0, 0, 4, 0), VerticalContentAlignment = VerticalAlignment.Stretch };
         private readonly TextBlock _title = new() { FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 };
         private readonly TextBlock _state = new() { FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 };
         private readonly Border _dot = new() { Width = 7, Height = 7, CornerRadius = new CornerRadius(3.5), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         private readonly Button _end = OpenCodeTerminalUi.IconButton("\uE711", "结束终端", 24, 24, 10);
         private readonly FrameworkElement _icon = OpenCodeQuickAccessStyle.TerminalIcon(16);
         private readonly ContentControl _renameFeedback = new() { Width = 16, Height = 18, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
-        private readonly OpenCodeTerminalRenameBox _rename = new() { Margin = new Thickness(28, 2, 4, 2) };
+        private readonly OpenCodeTerminalRenameBox _rename = new() { Margin = new Thickness(25, 2, 4, 2) };
         private readonly MenuFlyoutItem _renameItem = new() { Text = "重命名…", KeyboardAcceleratorTextOverride = "F2", Icon = new FontIcon { Glyph = "\uE8AC" } };
         internal bool IsRenaming => _rename.IsEditing;
         private bool _hover, _isSelected;
-        private OpenCodeTerminalEntry? _entry;
+        internal OpenCodeTerminalEntry? Entry { get; private set; }
 
         internal Row(OpenCodePersistentPtyInventoryView inventory)
         {
-            _inventory = inventory;
-            if (OpenCodeInteractionUi.TryStyle("OpenCodeTransparentToolButtonStyle") is { } quiet) _open.Style = quiet;
-            _open.Height = 44; _open.HorizontalAlignment = HorizontalAlignment.Stretch; _open.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-            _open.Padding = new Thickness(10, 0, 6, 0);
-            var content = new Grid { ColumnSpacing = 10 };
+            _inventory = inventory; Item.Tag = this;
+            var content = new Grid { ColumnSpacing = 10, Margin = new Thickness(7, 0, 6, 0) };
             content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
             content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
@@ -454,38 +485,35 @@ internal sealed class OpenCodeTerminalSwitcher : Grid
             _end.Visibility = Visibility.Collapsed;
             var trail = new Grid { Children = { _dot, _end } };
             Grid.SetColumn(trail, 2); content.Children.Add(trail);
-            _open.Content = content;
-            _open.Click += (_, _) => { if (_entry is { } entry && entry.Id != _inventory.OpenId) _inventory.Open(entry); };
-            _end.Click += (_, _) => { if (_entry is { } entry) _inventory.End(entry); };
-            Children.Add(_selected); Children.Add(_open); Children.Add(_bar);
-            Children.Add(_rename);
-            _rename.Finished += () => _open.Focus(FocusState.Programmatic);
+            Item.Content = new Grid { Children = { content, _rename } };
+            _end.Click += (_, _) => { if (Entry is { } entry) _inventory.End(entry); };
+            _rename.Finished += () => Item.Focus(FocusState.Programmatic);
             _renameItem.Click += (_, _) => BeginRename();
-            _open.KeyDown += (_, args) => { if (args.Key == Windows.System.VirtualKey.F2 && BeginRename()) args.Handled = true; };
+            Item.KeyDown += (_, args) => { if (args.Key == Windows.System.VirtualKey.F2 && !_rename.IsEditing && BeginRename()) args.Handled = true; };
             var menu = new MenuFlyout();
             var openItem = new MenuFlyoutItem { Text = "在浮窗中打开", Icon = new FontIcon { Glyph = "\uE8A7" } };
-            openItem.Click += (_, _) => { if (_entry is { } entry) _inventory.Open(entry); };
+            openItem.Click += (_, _) => { if (Entry is { } entry) _inventory.Open(entry); };
             var endItem = new MenuFlyoutItem { Text = "结束 / 移除终端", Icon = new FontIcon { Glyph = "\uE7E8" } };
-            endItem.Click += (_, _) => { if (_entry is { } entry) _inventory.End(entry); };
+            endItem.Click += (_, _) => { if (Entry is { } entry) _inventory.End(entry); };
             menu.Items.Add(openItem); menu.Items.Add(_renameItem); menu.Items.Add(new MenuFlyoutSeparator()); menu.Items.Add(endItem);
-            _open.ContextFlyout = menu;
+            Item.ContextFlyout = menu;
             OpenCodeTerminalUi.Themed(_state, "Foreground", "TextFillColorTertiaryBrush");
-            PointerEntered += (_, _) => { _hover = true; Paint(); };
-            PointerExited += (_, _) => { _hover = false; Paint(); };
-            _open.GotFocus += (_, _) => Paint(); _open.LostFocus += (_, _) => Paint();
-            ActualThemeChanged += (_, _) => Paint();
-            Loaded += (_, _) => Paint();
+            Item.PointerEntered += (_, _) => { _hover = true; Paint(); };
+            Item.PointerExited += (_, _) => { _hover = false; Paint(); };
+            Item.GotFocus += (_, _) => Paint(); Item.LostFocus += (_, _) => Paint();
+            Item.ActualThemeChanged += (_, _) => Paint();
+            Item.Loaded += (_, _) => Paint();
         }
 
         internal void Update(OpenCodeTerminalEntry entry, bool selected)
         {
-            if (_entry?.Id != entry.Id) _rename.Cancel();
-            _entry = entry; _isSelected = selected;
+            if (Entry?.Id != entry.Id) _rename.Cancel();
+            Entry = entry; _isSelected = selected;
             _renameItem.Visibility = entry.Kind == OpenCodeTerminalEntryKind.Pty ? Visibility.Visible : Visibility.Collapsed;
             _title.Text = entry.Title;
             _state.Text = entry.StateText;
-            AutomationProperties.SetName(_open, entry.Title + " · " + entry.StateText);
-            ToolTipService.SetToolTip(_open, entry.Title + "\n" + entry.Source + (entry.Cwd is { Length: > 0 } cwd ? " · " + cwd : string.Empty));
+            AutomationProperties.SetName(Item, entry.Title + " · " + entry.StateText);
+            ToolTipService.SetToolTip(Item, entry.Title + "\n" + entry.Source + (entry.Cwd is { Length: > 0 } cwd ? " · " + cwd : string.Empty));
             var ending = entry.State is OpenCodeTerminalState.Done or OpenCodeTerminalState.Failed ? "移除终端" : "结束终端";
             AutomationProperties.SetName(_end, ending); ToolTipService.SetToolTip(_end, ending);
             Paint();
@@ -493,26 +521,32 @@ internal sealed class OpenCodeTerminalSwitcher : Grid
 
         private bool BeginRename()
         {
-            if (_entry is not { Kind: OpenCodeTerminalEntryKind.Pty } entry) return false;
+            if (Entry is not { Kind: OpenCodeTerminalEntryKind.Pty } entry) return false;
             var save = _inventory.RenameAction(entry);
             _rename.Begin(entry.Title, async title =>
             {
                 var saved = await save(title);
-                if (saved && _entry?.Id == entry.Id) FluentCode.Motion.ActionFeedback.Success(_renameFeedback, "已保存终端名称");
+                if (saved && Entry?.Id == entry.Id) FluentCode.Motion.ActionFeedback.Success(_renameFeedback, "已保存终端名称");
                 return saved;
             });
             return true;
         }
 
+        /// <summary>True while keyboard focus is on the item or on something inside it (the × button, the rename box).</summary>
+        private bool HasFocus()
+        {
+            if (Item.XamlRoot is not { } root) return false;
+            for (var element = FocusManager.GetFocusedElement(root) as DependencyObject; element is not null; element = VisualTreeHelper.GetParent(element))
+                if (ReferenceEquals(element, Item)) return true;
+            return false;
+        }
+
         private void Paint()
         {
-            if (Application.Current is null || _entry is not { } entry) return;
-            _selected.Style = OpenCodeInteractionUi.TryStyle(_isSelected ? "OpenCodeSubtleSurfaceStyle" : "OpenCodeTransparentSurfaceStyle");
-            OpenCodeTerminalUi.Themed(_bar, "Background", "AccentFillColorDefaultBrush");
-            _bar.Visibility = _isSelected ? Visibility.Visible : Visibility.Collapsed;
+            if (Application.Current is null || Entry is not { } entry) return;
             OpenCodeTerminalUi.Themed(_title, "Foreground", "TextFillColorPrimaryBrush");
             OpenCodeTerminalUi.Themed((FrameworkElement)_icon, "Foreground", _isSelected ? "TextFillColorPrimaryBrush" : "TextFillColorSecondaryBrush");
-            var showEnd = entry.CanEnd && (_hover || _open.FocusState != FocusState.Unfocused);
+            var showEnd = entry.CanEnd && (_hover || HasFocus());
             _end.Visibility = showEnd ? Visibility.Visible : Visibility.Collapsed;
             _dot.Visibility = showEnd ? Visibility.Collapsed : Visibility.Visible;
             OpenCodeTerminalUi.PaintDot(_dot, entry.State);

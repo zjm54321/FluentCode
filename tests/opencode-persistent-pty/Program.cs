@@ -158,8 +158,22 @@ internal static class Program
             "updated SSE is forwarded before message-workflow filtering");
         var inventoryView = File.ReadAllText(Path.Combine(pages, "OpenCode/OpenCodePersistentPtyInventoryView.cs"));
         Check(!inventoryView.Contains("Segoe Fluent Icons") && !inventoryView.Contains("FontFamily =")
-            && inventoryView.Contains("_isSelected ? \"OpenCodeSubtleSurfaceStyle\" : \"OpenCodeTransparentSurfaceStyle\""),
-            "terminal chrome uses the native icon font fallback and existing selected/unselected surface resources");
+            && !inventoryView.Contains("OpenCodeSubtleSurfaceStyle") && !inventoryView.Contains("OpenCodeTransparentSurfaceStyle") && !inventoryView.Contains("_bar"),
+            "terminal chrome uses the native icon font fallback; the side list no longer draws its own selection fill or accent bar");
+        Check(inventoryView.Contains("private readonly ListView _list = new() { IsItemClickEnabled = true, SingleSelectionFollowsFocus = false, ItemContainerTransitions = new TransitionCollection() };")
+            && inventoryView.Contains("internal readonly ListViewItem Item = new() { MinHeight = 48, Margin = new Thickness(0, -1, 0, -1), Padding = new Thickness(0, 0, 4, 0), VerticalContentAlignment = VerticalAlignment.Stretch };")
+            && inventoryView.Contains("_list.Margin = new Thickness(-4, 0, -4, 0);") && !inventoryView.Contains("ControlTemplate") && !inventoryView.Contains("ItemContainerStyle"),
+            "side list is a stock ListView with stock items: 44-DIP plates at a 46-DIP pitch through container properties, no template copy");
+        Check(inventoryView.Contains("_list.SelectedItem = _rows.FirstOrDefault(row => row.Entry?.Id == _inventory.OpenId)?.Item;")
+            && inventoryView.Contains("_list.ItemClick += (_, args) => Show(args.ClickedItem);")
+            && inventoryView.Contains("_list.SelectionChanged += (_, args) => { if (_syncing) return; var chosen = args.AddedItems.FirstOrDefault(); Select(); Show(chosen); };")
+            && inventoryView.Contains("DispatcherQueue.TryEnqueue(() => { if (row.Entry is { } entry && entry.Id != _inventory.OpenId) _inventory.Open(entry); });"),
+            "the selected list item is always the terminal shown in the card; a click, Enter or another selection gesture is a request to show that terminal");
+        Check(inventoryView.Contains("Item.KeyDown += (_, args) => { if (args.Key == Windows.System.VirtualKey.F2 && !_rename.IsEditing && BeginRename()) args.Handled = true; };")
+            && inventoryView.Contains("Item.ContextFlyout = menu;") && inventoryView.Contains("_rename.Finished += () => Item.Focus(FocusState.Programmatic);")
+            && inventoryView.Contains("var showEnd = entry.CanEnd && (_hover || HasFocus());")
+            && inventoryView.Contains("AutomationProperties.SetName(Item, entry.Title + \" · \" + entry.StateText);"),
+            "list items keep F2 rename in place, the context menu, the name and the status dot that gives way to the end button");
         Check(inventoryView.Contains("rows.Select(OpenCodeTerminalUi.Entry).Concat(_shellEntries") && inventoryView.Contains("if (!changed) return;")
             && inventoryView.Contains("Reconcile in place") && inventoryView.Contains("class OpenCodeTerminalSwitcher"),
             "one-row strip lists PTYs and agent commands once, shared with the overlay list, and reconciles chips in place during refresh");
