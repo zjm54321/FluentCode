@@ -14,18 +14,25 @@
 //   - never activated, never foreground ShowWindow(SW_SHOWNOACTIVATE) only; WS_EX_NOACTIVATE; a 200 ms guard hides the
 //                                       window and ends the process if it ever is active or the foreground window
 //   - never topmost, not in the taskbar or Alt+Tab   WS_EX_TOOLWINDOW, no WS_EX_APPWINDOW, no WS_EX_TOPMOST
-//   - no keyboard, mouse or clipboard   this file calls no input, focus or clipboard API
+//   - no keyboard, mouse or clipboard   this file calls no input, focus or clipboard API (it reads the time of the
+//                                       last input, GetLastInputInfo, and sends none)
 //   - ends by itself                    a timer ends the process after 50 seconds (card-probe.ps1 ends the tree at 60)
 // The picture, at the scale of the monitor (no --scale): PrintWindow(PW_CLIENTONLY | PW_RENDERFULLCONTENT) of a XAML
 // Window, which is what the desktop compositor draws; a card taller than the window is scrolled by
 // ScrollViewer.ChangeView and the pages are joined by device-pixel rows. XAML's own render of the same tree
 // (RenderTargetBitmap) is compared with it and the agreement is logged.
+// When such a picture is evidence: while the display sleeps the compositor presents no frames and PrintWindow can
+// return an older one, and the list of monitors does not tell. So a picture keeps its plain name only if, when it was
+// taken, the last input was more recent than the display's idle timeout (--display-timeout, seconds, from the
+// launcher; 0 = the display never turns off) and the capture differs from the one taken of the empty page just
+// before the card was put in. Every other picture is named ...-not-evidence.png. The display is never woken.
 // The picture, at a given scale (--scale 125): the monitors cannot give it when they are off (Windows then offers one
 // 1024 x 768 display at 100%), so the card is hosted in a XAML island whose bridge is told the scale; XAML lays out
 // and draws as on a monitor set to it. PrintWindow does not see an island's content, so this picture is XAML's own
 // render and is named name-theme-scale-not-evidence.png: use this mode for its layout numbers, not for looks.
 //
 // CardProbe.exe --out directory --cards list.txt [--theme light|dark] [--scale 125] [--width 808] [--error-paths]
+//               [--display-timeout seconds]
 // list.txt: one .oui file per line. Per card: name-theme-scale.png and one DATA line in probe-theme-scale.log (the
 // numbers and the faults a picture would show; see Describe). --error-paths: see ErrorPaths.
 using System.Reflection;
@@ -131,6 +138,10 @@ internal sealed class ProbeWindow
     private string _suffix;
     private readonly string[] _cards;
     private readonly double _width;
+    /// <summary>Seconds without input after which Windows turns the display off; 0 = never, below 0 = not told.</summary>
+    private readonly double _displayTimeout = double.TryParse(Program.Option("--display-timeout", ""), out var seconds) ? seconds : -1;
+    /// <summary>What PrintWindow gave last for the top of the page: the empty page before a card, then that card.</summary>
+    private byte[] _previous = [];
 
     internal ProbeWindow(string directory, string suffix, string[] cards, bool dark, double width)
     {
@@ -224,7 +235,7 @@ internal sealed class ProbeWindow
         try
         {
             Native.GetWindowRect(_hwnd, out var rect);
-            Log($"scale={_root.XamlRoot.RasterizationScale} dpi={Native.GetDpiForWindow(_hwnd)} theme={_root.RequestedTheme} width={_width} window=({rect.Left},{rect.Top})-({rect.Right},{rect.Bottom}) product={ProbeApp.Product.GetName().Version} cards={_cards.Length}");
+            Log($"scale={_root.XamlRoot.RasterizationScale} dpi={Native.GetDpiForWindow(_hwnd)} theme={_root.RequestedTheme} width={_width} window=({rect.Left},{rect.Top})-({rect.Right},{rect.Bottom}) product={ProbeApp.Product.GetName().Version} cards={_cards.Length} mode={(_island is null ? "window" : "island")} display-timeout={_displayTimeout} idle={Native.IdleSeconds():F0}");
             var viewType = ProbeApp.Product.GetType("FluentCode.Pages.OpenCode.OpenCodeNativeUiPartView", true)!;
             foreach (var path in _cards)
             {
@@ -233,7 +244,9 @@ internal sealed class ProbeWindow
                 ProbeApp.Faults.Clear();
                 var view = Activator.CreateInstance(viewType, true)!;
                 var card = (FrameworkElement)viewType.GetProperty("Element", Any)!.GetValue(view)!;
-                _host.Children.Clear(); _host.Children.Add(card);
+                _host.Children.Clear();
+                if (_island is null) await Blank();
+                _host.Children.Add(card);
                 // The final tool state the server sends for a native_ui part.
                 using var state = JsonDocument.Parse(JsonSerializer.Serialize(new { status = "completed", input = new { source = File.ReadAllText(path), title = name } }));
                 void Send() => viewType.GetMethod("Update", Any, [typeof(JsonElement?)])!.Invoke(view, [state.RootElement]);
@@ -312,7 +325,8 @@ internal sealed class ProbeWindow
     /// past-parent    a child that reaches more than 1 DIP past its parent where it is drawn (canvases are meant to, and
     ///                what a scrolled area cuts off is not drawn);
     /// overlap        two children of a stack that cover each other by more than 1 DIP in both directions;
-    /// glyph-at-edge  an icon, a radio circle or a check box less than 4 DIP from the border of the control that frames it;
+    /// glyph-at-edge  an icon (its drawn square), a radio circle or a check box less than 4 DIP from the border of the
+    ///                control that frames it;
     /// mark-off-line  a radio circle or check box whose centre is more than 2 DIP off the centre of its label's first line.
     /// </summary>
     private static void Describe(DependencyObject node, FrameworkElement card, List<object> parts, List<string> trimmed, Control? tile = null, Rect? seen = null)
@@ -350,6 +364,8 @@ internal sealed class ProbeWindow
             && (node is IconElement || glyph.Name is "OuterEllipse" or "CheckOuterEllipse" or "NormalRectangle" || node is TextBlock { Text.Length: > 0, FontFamily.Source: var font } && (font.Contains("Icons", StringComparison.Ordinal) || font.Contains("MDL2", StringComparison.Ordinal))))
         {
             var box = In(glyph, tile); var edge = tile.BorderThickness;
+            // An icon is drawn in the middle of its box, as large as the shorter side (a combo box's arrow is 12 x 32).
+            if (node is IconElement) { var side = Math.Min(box.Width, box.Height); box = new Rect(box.X + (box.Width - side) / 2, box.Y + (box.Height - side) / 2, side, side); }
             var inset = Math.Min(Math.Min(box.X - edge.Left, box.Y - edge.Top), Math.Min(tile.ActualWidth - edge.Right - box.Right, tile.ActualHeight - edge.Bottom - box.Bottom));
             if (inset < 4) Flag("glyph-at-edge", inset, glyph, tile);
             return;
@@ -389,8 +405,18 @@ internal sealed class ProbeWindow
 
     // ---- the picture ----------------------------------------------------------------------------------------------
 
-    /// <summary>The card with its margin, in device pixels. Returns width and height.</summary>
-    private async Task<int[]> Capture(string name)
+    /// <summary>The empty page as PrintWindow gives it now: what the next card's picture has to differ from.</summary>
+    private async Task Blank()
+    {
+        _scroll.ChangeView(null, 0, null, true);
+        await Task.Delay(150);
+        _root.UpdateLayout();
+        Native.GetClientRect(_hwnd, out var client);
+        if (!PrintClient(client.Right - client.Left, client.Bottom - client.Top, out _previous)) _previous = [];
+    }
+
+    /// <summary>The card with its margin, in device pixels: the file, its size, and whether it is evidence of looks.</summary>
+    private async Task<object> Capture(string name)
     {
         var target = new RenderTargetBitmap();
         await target.RenderAsync(_page);
@@ -398,13 +424,14 @@ internal sealed class ProbeWindow
         var own = new byte[buffer.Length];
         using (var reader = DataReader.FromBuffer(buffer)) reader.ReadBytes(own);
         // XAML's own render can differ from what the screen draws: the file says so in its name.
-        if (_island is not null) { await Save(name + "-not-evidence", own, target.PixelWidth, target.PixelHeight); return [target.PixelWidth, target.PixelHeight]; }
+        if (_island is not null) { await Save(name + "-not-evidence", own, target.PixelWidth, target.PixelHeight); return new { file = name + "-not-evidence.png", size = new[] { target.PixelWidth, target.PixelHeight }, evidence = false }; }
         var scale = _root.XamlRoot.RasterizationScale;
         Native.GetClientRect(_hwnd, out var client);
         int width = client.Right - client.Left, viewport = client.Bottom - client.Top;
         var height = Math.Min((int)Math.Round(_page.ActualHeight * scale), viewport * 8); // At most eight window heights.
         var step = (viewport - 40) / 20 * 20; // A whole number of device pixels and of DIP at 100% and 125%.
         var pixels = new byte[width * height * 4];
+        double idle = Native.IdleSeconds(), changed = -1;
         for (var top = 0; top < height; top += step)
         {
             Guard("capture " + name);
@@ -413,11 +440,26 @@ internal sealed class ProbeWindow
             _root.UpdateLayout();
             var actual = (int)Math.Round(_scroll.VerticalOffset * scale);
             if (!PrintClient(width, viewport, out var page)) throw new InvalidOperationException("PrintWindow failed for " + name);
+            if (top == 0)
+            {
+                // The share of pixels that differ from the capture before this card: none when PrintWindow returns an older frame.
+                var differ = 0;
+                if (_previous.Length == page.Length)
+                    for (var index = 0; index < page.Length; index += 4)
+                        if (Math.Abs(page[index] - _previous[index]) > 8 || Math.Abs(page[index + 1] - _previous[index + 1]) > 8 || Math.Abs(page[index + 2] - _previous[index + 2]) > 8) differ++;
+                changed = _previous.Length == page.Length ? 100.0 * differ / (page.Length / 4) : -1;
+                _previous = page;
+            }
             var rows = Math.Min(viewport, height - actual);
             if (rows > 0) System.Buffer.BlockCopy(page, 0, pixels, actual * width * 4, rows * width * 4);
             if (viewport >= height) break;
         }
-        await Save(name, pixels, width, height);
+        idle = Math.Max(idle, Native.IdleSeconds());
+        var awake = _displayTimeout == 0 || _displayTimeout > 0 && idle < _displayTimeout;
+        var evidence = awake && changed > 0;
+        var file = name + (evidence ? "" : "-not-evidence");
+        await Save(file, pixels, width, height);
+        Log($"EVIDENCE {file}.png: {(evidence ? "yes" : "NO")}; last input {idle:F0} s ago, display timeout {(_displayTimeout < 0 ? "not told" : _displayTimeout == 0 ? "never" : _displayTimeout + " s")}, {changed:F2}% of the pixels differ from the capture before the card");
         // How far XAML's own render is from what the compositor drew: the share of pixels within 8 levels in every channel.
         if (target.PixelWidth == width && target.PixelHeight == height)
         {
@@ -427,7 +469,7 @@ internal sealed class ProbeWindow
             Log($"AGREEMENT {name}: {100.0 * same / (width * height):F2}% of {width}x{height} pixels of XAML's own render are within 8 levels of PrintWindow");
         }
         else Log($"AGREEMENT {name}: sizes differ, PrintWindow {width}x{height}, XAML's own render {target.PixelWidth}x{target.PixelHeight}");
-        return [width, height];
+        return new { file = file + ".png", size = new[] { width, height }, evidence, idle = Math.Round(idle), changed = Math.Round(changed, 2) };
     }
 
     private async Task Save(string name, byte[] pixels, int width, int height)
@@ -495,4 +537,13 @@ internal static class Native
     [DllImport("gdi32.dll")] internal static extern bool DeleteDC(nint dc);
     [DllImport("kernel32.dll")] internal static extern uint SetErrorMode(uint mode);
     [DllImport("user32.dll")] internal static extern nint SetThreadDpiAwarenessContext(nint context);
+    [StructLayout(LayoutKind.Sequential)] private struct LASTINPUTINFO { internal uint Size, Time; }
+    [DllImport("user32.dll")] private static extern bool GetLastInputInfo(ref LASTINPUTINFO info);
+    [DllImport("kernel32.dll")] private static extern uint GetTickCount();
+    /// <summary>Seconds since the last keyboard or mouse input of the person at the desk. Read only.</summary>
+    internal static double IdleSeconds()
+    {
+        var info = new LASTINPUTINFO { Size = 8 };
+        return GetLastInputInfo(ref info) ? unchecked(GetTickCount() - info.Time) / 1000.0 : double.MaxValue;
+    }
 }

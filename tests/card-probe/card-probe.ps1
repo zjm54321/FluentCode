@@ -3,18 +3,24 @@
 # dictionaries from a copy of a Debug publish folder and shows one window outside every monitor, without activation,
 # without input. Run it under the build lock:  bash /tmp/opencode/lane.sh run <lane> powershell.exe -NoProfile
 #   -ExecutionPolicy Bypass -File tests/card-probe/card-probe.ps1 -Build -Out <dir> -Cards <file or directory>
-#   -Out    directory for the pictures (name-theme-scale.png; at a given scale name-theme-scale-not-evidence.png) and
-#           probe-theme-scale.log
+#   -Out    directory for the pictures and probe-theme-scale.log. A picture is name-theme-scale.png only when it is
+#           evidence of looks (see -Scale 0); every other one is name-theme-scale-not-evidence.png
 #   -Cards  one .oui file, or a directory of .oui files
 #   -Theme  light | dark          -Width  card width in DIP (808)
-#   -Scale  percent, 125 by default (the owner's setting); 0 = whatever the nearest monitor has. A given scale does
-#           not depend on the monitors: with them off Windows offers one 1024 x 768 display at 100%.
+#   -Scale  percent, 125 by default (the owner's setting): XAML's own render, layout numbers only, never evidence.
+#           0 = a real window at the scale of the nearest monitor, captured with PrintWindow. Such a picture is
+#           evidence only while the display is awake: the last input is more recent than the display's idle timeout
+#           and the capture differs from the one of the empty page before the card (the probe checks both per
+#           picture and logs an EVIDENCE line). The list of monitors does not tell: an idle display sleeps and is
+#           still listed. Nothing here wakes the display.
+#   -RequireAwake  do nothing and exit 5 unless the last input is more recent than the display's idle timeout
+#   -Batch  cards per probe process (16; use 8 with -Scale 0, where tall cards are captured page by page)
 #   -App    the product's publish folder (default: the newest artifacts/native-debug-*/publish of this clone)
 #   -Build  build the probe first (offline, from the NuGet cache; never the product)
 #   -ErrorPaths  the other ways to the error bar: a card that failed is reported a second time (REPEAT line: the bar
 #           must stay the same), and the renderer of a card that was drawn is made to fail in a repaint and in a theme
 #           change (data lines name+repaint-fails and name+theme-change-fails)
-# Each probe process draws at most 16 cards and ends by itself within 50 seconds; this script ends its whole process
+# Each probe process draws at most -Batch cards and ends by itself within 50 seconds; this script ends its whole process
 # tree after 60 at the latest, also when the script itself is stopped, and reports whether a probe process is left.
 [CmdletBinding()]
 param(
@@ -25,7 +31,9 @@ param(
     [int]$Width = 808,
     [string]$App = '',
     [switch]$Build,
-    [switch]$ErrorPaths
+    [switch]$ErrorPaths,
+    [switch]$RequireAwake,
+    [ValidateRange(1,16)][int]$Batch = 16
 )
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new()
@@ -88,6 +96,14 @@ public static class CardProbeLauncher {
     [DllImport("kernel32.dll", SetLastError = true)] static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
     [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetExitCodeProcess(IntPtr process, out uint code);
     [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+    [StructLayout(LayoutKind.Sequential)] struct LASTINPUTINFO { public uint Size, Time; }
+    [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO info);
+    [DllImport("kernel32.dll")] static extern uint GetTickCount();
+    // Seconds since the last keyboard or mouse input. Read only.
+    public static double IdleSeconds() {
+        LASTINPUTINFO info = new LASTINPUTINFO(); info.Size = 8;
+        return GetLastInputInfo(ref info) ? unchecked(GetTickCount() - info.Time) / 1000.0 : double.MaxValue;
+    }
 
     // Starts the probe suspended inside a job that dies with this launcher, without the "application starting" cursor,
     // and ends the whole job when the time is up. Returns the exit code, or 124 after a forced end.
@@ -129,19 +145,27 @@ public static class CardProbeLauncher {
     }
 }
 '@
-# The display state, read before the run. With the monitors off or asleep Windows offers one 1024 x 768 display at
-# 100%; a hidden window then cannot get the monitor's scale and PrintWindow can return an older frame.
+# The display state, read before the run. With the monitors off Windows offers one 1024 x 768 display at 100% and a
+# hidden window cannot get the monitor's scale. A display that sleeps after its idle timeout is still listed, but
+# the compositor presents no frames and PrintWindow can return an older one: hence the idle test.
 Add-Type -AssemblyName System.Windows.Forms
 $screens = @([System.Windows.Forms.Screen]::AllScreens | ForEach-Object { '{0}x{1}{2}' -f $_.Bounds.Width, $_.Bounds.Height, $(if ($_.Primary) { ' primary' } else { '' }) })
 $off = $screens.Count -eq 1 -and $screens[0] -like '1024x768*'
-$evidence = if ($Scale -ne 0) { 'no (a given scale is XAML''s own render: layout numbers only)' } elseif ($off) { 'NO (monitors off: layout numbers only)' } else { 'yes' }
-Write-Output "DISPLAY screens=[$($screens -join ', ')] monitors-off=$off pictures-are-evidence=$evidence"
+# Seconds of idle after which the display turns off (the plan's VIDEOIDLE value for the present power source; 0 = never).
+$indexes = @(powercfg.exe /query SCHEME_CURRENT SUB_VIDEO VIDEOIDLE | Select-String '0x[0-9a-fA-F]{8}\s*$' | ForEach-Object { [Convert]::ToInt32(($_.Line -replace '.*(0x[0-9a-fA-F]{8})\s*$', '$1'), 16) })
+$battery = [System.Windows.Forms.SystemInformation]::PowerStatus.PowerLineStatus -eq 'Offline'
+$timeout = if ($indexes.Count -ge 2) { $indexes[$indexes.Count - $(if ($battery) { 1 } else { 2 })] } else { -1 }
+$idle = [Math]::Round([CardProbeLauncher]::IdleSeconds())
+$awake = !$off -and ($timeout -eq 0 -or ($timeout -gt 0 -and $idle -lt $timeout))
+$evidence = if ($Scale -ne 0) { 'no (a given scale is XAML''s own render: layout numbers only)' } elseif (!$awake) { 'NO (display off or asleep: layout numbers only)' } else { 'per picture (see the EVIDENCE lines of the log)' }
+Write-Output "DISPLAY screens=[$($screens -join ', ')] monitors-off=$off idle-seconds=$idle display-timeout=$timeout display-awake=$awake pictures-are-evidence=$evidence"
+if ($RequireAwake -and !$awake) { Write-Output 'REFUSED: the display is off or asleep (last input older than the display timeout); nothing was started.'; exit 5 }
 $exe = Join-Path $mirror 'CardProbe.exe'
 $worst = 0
-for ($start = 0; $start -lt $files.Count; $start += 16) {
+for ($start = 0; $start -lt $files.Count; $start += $Batch) {
     $list = Join-Path $Out ('cards-' + $start + '.txt')
-    $files[$start..([Math]::Min($start + 15, $files.Count - 1))] | Set-Content -Encoding UTF8 $list
-    $arguments = '--out "' + $Out + '" --cards "' + $list + '" --theme ' + $Theme + ' --width ' + $Width
+    $files[$start..([Math]::Min($start + $Batch - 1, $files.Count - 1))] | Set-Content -Encoding UTF8 $list
+    $arguments = '--out "' + $Out + '" --cards "' + $list + '" --theme ' + $Theme + ' --width ' + $Width + ' --display-timeout ' + $timeout
     if ($Scale -ne 0) { $arguments += ' --scale ' + $Scale }
     if ($ErrorPaths) { $arguments += ' --error-paths' }
     $processId = 0; $forced = $false; $started = [DateTime]::UtcNow
