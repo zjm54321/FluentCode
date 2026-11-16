@@ -294,6 +294,10 @@ internal sealed class OpenCodeToolDetailPopup
             Child = _overlay,
             IsLightDismissEnabled = false,
         };
+        // 读屏：大视图是一个对话框。ContentDialog 也是在自己的 Popup 上设置这一标记
+        // （microsoft-ui-xaml winui3/release/2.6.5, src/dxaml/xcp/dxaml/lib/ContentDialog_Partial.cpp, PreparePopup），
+        // Popup 的 peer 据此上报 IsDialog。只标在 Popup 上，不同时标在表面上——否则读屏会读到两层对话框。
+        AutomationProperties.SetIsDialog(_dialogPopup, true);
     }
 
     internal static OpenCodeToolDetailPopup Shared => _shared ??= new OpenCodeToolDetailPopup();
@@ -682,7 +686,16 @@ internal sealed class OpenCodeToolDetailPopup
         var header = content.DetailHeader;
         chrome.Set(header.Glyph, header.Title, header.Target, header.StatusText, header.StatusBrushKey ?? OpenCodeToolTheme.TextSecondary, header.DurationText);
         _viewModeButton.Visibility = Visibility.Collapsed;
-        var name = "详情：" + (header.AccessibleName.Length > 0 ? header.AccessibleName : header.Title);
+        SetAccessibleName("详情：" + (header.AccessibleName.Length > 0 ? header.AccessibleName : header.Title));
+    }
+
+    /// <summary>
+    /// 预览与大视图共用的无障碍名称。大视图的 Popup 也带上它：上报“对话框”的是 Popup 的 peer，
+    /// 没有名称时读屏只会读出系统通用的弹出窗口名称，而不是这是哪一项的详情。
+    /// </summary>
+    private void SetAccessibleName(string name)
+    {
+        AutomationProperties.SetName(_dialogPopup, name);
         AutomationProperties.SetName(_dialogPresenter, name);
         AutomationProperties.SetName(_previewPresenter, name);
     }
@@ -733,9 +746,7 @@ internal sealed class OpenCodeToolDetailPopup
         _updatingToggles = true;
         _viewModeButton.SelectedItem = _options.Unified ? _unifiedItem : _sideBySideItem;
         _updatingToggles = false;
-        var name = "工具详情：" + model.AccessibleName;
-        AutomationProperties.SetName(_dialogPresenter, name);
-        AutomationProperties.SetName(_previewPresenter, name);
+        SetAccessibleName("工具详情：" + model.AccessibleName);
     }
 
     private void Rebuild(bool keepScroll)
@@ -1282,6 +1293,8 @@ internal sealed class OpenCodeToolDetailPopup
             Name = OpenCodeInteractionUi.StyledText(string.Empty, large ? OpenCodeInteractionUi.SubtitleStyleKey : OpenCodeInteractionUi.BodyStrongStyleKey, false);
             Name.VerticalAlignment = VerticalAlignment.Center;
             Name.TextWrapping = TextWrapping.Wrap;
+            // 读屏的标题导航：大视图的标题是一级标题。预览不获得焦点，不设。
+            if (large) AutomationProperties.SetHeadingLevel(Name, Microsoft.UI.Xaml.Automation.Peers.AutomationHeadingLevel.Level1);
             Target = OpenCodeInteractionUi.StyledText(string.Empty, OpenCodeInteractionUi.CodeStyleKey, false);
             Target.TextWrapping = TextWrapping.NoWrap;
             Target.TextTrimming = TextTrimming.CharacterEllipsis;
