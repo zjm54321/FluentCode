@@ -1,0 +1,150 @@
+# Silent pictures of native cards (tests/card-probe/CardProbe.cs). Not part of tests/run-suite.py.
+# It never starts FluentCode: CardProbe.exe is its own program that loads the product's assembly and resource
+# dictionaries from a copy of a Debug publish folder and shows one window outside every monitor, without activation,
+# without input. Run it under the build lock:  bash /tmp/opencode/lane.sh run <lane> powershell.exe -NoProfile
+#   -ExecutionPolicy Bypass -File tests/card-probe/card-probe.ps1 -Build -Out <dir> -Cards <file or directory>
+#   -Out    directory for the pictures (name-theme-scale.png) and probe-theme-scale.log
+#   -Cards  one .oui file, or a directory of .oui files
+#   -Theme  light | dark          -Width  card width in DIP (808)
+#   -Scale  percent, 125 by default (the owner's setting); 0 = whatever the nearest monitor has. A given scale does
+#           not depend on the monitors: with them off Windows offers one 1024 x 768 display at 100%.
+#   -App    the product's publish folder (default: the newest artifacts/native-debug-*/publish of this clone)
+#   -Build  build the probe first (offline, from the NuGet cache; never the product)
+# Each probe process draws at most 16 cards and ends by itself within 50 seconds; this script ends its whole process
+# tree after 60 at the latest, also when the script itself is stopped, and reports whether a probe process is left.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory=$true)][string]$Out,
+    [Parameter(Mandatory=$true)][string]$Cards,
+    [ValidateSet('light','dark')][string]$Theme = 'light',
+    [ValidateRange(0,300)][int]$Scale = 125,
+    [int]$Width = 808,
+    [string]$App = '',
+    [switch]$Build
+)
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new()
+$repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+if (!$App) { $App = Get-ChildItem (Join-Path $repo 'artifacts') -Directory -Filter 'native-debug-*' | Sort-Object Name | Select-Object -Last 1 | ForEach-Object { Join-Path $_.FullName 'publish' } }
+if (!$App -or !(Test-Path (Join-Path $App 'FluentCode.dll'))) { throw "No product build at '$App'; build the product first (lane.sh build)." }
+$App = (Resolve-Path $App).Path
+New-Item -ItemType Directory -Force -Path $Out | Out-Null
+$Out = (Resolve-Path $Out).Path
+$files = @(if (Test-Path $Cards -PathType Container) { Get-ChildItem $Cards -Filter '*.oui' | Sort-Object Name | ForEach-Object FullName } else { (Resolve-Path $Cards).Path })
+if ($files.Count -eq 0) { throw "No .oui file at $Cards." }
+if (Get-Process -Name CardProbe -ErrorAction SilentlyContinue) { throw 'A CardProbe process is already running; refusing to start another.' }
+$bin = Join-Path $PSScriptRoot 'bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64'
+if ($Build) {
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    $msbuild = & $vswhere -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild\Current\Bin\MSBuild.exe' | Select-Object -First 1
+    if (-not $msbuild) { throw 'Visual Studio MSBuild missing; nothing will be installed.' }
+    $cache = Join-Path $env:USERPROFILE '.nuget\packages'
+    & $msbuild (Join-Path $PSScriptRoot 'CardProbe.csproj') /restore /t:Build /m:1 /nologo /verbosity:minimal /warnaserror /p:TreatWarningsAsErrors=true /p:Configuration=Debug /p:Platform=x64 "/p:RestoreSources=$cache" /p:RestoreLockedMode=true /p:NuGetAudit=false "/flp:logfile=$Out\card-probe-msbuild.log;verbosity=minimal;encoding=UTF-8"
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+if (!(Test-Path (Join-Path $bin 'CardProbe.exe'))) { throw "Probe not built: $bin (use -Build)." }
+# The probe runs in a copy of the product's folder, so the product's build output stays as it was built.
+$mirror = Join-Path $PSScriptRoot 'bin\app'
+& robocopy.exe $App $mirror /MIR /XF *.pdb FluentCode.exe /NFL /NDL /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "Copying the product's folder failed: robocopy $LASTEXITCODE" }
+foreach ($name in 'CardProbe.exe', 'CardProbe.dll', 'CardProbe.runtimeconfig.json') { Copy-Item (Join-Path $bin $name) $mirror -Force }
+# The product's compiled resources (App.xaml, Styles, the control libraries' themes) under the name the probe's process looks for.
+Copy-Item (Join-Path $mirror 'FluentCode.pri') (Join-Path $mirror 'resources.pri') -Force
+# The product keeps its data under this root when it is set; nothing of the user's is read or written.
+$env:FC_STARTUP_SMOKE_ROOT = Join-Path $Out 'appdata'
+Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class CardProbeLauncher {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct STARTUPINFO {
+        public int cb; public string lpReserved, lpDesktop, lpTitle;
+        public int dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags;
+        public short wShowWindow, cbReserved2; public IntPtr lpReserved2, hStdInput, hStdOutput, hStdError;
+    }
+    [StructLayout(LayoutKind.Sequential)] struct PROCESS_INFORMATION { public IntPtr hProcess, hThread; public int dwProcessId, dwThreadId; }
+    [StructLayout(LayoutKind.Sequential)] struct BASIC_LIMITS {
+        public long PerProcessUserTimeLimit, PerJobUserTimeLimit; public uint LimitFlags; public UIntPtr MinimumWorkingSetSize, MaximumWorkingSetSize;
+        public uint ActiveProcessLimit; public UIntPtr Affinity; public uint PriorityClass, SchedulingClass;
+    }
+    [StructLayout(LayoutKind.Sequential)] struct IO_COUNTERS { public ulong a, b, c, d, e, f; }
+    [StructLayout(LayoutKind.Sequential)] struct EXTENDED_LIMITS {
+        public BASIC_LIMITS Basic; public IO_COUNTERS Io; public UIntPtr ProcessMemoryLimit, JobMemoryLimit, PeakProcessMemoryUsed, PeakJobMemoryUsed;
+    }
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool CreateProcessW(string application, StringBuilder command,
+        IntPtr processAttributes, IntPtr threadAttributes, bool inherit, uint flags, IntPtr environment, string directory, ref STARTUPINFO startup, out PROCESS_INFORMATION process);
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern IntPtr CreateJobObjectW(IntPtr attributes, string name);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetInformationJobObject(IntPtr job, int kind, ref EXTENDED_LIMITS limits, int length);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool TerminateJobObject(IntPtr job, uint code);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool TerminateProcess(IntPtr process, uint code);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern uint ResumeThread(IntPtr thread);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetExitCodeProcess(IntPtr process, out uint code);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+
+    // Starts the probe suspended inside a job that dies with this launcher, without the "application starting" cursor,
+    // and ends the whole job when the time is up. Returns the exit code, or 124 after a forced end.
+    public static int Run(string exe, string arguments, string directory, int milliseconds, out int processId, out bool forced) {
+        processId = 0; forced = false;
+        IntPtr job = CreateJobObjectW(IntPtr.Zero, null);
+        if (job == IntPtr.Zero) throw new Win32Exception();
+        try {
+            EXTENDED_LIMITS limits = new EXTENDED_LIMITS();
+            limits.Basic.LimitFlags = 0x2000; // JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+            if (!SetInformationJobObject(job, 9, ref limits, Marshal.SizeOf(typeof(EXTENDED_LIMITS)))) throw new Win32Exception();
+            STARTUPINFO startup = new STARTUPINFO();
+            startup.cb = Marshal.SizeOf(typeof(STARTUPINFO));
+            startup.dwFlags = 0x80; // STARTF_FORCEOFFFEEDBACK
+            PROCESS_INFORMATION process;
+            StringBuilder command = new StringBuilder("\"" + exe + "\" " + arguments);
+            if (!CreateProcessW(exe, command, IntPtr.Zero, IntPtr.Zero, false, 0x4 /* CREATE_SUSPENDED */, IntPtr.Zero, directory, ref startup, out process))
+                throw new Win32Exception();
+            try {
+                processId = process.dwProcessId;
+                if (!AssignProcessToJobObject(job, process.hProcess)) {
+                    int error = Marshal.GetLastWin32Error();
+                    TerminateProcess(process.hProcess, 125);
+                    throw new Win32Exception(error, "The probe could not be put under the launcher's job; it was not started.");
+                }
+                ResumeThread(process.hThread);
+                if (WaitForSingleObject(process.hProcess, (uint)milliseconds) != 0) {
+                    forced = true;
+                    TerminateJobObject(job, 124);
+                    WaitForSingleObject(process.hProcess, 5000);
+                }
+                uint code;
+                GetExitCodeProcess(process.hProcess, out code);
+                return unchecked((int)code);
+            }
+            finally { CloseHandle(process.hThread); CloseHandle(process.hProcess); }
+        }
+        finally { CloseHandle(job); } // Closing the job ends anything of the tree that is still alive.
+    }
+}
+'@
+# The display state, read before the run. With the monitors off or asleep Windows offers one 1024 x 768 display at
+# 100%; a hidden window then cannot get the monitor's scale and PrintWindow can return an older frame.
+Add-Type -AssemblyName System.Windows.Forms
+$screens = @([System.Windows.Forms.Screen]::AllScreens | ForEach-Object { '{0}x{1}{2}' -f $_.Bounds.Width, $_.Bounds.Height, $(if ($_.Primary) { ' primary' } else { '' }) })
+$off = $screens.Count -eq 1 -and $screens[0] -like '1024x768*'
+$evidence = if ($Scale -ne 0) { 'no (a given scale is XAML''s own render: layout numbers only)' } elseif ($off) { 'NO (monitors off: layout numbers only)' } else { 'yes' }
+Write-Output "DISPLAY screens=[$($screens -join ', ')] monitors-off=$off pictures-are-evidence=$evidence"
+$exe = Join-Path $mirror 'CardProbe.exe'
+$worst = 0
+for ($start = 0; $start -lt $files.Count; $start += 16) {
+    $list = Join-Path $Out ('cards-' + $start + '.txt')
+    $files[$start..([Math]::Min($start + 15, $files.Count - 1))] | Set-Content -Encoding UTF8 $list
+    $arguments = '--out "' + $Out + '" --cards "' + $list + '" --theme ' + $Theme + ' --width ' + $Width
+    if ($Scale -ne 0) { $arguments += ' --scale ' + $Scale }
+    $processId = 0; $forced = $false; $started = [DateTime]::UtcNow
+    $code = [CardProbeLauncher]::Run($exe, $arguments, $mirror, 60000, [ref]$processId, [ref]$forced)
+    $seconds = [Math]::Round(([DateTime]::UtcNow - $started).TotalSeconds, 1)
+    Start-Sleep -Milliseconds 300
+    $left = @(Get-Process -Name CardProbe -ErrorAction SilentlyContinue).Count
+    Write-Output "PROBE cards=$start.. pid=$processId exit=$code forced-end=$forced seconds=$seconds processes-left=$left"
+    if ($left -ne 0) { exit 126 }
+    if ($code -ne 0) { $worst = $code }
+}
+exit $worst

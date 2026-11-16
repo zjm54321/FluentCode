@@ -106,3 +106,9 @@ python tests/run-suite.py --windows --root "artifacts\windows-ci-suite-$(Get-Dat
   - 原生终端着色器与快速访问编辑器按钮的前景继承色是否正确更新。
   - 测试结束前在 `finally` 块中**严格还原用户原有的 Windows 系统主题设置**。
 > **注意**：由于该测试会直接改变宿主 Windows 桌面的外观，因此故意排除在全自动套件之外，需开发者手动触发。
+
+---
+
+## 5. 原生卡片静默取图（Card Probe）
+
+`tests/card-probe/card-probe.ps1` 不在自动化套件内，用来看一张原生卡片在产品渲染器里实际长什么样：它启动独立的小程序 `CardProbe.exe`（不是 FluentCode），在一份 Debug 发布目录的副本里加载产品程序集和产品的资源字典，用产品的 `OpenCodeNativeUiPartView` 渲染 `.oui` 文件，每张卡片输出一张图片和一行布局数据（表格各列宽度、各行高度、单选项圆圈与标题的位置、被截断的文字，单位 DIP）。窗口放在所有显示器之外，不激活、不置顶、不进任务栏和 Alt+Tab，不发送键盘鼠标输入、不碰剪贴板；进程 50 秒内自行退出，脚本在 60 秒时结束整个进程树并报告是否有残留进程。运行方式：先构建产品，再执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/card-probe/card-probe.ps1 -Build -Out <新目录> -Cards <.oui 文件或目录> [-Theme light|dark] [-Scale 125|100|0] [-Width 808]`。`-Scale 0` 用显示器自身的缩放并以 `PrintWindow` 取图，这才是屏幕上的真实画面；指定缩放（默认 125）时图片是 XAML 自己的渲染结果，只用来核对布局数字。显示器关闭或休眠时 Windows 只报告一块 1024×768、100% 的显示器，此时的图片不能当作证据，脚本开头的 `DISPLAY` 行会说明这一点。
