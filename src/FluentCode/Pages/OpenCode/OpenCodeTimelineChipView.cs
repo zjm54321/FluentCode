@@ -117,7 +117,9 @@ internal sealed class OpenCodeTimelineChipView : IOpenCodeDetailContentSource
             Height = OpenCodeTimelineRowMetrics.Height(null),
             Padding = new Thickness(8, 0, 8, 0),
             BorderThickness = new Thickness(0),
-            Style = OpenCodeInteractionUi.TryStyle("OpenCodeTransparentToolButtonStyle"),
+            // 与工具行 / 思考行（A21 / A22）同一写法：三种时间线行悬停、按下的底色必须一致。
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            Style = OpenCodeInteractionUi.TryStyle("SubtleButtonStyle"),
         };
         AutomationProperties.SetAutomationId(_chip, automationId ?? string.Empty);
         AutomationProperties.SetHelpText(_chip, _completionNotice ? "按 Enter 打开子会话，悬停查看结果" : "悬停或按 Enter 查看完整内容，Esc 关闭");

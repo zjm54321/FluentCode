@@ -375,9 +375,9 @@ internal static class Program
     // from the stock templates in the lane report, not here.
     private static void StockControlRows(Func<string, string> Read)
     {
-        // A21 / A22: stock subtle style, local geometry, transparent at rest in every theme
+        // A21 / A22 and their sibling chip row: stock subtle style, local geometry, transparent at rest in every theme
         // (the stock subtle fill at rest is ButtonFace in high contrast), 3 px selection rail untouched.
-        foreach (var (file, field) in new[] { ("OpenCodeToolPartView.cs", "_row"), ("OpenCodeReasoningRowView.cs", "_row") })
+        foreach (var (file, field) in new[] { ("OpenCodeToolPartView.cs", "_row"), ("OpenCodeReasoningRowView.cs", "_row"), ("OpenCodeTimelineChipView.cs", "_chip") })
         {
             var source = StripComments(Read("Pages/OpenCode/" + file));
             var start = source.IndexOf(field + " = new Button", StringComparison.Ordinal);
