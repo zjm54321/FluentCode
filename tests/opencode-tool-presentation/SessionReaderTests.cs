@@ -271,6 +271,10 @@ internal static partial class Program
         Check(hits[1] is { Number: 18, Tool: "opencode.shell", Field: "output" } && OpenCodeSessionToolData.HitLabel(hits[1]).EndsWith("的输出", StringComparison.Ordinal)
             && hits[2] is { Number: 3, Type: "user", Tool: null }, "search: hit in a tool output and in a user message");
         Check(reading.Notes.Single() == "还有 45 处命中没有列出", "search: unlisted hits are stated");
+        Check(OpenCodeSessionToolData.HitRuns("The Rake and the rake.", "rake").SequenceEqual(new[] { ("The ", false), ("Rake", true), (" and the ", false), ("rake", true), (".", false) })
+            && OpenCodeSessionToolData.HitRuns("no match here", "rake").SequenceEqual(new[] { ("no match here", false) })
+            && OpenCodeSessionToolData.HitRuns("rake", null).SequenceEqual(new[] { ("rake", false) }) && OpenCodeSessionToolData.HitRuns("", "rake").Count == 0,
+            "search: the matched text can be emphasised, in the snippet's own casing");
 
         var budget = OpenCodeSessionToolData.ParseReading(Lines(ReaderHead, "", "5 hits in 2 matching messages for \"rake\". Showing up to 20, newest first.", "",
             "#9 compaction summary", "the rake was moved", "", "Search output budget reached. Read this hit: " + Recipe("\"mode\":\"message\",\"message\":8,\"part\":1,\"maxChars\":2200"), "",

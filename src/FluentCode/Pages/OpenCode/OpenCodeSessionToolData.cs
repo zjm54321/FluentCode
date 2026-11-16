@@ -587,6 +587,22 @@ internal static class OpenCodeSessionToolData
         ? OpenCodeToolRowPresentation.DisplayName(tool) + (hit.Field == "input" ? "的输入" : hit.Field == "output" ? "的输出" : " · " + hit.Field)
         : hit.Field switch { "text" => "正文", "reasoning" => "思考", "summary" => "压缩摘要", var other => other };
 
+    /// <summary>A snippet split around the occurrences of the query (case-insensitive, as the server searches), so the view can emphasise them.</summary>
+    internal static IReadOnlyList<(string Text, bool Match)> HitRuns(string snippet, string? query)
+    {
+        var runs = new List<(string Text, bool Match)>();
+        var pos = 0;
+        while (!string.IsNullOrEmpty(query) && pos < snippet.Length && snippet.IndexOf(query, pos, StringComparison.OrdinalIgnoreCase) is var at and >= 0)
+        {
+            if (at > pos) runs.Add((snippet[pos..at], false));
+            runs.Add((snippet.Substring(at, query.Length), true));
+            pos = at + query.Length;
+        }
+
+        if (pos < snippet.Length) runs.Add((snippet[pos..], false));
+        return runs;
+    }
+
     /// <summary>"第 19 条 · 助手 · 11-16 04:45 · model".</summary>
     internal static string EntryLabel(OpenCodeSessionEntry entry)
         => string.Join(" · ", new[] { "第 " + Count(entry.Number) + " 条", TypeLabel(entry.Type), entry.Time, entry.Model }.Where(part => !string.IsNullOrEmpty(part)));
