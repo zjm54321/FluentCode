@@ -63,7 +63,9 @@ internal sealed class OpenCodeReasoningRowView : IOpenCodeDetailContentSource
             Height = OpenCodeTimelineRowMetrics.Height(OpenCodeToolRowStatus.Completed),
             Padding = new Thickness(8, 0, 8, 0),
             BorderThickness = new Thickness(0),
-            Style = OpenCodeInteractionUi.TryStyle("OpenCodeTransparentToolButtonStyle"),
+            // 行 A22：与工具行相同，原生 SubtleButtonStyle + 本地几何；静止底色固定透明（高对比度下原生值是 ButtonFace）。
+            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            Style = OpenCodeInteractionUi.TryStyle("SubtleButtonStyle"),
         };
         _row.Click += (_, _) => OpenDetail();
         // Touch never starts the hover preview (a pan would leave it open); tap opens the detail.

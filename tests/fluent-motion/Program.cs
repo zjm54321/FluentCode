@@ -375,6 +375,29 @@ internal static class Program
     // from the stock templates in the lane report, not here.
     private static void StockControlRows(Func<string, string> Read)
     {
+        // A21 / A22: stock subtle style, local geometry, transparent at rest in every theme
+        // (the stock subtle fill at rest is ButtonFace in high contrast), 3 px selection rail untouched.
+        foreach (var (file, field) in new[] { ("OpenCodeToolPartView.cs", "_row"), ("OpenCodeReasoningRowView.cs", "_row") })
+        {
+            var source = StripComments(Read("Pages/OpenCode/" + file));
+            var start = source.IndexOf(field + " = new Button", StringComparison.Ordinal);
+            var button = start < 0 ? string.Empty : source[start..source.IndexOf("};", start, StringComparison.Ordinal)];
+            Check(button.Contains("Style = OpenCodeInteractionUi.TryStyle(\"SubtleButtonStyle\")", StringComparison.Ordinal)
+                && !source.Contains("OpenCodeTransparentToolButtonStyle", StringComparison.Ordinal),
+                "STATIC timeline row uses the stock subtle button style: " + file);
+            Check(button.Contains("Height = ", StringComparison.Ordinal) && button.Contains("Padding = new Thickness(8, 0, 8, 0)", StringComparison.Ordinal)
+                && button.Contains("BorderThickness = new Thickness(0)", StringComparison.Ordinal)
+                && button.Contains("SolidColorBrush(Microsoft.UI.Colors.Transparent)", StringComparison.Ordinal),
+                "STATIC timeline row keeps its local geometry and a transparent rest fill: " + file);
+            Check(source.Contains("Width = 3,", StringComparison.Ordinal) && source.Contains("CornerRadius = new CornerRadius(1.5),", StringComparison.Ordinal)
+                && source.Contains("Margin = new Thickness(0, 6, 0, 6),", StringComparison.Ordinal),
+                "STATIC timeline row keeps its 3 px selection rail: " + file);
+        }
+        var chipRows = Read("Pages/OpenCode/OpenCodeTimelineChipView.cs");
+        Check(chipRows.Contains("row.CornerRadius = new CornerRadius(4);", StringComparison.Ordinal)
+            && chipRows.Contains("internal static double Height(OpenCodeToolRowStatus? status) => IsRunning(status) ? 36 : 30;", StringComparison.Ordinal),
+            "STATIC timeline rows keep radius 4 and the 30 / 36 px heights");
+
         // A18. No WinUI geometry parser runs here, so the two new marks must stay inside the path grammar the older
         // marks already use in the running application: a letter for every segment, exactly its number of arguments,
         // an absolute first move, one closing Z per figure.
