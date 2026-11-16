@@ -46,7 +46,25 @@ internal static class ChromePresentationTests
         Check(overlay.Contains("OpenCodeBrowserChromePresentation.Describe(page.Url, page.Title") && overlay.Contains("_address.Text = _page?.PreviewPath ?? _page?.Url"), "STATIC chrome uses the tested address text; focus edits the full URL");
         Check(overlay.Contains("_back.Visibility = _forward.Visibility = _openExternal.Visibility = compact || preview ?"), "STATIC history and open-external are hidden on file previews");
         Check(overlay.Contains("_toolbar.Children.Add(_preview.Commands)") && !previewView.Contains("Height = new(48)"), "STATIC file preview commands share the one toolbar row");
-        Check(overlay.Contains("Width = 36, Height = 32") && previewView.Contains("Width = 36, Height = 32") && previewView.Contains("MinHeight = 32"), "STATIC toolbar hit targets are at least 32px");
+        Check(overlay.Contains("OpenCodeToolBar.Create(height: 32, plateWidth: 36, gap: 2, glyph: 16)") && previewView.Contains("Width = 36, Height = 32") && previewView.Contains("MinHeight = 32"), "STATIC toolbar hit targets are at least 32px");
+        Check(overlay.Contains("private readonly CommandBar _navigation = ToolBar(), _actions = ToolBar();")
+            && overlay.Contains("foreach (var command in new[] { _back, _forward, _refresh }) _navigation.PrimaryCommands.Add(command);")
+            && overlay.Contains("foreach (var command in new ICommandBarElement[] { _openExternal, more, _windowDivider, close }) _actions.PrimaryCommands.Add(command);")
+            && overlay.Contains("_navigation.Margin = new(-1, 0, 5, 0)") && overlay.Contains("_actions.Margin = new(1, 0, -1, 0);")
+            && overlay.Contains("OpenCodeToolBar.Separator(barHeight: 32, lineHeight: 20, side: 7)"),
+            "STATIC toolbar commands are two stock CommandBars in today's order, with the plates and the 1x20 divider at the positions the separate buttons had");
+        Check(overlay.Contains("bar.IsDynamicOverflowEnabled = false; bar.OverflowButtonVisibility = CommandBarOverflowButtonVisibility.Collapsed;"),
+            "STATIC narrow toolbars keep one more menu: the stock overflow button is off because the existing rule already moves commands into it");
+        Check(overlay.Contains("var shortcut = new KeyboardAccelerator { Key = key, Modifiers = modifiers, ScopeOwner = this };")
+            && overlay.Contains("AddShortcut(VirtualKey.Left, VirtualKeyModifiers.Menu, page => page.PreviewPath is null && page.CanGoBack, page => page.GoBack());")
+            && overlay.Contains("AddShortcut(VirtualKey.Right, VirtualKeyModifiers.Menu, page => page.PreviewPath is null && page.CanGoForward, page => page.GoForward());")
+            && overlay.Contains("AddShortcut(VirtualKey.F5, VirtualKeyModifiers.None, _ => true, _ => Refresh(stopIfLoading: false));"),
+            "STATIC back, forward and reload keys are scoped to the browser card and follow the same availability as their buttons");
+        Check(overlay.Contains("\"后退\", () => _page?.GoBack(), \"Alt+向左键\")") && overlay.Contains("\"前进\", () => _page?.GoForward(), \"Alt+向右键\")")
+            && overlay.Contains("ToolTipService.SetToolTip(button, name + \"（\" + shortcut + \"）\")")
+            && overlay.Contains("ToolTipService.SetToolTip(_refresh, stopping ? refreshName : refreshName + \"（F5）\")")
+            && overlay.Contains("_refresh.KeyboardAcceleratorTextOverride = stopping ? string.Empty : \"F5\";"),
+            "STATIC tooltips show the key that really works; the stop state shows none because F5 loads again");
         foreach (var name in new[] { "\"页面地址\"", "\"后退\"", "\"前进\"", "\"刷新\"", "\"更多\"", "\"关闭浏览器浮窗\"", "\"在外部浏览器打开\"" }) Check(overlay.Contains(name), "STATIC toolbar keeps the Narrator name " + name);
         foreach (var name in new[] { "\"在编辑器中打开\"", "\"在文件资源管理器中显示\"", "\"自动换行\"", "\"渲染\"", "\"源码\"" }) Check(previewView.Contains(name), "STATIC preview commands keep the Narrator name " + name);
         Check(overlay.Contains("preview && _compactToolbar") && previewView.Contains("internal async Task OpenAsync(bool editor)"), "STATIC file commands stay reachable from the more menu on narrow toolbars");

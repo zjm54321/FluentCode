@@ -21,7 +21,8 @@ namespace FluentCode.Pages.OpenCode;
 public sealed class OpenCodeBrowserOverlay : Grid
 {
     private const double OriginLabelMinWidth = 720, CommandLabelMinWidth = 1000;
-    private readonly StackPanel _actions = new() { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+    // Stock CommandBars at the toolbar's own metrics: 36×32 plates 2 DIP apart, 16-DIP glyphs.
+    private readonly CommandBar _navigation = ToolBar(), _actions = ToolBar();
     private readonly FlyoutPresenter _presenter;
     private readonly Grid _toolbar = new() { Padding = new(8, 0, 8, 0), BorderThickness = new(0, 0, 0, 1) };
     private readonly TextBox _address = new() { CornerRadius = new(16), MinWidth = 0, Height = 32, FontSize = 13, Padding = new(36, 4, 12, 4), VerticalAlignment = VerticalAlignment.Center };
@@ -29,9 +30,9 @@ public sealed class OpenCodeBrowserOverlay : Grid
     private readonly FontIcon _originIcon = new() { FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _originLabel = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel _originChip = new() { Orientation = Orientation.Horizontal, Margin = new(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-    private readonly Border _windowDivider = new() { Width = 1, Height = 20, Margin = new(6, 0, 6, 0) };
+    private readonly AppBarSeparator _windowDivider = OpenCodeToolBar.Separator(barHeight: 32, lineHeight: 20, side: 7);
     private readonly ProgressBar _loadingLine = new() { IsIndeterminate = true, VerticalAlignment = VerticalAlignment.Bottom, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
-    private readonly Button _back, _forward, _refresh, _openExternal;
+    private readonly AppBarButton _back, _forward, _refresh, _openExternal;
     private readonly Border _agentOutline = new() { BorderThickness = new(3), IsHitTestVisible = false, Opacity = 0 };
     private readonly Border _agentPill;
     private readonly TextBlock _activity = new() { FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
@@ -63,17 +64,15 @@ public sealed class OpenCodeBrowserOverlay : Grid
         var layout = new Grid();
         layout.RowDefinitions.Add(new() { Height = new(OpenCodeBrowserOverlayLayout.ToolbarHeight) });
         layout.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
-        _openExternal = Button("\uE8A7", "在外部浏览器打开", async () =>
+        _openExternal = Command("\uE8A7", "在外部浏览器打开", async () =>
         {
             if (_page?.Presentation == OpenCodeBrowserPresentation.ExternalWindow) await RunPageActionAsync(page => page.FocusAsync(page.Lifetime));
             else if (_page?.PreviewPath is null && Uri.TryCreate(_page?.Url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https") await Launcher.LaunchUriAsync(uri);
         });
-        _actions.Children.Add(_openExternal);
-        var more = Button("\uE712", "更多", () => { }); more.Flyout = MoreMenu(); _actions.Children.Add(more);
-        _windowDivider.Style = OpenCodeInteractionUi.TryStyle("OpenCodeDividerSurfaceStyle"); _actions.Children.Add(_windowDivider);
-        var close = Button("\uE8BB", "关闭浏览器浮窗", () => _workspace?.HideOverlay());
+        var more = Command("\uE712", "更多", () => { }); more.Flyout = MoreMenu();
+        var close = Command("\uE8BB", "关闭浏览器浮窗", () => _workspace?.HideOverlay(), "Esc");
         ToolTipService.SetToolTip(close, "关闭（Esc）");
-        _actions.Children.Add(close);
+        foreach (var command in new ICommandBarElement[] { _openExternal, more, _windowDivider, close }) _actions.PrimaryCommands.Add(command);
 
         // Reading order: navigation | address | preview commands | page tools | more and close.
         Theme(_toolbar, Grid.BorderBrushProperty, "DividerStrokeColorDefaultBrush");
@@ -83,10 +82,12 @@ public sealed class OpenCodeBrowserOverlay : Grid
             ("ButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
             ("ButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
             ("ButtonBackgroundDisabled", "SubtleFillColorTransparentBrush"));
-        var nav = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Margin = new(0, 0, 6, 0) };
-        _back = Button("\uE72B", "后退", () => _page?.GoBack()); _forward = Button("\uE72A", "前进", () => _page?.GoForward());
-        _refresh = Button("\uE72C", "刷新", () => { if (_page?.PreviewPath is not null) _ = _preview.ReadAsync(); else if (_page?.Loading == true) _page.Stop(); else _page?.Reload(); });
-        nav.Children.Add(_back); nav.Children.Add(_forward); nav.Children.Add(_refresh); _toolbar.Children.Add(nav);
+        _back = Command("\uE72B", "后退", () => _page?.GoBack(), "Alt+向左键"); _forward = Command("\uE72A", "前进", () => _page?.GoForward(), "Alt+向右键");
+        _refresh = Command("\uE72C", "刷新", () => Refresh(stopIfLoading: true), "F5");
+        foreach (var command in new[] { _back, _forward, _refresh }) _navigation.PrimaryCommands.Add(command);
+        // A command is its 36-DIP plate plus 1 DIP on each side; these margins put the plates where the separate Buttons were
+        // (first plate at the column's left edge, 6 DIP free before the address field).
+        _navigation.HorizontalAlignment = HorizontalAlignment.Left; _navigation.Margin = new(-1, 0, 5, 0); _toolbar.Children.Add(_navigation);
         var addressHost = new Grid { VerticalAlignment = VerticalAlignment.Center, Margin = new(0, 0, 8, 0) };
         // The address text is painted over the empty TextBox until it gets focus; Narrator reads it from the field's help text instead.
         var addressDisplay = new Grid { IsHitTestVisible = false, Margin = new(12, 0, 14, 0) };
@@ -130,7 +131,8 @@ public sealed class OpenCodeBrowserOverlay : Grid
         PageTools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         ApplyToolToggleStyle(PageTools);
         Grid.SetColumn(PageTools, 3); _toolbar.Children.Add(PageTools);
-        _actions.Margin = new(2, 0, 0, 0);
+        // Same arithmetic on the right: first plate 2 DIP into the column, last plate flush with its right edge.
+        _actions.Margin = new(1, 0, -1, 0);
         Grid.SetColumn(_actions, 4); _toolbar.Children.Add(_actions); layout.Children.Add(_toolbar);
         AutomationProperties.SetAccessibilityView(_loadingLine, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
         layout.Children.Add(_loadingLine);
@@ -202,6 +204,12 @@ public sealed class OpenCodeBrowserOverlay : Grid
         Motion = new FluentCode.Motion.OverlayCardMotion(smoke, card);
         AutomationProperties.SetAutomationId(this, "OpenCodeBrowserOverlay");
         KeyDown += (_, key) => { if (key.Key == VirtualKey.Escape) { if (ExitPageTool?.Invoke() != true) _workspace?.HideOverlay(); key.Handled = true; } };
+        // Browser keys for this chrome: they act while focus is on the toolbar, the address field or a panel of this card,
+        // and do nothing while focus is elsewhere in the window. A page that has focus handles its own keys.
+        KeyboardAcceleratorPlacementMode = Microsoft.UI.Xaml.Input.KeyboardAcceleratorPlacementMode.Hidden;
+        AddShortcut(VirtualKey.Left, VirtualKeyModifiers.Menu, page => page.PreviewPath is null && page.CanGoBack, page => page.GoBack());
+        AddShortcut(VirtualKey.Right, VirtualKeyModifiers.Menu, page => page.PreviewPath is null && page.CanGoForward, page => page.GoForward());
+        AddShortcut(VirtualKey.F5, VirtualKeyModifiers.None, _ => true, _ => Refresh(stopIfLoading: false));
         _body.SizeChanged += (_, _) => { _agentPill.MaxWidth = Math.Max(0, Math.Min(900, _body.ActualWidth - 28)); ContentSizeChanged?.Invoke(this, EventArgs.Empty); };
         // Keep background and border in one ThemeResource style; no application-theme brush snapshot.
         _agentPill.Style = OpenCodeInteractionUi.TryStyle("OpenCodeBrowserFloatingPillChromeStyle");
@@ -266,10 +274,13 @@ public sealed class OpenCodeBrowserOverlay : Grid
         var address = OpenCodeBrowserChromePresentation.Describe(page.Url, page.Title, page.PreviewPath, page.LoadError, FluentCode.Services.Configuration.AppServices.Settings.Current?.OpenCode.Kind);
         _originIcon.Glyph = address.Glyph; _originLabel.Text = address.OriginLabel ?? "";
         _preview.UpdateActions();
-        var refreshName = preview ? "重新读取服务器文件" : page.Loading ? "停止加载" : "刷新";
-        ToolTipService.SetToolTip(_refresh, refreshName); AutomationProperties.SetName(_refresh, refreshName);
+        var stopping = !preview && page.Loading;
+        var refreshName = preview ? "重新读取服务器文件" : stopping ? "停止加载" : "刷新";
+        // F5 always loads again (see Refresh), so the stop state shows no key.
+        _refresh.KeyboardAcceleratorTextOverride = stopping ? string.Empty : "F5";
+        ToolTipService.SetToolTip(_refresh, stopping ? refreshName : refreshName + "（F5）"); AutomationProperties.SetName(_refresh, refreshName);
         _back.IsEnabled = page.CanGoBack; _forward.IsEnabled = page.CanGoForward;
-        (_refresh.Content as FontIcon)!.Glyph = !preview && page.Loading ? "\uE711" : "\uE72C";
+        OpenCodeToolBar.Glyph(_refresh).Glyph = stopping ? "\uE711" : "\uE72C";
         _loadingLine.Visibility = !preview && page.Loading && FluentCode.Motion.FluentMotion.Enabled ? Visibility.Visible : Visibility.Collapsed;
         _address.IsReadOnly = page.PreviewPath is not null;
         _address.PlaceholderText = address.IsBlank ? "输入网址" : "";
@@ -406,11 +417,32 @@ public sealed class OpenCodeBrowserOverlay : Grid
         try { await page.EnsureReadyAsync(page.Lifetime); await action(page); }
         catch (Exception ex) { ToolTipService.SetToolTip(_address, ex.Message); }
     }
-    private static Button Button(string glyph, string name, Action click)
+    /// <summary>The stock "…" overflow stays off: a narrow toolbar already moves commands into the 更多 menu (UpdateToolbarLayout).</summary>
+    private static CommandBar ToolBar()
     {
-        var button = new Button { Content = new FontIcon { Glyph = glyph, FontSize = 16 }, Width = 36, Height = 32, MinWidth = 0, Padding = new(0), BorderThickness = new(0) };
-        if (Application.Current.Resources.TryGetValue("OpenCodeTransparentToolButtonStyle", out var style)) button.Style = (Style)style;
-        AutomationProperties.SetName(button, name); ToolTipService.SetToolTip(button, name); button.Click += (_, _) => click(); return button;
+        var bar = OpenCodeToolBar.Create(height: 32, plateWidth: 36, gap: 2, glyph: 16);
+        bar.IsDynamicOverflowEnabled = false; bar.OverflowButtonVisibility = CommandBarOverflowButtonVisibility.Collapsed;
+        return bar;
+    }
+    /// <summary>Toolbar command. <paramref name="name"/> is its accessible name and tooltip; a key is added to the tooltip in brackets.</summary>
+    private static AppBarButton Command(string glyph, string name, Action click, string? shortcut = null)
+    {
+        var button = OpenCodeToolBar.Command(glyph, 16, name, name, shortcut);
+        if (shortcut is not null) ToolTipService.SetToolTip(button, name + "（" + shortcut + "）");
+        button.Click += (_, _) => click(); return button;
+    }
+    /// <summary>The refresh button stops a page that is still loading; F5 always loads again, as in a browser.</summary>
+    private void Refresh(bool stopIfLoading)
+    {
+        if (_page?.PreviewPath is not null) _ = _preview.ReadAsync();
+        else if (stopIfLoading && _page?.Loading == true) _page.Stop();
+        else _page?.Reload();
+    }
+    private void AddShortcut(VirtualKey key, VirtualKeyModifiers modifiers, Func<OpenCodeBrowserPage, bool> available, Action<OpenCodeBrowserPage> run)
+    {
+        var shortcut = new KeyboardAccelerator { Key = key, Modifiers = modifiers, ScopeOwner = this };
+        shortcut.Invoked += (_, args) => { if (_page is { } page && available(page)) { run(page); args.Handled = true; } };
+        KeyboardAccelerators.Add(shortcut);
     }
     /// <summary>Icon toggles in the toolbar share the size and checked look of its icon buttons.</summary>
     internal static void ApplyToolToggleStyle(FrameworkElement host)
