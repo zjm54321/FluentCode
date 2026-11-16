@@ -174,6 +174,11 @@ internal static class Program
             && inventoryView.Contains("var showEnd = entry.CanEnd && (_hover || HasFocus());")
             && inventoryView.Contains("AutomationProperties.SetName(Item, entry.Title + \" · \" + entry.StateText);"),
             "list items keep F2 rename in place, the context menu, the name and the status dot that gives way to the end button");
+        Check(inventoryView.Contains("private readonly InfoBadge _live = new() { Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Margin = OpenCodeQuickAccessStyle.StatusDotMargin,")
+            && inventoryView.Contains("_live.Style = OpenCodeInteractionUi.TryStyle(\"SuccessDotInfoBadgeStyle\");")
+            && inventoryView.Contains("AutomationProperties.SetAccessibilityView(_live, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);")
+            && inventoryView.Contains("internal static void PaintDot(Border dot, OpenCodeTerminalState state)") && inventoryView.Contains("dot.BorderThickness = new Thickness(ring ? 1.5 : 0);"),
+            "the running dot on the terminal tile is a stock dot badge at 6 DIP with a pinned radius, outside the screen reader tree; state dots stay Borders because one state is a ring");
         Check(inventoryView.Contains("rows.Select(OpenCodeTerminalUi.Entry).Concat(_shellEntries") && inventoryView.Contains("if (!changed) return;")
             && inventoryView.Contains("Reconcile in place") && inventoryView.Contains("class OpenCodeTerminalSwitcher"),
             "one-row strip lists PTYs and agent commands once, shared with the overlay list, and reconciles chips in place during refresh");

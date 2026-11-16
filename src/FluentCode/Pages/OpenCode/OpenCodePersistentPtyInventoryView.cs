@@ -30,7 +30,8 @@ internal sealed class OpenCodePersistentPtyInventoryView : Grid
     private bool _creating;
     private string? _createError;
     private readonly ToggleButton _toggle = new() { Width = 40, Height = 40, MinWidth = 0, Padding = new Thickness(0) };
-    private readonly Border _live = new() { Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Margin = OpenCodeQuickAccessStyle.StatusDotMargin,
+    // Stock dot badge at the old dot's size. The radius is pinned: the stock one is half the rounded height, which is not 3 at fractional scales.
+    private readonly InfoBadge _live = new() { Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Margin = OpenCodeQuickAccessStyle.StatusDotMargin,
         HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false };
     private OpenCodePersistentPtyInventoryContext? _context;
     private OpenCodePersistentPtyInventoryState? _state;
@@ -93,6 +94,10 @@ internal sealed class OpenCodePersistentPtyInventoryView : Grid
         AutomationProperties.SetAutomationId(this, "OpenCodePersistentPtyInventory");
 
         var glyph = OpenCodeQuickAccessStyle.TerminalIcon(); // Shared quick-access icon (>_ window), 16 DIP.
+        // Stock success dot: the same SystemFillColorSuccessBrush theme resource the Border was given. The tile's name already
+        // says how many terminals there are, so the dot stays out of the screen reader's tree, as the Border was.
+        _live.Style = OpenCodeInteractionUi.TryStyle("SuccessDotInfoBadgeStyle");
+        AutomationProperties.SetAccessibilityView(_live, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
         _toggle.Content = new Grid { Width = 36, Height = 32, Children = { glyph, _live } };
         // Same native frame as the browser entry: transparent rest state, subtle (never accent) checked state.
         _toggle.Style = OpenCodeInteractionUi.TryStyle("OpenCodeQuickAccessToggleButtonStyle");
@@ -255,7 +260,6 @@ internal sealed class OpenCodePersistentPtyInventoryView : Grid
     {
         if (Application.Current is null) return;
         _toggle.IsChecked = _openId is not null;
-        OpenCodeTerminalUi.Themed(_live, "Background", "SystemFillColorSuccessBrush");
     }
 
     /// <summary>32px chip: >_ · command (≤104) · status dot; hover swaps the dot for ×; 2px accent outline while shown.</summary>
