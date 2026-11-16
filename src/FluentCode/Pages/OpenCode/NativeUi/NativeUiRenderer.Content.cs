@@ -44,7 +44,9 @@ internal sealed partial class NativeUiRenderer
             case "Link":
                 var link = new HyperlinkButton(); var linkVisual = new Visual(link);
                 link.Click += async (_, _) => { if (!linkVisual.Disposed) await OpenAsync(S(linkVisual.Model, "url")); };
-                linkVisual.Apply = node => { link.Content = S(node, "text"); link.IsEnabled = NativeUiSafety.HttpUrl(S(node, "url")) && !_runtime.IsExecuting; ToolTipService.SetToolTip(link, S(node, "url")); }; return linkVisual;
+                // A target that cannot be opened disables the link and the tooltip says why instead of repeating it, so a
+                // URL that carries a password is never put on screen by the card.
+                linkVisual.Apply = node => { var refusal = NativeUiSafety.UrlRefusal(S(node, "url")); link.Content = S(node, "text"); link.IsEnabled = refusal is null && !_runtime.IsExecuting; ToolTipService.SetToolTip(link, refusal ?? S(node, "url")); }; return linkVisual;
             case "ListItem":
                 var item = new StackPanel { Spacing = NativeUiTheme.Gap(1) }; var itemVisual = new Visual(item);
                 itemVisual.Apply = node => { var nodes = new List<UIElement> { NativeUiComponentTheme.Text(S(node, "title")) }; if (S(node, "description").Length > 0) nodes.Add(NativeUiComponentTheme.Text(S(node, "description"), true)); nodes.AddRange(Children(P(node, "children"), key + "/children", depth + 1)); Sync(item, nodes); }; return itemVisual;

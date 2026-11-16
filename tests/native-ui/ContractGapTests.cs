@@ -7,7 +7,7 @@ using FluentCode.Services.NativeUi;
 
 internal static class ContractGapTests
 {
-    internal static void Run(Action<bool, string> require)
+    internal static void Run(string repo, Action<bool, string> require)
     {
         var checks = 0;
         void Check(bool condition, string message) { checks++; require(condition, message); }
@@ -27,6 +27,31 @@ internal static class ContractGapTests
         using (var runtime = new NativeUiRuntime(spaced, catalog))
             Check(spaced.Errors.Count == 0 && runtime.EvaluateRoot() is { TypeName: "Text" },
                 "A short program with 60,000 blank lines between its statements parses and renders, as the server accepts it");
+
+        // Link and @OpenUrl: a URL with a user-info part is refused, and the refusal never repeats the URL.
+        const string secretUrl = "https://alice:hunter2@example.org/report?x=1";
+        foreach (var url in new[] { secretUrl, "https://alice@example.org/", "http://:hunter2@example.org/", " " + secretUrl + " " })
+            Check(NativeUiSafety.UrlRefusal(url) is { Length: > 0 } refusal && !refusal.Contains("hunter2", StringComparison.Ordinal) && !refusal.Contains("alice", StringComparison.Ordinal) && !refusal.Contains("example", StringComparison.Ordinal),
+                "A URL with user-info is refused without repeating any part of it: " + url.Trim().Split('@')[^1]);
+        foreach (var url in new[] { "https://example.org/", "https://example.org/a?mail=alice@example.org", "https://example.org/@alice", "http://example.org:8080/a#b@c" })
+            Check(NativeUiSafety.UrlRefusal(url) is null, "An ordinary http(s) URL with @ outside the authority is still opened: " + url);
+        Check(NativeUiSafety.UrlRefusal("file:///x") == "仅允许 http(s) URL" && NativeUiSafety.UrlRefusal("/relative") == "仅允许 http(s) URL" && NativeUiSafety.UrlRefusal(null) == "仅允许 http(s) URL",
+            "Other unusable targets keep their existing wording");
+        using (var runtime = new NativeUiRuntime(parser.Parse("$n = 0\nroot = Button(\"Open\", Action([@OpenUrl(\"" + secretUrl + "\"), @Set($n, 1)]))"), catalog))
+        {
+            var asked = 0; runtime.OpenUrl = _ => { asked++; return System.Threading.Tasks.Task.FromResult(new NativeUiHostResult(true, "opened")); };
+            var button = runtime.EvaluateRoot()!;
+            runtime.ExecuteAsync((NativeUiActionPlan)button.Props["action"]!).GetAwaiter().GetResult();
+            Check(asked == 0 && NativeUiValues.Number(runtime.Get("$n")) == 0 && runtime.Status.Length > 0 && !runtime.Status.Contains("hunter2", StringComparison.Ordinal) && !runtime.Status.Contains("alice", StringComparison.Ordinal),
+                "@OpenUrl with credentials never reaches the host, stops the action sequence and reports without the secret");
+        }
+        Check(!Refused(() => NativeUiSafety.Check("See " + secretUrl + " for the syntax.", catalog.Limits)),
+            "Text that only mentions such a URL is still a valid card, as it is for the server");
+        string Source(string name) => System.IO.File.ReadAllText(System.IO.Path.Combine(repo, "src/FluentCode/Pages/OpenCode/NativeUi", name));
+        Check(Source("NativeUiRenderer.Components.cs").Contains("if (NativeUiSafety.UrlRefusal(url) is { } refusal) return new(false, refusal);", StringComparison.Ordinal),
+            "The confirmation flyout refuses such a URL before it would show it");
+        Check(Source("NativeUiRenderer.Content.cs").Contains("link.IsEnabled = refusal is null && !_runtime.IsExecuting; ToolTipService.SetToolTip(link, refusal ?? S(node, \"url\"));", StringComparison.Ordinal),
+            "A Link with such a URL is disabled and its tooltip gives the reason instead of the URL");
 
         Console.WriteLine($"PASS native-ui contract gaps; {checks} checks");
     }
