@@ -85,7 +85,12 @@ public sealed partial class OpenCodeComposerEditor
 
     // Busy states are not failures: a composition, a guarded write, a render in flight, the native text ahead of the model.
     // An editor that has no size yet (not arranged, or inside a collapsed panel) shows nothing and is not at rest either.
-    private bool ChipLayerBusy => !CanReparent || ActualWidth <= 0 || ActualHeight <= 0;
+    // Nor is one whose look has changed since the document was written (the window moved to a monitor with another scale,
+    // a new theme or font): the chips are those of the old look until the render that the change queued has written.
+    private bool ChipLayerBusy => !CanReparent || ActualWidth <= 0 || ActualHeight <= 0 || _nativeStyle != StyleKey;
+
+    /// <summary>How often the layer has read the document, for measurements: it must not while it holds no chip.</summary>
+    internal int ChipLayerReads { get; private set; }
 
     private void InitializeChipLayer()
     {
@@ -256,7 +261,7 @@ public sealed partial class OpenCodeComposerEditor
 
     private void QueueChipLayerRefresh()
     {
-        if (_chipRefreshQueued || !LiveChips) return;
+        if (_chipRefreshQueued || !LiveChips || !OpenCodeComposerNativeGeometry.OverlayReads(_liveChips.Count)) return;
         _chipRefreshQueued = true;
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
@@ -274,14 +279,22 @@ public sealed partial class OpenCodeComposerEditor
     {
         // During the adapter's own write the story is half written; the write refreshes when it is done.
         if (!LiveChips || _chipRefreshing || _chipPatching) return;
+        // No chips: an input box as it was before the layer. No native call, no failure, no second reading. The chips of a
+        // first render are in the layer by the time the write's own refresh runs (CommitLiveChips).
+        if (!OpenCodeComposerNativeGeometry.OverlayReads(_liveChips.Count))
+        {
+            _chipRechecked = false;
+            return;
+        }
         _chipRefreshing = true;
         var trusted = false;
         var reason = "";
         var busy = true;
         try
         {
+            ChipLayerReads++;
             trusted = TryPlaceChips(out reason);
-            busy = ChipLayerBusy;
+            busy = !trusted && ChipLayerBusy; // Asked only when it decides something: it reads the story again.
         }
         catch (Exception error) when (OpenCodeComposerNativeGeometry.IsRecoverable(error))
         {
@@ -290,11 +303,12 @@ public sealed partial class OpenCodeComposerEditor
             catch (Exception state) when (OpenCodeComposerNativeGeometry.IsRecoverable(state)) { busy = true; }
         }
         finally { _chipRefreshing = false; }
-        switch (OpenCodeComposerNativeGeometry.OverlayStep(trusted, busy, _chipRechecked))
+        switch (OpenCodeComposerNativeGeometry.OverlayStep(_liveChips.Count, trusted, busy, _chipRechecked))
         {
             case OpenCodeComposerNativeGeometry.ChipOverlayStep.Place: _chipRechecked = false; break;
             case OpenCodeComposerNativeGeometry.ChipOverlayStep.Wait: break;
             case OpenCodeComposerNativeGeometry.ChipOverlayStep.Recheck: _chipRechecked = true; QueueChipLayerRefresh(); break;
+            case OpenCodeComposerNativeGeometry.ChipOverlayStep.Idle: _chipRechecked = false; break;
             default: FailChipLayer(reason); break;
         }
     }
@@ -322,6 +336,14 @@ public sealed partial class OpenCodeComposerEditor
             _chipStory = story;
             _chipMap = ObjectMap;
             positions = ObjectMap.Select(x => x.Position).ToArray();
+            if (positions.Length == 0)
+            {
+                // The accepted document has no picture left (the user deleted the last chip and the edit was accepted):
+                // the chips that were hidden when it went leave the layer, which is idle from here on.
+                foreach (var gone in _liveChips.Values) RemoveLiveChip(_chipSurface, gone);
+                _liveChips.Clear();
+                return true;
+            }
         }
         else if (!OpenCodeComposerNativeGeometry.TryMatchPictures(_chipStory, _chipMap.Select(x => x.Position).ToArray(), story,
             _composing ? (_imeSelection.Start, _imeSelection.End) : null, out positions))
@@ -342,6 +364,8 @@ public sealed partial class OpenCodeComposerEditor
         for (var index = 0; index < _chipMap.Count; index++)
         {
             if (!_liveChips.TryGetValue(_chipMap[index].Id, out var chip)) { reason = "a picture has no chip"; return false; }
+            // A chip built for another display scale is not placed with this one; the render the change queued replaces it.
+            if (chip.Visual.Key.RasterScale != scale) { reason = "a chip was built for another display scale"; return false; }
             var position = positions[index];
             if (position < 0) { placed.Add((chip, -1, default, default)); continue; }
             var range = Document.GetRange(position, position + 1);

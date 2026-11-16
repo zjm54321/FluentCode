@@ -349,5 +349,18 @@ internal static partial class Program
         Check(OpenCodeComposerNativeGeometry.OverlayStep(false, false, false) == OpenCodeComposerNativeGeometry.ChipOverlayStep.Recheck
             && OpenCodeComposerNativeGeometry.OverlayStep(false, false, true) == OpenCodeComposerNativeGeometry.ChipOverlayStep.Fail,
             "a failed reading at rest is repeated once and then ends the live layer: no retry loop");
+        // An input box without chips: the layer does nothing, whatever a reading would have said.
+        Check(!OpenCodeComposerNativeGeometry.OverlayReads(0) && !OpenCodeComposerNativeGeometry.OverlayReads(-1)
+            && OpenCodeComposerNativeGeometry.OverlayReads(1) && OpenCodeComposerNativeGeometry.OverlayReads(40), "the layer reads the document only while it holds a chip");
+        foreach (var trusted in new[] { false, true })
+        foreach (var busy in new[] { false, true })
+        foreach (var rechecked in new[] { false, true })
+        {
+            Check(OpenCodeComposerNativeGeometry.OverlayStep(0, trusted, busy, rechecked) == OpenCodeComposerNativeGeometry.ChipOverlayStep.Idle,
+                "without chips the layer is idle: it cannot fail and never asks for a second reading");
+            Check(OpenCodeComposerNativeGeometry.OverlayStep(3, trusted, busy, rechecked) == OpenCodeComposerNativeGeometry.OverlayStep(trusted, busy, rechecked)
+                && OpenCodeComposerNativeGeometry.OverlayStep(3, trusted, busy, rechecked) != OpenCodeComposerNativeGeometry.ChipOverlayStep.Idle,
+                "with chips the reading decides, as before");
+        }
     }
 }

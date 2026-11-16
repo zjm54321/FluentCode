@@ -443,7 +443,7 @@ internal sealed class ChipProbeWindow : Window
             focusState = _editor.FocusState.ToString(),
 #if CHIP_OVERLAY
             // The live layer: each chip's box in DIPs of the text viewport, to compare with its picture above.
-            live = _editor.LiveChips, layerFailure = _editor.ChipLayerFailure,
+            live = _editor.LiveChips, layerFailure = _editor.ChipLayerFailure, layerReads = _editor.ChipLayerReads,
             chips = _editor.LiveChipBoxes.Select(chip => new { position = chip.Position, box = A(chip.Box), shown = chip.Shown, selected = chip.Selected }).ToArray(),
 #endif
         });
@@ -619,6 +619,36 @@ internal sealed class ChipProbeWindow : Window
         await Capture("plain-selected");
 
 #if CHIP_OVERLAY
+        // 6b. An input box without chips: the layer must not read the document, whatever happens in the box.
+        if (_editor.LiveChips)
+        {
+            await Install(OpenCodeComposerDocument.Text("plain text\nsecond line\n3\n4\n5\n6\n7\n8\n9"), "no chips");
+            var before = _editor.ChipLayerReads;
+            _editor.Document.Selection.SetRange(0, 0);
+            _editor.Document.Selection.TypeText("typed ");
+            await WaitRendered("no chips typed");
+            _editor.Document.Selection.SetRange(2, 9);
+            scroller.ChangeView(null, 30, null, true);
+            _editorHost.Width = 500;
+            await Settle();
+            _editorHost.Width = 640;
+            await Settle();
+            Data(new { kind = "no-chips", readsBefore = before, readsAfter = _editor.ChipLayerReads, live = _editor.LiveChips, layerFailure = _editor.ChipLayerFailure, chips = _editor.LiveChipBoxes.Count });
+            // The last chip deleted natively: hidden at once, gone from the layer once the edit is accepted.
+            await Install(OpenCodeComposerDocument.Text("ab").InsertToken(1, 0, a), "one chip");
+            var placed = _editor.LiveChipBoxes.Count(chip => chip.Shown);
+            _editor.Document.Selection.SetRange(1, 1);
+            _editor.Document.Selection.Delete(TextRangeUnit.Character, 1);
+            var atOnce = _editor.LiveChipBoxes.Count(chip => chip.Shown);
+            await WaitRendered("chip deleted");
+            var reads = _editor.ChipLayerReads;
+            _editor.Document.Selection.SetRange(0, 1);
+            await Settle();
+            Data(new { kind = "last-chip-deleted", placed, shownAtOnce = atOnce, story = _editor.ReadStory(), readsAfterAccept = reads, readsLater = _editor.ChipLayerReads, live = _editor.LiveChips, layerFailure = _editor.ChipLayerFailure });
+            await Capture("last-chip-deleted");
+            await Install(lines, "lines once more");
+        }
+
         // 7. The layer ends while chips are on screen: the editor must show opaque pictures again, with nothing missing.
         if (_editor.LiveChips)
         {

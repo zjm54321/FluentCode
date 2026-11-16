@@ -294,6 +294,8 @@ internal static class OpenCodeComposerNativeGeometry
     /// <summary>What the chip layer does with the result of reading the pictures.</summary>
     internal enum ChipOverlayStep
     {
+        /// <summary>The layer holds no chip: nothing is read, nothing can fail, nothing is queued.</summary>
+        Idle,
         /// <summary>Every picture was found and measured: draw the chips there.</summary>
         Place,
         /// <summary>The editor is busy (composition, guarded write, render in flight, native text ahead of the model):
@@ -313,6 +315,17 @@ internal static class OpenCodeComposerNativeGeometry
     /// </summary>
     internal static ChipOverlayStep OverlayStep(bool trusted, bool busy, bool rechecked)
         => trusted ? ChipOverlayStep.Place : busy ? ChipOverlayStep.Wait : rechecked ? ChipOverlayStep.Fail : ChipOverlayStep.Recheck;
+
+    /// <summary>
+    /// The layer reads the document only while it holds a chip. An input box without chips behaves as it did before the
+    /// layer existed: no native call and no way to fall back. chips counts the chips of the last write, including one the
+    /// user has since deleted natively: it is hidden by a reading and leaves the count when the deletion is accepted.
+    /// </summary>
+    internal static bool OverlayReads(int chips) => chips > 0;
+
+    /// <summary>The step for a layer with this many chips; the reading's result counts only when there was a reading.</summary>
+    internal static ChipOverlayStep OverlayStep(int chips, bool trusted, bool busy, bool rechecked)
+        => OverlayReads(chips) ? OverlayStep(trusted, busy, rechecked) : ChipOverlayStep.Idle;
 
     internal static float ParagraphSpacing(double lineHeight, double textScale)
     {
