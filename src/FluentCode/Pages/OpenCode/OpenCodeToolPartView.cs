@@ -198,7 +198,10 @@ public sealed class OpenCodeToolPartView : IOpenCodeToolDetailSource, IOpenCodeT
             Padding = new Thickness(8, 0, 8, 0),
             BorderThickness = new Thickness(0),
             CornerRadius = new CornerRadius(4),
-            Style = OpenCodeInteractionUi.TryStyle("OpenCodeTransparentToolButtonStyle"),
+            // 行 A21：原生 SubtleButtonStyle，行高 / 内边距 / 无边框 / 圆角仍在本地。静止时的底色固定为透明：
+            // 高对比度下 SubtleButtonBackground 是 ButtonFace，而这一行此前在三种主题下都是 #00FFFFFF。
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            Style = OpenCodeInteractionUi.TryStyle("SubtleButtonStyle"),
         };
         _row.Click += (_, _) => TogglePinnedDetail();
         // A8: capture the entry point immediately (not on first move) so the preview centres on the pointer.

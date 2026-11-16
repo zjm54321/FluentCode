@@ -15,13 +15,16 @@ internal sealed class OpenCodeBrowserButton : Grid
 {
     private readonly ToggleButton _toggle = new() { Width = 40, Height = 36, MinWidth = 0, Padding = new Thickness(0) };
     private readonly FontIcon _globe = new() { Glyph = "\uE774", FontSize = OpenCodeQuickAccessStyle.IconSize };
-    private readonly Border _statusDot = new() { Width = 6, Height = 6, CornerRadius = new(3), IsHitTestVisible = false };
+    // 行 A06：状态圆点是原生 InfoBadge 的圆点形态（不设 Value），6×6。圆角在本地写成 3：控件默认取“实际高度的一半”，
+    // 125% 等缩放下 6 会被取整成 6.4，写死才与此前的 Border 一致。Background 先置空：取到主题画刷之前不显示 InfoBadge
+    // 默认的强调色（此前的 Border 在那之前同样没有底色）。无名称，因此不进入朗读。
+    private readonly InfoBadge _statusDot = new() { Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Background = null, IsHitTestVisible = false };
     private readonly FrameworkElement _coloredBrowser = OpenCodeBrowserColorIcon.Create();
     private readonly InfoBadge _count = new() { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false };
     private readonly Button _statusButton = new() { Width = 12, Height = 12, MinWidth = 0, MinHeight = 0, Padding = new Thickness(0), BorderThickness = new(0), Margin = new(0, 2, 2, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
     private readonly TextBlock _tipTitle = new();
     private readonly TextBlock _tipStatus = new();
-    private readonly Border _dot = new() { Width = 6, Height = 6, CornerRadius = new CornerRadius(3), VerticalAlignment = VerticalAlignment.Center };
+    private readonly InfoBadge _dot = new() { Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Background = null, VerticalAlignment = VerticalAlignment.Center };
     private readonly HyperlinkButton _reclaim = new() { Padding = new Thickness(0) };
     private readonly TextBlock _reason = new() { TextWrapping = TextWrapping.Wrap, MaxWidth = 260 };
     private readonly Flyout _availabilityFlyout;
@@ -47,6 +50,7 @@ internal sealed class OpenCodeBrowserButton : Grid
             ("ToggleButtonBorderBrushChecked", "ButtonBorderBrush"),
             ("ToggleButtonBorderBrushCheckedPointerOver", "ButtonBorderBrushPointerOver"),
             ("ToggleButtonBorderBrushCheckedPressed", "ButtonBorderBrushPressed"));
+        foreach (var dot in new[] { _statusDot, _dot }) AutomationProperties.SetAccessibilityView(dot, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
         _statusButton.Content = _statusDot;
         if (OpenCodeInteractionUi.TryStyle("OpenCodeTransparentToolButtonStyle") is { } quiet) _statusButton.Style = quiet;
         Children.Add(_toggle); Children.Add(_statusButton);
