@@ -287,7 +287,7 @@ internal sealed class OpenCodeToolRowModel
     internal const string OriginalImageTool = "acp_read_original_image";
     public string RawToolLabel => ToolName.Contains('_', StringComparison.Ordinal)
         && ToolName is not ("apply_patch" or "task_status" or "task_result" or "task_message" or "task_report" or "task_revive" or "task_cancel" or "wait_for_user" or "acp_status" or "search_context" or "acp_run"
-            or ImageGenerateTool or OriginalImageTool or "task_reply" or "codegraph_codegraph_explore" or "ast_grep_search" or "ast_grep_replace" or "marketplace_inspect")
+            or ImageGenerateTool or OriginalImageTool or "task_reply" or "codegraph_codegraph_explore" or "ast_grep_search" or "ast_grep_replace" or "marketplace_inspect" or "native_ui")
         && OpenCodeExecuteInnerCatalog.FindNonFile(ToolName) is null
         && OpenCodeBrowserToolPresentation.Action(ToolName) is null
         ? ToolName : string.Empty;
@@ -423,6 +423,7 @@ internal static class OpenCodeToolRowPresentation
         OpenCodeToolRowModel.OriginalImageTool => "查看原图",
         "task_reply" => "答复子智能体请求",
         "codegraph_codegraph_explore" => "探索代码关系",
+        "native_ui" => "原生卡片",
         _ => DisplayRenamedTool(name),
     };
 
@@ -843,11 +844,9 @@ internal static class OpenCodeToolRowPresentation
                         target = FirstString(input, "action") switch { "status" => "状态", "request_reload" => "请求重新加载", { } action => OpenCodeDisplayText.Line(action), _ => string.Empty };
                         break;
                     case "session_diff":
+                        // The summary comes from what the answer says (OpenCodeSessionToolData.Changes): metadata.files is 0
+                        // both when nothing changed and when no snapshot diff was recorded at all.
                         target = FirstString(input, "file") ?? target;
-                        if (ReadInt(metadata, "files") is { } changed)
-                            summary = changed == 0 ? "没有文件改动" : changed.ToString(CultureInfo.InvariantCulture) + " 个文件"
-                                + (ReadInt(metadata, "additions") is { } plus && ReadInt(metadata, "deletions") is { } minus
-                                    ? " · +" + plus.ToString(CultureInfo.InvariantCulture) + " −" + minus.ToString(CultureInfo.InvariantCulture) : string.Empty);
                         break;
                     case "ast_grep_search":
                     case "ast_grep_replace":
@@ -1625,9 +1624,18 @@ internal static class OpenCodeToolRowPresentation
         }
     }
 
+    // OpenCodeToolStates.ReadPart decodes a part snapshot once, so its state object stands for that snapshot. Remembering the
+    // joined text against it gives every presentation variant of the part (completion / background / file index) the same
+    // string instance, which is what the per-output caches are keyed on (StructuredOutputs here, the parsed session answers
+    // in OpenCodeSessionToolData). Weak keys: the text is released with the snapshot.
+    private static readonly ConditionalWeakTable<OpenCodeToolState, StrongBox<string?>> JoinedOutputs = new();
+
     private static string? JoinTextOutput(OpenCodeToolState? state)
+        => state is null ? null : JoinedOutputs.GetValue(state, static snapshot => new(JoinText(snapshot))).Value;
+
+    private static string? JoinText(OpenCodeToolState state)
     {
-        if (state?.Content is not { Count: > 0 } contents)
+        if (state.Content is not { Count: > 0 } contents)
         {
             return null;
         }

@@ -2,7 +2,7 @@
 
 本文档全面描述 FluentCode 与 OpenCode / opencode-qol 后端之间的通信契约，包括 HTTP REST 接口、SSE 事件流、认证与数据安全、交互仲裁门（Gate）、离线浏览器协议以及 PTY 终端流传输。
 
-展示契约已适配 **opencode-qol v2.2.5-qol.2 / oh-my-opencode-slim 3.0.7**；沿用 OpenCode V2 与现有 PTY 协议，不新增调用或委派通道。
+展示契约按 **opencode-qol v2.2.5-qol.4 / oh-my-opencode-slim 3.0.7** 编写；会话工具（session-reader 插件）同时兼容 v2.2.5-qol.2 的输出，见“会话工具（session-reader 插件）”。沿用 OpenCode V2 与现有 PTY 协议，不新增调用或委派通道。
 
 ---
 
@@ -68,7 +68,7 @@ FluentCode 客户端接入了以下 OpenCode V2 核心端点：
 
 ### 服务端产品识别与 QoL 独享功能
 
-`GET api/info` 只返回上游版本号（OpenCode QoL 2.2.5-qol.2 返回 `"version": "2.2.5"`），不能用来区分服务端是不是 OpenCode QoL。客户端在安装连接来源时读取一次 `GET api/plugin`（服务端默认位置），按下面的规则判断，结果只用于显示名称和提示文字：
+`GET api/info` 只返回上游版本号（OpenCode QoL 2.2.5-qol.N 返回 `"version": "2.2.5"`），不能用来区分服务端是不是 OpenCode QoL。客户端在安装连接来源时读取一次 `GET api/plugin`（服务端默认位置），按下面的规则判断，结果只用于显示名称和提示文字：
 
 - **OpenCode QoL**：列表中至少有一个 `id` 以 `opencode.qol.` 开头且 `source.type == "builtin"` 的插件（QoL 把自己的插件编译进服务端）。手动安装的同名插件（`package` / `local` 来源）不算。
 - **OpenCode**：列表读取成功，但没有这样的插件。
@@ -100,7 +100,41 @@ Desktop Bridge 的握手结果对应五种状态：已连接、未安装（HTTP 
 - 同一规则也用于其他报告 `cancelled` 的后台任务：后台终端（`shell`）与插件后台任务的调用行和完成通知行同样显示灰色“已取消”（终端若带退出码，写作“已取消 · 退出码 N”，不标红）。子智能体不变：取消的子智能体仍是琥珀色的“已取消”通知，发起行按失败计。`killed`（已终止）、`interrupted`（已中断）、`timeout`（超时）以及其他工具被中断的调用仍按失败显示。
 - 图片路径只取自 `completed` 通知正文第一行 `Image request finished. Saved image: <绝对路径> (<provider/model>).`：外层 `id` 须与 `jobID` 相同，路径须是绝对路径、不含控制字符、扩展名为 `.png` / `.jpg` / `.webp` / `.gif` 之一，且去掉扩展名后等于 `metadata.path`。任一条不满足时通知照常显示，但不带图片，不猜扩展名。
 - 图片在详情浮层里显示（悬停预览、点击打开大图），走与其他工具图片相同的会话文件读取：打开详情时才读取，离开即取消，上限 10 MiB，读取失败在图片下方说明原因。通知按 `jobID` 关联原调用：两者相邻时只保留调用行，它显示终态和图片；中间隔了回答时通知另起一行“图片生成（后台）”。
-- 其余新增呈现：`acp_read_original_image`“查看原图”（目标为消息引用，摘要为尺寸与大小，图片取自输出中 `Local copy:` 的绝对路径）、`task_reply`“答复子智能体请求”、`codegraph_codegraph_explore`“探索代码关系”；`marketplace_inspect`、`session_diff`、`ast_grep_search`、`ast_grep_replace` 补充了目标与摘要。摘要只来自已核实的输出形态，认不出时留空。
+- 其余新增呈现：`acp_read_original_image`“查看原图”（目标为消息引用，摘要为尺寸与大小，图片取自输出中 `Local copy:` 的绝对路径）、`task_reply`“答复子智能体请求”、`codegraph_codegraph_explore`“探索代码关系”；`marketplace_inspect`、`session_diff`、`ast_grep_search`、`ast_grep_replace` 补充了目标与摘要（`session_diff` 的摘要规则见下一节）。摘要只来自已核实的输出形态，认不出时留空。工具名 `native_ui` 在工具行和会话记录里显示为“原生卡片”。
+
+### 会话工具（session-reader 插件）
+
+`session_list`、`session_read`、`session_diff` 来自 OpenCode QoL 内置的 `opencode.qol.session-reader` 插件。它的输出是写给模型看的文本，客户端从中解析出工具行的目标、摘要和专用详情。两代插件同时支持，按输出文本本身区分，不看服务端版本号：
+
+| | 0.1.2（v2.2.5-qol.2） | 0.2.0（v2.2.5-qol.4） |
+| --- | --- | --- |
+| `session_read` 抬头 | `# 标题` 后空一行，再是 `Session:` / `Directory:` | `# 标题`、`Session:`、`Directory:` 连续三行 |
+| 正文 | `## Turn N` 下的 `### User` / `### Assistant` 等块，工具为 `[Tool: name (status)]` | 带编号的消息 `## #19 assistant · 11-16 04:45 · model`，工具为 `- [15] name status 预览 → N chars` |
+| 模式 | `summary`、`recent`、`slice`、`diff` | `summary`（续接概要）、`recent`、`slice`、`message`、`search`、`diff` |
+| `session_list` 的 `updated` | 毫秒数 | ISO 字符串；另有 `created`、`agent`、`outcome`，`parentID` 始终存在（主会话为 `null`） |
+| 没有差异时 | `No file diffs for this session.` | `Snapshot diffs are not recorded for this session.`，后面可能跟一份从工具输入里查到的写入文件列表 |
+
+0.2.0 的输出按下列标志识别，输入里的 `mode` 只用来给详情标题取名。标志缺失时不猜，回退为通用的输入 / 输出视图，工具行不显示摘要：
+
+| 输出 | 标志 | 工具行摘要 | 详情 |
+| --- | --- | --- | --- |
+| 续接概要（`summary`） | 抬头第四行是 `Parent:`，正文以插件自己的小节标题开头 | “概要 · 21 条消息” | 抬头各项（父会话、创建 / 更新、消息数、智能体、模型、费用、Token、结束方式）逐行显示；小节依次为用户消息、最新 To Do、回答过的提问、子智能体、写入或修改过的文件、阶段摘要、最后几步 |
+| 消息列表（`recent` / `slice`） | `Messages #a–#b of T`，其后每条消息以 `## #N 类型 · 时间` 开头 | “第 19–21 条，共 21 条”；带类型或工具筛选、编号不连续时为“2 条消息（第 3–9 条之间），共 12 条”；被输出上限截断时加“ · 未读完” | 按编号排列的消息，每条标出编号、发言方、时间和模型；工具调用逐行列出，`detail=full` 时可展开输入、输出和元数据 |
+| 单条消息（`message`） | 消息标题行后紧跟 `Message ID: … · K parts` | “第 20 条消息”，没读完时加“ · 未读完” | 这一条消息的各个部分；工具部分带输入、元数据和分页读出的输出 |
+| 搜索（`search`） | `H hits in M matching messages for "关键词". Showing up to L, newest first.` | “搜索“parentID”：48 处命中” / “……：没有命中” | 每处命中一块：消息编号、发言方、所在位置（正文、思考、压缩摘要、某个工具的输入或输出）和上下文片段，关键词加粗 |
+| 没有内容 | `Messages: 0 of T.`、`Message not found: X. This history has N messages.`、`Message #N has K parts; part P does not exist.`、`Session not found:`、`Session read is unavailable:`、`Invalid session_read input:` | “没有符合条件的消息”“未找到消息 3”“未找到这个会话”等 | 一条说明；服务端给出的原因原样附在下面 |
+
+解析规则：
+
+- **只读取视图需要的部分。** 消息编号只增不减且不超出抬头声明的范围，同一条消息里的部分序号只增不减；工具的输入和输出按插件声明的长度（`Input (N chars):`、`Output (N chars):`）截取。因此正文或工具输出里引用的 `## #N …` 不会被当成新消息。
+- **内容不丢。** 认不出的抬头行、小节里认不出的行、长度对不上的工具块都按原文显示。消息类型不限于用户和助手：`idle`（运行结束）、`compaction`、`shell`、`skill`、`system`、`synthetic`、`agent-switched`、`model-switched`、`location-switched` 有中文名称，客户端没见过的类型原样显示。
+- **续读指令不显示，但截断要说明。** `Read: session_read({...})`、`Continue: session_read({...})` 以及只含这类指令的 `## Read more` 小节是给智能体的，不作为内容显示；它们所在的位置换成一句说明，例如“…（中间省略 1200 字，全文 1300 字）…”“已达输出上限，第 3 条及之后的消息没有读出”“还有 45 处命中没有列出”。`## Read more` 里如果还有别的内容，整节保留。
+- **`session_list`**：`updated` 的数字和 ISO 两种形式都换算成“5 分钟前”这样的相对时间。子会话一行在 ID 前显示它的智能体；`outcome` 为 `failed` / `interrupted` 时在更新时间下方显示“失败”/“已中断”，工具行摘要里也计数（“3 个会话 · 1 个失败”）。带 `parentID` 的调用，工具行目标是“ses_4f2a9c1e 的子会话”（会话 ID 的前 12 个字符；列表里没有父会话的标题），`parentID` 为字面量 `null` 时是“仅主会话”。
+- **`session_diff` 与 `session_read` 的 `diff` 模式**：摘要取自输出里的那句话，不取 `metadata.files`，因为“没有记录差异”和“确实没有改动”时它都是 0。“未记录文件改动”（后面可带“ · 写入过 3 个文件”）、“这个文件没有记录改动”、“无法读取文件改动”、“没有文件改动”（仅 0.1.2 的 `No file diffs for this session.`）各自对应一种输出；`metadata.files` 大于 0 时为“3 个文件 · +12 −4”。没有补丁时详情显示这句说明和写入文件列表，有补丁时沿用通用视图。
+
+- **同一份输出只解析一次。** 工具行的目标、摘要和每次打开的详情共用一份解析结果，结果记在输出文本的字符串实例上（弱引用键，随消息快照一起释放；记住的只有解析出的数据，不含控件）。同一个工具片段快照的各种呈现共用同一个输出字符串（`OpenCodeToolRowPresentation.JoinTextOutput`）；流式输出每次更新都是新的字符串，各自解析。0.1.2 的记录、会话列表和差异结果还取决于调用的输入或元数据（模式与会话 ID、搜索词与 `parentID`、文件数与增删行数），这些参数不同时重新解析。
+
+实现在 `Pages/OpenCode/OpenCodeSessionToolData.cs`（解析与工具行文字，不依赖 WinUI）和 `Pages/OpenCode/OpenCodeToolDetailSessions.cs`（详情视图），由 `tests/opencode-tool-presentation`（`SessionReaderTests.cs` 为 0.2.0，`Program.cs` 的 `SessionToolViews` 为 0.1.2）覆盖。
 
 ### 附件规范（Attachments）
 在发送 Prompt 时，客户端支持挂载文件附件：

@@ -24,6 +24,7 @@ internal static partial class Program
         SidebarPrimaryScope();
         SidebarModelNames();
         SessionToolViews();
+        SessionReader();
         QuestionAndDuration();
         QuestionTodoFormat(args[0]);
         RedesignSourceContracts(args[0]);
@@ -142,8 +143,13 @@ internal static partial class Program
         Check(!builtins.Contains("new RadioButtons", StringComparison.Ordinal) && !builtins.Contains("Choice(", StringComparison.Ordinal)
             && builtins.Contains("option.DisplayLabel", StringComparison.Ordinal), "question options use read-only rows with display labels");
         var sessions = Read("OpenCodeToolDetailSessions.cs");
-        Check(sessions.Contains("is not { } transcript) return null;", StringComparison.Ordinal)
+        // session_read tries the 0.1.2 transcript, then the 0.2.0 answer, and only then gives up; a diff without patches has
+        // its own view and real patches keep the generic one.
+        Check(sessions.Contains("return OpenCodeSessionToolData.Reading(model) is { } reading ? SessionReading(model, reading, compact) : null;", StringComparison.Ordinal)
+            && sessions.Contains("is not { } changes || changes.State == OpenCodeSessionChangeState.Recorded) return null;", StringComparison.Ordinal)
             && sessions.Contains("is not { } list) return null;", StringComparison.Ordinal), "unparsed session output returns null → generic view");
+        Check(builtins.Contains("OpenCodeBuiltinToolView.SessionDiff => SessionChanges(model, options.Compact) ?? Generic(model, options.Compact)", StringComparison.Ordinal),
+            "session_diff without a dedicated answer keeps the generic view");
         var reasoning = Read("OpenCodeReasoningRowView.cs");
         Check(reasoning.Contains("compact: !OpenCodeToolDetailContent.IsFullDetailBuild", StringComparison.Ordinal), "pinned reasoning view shows the full text");
     }
@@ -363,6 +369,7 @@ internal static partial class Program
                 {
                     "session_read" => OpenCodeBuiltinToolView.SessionRead,
                     "session_list" => OpenCodeBuiltinToolView.SessionList,
+                    "session_diff" => OpenCodeBuiltinToolView.SessionDiff,
                     _ => OpenCodeBuiltinToolView.None,
                 }, id + " detail routing");
                 if (id == "session_read") Check(model.Target == "ses_test", id + " unparsed output keeps the requested session id as target");

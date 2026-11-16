@@ -24,6 +24,7 @@ internal enum OpenCodeBuiltinToolView
     Companion,
     SessionRead,
     SessionList,
+    SessionDiff,
 }
 
 internal sealed record OpenCodeSubagentDetail(
@@ -172,6 +173,7 @@ internal static class OpenCodeToolDetailBuiltinData
             return OpenCodeBuiltinToolView.Context;
         if (OpenCodeSessionToolData.IsSessionRead(model.ToolName)) return OpenCodeBuiltinToolView.SessionRead;
         if (OpenCodeSessionToolData.IsSessionList(model.ToolName)) return OpenCodeBuiltinToolView.SessionList;
+        if (string.Equals(model.ToolName.Trim(), "session_diff", StringComparison.OrdinalIgnoreCase)) return OpenCodeBuiltinToolView.SessionDiff;
         return model.Kind switch
         {
             OpenCodeToolKind.Todo => OpenCodeBuiltinToolView.Todo,
