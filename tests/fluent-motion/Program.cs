@@ -446,9 +446,101 @@ internal static class Program
             Check(wellFormed && data.StartsWith('M') && data.EndsWith('Z') && closes == (name == "GitLabMark" ? 1 : 4),
                 "STATIC " + name + " is spelled in the path grammar the other marks already use");
         }
+        // WinUI's path parser leaves the pen at the last point after a close, where SVG returns it to the figure's start
+        // (measured with the chip probe on Windows App SDK 2.6.5: the Codeberg mark as Simple Icons spells it, with three
+        // relative moves after a close, came out 29.324 units wide instead of 24, its lower stripes outside the circle).
+        // A mark must therefore draw the same under both readings: every segment ends at the same point either way.
+        var markPaths = System.Text.RegularExpressions.Regex.Matches(links, "private const string (\\w+Mark) = \"([^\"]+)\";");
+        Check(markPaths.Count >= 4, "STATIC the link chip's mark paths are found: " + markPaths.Count);
+        foreach (System.Text.RegularExpressions.Match mark in markPaths)
+        {
+            var svg = PathEndPoints(mark.Groups[2].Value, penReturnsAfterClose: true);
+            var winui = PathEndPoints(mark.Groups[2].Value, penReturnsAfterClose: false);
+            var apart = svg is null || winui is null || svg.Length != winui.Length ? double.NaN
+                : svg.Zip(winui, (a, b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y))).DefaultIfEmpty(double.NaN).Max();
+            Check(apart <= 1e-9, "STATIC " + mark.Groups[1].Value + " draws the same whether or not the pen returns to the figure's start after a close (apart: "
+                + apart.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + ")");
+        }
         Check(!links.Contains("M8 15.2 1 9.9 2.5 1.4 4.6 6.6h6.8l2.1-5.2 1.5 8.5Z", StringComparison.Ordinal) && !links.Contains("M8 1.5 15.2 14.5H.8Z", StringComparison.Ordinal)
             && links.Contains("Stretch = Stretch.Uniform, Width = 14, Height = 14", StringComparison.Ordinal),
             "STATIC the approximate GitLab / Codeberg marks are gone and the 14 px host is unchanged");
+    }
+
+    /// <summary>
+    /// Where every segment of a path string ends, or null when the string is not in the path grammar. Control points and
+    /// arc shapes are not needed to see a moved pen. penReturnsAfterClose: SVG's rule (true) or WinUI's (false).
+    /// </summary>
+    private static (double X, double Y)[]? PathEndPoints(string data, bool penReturnsAfterClose)
+    {
+        var points = new System.Collections.Generic.List<(double X, double Y)>();
+        double x = 0, y = 0, startX = 0, startY = 0;
+        var at = 0;
+        var command = '\0';
+        void Skip() { while (at < data.Length && (data[at] == ' ' || data[at] == ',')) at++; }
+        bool Number(out double value)
+        {
+            Skip();
+            var match = System.Text.RegularExpressions.Regex.Match(data[at..], @"^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?");
+            value = match.Success ? double.Parse(match.Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
+            at += match.Length;
+            return match.Success;
+        }
+        bool Flag() // An arc's two flags are single digits and may be written without a separator.
+        {
+            Skip();
+            if (at >= data.Length || (data[at] != '0' && data[at] != '1')) return false;
+            at++;
+            return true;
+        }
+        while (true)
+        {
+            Skip();
+            if (at >= data.Length) return points.Count == 0 ? null : points.ToArray();
+            if (char.IsLetter(data[at])) command = data[at++];
+            else if (command is '\0' or 'Z' or 'z') return null;
+            var relative = char.IsLower(command);
+            double baseX = relative ? x : 0, baseY = relative ? y : 0, a, b, unused;
+            switch (char.ToUpperInvariant(command))
+            {
+                case 'M':
+                    if (!Number(out a) || !Number(out b)) return null;
+                    (x, y) = (baseX + a, baseY + b);
+                    (startX, startY) = (x, y);
+                    command = relative ? 'l' : 'L'; // Further pairs after a move are lines.
+                    break;
+                case 'L' or 'T':
+                    if (!Number(out a) || !Number(out b)) return null;
+                    (x, y) = (baseX + a, baseY + b);
+                    break;
+                case 'H':
+                    if (!Number(out a)) return null;
+                    x = baseX + a;
+                    break;
+                case 'V':
+                    if (!Number(out a)) return null;
+                    y = baseY + a;
+                    break;
+                case 'C':
+                    if (!Number(out unused) || !Number(out unused) || !Number(out unused) || !Number(out unused) || !Number(out a) || !Number(out b)) return null;
+                    (x, y) = (baseX + a, baseY + b);
+                    break;
+                case 'S' or 'Q':
+                    if (!Number(out unused) || !Number(out unused) || !Number(out a) || !Number(out b)) return null;
+                    (x, y) = (baseX + a, baseY + b);
+                    break;
+                case 'A':
+                    if (!Number(out unused) || !Number(out unused) || !Number(out unused) || !Flag() || !Flag() || !Number(out a) || !Number(out b)) return null;
+                    (x, y) = (baseX + a, baseY + b);
+                    break;
+                case 'Z':
+                    // The closing line itself is the same under both readings; only where the pen is afterwards differs.
+                    if (penReturnsAfterClose) (x, y) = (startX, startY);
+                    continue;
+                default:
+                    return null;
+            }
+            points.Add((x, y));
+        }
     }
 
     // Guards over lane F's published contract (App.xaml keys + Controls/CommunityTextBadge.cs). Text scans, because a
