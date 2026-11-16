@@ -6,6 +6,8 @@
 #   -Theme    dark | light
 #   -Scale    monitor = the scale Windows gives the window (the primary monitor's); 100 = rendered at 100% (the window gets
 #             no DPI awareness)
+#   -Via      x,y: a point of the desktop the still hidden window is moved to first, to take that monitor's scale
+#   -MarkCandidate  a file holding a path string, drawn beside the production brand marks
 #   -Pictures the editor falls back to opaque pictures at once, for a comparison in the same build
 #   -Build    build the harness first (offline, from the NuGet cache; never the product)
 # The probe ends by itself within 50 seconds. This script ends its whole process tree after 60 at the latest, also
@@ -16,6 +18,8 @@ param(
     [ValidateSet('left','right')][string]$Place = 'left',
     [ValidateSet('dark','light')][string]$Theme = 'dark',
     [ValidateSet('monitor','100')][string]$Scale = 'monitor',
+    [string]$Via = '',
+    [string]$MarkCandidate = '',
     [switch]$Pictures,
     [switch]$Build
 )
@@ -110,6 +114,8 @@ public static class ChipProbeLauncher {
 '@
 $arguments = '--chip-probe --out "' + $Out + '" --place ' + $Place + ' --theme ' + $Theme
 if ($Scale -eq '100') { $arguments += ' --scale 100' }
+if ($Via -match '^-?\d+,-?\d+$') { $arguments += ' --via ' + $Via }
+if ($MarkCandidate) { $arguments += ' --mark-candidate "' + (Resolve-Path $MarkCandidate).Path + '"' }
 if ($Pictures) { $arguments += ' --pictures' }
 $processId = 0
 $forced = $false
