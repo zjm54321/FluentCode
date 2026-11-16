@@ -3,7 +3,8 @@
 # dictionaries from a copy of a Debug publish folder and shows one window outside every monitor, without activation,
 # without input. Run it under the build lock:  bash /tmp/opencode/lane.sh run <lane> powershell.exe -NoProfile
 #   -ExecutionPolicy Bypass -File tests/card-probe/card-probe.ps1 -Build -Out <dir> -Cards <file or directory>
-#   -Out    directory for the pictures (name-theme-scale.png) and probe-theme-scale.log
+#   -Out    directory for the pictures (name-theme-scale.png; at a given scale name-theme-scale-not-evidence.png) and
+#           probe-theme-scale.log
 #   -Cards  one .oui file, or a directory of .oui files
 #   -Theme  light | dark          -Width  card width in DIP (808)
 #   -Scale  percent, 125 by default (the owner's setting); 0 = whatever the nearest monitor has. A given scale does

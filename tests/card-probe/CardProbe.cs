@@ -23,10 +23,11 @@
 // The picture, at a given scale (--scale 125): the monitors cannot give it when they are off (Windows then offers one
 // 1024 x 768 display at 100%), so the card is hosted in a XAML island whose bridge is told the scale; XAML lays out
 // and draws as on a monitor set to it. PrintWindow does not see an island's content, so this picture is XAML's own
-// render. It shows layout, text and shapes; it is not the instrument for compositor effects (shadows, acrylic).
+// render and is named name-theme-scale-not-evidence.png: use this mode for its layout numbers, not for looks.
 //
 // CardProbe.exe --out directory --cards list.txt [--theme light|dark] [--scale 125] [--width 808]
-// list.txt: one .oui file per line. Per card: name-theme-scale.png and one DATA line in probe-theme-scale.log.
+// list.txt: one .oui file per line. Per card: name-theme-scale.png and one DATA line in probe-theme-scale.log (the
+// numbers and the faults a picture would show; see Describe).
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -82,10 +83,14 @@ internal sealed partial class ProbeApp : Application, IXamlMetadataProvider
     private readonly IXamlMetadataProvider _types = (IXamlMetadataProvider)Activator.CreateInstance(
         Product.GetTypes().First(type => type.FullName!.EndsWith("_XamlTypeInfo.XamlMetaDataProvider", StringComparison.Ordinal)))!;
     private ProbeWindow? _window;
+    /// <summary>The errors XAML raised while the current card was drawn.</summary>
+    internal static readonly List<string> Faults = [];
 
     internal ProbeApp()
     {
-        UnhandledException += (_, e) => ProbeWindow.Fail("UNHANDLED " + e.Exception);
+        // The product notes an unhandled XAML error in its crash log and goes on (App.xaml.cs). The probe goes on too
+        // and puts the error in the data line of the card it belongs to.
+        UnhandledException += (_, e) => { e.Handled = true; Faults.Add(string.Join(' ', e.Exception.Message.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))); };
         LoadComponent(this, new Uri("ms-appx:///App.xaml"), Microsoft.UI.Xaml.Controls.Primitives.ComponentResourceLocation.Application);
     }
 
@@ -224,6 +229,8 @@ internal sealed class ProbeWindow
             foreach (var path in _cards)
             {
                 var name = System.IO.Path.GetFileNameWithoutExtension(path);
+                Log("CARD " + name); // A process that ends here leaves the name of the card that ended it.
+                ProbeApp.Faults.Clear();
                 var view = Activator.CreateInstance(viewType, true)!;
                 var card = (FrameworkElement)viewType.GetProperty("Element", Any)!.GetValue(view)!;
                 _host.Children.Clear(); _host.Children.Add(card);
@@ -236,7 +243,7 @@ internal sealed class ProbeWindow
                 var parts = new List<object>(); var trimmed = new List<string>();
                 Describe(card, card, parts, trimmed);
                 var picture = await Capture(name + "-" + _suffix);
-                Log("DATA " + JsonSerializer.Serialize(new { card = name, rendered, size = new[] { Math.Round(card.ActualWidth, 2), Math.Round(card.ActualHeight, 2) }, picture, trimmed, parts }));
+                Log("DATA " + JsonSerializer.Serialize(new { card = name, rendered, size = new[] { Math.Round(card.ActualWidth, 2), Math.Round(card.ActualHeight, 2) }, picture, faults = ProbeApp.Faults.ToArray(), trimmed, parts }));
                 (view as IDisposable)?.Dispose();
             }
             _host.Children.Clear();
@@ -262,16 +269,23 @@ internal sealed class ProbeWindow
 
     /// <summary>
     /// The numbers a picture cannot give exactly, in DIP relative to the card: where a radio option's circle and label
-    /// are, a checkbox's label, the width of each table column and the height of each row, and every text that
-    /// reports it was cut.
+    /// are, a checkbox's label, the width of each table column and the height of each row, the bar a failed card shows,
+    /// and every text that reports it was cut. And what a picture would show as a fault:
+    /// past-parent    a child that reaches more than 1 DIP past its parent where it is drawn (canvases are meant to, and
+    ///                what a scrolled area cuts off is not drawn);
+    /// overlap        two children of a stack that cover each other by more than 1 DIP in both directions;
+    /// glyph-at-edge  an icon, a radio circle or a check box less than 4 DIP from the border of the control that frames it;
+    /// mark-off-line  a radio circle or check box whose centre is more than 2 DIP off the centre of its label's first line.
     /// </summary>
-    private static void Describe(DependencyObject node, FrameworkElement card, List<object> parts, List<string> trimmed)
+    private static void Describe(DependencyObject node, FrameworkElement card, List<object> parts, List<string> trimmed, Control? tile = null, Rect? seen = null)
     {
-        double[] Box(FrameworkElement element)
-        {
-            var box = element.TransformToVisual(card).TransformBounds(new Rect(0, 0, element.ActualWidth, element.ActualHeight));
-            return [Math.Round(box.X, 2), Math.Round(box.Y, 2), Math.Round(box.Width, 2), Math.Round(box.Height, 2)];
-        }
+        // Not drawn, and nothing inside it either: collapsed, transparent, or without a size (only a canvas shows children outside itself).
+        if (node is UIElement { Visibility: Visibility.Collapsed } or UIElement { Opacity: 0 } || node is (FrameworkElement { ActualWidth: 0 } or FrameworkElement { ActualHeight: 0 }) and not Canvas) return;
+        static Rect In(FrameworkElement element, UIElement frame) => element.TransformToVisual(frame).TransformBounds(new Rect(0, 0, element.ActualWidth, element.ActualHeight));
+        static bool Paints(Brush? brush) => brush is not null and not SolidColorBrush { Color.A: 0 };
+        double[] Box(FrameworkElement element) { var box = In(element, card); return [Math.Round(box.X, 2), Math.Round(box.Y, 2), Math.Round(box.Width, 2), Math.Round(box.Height, 2)]; }
+        string Name(FrameworkElement element) => element.GetType().Name + (element is TextBlock text ? "(" + (text.Text.Length > 12 ? text.Text[..12] : text.Text) + ")" : "") + "@" + string.Join(",", Box(element));
+        void Flag(string kind, double by, FrameworkElement child, FrameworkElement parent) => parts.Add(new { kind, by = Math.Round(by, 2), child = Name(child), parent = Name(parent) });
         if (node is TextBlock { IsTextTrimmed: true } cut) trimmed.Add(cut.Text.Length > 40 ? cut.Text[..40] : cut.Text);
         if (node is RadioButton or CheckBox && ((FrameworkElement)node).ActualWidth > 0)
         {
@@ -279,10 +293,49 @@ internal sealed class ProbeWindow
             var mark = Descendant<FrameworkElement>(control, part => part.Name is "OuterEllipse" or "NormalRectangle");
             var label = Descendant<TextBlock>(control, text => text.Opacity > 0 && text.ActualWidth > 0);
             parts.Add(new { kind = node is RadioButton ? "radio" : "checkbox", box = Box(control), mark = mark is null ? null : Box(mark), label = label is null ? null : Box(label), text = label?.Text });
+            if (mark is not null && label is not null)
+            {
+                // The height of one line of the label, from a copy of its text style.
+                var line = new TextBlock { Text = "国", FontFamily = label.FontFamily, FontSize = label.FontSize, FontWeight = label.FontWeight, LineHeight = label.LineHeight };
+                line.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                var off = In(mark, card).Y + mark.ActualHeight / 2 - (In(label, card).Y + Math.Min(label.ActualHeight, line.DesiredSize.Height) / 2);
+                if (Math.Abs(off) > 2) Flag("mark-off-line", off, mark, label);
+            }
         }
         else if (node is FrameworkElement element && node.GetType().Name is "TableViewColumnHeader" or "TableViewRow")
             parts.Add(new { kind = node.GetType().Name == "TableViewRow" ? "row" : "column", box = Box(element) });
-        for (int index = 0, count = VisualTreeHelper.GetChildrenCount(node); index < count; index++) Describe(VisualTreeHelper.GetChild(node, index), card, parts, trimmed);
+        else if (node is InfoBar bar)
+            parts.Add(new { kind = "error-bar", box = Box(bar), open = bar.IsOpen, drawn = VisualTreeHelper.GetChildrenCount(bar) > 0, title = bar.Title, text = (bar.Content as TextBlock)?.Text ?? bar.Message });
+        // The control that frames what is inside it: one that draws a border or a fill of its own.
+        if (node is Control framed && framed.ActualWidth > 0 && (Paints(framed.Background) || Paints(framed.BorderBrush) && framed.BorderThickness != default)) tile = framed;
+        else if (tile is not null && node is FrameworkElement { ActualWidth: > 0, ActualHeight: > 0 } glyph
+            && (node is IconElement || glyph.Name is "OuterEllipse" or "CheckOuterEllipse" or "NormalRectangle" || node is TextBlock { Text.Length: > 0, FontFamily.Source: var font } && (font.Contains("Icons", StringComparison.Ordinal) || font.Contains("MDL2", StringComparison.Ordinal))))
+        {
+            var box = In(glyph, tile); var edge = tile.BorderThickness;
+            var inset = Math.Min(Math.Min(box.X - edge.Left, box.Y - edge.Top), Math.Min(tile.ActualWidth - edge.Right - box.Right, tile.ActualHeight - edge.Bottom - box.Bottom));
+            if (inset < 4) Flag("glyph-at-edge", inset, glyph, tile);
+            return;
+        }
+        if (node is (Panel or Border or ContentPresenter) and not (Canvas or ScrollContentPresenter) && node is FrameworkElement { ActualWidth: > 0, ActualHeight: > 0 } parent)
+        {
+            var kids = Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(node)).Select(index => VisualTreeHelper.GetChild(node, index)).OfType<FrameworkElement>()
+                .Where(kid => kid.Visibility == Visibility.Visible && kid.Opacity > 0 && kid.ActualWidth > 0 && kid.ActualHeight > 0 && kid.RenderTransform is null or MatrixTransform).ToArray();
+            var frame = In(parent, card);
+            foreach (var kid in kids)
+            {
+                var box = In(kid, card); if (seen is { } window) box.Intersect(window);
+                var over = box.IsEmpty ? 0 : Math.Max(Math.Max(frame.X - box.X, frame.Y - box.Y), Math.Max(box.Right - frame.Right, box.Bottom - frame.Bottom));
+                if (over > 1) Flag("past-parent", over, kid, parent);
+            }
+            if (node is StackPanel || node.GetType().Name == "NativeUiFlexPanel")
+                for (var a = 0; a < kids.Length; a++) for (var b = a + 1; b < kids.Length; b++)
+                {
+                    var one = In(kids[a], card); one.Intersect(In(kids[b], card));
+                    if (!one.IsEmpty && one.Width > 1 && one.Height > 1) Flag("overlap", Math.Min(one.Width, one.Height), kids[a], kids[b]);
+                }
+        }
+        if (node is ScrollContentPresenter { ActualWidth: > 0 } viewport) { var inner = In(viewport, card); if (seen is { } outer) inner.Intersect(outer); seen = inner; }
+        for (int index = 0, count = VisualTreeHelper.GetChildrenCount(node); index < count; index++) Describe(VisualTreeHelper.GetChild(node, index), card, parts, trimmed, tile, seen);
     }
 
     private static T? Descendant<T>(DependencyObject parent, Func<T, bool> match) where T : class
@@ -306,7 +359,8 @@ internal sealed class ProbeWindow
         var buffer = await target.GetPixelsAsync();
         var own = new byte[buffer.Length];
         using (var reader = DataReader.FromBuffer(buffer)) reader.ReadBytes(own);
-        if (_island is not null) { await Save(name, own, target.PixelWidth, target.PixelHeight); return [target.PixelWidth, target.PixelHeight]; }
+        // XAML's own render can differ from what the screen draws: the file says so in its name.
+        if (_island is not null) { await Save(name + "-not-evidence", own, target.PixelWidth, target.PixelHeight); return [target.PixelWidth, target.PixelHeight]; }
         var scale = _root.XamlRoot.RasterizationScale;
         Native.GetClientRect(_hwnd, out var client);
         int width = client.Right - client.Left, viewport = client.Bottom - client.Top;
