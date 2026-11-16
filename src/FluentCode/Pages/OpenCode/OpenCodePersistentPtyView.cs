@@ -39,11 +39,14 @@ internal sealed class OpenCodePersistentPtyView : Grid
     private readonly Border _readOnly = new() { Height = 22, Padding = new Thickness(8, 0, 8, 0), CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center };
     private readonly Button _jump = new() { Height = 40, MinWidth = 40, Padding = new Thickness(10, 0, 10, 0), CornerRadius = new CornerRadius(13), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
     private readonly TextBlock _jumpText = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button _find = OpenCodeTerminalUi.IconButton("\uE721", "查找 · Ctrl+Shift+F");
-    private readonly Button _copy = OpenCodeTerminalUi.IconButton("\uE8C8", "复制 · Ctrl+Shift+C");
-    private readonly Button _paste = OpenCodeTerminalUi.IconButton("\uE77F", "粘贴 · Ctrl+Shift+V");
-    private readonly Button _more = OpenCodeTerminalUi.IconButton("\uE712", "更多");
-    private readonly Button _back = OpenCodeTerminalUi.IconButton("\uE711", "关闭窗口 · Ctrl+`（终端继续运行）");
+    private readonly CommandBar _tools = OpenCodeToolBar.Create(height: 40, plateWidth: 40, gap: 2, glyph: 14);
+    private readonly AppBarButton _find = OpenCodeToolBar.Command("\uE721", 14, "查找 · Ctrl+Shift+F", "查找", "Ctrl+Shift+F", overflowOrder: 4);
+    private readonly AppBarButton _copy = OpenCodeToolBar.Command("\uE8C8", 14, "复制 · Ctrl+Shift+C", "复制", "Ctrl+Shift+C", overflowOrder: 3);
+    private readonly AppBarButton _paste = OpenCodeToolBar.Command("\uE77F", 14, "粘贴 · Ctrl+Shift+V", "粘贴", "Ctrl+Shift+V", overflowOrder: 2);
+    private readonly AppBarButton _more = OpenCodeToolBar.Command("\uE712", 14, "更多", "更多", overflowOrder: 1);
+    private readonly AppBarButton _back = OpenCodeToolBar.Command("\uE711", 14, "关闭窗口 · Ctrl+`（终端继续运行）", "关闭终端", "Ctrl+`");
+    private readonly Grid _menuHost = new() { VerticalAlignment = VerticalAlignment.Center };
+    private readonly StackPanel _chips = new() { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
     private readonly Grid _confirm = new() { Padding = new Thickness(16, 0, 12, 0), ColumnSpacing = 12, Visibility = Visibility.Collapsed };
     private readonly TextBlock _confirmTitle = new() { FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _confirmDetail = new() { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -153,8 +156,8 @@ internal sealed class OpenCodePersistentPtyView : Grid
         OpenCodeTerminalUi.Themed(_badgeText, "Foreground", "TextFillColorSecondaryBrush");
         _menu.Click += (_, _) => SetListExpanded(_listColumn.Width.Value == 0);
         AutomationProperties.SetAutomationId(_menu, "OpenCodePersistentPtyList");
-        var menuHost = new Grid { VerticalAlignment = VerticalAlignment.Center, Children = { _menu, _badge } };
-        _header.Children.Add(menuHost);
+        _menuHost.Children.Add(_menu); _menuHost.Children.Add(_badge);
+        _header.Children.Add(_menuHost);
         var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { OpenCodeQuickAccessStyle.TerminalIcon(16), _title } };
         _titles.Children.Add(titleRow); _titles.Children.Add(_subtitle);
         Grid.SetColumn(_titles, 1); _header.Children.Add(_titles);
@@ -173,11 +176,9 @@ internal sealed class OpenCodePersistentPtyView : Grid
         _jump.Click += (_, _) => JumpToLatest();
         ToolTipService.SetToolTip(_jump, "跳到最新（Ctrl+Shift+End）");
         AutomationProperties.SetAutomationId(_jump, "OpenCodePersistentPtyJump");
-        var chips = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center, Children = { _jump, _statusPill, _readOnly } };
-        Grid.SetColumn(chips, 2); _header.Children.Add(chips);
-        var divider = new Border { Width = 1, Height = 20, Margin = new Thickness(6, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
-        divider.Style = OpenCodeInteractionUi.TryStyle("OpenCodeDividerSurfaceStyle");
-        foreach (var (button, tooltip) in new[]
+        _chips.Children.Add(_jump); _chips.Children.Add(_statusPill); _chips.Children.Add(_readOnly);
+        Grid.SetColumn(_chips, 2); _header.Children.Add(_chips);
+        foreach (var (button, tooltip) in new (Button, string)[]
         {
             (_menu, "终端列表（Ctrl+Shift+L）"),
             (_find, "查找（Ctrl+Shift+F）"),
@@ -186,9 +187,20 @@ internal sealed class OpenCodePersistentPtyView : Grid
             (_more, "更多"),
             (_back, "关闭终端（Ctrl+`）"),
         }) ToolTipService.SetToolTip(button, new ToolTip { Content = tooltip, Placement = PlacementMode.Top });
-        var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0),
-            Children = { _find, _copy, _paste, _more, divider, _back } };
-        Grid.SetColumn(tools, 3); _header.Children.Add(tools);
+        // Stock CommandBar: Left/Right move between the commands, and what a narrow card cannot show goes behind the stock "…"
+        // (更多 first, × last). A command is its 40-DIP plate plus 1 DIP on each side, so the plates and the 1×20 divider sit
+        // where the separate Buttons did: first plate 6 DIP into the column, 2 between plates, last plate flush with its right edge.
+        foreach (var command in new ICommandBarElement[] { _find, _copy, _paste, _more, OpenCodeToolBar.Separator(barHeight: 40, lineHeight: 20, side: 7), _back })
+            _tools.PrimaryCommands.Add(command);
+        _tools.Margin = new Thickness(5, 0, -1, 0);
+        Grid.SetColumn(_tools, 3); _header.Children.Add(_tools);
+        _header.SizeChanged += (_, _) => FitTools();
+        _menuHost.SizeChanged += (_, _) => FitTools();
+        _chips.SizeChanged += (_, _) => FitTools();
+        // The stock overflow menu may cover the terminal, like the 更多 menu below: freeze the frame while it is open.
+        IDisposable? overflowAirspace = null;
+        _tools.Opening += (_, _) => { overflowAirspace?.Dispose(); overflowAirspace = Renderer.SuppressAirspace(snapshot: true); };
+        _tools.Closed += (_, _) => { overflowAirspace?.Dispose(); overflowAirspace = null; };
         Children.Add(_header);
 
         AutomationProperties.SetAutomationId(_back, "OpenCodePersistentPtyClose");
@@ -226,6 +238,22 @@ internal sealed class OpenCodePersistentPtyView : Grid
         IDisposable? menuAirspace = null;
         _moreMenu.Opening += (_, _) => { menuAirspace?.Dispose(); menuAirspace = Renderer.SuppressAirspace(snapshot: true); PaintTerminateItem(); };
         _moreMenu.Closed += (_, _) => { menuAirspace?.Dispose(); menuAirspace = null; };
+    }
+
+    /// <summary>The title keeps at least this much of the header before the tool row gives up commands.</summary>
+    private const double TitleMinWidth = 120;
+
+    /// <summary>
+    /// The tool row may take what the list button, a readable title and the status chips leave. Below its natural width
+    /// (225) the stock CommandBar moves commands behind its own "…": with the list button shown that starts when the card
+    /// is narrower than 439 DIP plus the width of the chips (about 510 with only the status chip).
+    /// </summary>
+    private void FitTools()
+    {
+        if (_header.ActualWidth <= 0) return; // Collapsed behind the end confirmation: keep the last fit.
+        var reserved = _header.Padding.Left + _header.Padding.Right + 3 * _header.ColumnSpacing
+            + _menuHost.ActualWidth + TitleMinWidth + _chips.ActualWidth + _tools.Margin.Left + _tools.Margin.Right;
+        _tools.MaxWidth = OpenCodeToolBar.MaxWidth(_header.ActualWidth, reserved, commandWidth: 42);
     }
 
     private void BuildConfirm()
@@ -504,8 +532,8 @@ internal sealed class OpenCodePersistentPtyView : Grid
     {
         if (_model?.Context != request.Context) return;
         if (request.FromMenu) FluentCode.Motion.ActionFeedback.Announce(this, succeeded ? "已复制终端输出" : "复制失败，请重试");
-        else if (succeeded) FluentCode.Motion.ActionFeedback.Success(_copy, "已复制终端选区");
-        else FluentCode.Motion.ActionFeedback.Failure(_copy, "复制失败", "剪贴板暂不可用，请重试");
+        else if (succeeded) FluentCode.Motion.ActionFeedback.Success(OpenCodeToolBar.Glyph(_copy), _copy, "已复制终端选区");
+        else FluentCode.Motion.ActionFeedback.Failure(OpenCodeToolBar.Glyph(_copy), _copy, "复制失败：剪贴板暂不可用，请重试");
     }
 
     private async Task PasteAsync()
@@ -555,7 +583,7 @@ internal sealed class OpenCodePersistentPtyView : Grid
         _rename.Begin(model.Title, async title =>
         {
             var saved = await rename(model.Context, title);
-            if (saved && _model?.Context == model.Context) FluentCode.Motion.ActionFeedback.Success(_more, "已保存终端名称");
+            if (saved && _model?.Context == model.Context) FluentCode.Motion.ActionFeedback.Success(OpenCodeToolBar.Glyph(_more), _more, "已保存终端名称");
             return saved;
         });
         return true;

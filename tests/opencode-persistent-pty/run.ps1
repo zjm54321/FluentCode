@@ -42,6 +42,8 @@ $rendererSources = @("$folder/OpenCodePersistentPtySession.cs", "$folder/OpenCod
 $previewSources = @("$folder/OpenCodeShellTerminalPreview.cs", "$folder/OpenCodeShellTerminalText.cs")
 # Shared Fluent motion layer used by the card / ☰ list / chips (production files, compiled as-is).
 $rendererSources += @("$repo/src/FluentCode/Motion/FluentMotion.cs", "$repo/src/FluentCode/Motion/FluentMotionBindings.cs", "$repo/src/FluentCode/Motion/FluentMotionPolicy.cs", "$repo/src/FluentCode/Motion/ActionFeedback.cs", "$repo/src/FluentCode/Motion/OverlayCardMotion.cs", "$repo/src/FluentCode/Services/Appearance/ThemeResources.cs")
+# Stock CommandBar row of the terminal header (production file, compiled as-is).
+$rendererSources += @("$folder/OpenCodeToolBar.cs")
 Compile 'PtyNativeViewCheck' 'library' ($refs + $native) ($models + @("$folder/OpenCodePersistentPtySurface.cs", "$folder/OpenCodePersistentPtyRenderer.cs", "$folder/OpenCodePersistentPtyView.cs",
     "$folder/OpenCodePersistentPtyInventoryPresentation.cs", "$folder/OpenCodePersistentPtyInventoryView.cs", "$folder/OpenCodeQuickAccessStyle.cs", "$folder/OpenCodePersistentPtyOverlay.cs", "$folder/OpenCodeBrowserOverlayLayout.cs",
     "$repo/src/FluentCode/Services/OpenCode/PersistentPtyModels.cs", "$PSScriptRoot/NativeHost.cs") + $rendererSources + $previewSources)
@@ -75,7 +77,7 @@ $recordedInputs = @($bindingSources + $models + @("$folder/OpenCodeSessionInsigh
     "$repo/src/FluentCode/Pages/OpenCodePage.PersistentPtyOverlay.cs", "$repo/src/FluentCode/Pages/OpenCodePage.xaml", "$folder/OpenCodeBrowserOverlayLayout.cs",
     "$repo/src/FluentCode/Pages/OpenCodePage.xaml.cs", "$PSScriptRoot/NativeHost.cs", "$PSScriptRoot/run.ps1"))
 $recordedInputs += @(Get-ChildItem "$folder/OpenCodePersistentPty*.cs" | ForEach-Object FullName)
-$recordedInputs += @("$folder/OpenCodeShellTerminalPreview.cs", "$folder/OpenCodeShellTerminalText.cs")
+$recordedInputs += @("$folder/OpenCodeShellTerminalPreview.cs", "$folder/OpenCodeShellTerminalText.cs", "$folder/OpenCodeToolBar.cs")
 $recordedInputs = $recordedInputs | Sort-Object -Unique
 $inputHashes = @{}
 foreach ($input in $recordedInputs) { $inputHashes[$input] = (Get-FileHash -Algorithm SHA256 $input).Hash }

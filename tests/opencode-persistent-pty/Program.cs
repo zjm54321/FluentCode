@@ -96,10 +96,27 @@ internal static class Program
             && !scrollBar.Contains("ActualHeight") && viewSource.Contains("Width = new GridLength(OpenCodeTerminalScrollBar.GutterWidth)")
             && viewSource.Contains("_scrollBar.Margin = new Thickness(0, 12, 0, 12)") && viewSource.Contains("Renderer.Margin = new Thickness(0, 12, 0, 12)"),
             "empty/history transitions retain the fixed 40-DIP gutter and terminal inset without depending on collapsed geometry");
-        Check(viewSource.Split("TryStyle(\"OpenCodeDividerSurfaceStyle\")").Length == 3
+        Check(viewSource.Split("TryStyle(\"OpenCodeDividerSurfaceStyle\")").Length == 2
             && viewSource.Contains("_well.Style = OpenCodeInteractionUi.TryStyle(\"OpenCodeCardOutlineStyle\")")
             && viewSource.Contains("_statusPill.Style = OpenCodeInteractionUi.TryStyle(\"OpenCodeSubtleSurfaceStyle\")"),
-            "terminal card and both dividers reuse same-value named resources without changing geometry or scheme background");
+            "terminal card and the find-bar divider reuse same-value named resources without changing geometry or scheme background");
+        var toolBar = File.ReadAllText(Path.Combine(args[0], "src/FluentCode/Pages/OpenCode/OpenCodeToolBar.cs"));
+        Check(viewSource.Contains("private readonly CommandBar _tools = OpenCodeToolBar.Create(height: 40, plateWidth: 40, gap: 2, glyph: 14);")
+            && viewSource.Contains("new ICommandBarElement[] { _find, _copy, _paste, _more, OpenCodeToolBar.Separator(barHeight: 40, lineHeight: 20, side: 7), _back }")
+            && viewSource.Contains("_tools.Margin = new Thickness(5, 0, -1, 0);") && !viewSource.Contains("new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2"),
+            "header tools are one stock CommandBar in today's order, at the 40-DIP plates, 2-DIP gaps and 1x20 divider the separate buttons had");
+        Check(!toolBar.Contains("ControlTemplate") && !toolBar.Contains("Template =") && toolBar.Contains("BasedOn=\\\"{StaticResource DefaultAppBarButtonStyle}\\\"")
+            && toolBar.Contains("AppBarThemeCompactHeight") && toolBar.Contains("AppBarButtonInnerBorderMargin") && toolBar.Contains("AppBarButtonContentViewboxCollapsedMargin")
+            && toolBar.Contains("<Setter Property=\\\"Width\\\"") && toolBar.Contains("<Setter Property=\\\"AllowFocusOnInteraction\\\" Value=\\\"True\\\"/>")
+            && toolBar.Contains("var button = new AppBarButton { Icon = new FontIcon { Glyph = glyph, FontSize = glyphSize }, Label = label, DynamicOverflowOrder = overflowOrder };"),
+            "the tool row is the stock CommandBar template tuned by its own resource keys; the command width is a style setter so the overflow menu can restyle a moved command, and clicks keep moving focus");
+        Check(viewSource.Contains("overflowOrder: 1);") && viewSource.Contains("\"关闭终端\", \"Ctrl+`\");") && viewSource.Contains("TitleMinWidth = 120")
+            && viewSource.Contains("_tools.MaxWidth = OpenCodeToolBar.MaxWidth(_header.ActualWidth, reserved, commandWidth: 42);")
+            && viewSource.Contains("_tools.Opening += (_, _) => { overflowAirspace?.Dispose(); overflowAirspace = Renderer.SuppressAirspace(snapshot: true); };")
+            && viewSource.Contains("_tools.Closed += (_, _) => { overflowAirspace?.Dispose(); overflowAirspace = null; };"),
+            "a narrow card overflows 更多 first and × last, never before the title has 120 DIP, and the stock overflow menu freezes the terminal frame like the 更多 menu");
+        foreach (var id in new[] { "OpenCodePersistentPtyClose", "OpenCodePersistentPtyCopy", "OpenCodePersistentPtyMore", "OpenCodePersistentPtyFind", "OpenCodePersistentPtyPaste", "OpenCodePersistentPtyList", "OpenCodePersistentPtyJump" })
+            Check(viewSource.Contains("\"" + id + "\""), "header command keeps its AutomationId " + id);
         var previewSource = File.ReadAllText(Path.Combine(args[0], "src/FluentCode/Pages/OpenCode/OpenCodeShellTerminalPreview.cs"));
         var appResources = System.Xml.Linq.XDocument.Load(Path.Combine(args[0], "src/FluentCode/App.xaml"));
         var codeStyle = appResources.Descendants().Single(e => e.Name.LocalName == "Style" && e.Attributes().Any(a => a.Name.LocalName == "Key" && a.Value == "OpenCodeCodeTextBlockStyle"));
