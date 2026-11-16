@@ -102,14 +102,24 @@ internal static class Program
             "terminal card and the find-bar divider reuse same-value named resources without changing geometry or scheme background");
         var toolBar = File.ReadAllText(Path.Combine(args[0], "src/FluentCode/Pages/OpenCode/OpenCodeToolBar.cs"));
         Check(viewSource.Contains("private readonly CommandBar _tools = OpenCodeToolBar.Create(height: 40, plateWidth: 40, gap: 2, glyph: 14);")
-            && viewSource.Contains("new ICommandBarElement[] { _find, _copy, _paste, _more, OpenCodeToolBar.Separator(barHeight: 40, lineHeight: 20, side: 7), _back }")
-            && viewSource.Contains("_tools.Margin = new Thickness(5, 0, -1, 0);") && !viewSource.Contains("new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2"),
+            && viewSource.Contains("new ICommandBarElement[] { _find, _copy, _paste, _more, OpenCodeToolBar.Separator(plateHeight: 40, lineHeight: 20, side: 7), _back }")
+            && viewSource.Contains("_tools.Margin = new Thickness(2, 0, -4, 0);") && !viewSource.Contains("new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2"),
             "header tools are one stock CommandBar in today's order, at the 40-DIP plates, 2-DIP gaps and 1x20 divider the separate buttons had");
         Check(!toolBar.Contains("ControlTemplate") && !toolBar.Contains("Template =") && toolBar.Contains("BasedOn=\\\"{StaticResource DefaultAppBarButtonStyle}\\\"")
             && toolBar.Contains("AppBarThemeCompactHeight") && toolBar.Contains("AppBarButtonInnerBorderMargin") && toolBar.Contains("AppBarButtonContentViewboxCollapsedMargin")
             && toolBar.Contains("<Setter Property=\\\"Width\\\"") && toolBar.Contains("<Setter Property=\\\"AllowFocusOnInteraction\\\" Value=\\\"True\\\"/>")
             && toolBar.Contains("var button = new AppBarButton { Icon = new FontIcon { Glyph = glyph, FontSize = glyphSize }, Label = label, DynamicOverflowOrder = overflowOrder };"),
             "the tool row is the stock CommandBar template tuned by its own resource keys; the command width is a style setter so the overflow menu can restyle a moved command, and clicks keep moving focus");
+        Check(toolBar.Contains("<Visibility x:Key=\\\"AppBarButtonHasFlyoutChevronVisibility\\\">Collapsed</Visibility>")
+            && viewSource.Contains("_more.Flyout = _moreMenu"),
+            "a tool-row command that opens a menu shows no stock chevron over its icon, as the button it replaces had none");
+        Check(toolBar.Contains("private const double FocusRoom = 4;")
+            && toolBar.Contains("<x:Double x:Key=\\\"AppBarThemeCompactHeight\\\">\" + Number(height + 2 * FocusRoom) + \"</x:Double>")
+            && toolBar.Contains("\">\" + Number(gap / 2) + \",\" + Number(FocusRoom) + \",\" + Number(gap / 2) + \",\" + Number(FocusRoom) + \"</Thickness>")
+            && toolBar.Contains("<x:Double x:Key=\\\"AppBarMoreButtonColumnMinWidth\\\">\" + Number(side) + \"</x:Double>")
+            && toolBar.Contains("Padding = new Thickness(side, 0, 0, 0)") && toolBar.Contains("var inset = (plateHeight - lineHeight) / 2 + FocusRoom;")
+            && toolBar.Contains("var trim = glyph % 4 == 0 && (height - glyph) % 4 == 0 ? 0 : 0.2;") && toolBar.Contains("var inset = (height - glyph) / 2 + FocusRoom - trim;"),
+            "the bar is 4 DIP larger than its plates on every side (48 and 40 high: whole pixels at 125 %, so the stock overflow button stays hidden), and the stock focus rectangle is not pulled inside the bar's own clip; plates and divider keep their size");
         Check(viewSource.Contains("overflowOrder: 1);") && viewSource.Contains("\"关闭终端\", \"Ctrl+`\");") && viewSource.Contains("TitleMinWidth = 120")
             && viewSource.Contains("_tools.MaxWidth = OpenCodeToolBar.MaxWidth(_header.ActualWidth, reserved, commandWidth: 42);")
             && viewSource.Contains("_tools.Opening += (_, _) => { overflowAirspace?.Dispose(); overflowAirspace = Renderer.SuppressAirspace(snapshot: true); };")

@@ -50,9 +50,12 @@ internal static class ChromePresentationTests
         Check(overlay.Contains("private readonly CommandBar _navigation = ToolBar(), _actions = ToolBar();")
             && overlay.Contains("foreach (var command in new[] { _back, _forward, _refresh }) _navigation.PrimaryCommands.Add(command);")
             && overlay.Contains("foreach (var command in new ICommandBarElement[] { _openExternal, more, _windowDivider, close }) _actions.PrimaryCommands.Add(command);")
-            && overlay.Contains("_navigation.Margin = new(-1, 0, 5, 0)") && overlay.Contains("_actions.Margin = new(1, 0, -1, 0);")
-            && overlay.Contains("OpenCodeToolBar.Separator(barHeight: 32, lineHeight: 20, side: 7)"),
+            && overlay.Contains("_navigation.Margin = new(-4, 0, 2, 0)") && overlay.Contains("_actions.Margin = new(-2, 0, -4, 0);")
+            && overlay.Contains("OpenCodeToolBar.Separator(plateHeight: 32, lineHeight: 20, side: 7)"),
             "STATIC toolbar commands are two stock CommandBars in today's order, with the plates and the 1x20 divider at the positions the separate buttons had");
+        Check(overlay.Contains("more.Flyout = MoreMenu();")
+            && read("Pages/OpenCode/OpenCodeToolBar.cs").Contains("<Visibility x:Key=\\\"AppBarButtonHasFlyoutChevronVisibility\\\">Collapsed</Visibility>"),
+            "STATIC the more command opens its menu without the stock chevron over its icon, as the button it replaces had none");
         Check(overlay.Contains("bar.IsDynamicOverflowEnabled = false; bar.OverflowButtonVisibility = CommandBarOverflowButtonVisibility.Collapsed;"),
             "STATIC narrow toolbars keep one more menu: the stock overflow button is off because the existing rule already moves commands into it");
         Check(overlay.Contains("var shortcut = new KeyboardAccelerator { Key = key, Modifiers = modifiers, ScopeOwner = this };")

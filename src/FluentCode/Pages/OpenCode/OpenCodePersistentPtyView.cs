@@ -188,11 +188,12 @@ internal sealed class OpenCodePersistentPtyView : Grid
             (_back, "关闭终端（Ctrl+`）"),
         }) ToolTipService.SetToolTip(button, new ToolTip { Content = tooltip, Placement = PlacementMode.Top });
         // Stock CommandBar: Left/Right move between the commands, and what a narrow card cannot show goes behind the stock "…"
-        // (更多 first, × last). A command is its 40-DIP plate plus 1 DIP on each side, so the plates and the 1×20 divider sit
-        // where the separate Buttons did: first plate 6 DIP into the column, 2 between plates, last plate flush with its right edge.
-        foreach (var command in new ICommandBarElement[] { _find, _copy, _paste, _more, OpenCodeToolBar.Separator(barHeight: 40, lineHeight: 20, side: 7), _back })
+        // (更多 first, × last). A command is its 40-DIP plate plus 1 DIP on each side, and the bar keeps 4 DIP of focus room
+        // around the plates, which the margins take off again. So the plates and the 1×20 divider sit where the separate
+        // Buttons did: first plate 6 DIP into the column, 2 between plates, last plate flush with its right edge.
+        foreach (var command in new ICommandBarElement[] { _find, _copy, _paste, _more, OpenCodeToolBar.Separator(plateHeight: 40, lineHeight: 20, side: 7), _back })
             _tools.PrimaryCommands.Add(command);
-        _tools.Margin = new Thickness(5, 0, -1, 0);
+        _tools.Margin = new Thickness(2, 0, -4, 0);
         Grid.SetColumn(_tools, 3); _header.Children.Add(_tools);
         _header.SizeChanged += (_, _) => FitTools();
         _menuHost.SizeChanged += (_, _) => FitTools();
@@ -245,7 +246,7 @@ internal sealed class OpenCodePersistentPtyView : Grid
 
     /// <summary>
     /// The tool row may take what the list button, a readable title and the status chips leave. Below its natural width
-    /// (225) the stock CommandBar moves commands behind its own "…": with the list button shown that starts when the card
+    /// (231) the stock CommandBar moves commands behind its own "…": with the list button shown that starts when the card
     /// is narrower than 439 DIP plus the width of the chips (about 510 with only the status chip).
     /// </summary>
     private void FitTools()

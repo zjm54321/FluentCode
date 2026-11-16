@@ -30,7 +30,7 @@ public sealed class OpenCodeBrowserOverlay : Grid
     private readonly FontIcon _originIcon = new() { FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _originLabel = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel _originChip = new() { Orientation = Orientation.Horizontal, Margin = new(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-    private readonly AppBarSeparator _windowDivider = OpenCodeToolBar.Separator(barHeight: 32, lineHeight: 20, side: 7);
+    private readonly AppBarSeparator _windowDivider = OpenCodeToolBar.Separator(plateHeight: 32, lineHeight: 20, side: 7);
     private readonly ProgressBar _loadingLine = new() { IsIndeterminate = true, VerticalAlignment = VerticalAlignment.Bottom, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
     private readonly AppBarButton _back, _forward, _refresh, _openExternal;
     private readonly Border _agentOutline = new() { BorderThickness = new(3), IsHitTestVisible = false, Opacity = 0 };
@@ -85,9 +85,10 @@ public sealed class OpenCodeBrowserOverlay : Grid
         _back = Command("\uE72B", "后退", () => _page?.GoBack(), "Alt+向左键"); _forward = Command("\uE72A", "前进", () => _page?.GoForward(), "Alt+向右键");
         _refresh = Command("\uE72C", "刷新", () => Refresh(stopIfLoading: true), "F5");
         foreach (var command in new[] { _back, _forward, _refresh }) _navigation.PrimaryCommands.Add(command);
-        // A command is its 36-DIP plate plus 1 DIP on each side; these margins put the plates where the separate Buttons were
-        // (first plate at the column's left edge, 6 DIP free before the address field).
-        _navigation.HorizontalAlignment = HorizontalAlignment.Left; _navigation.Margin = new(-1, 0, 5, 0); _toolbar.Children.Add(_navigation);
+        // A command is its 36-DIP plate plus 1 DIP on each side, and the bar keeps 4 DIP of focus room around the plates.
+        // These margins put the plates where the separate Buttons were (first plate at the column's left edge, 6 DIP free
+        // before the address field).
+        _navigation.HorizontalAlignment = HorizontalAlignment.Left; _navigation.Margin = new(-4, 0, 2, 0); _toolbar.Children.Add(_navigation);
         var addressHost = new Grid { VerticalAlignment = VerticalAlignment.Center, Margin = new(0, 0, 8, 0) };
         // The address text is painted over the empty TextBox until it gets focus; Narrator reads it from the field's help text instead.
         var addressDisplay = new Grid { IsHitTestVisible = false, Margin = new(12, 0, 14, 0) };
@@ -132,7 +133,7 @@ public sealed class OpenCodeBrowserOverlay : Grid
         ApplyToolToggleStyle(PageTools);
         Grid.SetColumn(PageTools, 3); _toolbar.Children.Add(PageTools);
         // Same arithmetic on the right: first plate 2 DIP into the column, last plate flush with its right edge.
-        _actions.Margin = new(1, 0, -1, 0);
+        _actions.Margin = new(-2, 0, -4, 0);
         Grid.SetColumn(_actions, 4); _toolbar.Children.Add(_actions); layout.Children.Add(_toolbar);
         AutomationProperties.SetAccessibilityView(_loadingLine, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
         layout.Children.Add(_loadingLine);
