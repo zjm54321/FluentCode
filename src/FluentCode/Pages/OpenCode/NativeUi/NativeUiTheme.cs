@@ -420,7 +420,8 @@ internal static class NativeUiTheme
     internal static void Table(TableView table, ElementTheme theme)
     {
         table.HeaderRowHeight = table.HeaderRowMinHeight = 32;
-        table.RowHeight = table.RowMinHeight = 36;
+        // Rows are as tall as their tallest cell (NativeUiTableLayout rule 1); one line of text makes the minimum.
+        table.RowHeight = double.NaN; table.RowMinHeight = NativeUiTableLayout.RowMinHeight;
         table.Margin = new Thickness(0);
         table.Background = table.AlternateRowBackground = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         table.HeadersVisibility = TableViewHeadersVisibility.Columns;
