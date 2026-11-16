@@ -146,47 +146,35 @@ internal static class NativeUiCoreTests
             && Regex.IsMatch(media, @"try\s*\{\s*airspace = NativeUiAirspace.Begin\(panel.XamlRoot\?\.Content, snapshot: true\);\s*await viewer.ShowAsync\(\);\s*\}\s*finally\s*\{\s*airspace\?\.Dispose\(\); viewer = null;\s*\}"),
             "The gallery captures shared airspace inside try, holds it across ShowAsync, and releases it and clears the viewer in finally");
 
-        // ---- C19: stock InfoBar template, custom polite notification peer, once per instance, three-line cap ----
-        var errorBar = Source(NativeUiFolder + "/NativeUiErrorInfoBar.cs");
+        // ---- C19: the error bar is a stock InfoBar, announced by its own peer, three-line cap ----
+        // A class derived from InfoBar ended the app on every card that could not be drawn (1.2611.21 to 1.2611.23):
+        // XAML cannot give its style to a code-only subclass of a control of the WinUI controls library. The rule for
+        // the whole product is tests/opencode-tool-presentation/ControlBaseTypeTests.cs; these checks keep the bar.
         Check(theme.Contains("internal static FrameworkElement Notice(string title, string message, bool error = false)"),
             "The card notice still returns an ordinary framework element");
-        Check(theme.Contains("var bar = new NativeUiErrorInfoBar")
+        Check(theme.Contains("var bar = new InfoBar")
             && theme.Contains("Severity = InfoBarSeverity.Error, IsClosable = false, IsIconVisible = true,")
             && theme.Contains("Title = title, Content = details,"),
-            "The card-level failure remains an Error-severity InfoBar, not closable, with its icon and diagnostic content");
-        Check(errorBar.Contains("internal sealed partial class NativeUiErrorInfoBar : InfoBar")
-            && !Regex.IsMatch(errorBar, @"\b(?:Template|DefaultStyleKey|Style)\s*="),
-            "The error control remains an InfoBar and does not replace the base constructor's stock style key or template");
-        Check(errorBar.Contains("protected override AutomationPeer OnCreateAutomationPeer() => new ErrorPeer(this);")
-            && errorBar.Contains("private sealed partial class ErrorPeer : FrameworkElementAutomationPeer")
-            && errorBar.Contains("internal ErrorPeer(NativeUiErrorInfoBar owner) : base(owner) { }")
-            && errorBar.Contains("protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.StatusBar;")
-            && errorBar.Contains("protected override string GetClassNameCore() => \"InfoBar\";")
-            && !errorBar.Contains("base.OnCreateAutomationPeer()") && !Regex.IsMatch(errorBar, @"\bInfoBarAutomationPeer\s*\("),
-            "The custom framework-element peer reports StatusBar/InfoBar without creating the stock interrupting peer");
-        const string OpenAndAnnounce = "bar.Loaded += (_, _) => { bar.IsOpen = true; bar.Announce(title, message); };";
-        Check(theme.Contains(OpenAndAnnounce)
-            && theme.IndexOf(OpenAndAnnounce, StringComparison.Ordinal) < theme.IndexOf("Fit(bar, wide: false); return bar;", StringComparison.Ordinal),
-            "Loaded opens the attached bar before requesting its notification, and the handler is attached before hosting");
-        var announce = Between(errorBar, "internal void Announce(string title, string message)", "protected override AutomationPeer OnCreateAutomationPeer()");
-        Check(errorBar.Contains("private bool _announced;") && announce.Contains("if (_announced) return;")
-            && announce.IndexOf("if (_announced) return;", StringComparison.Ordinal) < announce.IndexOf("_announced = true;", StringComparison.Ordinal)
-            && announce.IndexOf("_announced = true;", StringComparison.Ordinal) < announce.IndexOf("RaiseNotificationEvent(", StringComparison.Ordinal)
-            && Regex.Matches(errorBar, @"\b_announced\s*=").Count == 1 && !Regex.IsMatch(errorBar, @"\b_announced\s*=\s*false\b")
-            && Occurrences(errorBar, "RaiseNotificationEvent(") == 1,
-            "An instance-owned, never-reset guard allows only one notification request even after a second Loaded");
-        Check(announce.Contains("FrameworkElementAutomationPeer.FromElement(this) ?? FrameworkElementAutomationPeer.CreatePeerForElement(this)")
-            && announce.Contains("peer?.RaiseNotificationEvent(AutomationNotificationKind.Other,")
-            && announce.Contains("AutomationNotificationProcessing.CurrentThenMostRecent, text, \"NativeUiErrorInfoBarOpened\"")
-            && !announce.Contains("AutomationNotificationProcessing.Important"),
-            "The single notification uses Other/CurrentThenMostRecent and a stable activity id, not Error's ImportantAll path");
-        Check(announce.Contains("var text = \"错误，\" + title + (message.Length is > 0 and <= 200 ? \"，\" + message : \"\");"),
-            "The notification includes error and title, plus only a non-empty diagnostic of at most 200 characters");
+            "The card-level failure is a stock Error-severity InfoBar, not closable, with its icon and diagnostic content");
+        var derived = Directory.GetFiles(Path.Combine(repo, NativeUiFolder.Replace('/', Path.DirectorySeparatorChar)), "*.cs")
+            .Where(file => Regex.IsMatch(File.ReadAllText(file), @"\bclass\s+\w+[^{;]*:\s*(?:[\w.]+\.)?InfoBar\b")).Select(Path.GetFileName).ToArray();
+        Check(derived.Length == 0, "No class of the native UI derives from InfoBar: " + string.Join(",", derived));
+        var notice = Between(theme, "internal static FrameworkElement Notice(string title, string message, bool error = false)", "internal static Border Placeholder(string? title)");
+        const string Open = "bar.Loaded += (_, _) => bar.IsOpen = true;";
+        Check(notice.Contains(Open) && notice.IndexOf(Open, StringComparison.Ordinal) < notice.IndexOf("Fit(bar, wide: false); return bar;", StringComparison.Ordinal)
+            && !Regex.IsMatch(notice, @"\bIsOpen\s*=\s*true\s*,"),
+            "The bar opens on Loaded, not in its initializer, and the handler is attached before hosting");
+        Check(!notice.Contains("RaiseNotificationEvent") && !notice.Contains("OnCreateAutomationPeer") && !notice.Contains("CreatePeerForElement"),
+            "The stock peer announces the bar once when it opens; the notice raises no notification of its own, which would be heard twice");
         Check(theme.Contains("details.MaxLines = 3; details.TextTrimming = TextTrimming.CharacterEllipsis;"),
             "A long card diagnostic still trims to three lines, as it did before the InfoBar");
         Check(theme.Contains("AutomationProperties.SetName(bar, title);")
             && theme.Contains("AutomationProperties.SetLiveSetting(bar, AutomationLiveSetting.Polite);"),
-            "The error bar retains its accessible title and polite live metadata; the custom notification determines processing priority");
+            "The error bar retains its accessible title and polite live metadata");
+        Check(partView.Contains("var text = NativeUiToolInput.Compact(message);")
+            && partView.Contains("if (_root.Children.Count == 1 && _root.Children[0] is InfoBar { Content: TextBlock { Text: var shown } } && shown == text) return;")
+            && partView.IndexOf("shown == text) return;", StringComparison.Ordinal) < partView.IndexOf("_root.Children.Clear(); _root.Children.Add(NativeUiTheme.Notice(\"交互卡片无法渲染\", text, error: true));", StringComparison.Ordinal),
+            "A failure that is already shown keeps its bar: a repeated tool update neither reopens nor announces it again");
         Check(!theme.Contains("\\uEB90") && !theme.Contains("details.Margin = new Thickness(24, 0, 0, 0)")
             && !theme.Contains("(\"Background\", \"SystemFillColorCriticalBackgroundBrush\"), (\"BorderBrush\""),
             "The hand-built critical chrome and its raw status glyph are gone from the notice");

@@ -25,9 +25,9 @@
 // and draws as on a monitor set to it. PrintWindow does not see an island's content, so this picture is XAML's own
 // render and is named name-theme-scale-not-evidence.png: use this mode for its layout numbers, not for looks.
 //
-// CardProbe.exe --out directory --cards list.txt [--theme light|dark] [--scale 125] [--width 808]
+// CardProbe.exe --out directory --cards list.txt [--theme light|dark] [--scale 125] [--width 808] [--error-paths]
 // list.txt: one .oui file per line. Per card: name-theme-scale.png and one DATA line in probe-theme-scale.log (the
-// numbers and the faults a picture would show; see Describe).
+// numbers and the faults a picture would show; see Describe). --error-paths: see ErrorPaths.
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -235,15 +235,11 @@ internal sealed class ProbeWindow
                 var card = (FrameworkElement)viewType.GetProperty("Element", Any)!.GetValue(view)!;
                 _host.Children.Clear(); _host.Children.Add(card);
                 // The final tool state the server sends for a native_ui part.
-                using (var state = JsonDocument.Parse(JsonSerializer.Serialize(new { status = "completed", input = new { source = File.ReadAllText(path), title = name } })))
-                    viewType.GetMethod("Update", Any, [typeof(JsonElement?)])!.Invoke(view, [state.RootElement]);
-                _scroll.ChangeView(null, 0, null, true);
-                await Settle();
-                var rendered = viewType.GetProperty("Renderer", Any)!.GetValue(view) is not null;
-                var parts = new List<object>(); var trimmed = new List<string>();
-                Describe(card, card, parts, trimmed);
-                var picture = await Capture(name + "-" + _suffix);
-                Log("DATA " + JsonSerializer.Serialize(new { card = name, rendered, size = new[] { Math.Round(card.ActualWidth, 2), Math.Round(card.ActualHeight, 2) }, picture, faults = ProbeApp.Faults.ToArray(), trimmed, parts }));
+                using var state = JsonDocument.Parse(JsonSerializer.Serialize(new { status = "completed", input = new { source = File.ReadAllText(path), title = name } }));
+                void Send() => viewType.GetMethod("Update", Any, [typeof(JsonElement?)])!.Invoke(view, [state.RootElement]);
+                Send();
+                await Report(name, view, card);
+                if (Program.Arguments.Contains("--error-paths")) await ErrorPaths(name, view, card, Send);
                 (view as IDisposable)?.Dispose();
             }
             _host.Children.Clear();
@@ -252,6 +248,48 @@ internal sealed class ProbeWindow
             Environment.Exit(0);
         }
         catch (Exception error) { Fail("FAILED " + (error is TargetInvocationException { InnerException: { } inner } ? inner : error)); }
+    }
+
+    /// <summary>The data line and the picture of what the card shows now.</summary>
+    private async Task Report(string name, object view, FrameworkElement card)
+    {
+        _scroll.ChangeView(null, 0, null, true);
+        await Settle();
+        var rendered = view.GetType().GetProperty("Renderer", Any)!.GetValue(view) is not null;
+        var parts = new List<object>(); var trimmed = new List<string>();
+        Describe(card, card, parts, trimmed);
+        var picture = await Capture(name + "-" + _suffix);
+        Log("DATA " + JsonSerializer.Serialize(new { card = name, rendered, size = new[] { Math.Round(card.ActualWidth, 2), Math.Round(card.ActualHeight, 2) }, picture, faults = ProbeApp.Faults.ToArray(), trimmed, parts }));
+    }
+
+    /// <summary>
+    /// The other ways to the error bar. A card that failed is reported a second time, as the server does with a tool
+    /// part: the bar must be the same object, or it would open and be announced again. A card that was drawn gets the
+    /// two failures of the renderer itself, a repaint and a theme change that fail (NativeUiRenderer.Repaint and its
+    /// ActualThemeChanged handler): the renderer is given a last model nested deeper than the limit, so its next pass
+    /// throws where a pass over a card that is too large does; then Repaint is called and the page's theme is changed.
+    /// </summary>
+    private async Task ErrorPaths(string name, object view, FrameworkElement card, Action send)
+    {
+        if (view.GetType().GetProperty("Renderer", Any)!.GetValue(view) is not { } renderer)
+        {
+            var before = card is Panel { Children.Count: 1 } panel ? panel.Children[0] : null;
+            send();
+            await Settle();
+            Log($"REPEAT {name}: the same failure reported again, bar kept={before is InfoBar && card is Panel { Children.Count: 1 } after && ReferenceEquals(before, after.Children[0])}");
+            return;
+        }
+        object? deep = null;
+        var element = ProbeApp.Product.GetType("FluentCode.Services.NativeUi.NativeUiElement", true)!;
+        for (var level = 0; level < 40; level++)
+            deep = Activator.CreateInstance(element, "Card", new Dictionary<string, object?> { ["children"] = deep is null ? Array.Empty<object?>() : new[] { deep } }, false, true, null);
+        renderer.GetType().GetField("_lastRoot", Any)!.SetValue(renderer, deep);
+        renderer.GetType().GetMethod("Repaint", Any)!.Invoke(renderer, null);
+        await Report(name + "+repaint-fails", view, card);
+        var theme = _root.RequestedTheme;
+        _root.RequestedTheme = theme == ElementTheme.Dark ? ElementTheme.Light : ElementTheme.Dark;
+        await Report(name + "+theme-change-fails", view, card);
+        _root.RequestedTheme = theme;
     }
 
     /// <summary>Waits until the card has kept its height for 600 ms (the table control settles its widths after 250).</summary>

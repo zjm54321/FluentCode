@@ -584,7 +584,7 @@ internal static class NativeUiTheme
     // ---------------------------------------------------------------- notices & placeholder
 
     /// <summary>
-    /// Non-error: the inline "未支持：Type" chip. Error: an <see cref="InfoBar"/> with the stock template and a polite error peer.
+    /// Non-error: the inline "未支持：Type" chip. Error: a stock <see cref="InfoBar"/>, announced by its own peer when it opens.
     /// </summary>
     internal static FrameworkElement Notice(string title, string message, bool error = false)
     {
@@ -598,26 +598,29 @@ internal static class NativeUiTheme
                 Style = OpenCodeThemedXaml.BrushStyle("Border", ("Background", "SubtleFillColorSecondaryBrush")),
             };
         }
-        // Card-level failure keeps InfoBar's stock icon, critical surface and high-contrast colours. Its stock Error
-        // peer uses ImportantAll, which LiveSetting.Polite does not override; our FrameworkElementAutomationPeer
-        // replaces that peer, so the stock notification is skipped. Source:
+        // Card-level failure: a stock InfoBar, never a class derived from it. XAML cannot give its style to a class
+        // written in code that derives from a control of the WinUI controls library; the app then ends
+        // (tests/opencode-tool-presentation/ControlBaseTypeTests.cs holds the rule for the whole product).
+        // The stock control draws the icon, the critical surface and the high-contrast colours, and its own peer
+        // (control type StatusBar) announces it once, when it opens: one notification of kind Other with WinUI's
+        // words for the error icon and the title, ImportantAll for an Error bar, which the polite live setting does
+        // not change. Nothing is announced from here: it would be heard twice. Source:
         // https://github.com/microsoft/microsoft-ui-xaml, branch winui3/release/2.6.5,
         // src/controls/dev/InfoBar/InfoBar.cpp:175-200 and src/controls/dev/InfoBar/InfoBarAutomationPeer.cpp:24-56.
         // Long diagnostics stay capped at three lines in Content, which InfoBar.Message cannot express. Title,
         // the accessible name and the polite live setting remain on the bar itself.
         var details = new TextBlock { Text = message }; Text(details, new("Caption", new Dictionary<string, object?>()));
         details.MaxLines = 3; details.TextTrimming = TextTrimming.CharacterEllipsis;
-        var bar = new NativeUiErrorInfoBar
+        var bar = new InfoBar
         {
             Severity = InfoBarSeverity.Error, IsClosable = false, IsIconVisible = true,
             Title = title, Content = details,
         };
         AutomationProperties.SetName(bar, title);
         AutomationProperties.SetLiveSetting(bar, AutomationLiveSetting.Polite);
-        // The old Border had a polite live setting but raised no event. Now Loaded opens the attached bar first,
-        // then requests one CurrentThenMostRecent notification, like an Informational InfoBar. The instance guard
-        // prevents a second Loaded from announcing again. Starting closed adds no gap: this is the host's only child.
-        bar.Loaded += (_, _) => { bar.IsOpen = true; bar.Announce(title, message); };
+        // The bar opens on Loaded, when it is in the tree and a screen reader can be told about it. A second Loaded
+        // changes nothing and announces nothing. Starting closed adds no gap: this is the host's only child.
+        bar.Loaded += (_, _) => bar.IsOpen = true;
         Fit(bar, wide: false); return bar;
     }
     /// <summary>Streaming state: the card surface with a progress ring, the tool title and the skeleton bars.</summary>

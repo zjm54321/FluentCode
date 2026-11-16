@@ -11,6 +11,9 @@
 #           not depend on the monitors: with them off Windows offers one 1024 x 768 display at 100%.
 #   -App    the product's publish folder (default: the newest artifacts/native-debug-*/publish of this clone)
 #   -Build  build the probe first (offline, from the NuGet cache; never the product)
+#   -ErrorPaths  the other ways to the error bar: a card that failed is reported a second time (REPEAT line: the bar
+#           must stay the same), and the renderer of a card that was drawn is made to fail in a repaint and in a theme
+#           change (data lines name+repaint-fails and name+theme-change-fails)
 # Each probe process draws at most 16 cards and ends by itself within 50 seconds; this script ends its whole process
 # tree after 60 at the latest, also when the script itself is stopped, and reports whether a probe process is left.
 [CmdletBinding()]
@@ -21,7 +24,8 @@ param(
     [ValidateRange(0,300)][int]$Scale = 125,
     [int]$Width = 808,
     [string]$App = '',
-    [switch]$Build
+    [switch]$Build,
+    [switch]$ErrorPaths
 )
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new()
@@ -139,6 +143,7 @@ for ($start = 0; $start -lt $files.Count; $start += 16) {
     $files[$start..([Math]::Min($start + 15, $files.Count - 1))] | Set-Content -Encoding UTF8 $list
     $arguments = '--out "' + $Out + '" --cards "' + $list + '" --theme ' + $Theme + ' --width ' + $Width
     if ($Scale -ne 0) { $arguments += ' --scale ' + $Scale }
+    if ($ErrorPaths) { $arguments += ' --error-paths' }
     $processId = 0; $forced = $false; $started = [DateTime]::UtcNow
     $code = [CardProbeLauncher]::Run($exe, $arguments, $mirror, 60000, [ref]$processId, [ref]$forced)
     $seconds = [Math]::Round(([DateTime]::UtcNow - $started).TotalSeconds, 1)
