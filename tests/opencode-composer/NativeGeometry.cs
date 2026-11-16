@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.IO.Compression;
+using System.Linq;
 using System.Runtime.InteropServices;
 using FluentCode.Pages.OpenCode;
 
@@ -76,6 +78,7 @@ internal static partial class Program
             && source.Contains("OpenCodeComposerNativeGeometry.PlainToken(document, id, _selection)"),
             "native render COM/argument failures explicitly downgrade only the failing chip");
         ChipRaster();
+        ChipOverlayGeometry();
         Console.WriteLine($"native composer geometry/paste boundaries: {checks - before} assertions");
     }
 
@@ -176,5 +179,165 @@ internal static partial class Program
             && cache.Contains("OpenCodeComposerNativeGeometry.FitPixels(rendered, target.PixelWidth, target.PixelHeight, plan.PixelWidth, plan.PixelHeight)")
             && cache.Contains("new Bitmap(png, width, height, ascent, alt)") && cache.Contains("double width = plan.Width, height = plan.Height;"),
             "the cache renders the chip at natural size and inserts the planned whole-pixel box");
+    }
+
+    // The rules of the live chip layer (OpenCodeComposerEditor.ChipOverlay.cs): which picture is which chip, where a chip is
+    // drawn in device pixels, and what keeps a chip visible at rest.
+    private static void ChipOverlayGeometry()
+    {
+        void Reject(Action action, string note)
+        {
+            try { action(); Check(false, note); }
+            catch (ArgumentException) { Check(true, note); }
+        }
+        const char obj = OpenCodeComposerDocument.ObjectCharacter;
+
+        // The placeholder is a real PNG: signature, IHDR 1x1 RGBA, one transparent pixel, valid checksums.
+        var png = OpenCodeComposerNativeGeometry.TransparentPicture;
+        Check(png.AsSpan(0, 8).SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }), "the placeholder starts with the PNG signature");
+        var chunks = new System.Collections.Generic.List<(string Type, byte[] Data)>();
+        var checksums = true;
+        for (var at = 8; at < png.Length;)
+        {
+            var length = (png[at] << 24) | (png[at + 1] << 16) | (png[at + 2] << 8) | png[at + 3];
+            var type = System.Text.Encoding.ASCII.GetString(png, at + 4, 4);
+            var data = png.AsSpan(at + 8, length).ToArray();
+            var crc = 0xFFFFFFFFu;
+            foreach (var value in png.AsSpan(at + 4, 4 + length))
+            {
+                crc ^= value;
+                for (var bit = 0; bit < 8; bit++) crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320u : crc >> 1;
+            }
+            crc ^= 0xFFFFFFFFu;
+            var stored = ((uint)png[at + 8 + length] << 24) | ((uint)png[at + 9 + length] << 16) | ((uint)png[at + 10 + length] << 8) | png[at + 11 + length];
+            checksums &= crc == stored;
+            chunks.Add((type, data));
+            at += 12 + length;
+        }
+        Check(checksums && chunks.Select(x => x.Type).SequenceEqual(new[] { "IHDR", "IDAT", "IEND" }), "the placeholder has exactly header, data and end chunks with valid checksums");
+        Check(chunks[0].Data.AsSpan().SequenceEqual(new byte[] { 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0 }), "the placeholder is one 8-bit RGBA pixel");
+        using (var inflated = new MemoryStream())
+        {
+            using (var zlib = new ZLibStream(new MemoryStream(chunks[1].Data), CompressionMode.Decompress)) zlib.CopyTo(inflated);
+            Check(inflated.ToArray().AsSpan().SequenceEqual(new byte[] { 0, 0, 0, 0, 0 }), "the placeholder's only pixel is fully transparent");
+        }
+
+        // XAML's pixel rounding, not banker's rounding.
+        Check(OpenCodeComposerNativeGeometry.RoundPixel(0.5) == 1 && OpenCodeComposerNativeGeometry.RoundPixel(1.5) == 2
+            && OpenCodeComposerNativeGeometry.RoundPixel(2.5) == 3 && OpenCodeComposerNativeGeometry.RoundPixel(-0.5) == 0
+            && OpenCodeComposerNativeGeometry.RoundPixel(-1.5) == -1 && OpenCodeComposerNativeGeometry.RoundPixel(18.375) == 18
+            && OpenCodeComposerNativeGeometry.RoundPixel(18.75) == 19 && OpenCodeComposerNativeGeometry.RoundPixel(-0.51) == -1,
+            "a half pixel rounds up, as XAML rounds text baselines and layout");
+        foreach (var bad in new[] { double.NaN, double.PositiveInfinity, double.NegativeInfinity, 1e12 })
+            Reject(() => OpenCodeComposerNativeGeometry.RoundPixel(bad), "a pixel position outside any document is rejected");
+        Check(OpenCodeComposerNativeGeometry.IsTrustedPoint(0, 0) && OpenCodeComposerNativeGeometry.IsTrustedPoint(-3, 9999.5)
+            && !OpenCodeComposerNativeGeometry.IsTrustedPoint(double.NaN, 0) && !OpenCodeComposerNativeGeometry.IsTrustedPoint(0, double.PositiveInfinity)
+            && !OpenCodeComposerNativeGeometry.IsTrustedPoint(1e9, 0), "only finite points inside a plausible document are trusted");
+
+        // Pictures are found in the native story itself.
+        Check(OpenCodeComposerNativeGeometry.PicturePositions("").Length == 0
+            && OpenCodeComposerNativeGeometry.PicturePositions($"a{obj}b{obj}{obj}").SequenceEqual(new[] { 1, 3, 4 }),
+            "every object character of the native story is one picture, in order");
+        bool Match(string baseline, string story, (int, int)? replaced, params int[] expected)
+        {
+            var known = OpenCodeComposerNativeGeometry.PicturePositions(baseline);
+            return OpenCodeComposerNativeGeometry.TryMatchPictures(baseline, known, story, replaced, out var positions) && positions.SequenceEqual(expected);
+        }
+        bool NoMatch(string baseline, string story, (int, int)? replaced)
+        {
+            var known = OpenCodeComposerNativeGeometry.PicturePositions(baseline);
+            return !OpenCodeComposerNativeGeometry.TryMatchPictures(baseline, known, story, replaced, out var positions) && positions.All(x => x == -1);
+        }
+        var two = $"x{obj}y{obj}z";
+        Check(Match(two, two, null, 1, 3), "an unchanged story keeps every picture where it was");
+        Check(Match(two, $"xab{obj}y{obj}z", null, 3, 5) && Match(two, $"{obj}y{obj}z", null, 0, 2) && Match(two, $"x{obj}y你好{obj}z", null, 1, 5),
+            "typing or deleting text moves the pictures; they are found where the native story has them");
+        Check(Match(two, $"xni{obj}y{obj}z", (1, 1), 3, 5), "a composition at the caret shifts the pictures behind it while the model still has the old positions");
+        Check(Match(two, $"xniy{obj}z", (1, 2), -1, 4) && Match(two, $"xni", (1, 4), -1, -1),
+            "a composition that replaced a selection removes exactly the pictures inside that selection");
+        var adjacent = $"A{obj}{obj}B";
+        Check(Match(adjacent, $"A{obj}B", (1, 2), -1, 1) && Match(adjacent, $"A{obj}B", (2, 3), 1, -1),
+            "of two neighbouring chips the composition's own selection says which one is gone");
+        Check(Match(adjacent, $"Ax{obj}B", null, -1, 2) && Match(adjacent, $"A{obj}xB", null, 1, -1) && Match(two, $"x{obj}yz", null, 1, -1)
+            && Match(two, $"xy{obj}z", null, -1, 2) && Match(two, "xz", null, -1, -1),
+            "without a selection the text both stories share at the start and the end tells which pictures are gone");
+        Check(Match(two, $"x{obj}yz", (0, 1), 1, -1), "a selection that does not explain the missing picture is ignored in favour of the shared text");
+        Check(NoMatch(two, $"x{obj}y{obj}z{obj}", null) && NoMatch("abc", $"a{obj}c", null), "a picture the adapter never inserted is never matched to a chip");
+        Check(NoMatch($"{obj}a{obj}b{obj}", $"q{obj}q", null), "survivors that the shared text cannot place are not guessed");
+        Check(!OpenCodeComposerNativeGeometry.TryMatchPictures(two, new[] { 0, 3 }, two, null, out _)
+            && !OpenCodeComposerNativeGeometry.TryMatchPictures(two, new[] { 3, 1 }, two, null, out _)
+            && !OpenCodeComposerNativeGeometry.TryMatchPictures(two, new[] { 1, 9 }, two, null, out _),
+            "known pictures must be the baseline's own object characters, in order");
+
+        // One conversion for both ways TOM can report a scrolled box.
+        foreach (var offset in new[] { 0d, 19, 37.6, 95.2 })
+        {
+            const double contentY = 133;
+            var content = OpenCodeComposerNativeGeometry.Viewport(0, offset);
+            var viewport = OpenCodeComposerNativeGeometry.Viewport(-offset, offset);
+            Check(content.ToViewport(contentY) == contentY - offset && Math.Abs(viewport.ToViewport(contentY - offset) - (contentY - offset)) < 1e-9,
+                "a scrolled point lands at the same viewport height whether TOM reports content or viewport coordinates");
+            Check(Math.Abs(content.ToNative(content.ToViewport(contentY)) - contentY) < 1e-9
+                && Math.Abs(viewport.ToNative(viewport.ToViewport(contentY - offset)) - (contentY - offset)) < 1e-9,
+                "viewport and TOM coordinates convert back and forth without loss");
+        }
+        Reject(() => OpenCodeComposerNativeGeometry.Viewport(double.NaN, 0), "a viewport without a story top is rejected");
+        Reject(() => OpenCodeComposerNativeGeometry.Viewport(0, -1), "a negative scroll offset is rejected");
+        Reject(() => OpenCodeComposerNativeGeometry.Viewport(0, double.PositiveInfinity), "an infinite scroll offset is rejected");
+
+        // Device-pixel placement of the live chip at every scale.
+        Console.WriteLine("live chip per scale (content 121.3 DIP, line 19 DIP, picture at x 40 DIP on the third line, baseline 53 DIP)");
+        Console.WriteLine("scale | picture box, DIP | live chip, device px (left, top, width x height) | label baseline row = text baseline row | bitmap px per device px");
+        foreach (var scale in new[] { 1d, 1.25, 1.5, 1.75, 2 })
+        {
+            foreach (var content in new[] { 23.2, 121.3, 271.9 })
+            foreach (var x in new[] { 0d, 40, 77, 123 })
+            foreach (var baseline in new[] { 15d, 34, 53, 300 })
+            {
+                var plan = OpenCodeComposerNativeGeometry.ChipRaster(content, 19, 14.7, scale);
+                var box = OpenCodeComposerNativeGeometry.PlaceChip(x, baseline, plan, scale);
+                var textRow = OpenCodeComposerNativeGeometry.RoundPixel(baseline * scale);
+                Check(box.Top + plan.BaselinePixel == textRow, "the chip's label sits on the pixel row the line's text is snapped to");
+                Check(box.Width == plan.PixelWidth && box.Height == plan.PixelHeight
+                    && Math.Abs(box.Width - plan.LayoutWidth(scale) * scale) < 1e-6 && Math.Abs(box.Height - plan.LayoutHeight(scale) * scale) < 1e-6,
+                    "the chip is laid out at exactly the planned pixels: one layout pixel per device pixel");
+                Check(Math.Abs(box.Left - x * scale) <= .5 && Math.Abs(box.Top - (baseline - plan.Ascent) * scale) <= 1,
+                    "the chip stays within half a pixel across and one pixel down of its picture's corner");
+                var cover = OpenCodeComposerNativeGeometry.SelectionCover(x, baseline - plan.Ascent, plan, scale, 1);
+                foreach (var drift in new[] { -1d, -.5, 0, .37, 1 })
+                {
+                    var left = (x + drift) * scale;
+                    var top = (baseline - plan.Ascent) * scale;
+                    Check(cover.Left <= left + 1e-6 && cover.Right >= left + plan.Width * scale - 1e-6 && cover.Top <= top + 1e-6
+                        && cover.Bottom >= top + plan.Height * scale - 1e-6, "the selection cover holds every pixel the picture can touch");
+                }
+                Check(cover.Left >= Math.Floor((x - 1) * scale) - 1 && cover.Right <= Math.Ceiling((x + plan.Width + 1) * scale) + 1,
+                    "the selection cover is no wider than the picture's box and its slack");
+            }
+            var shown = OpenCodeComposerNativeGeometry.ChipRaster(121.3, 19, 14.7, scale);
+            var placed = OpenCodeComposerNativeGeometry.PlaceChip(40, 53, shown, scale);
+            Console.WriteLine(FormattableString.Invariant($"{scale:0.00} | {shown.Width}x{shown.Height} at (40, {53 - shown.Ascent}) | ({placed.Left}, {placed.Top}, {placed.Width}x{placed.Height}) | {placed.Top + shown.BaselinePixel} = {OpenCodeComposerNativeGeometry.RoundPixel(53 * scale)} | 1.000 (the picture: {1 / scale:0.000})"));
+        }
+        Reject(() => OpenCodeComposerNativeGeometry.PlaceChip(double.NaN, 15, OpenCodeComposerNativeGeometry.ChipRaster(100, 19, 15, 1), 1), "a chip without a position is rejected");
+        Reject(() => OpenCodeComposerNativeGeometry.PlaceChip(0, 15, OpenCodeComposerNativeGeometry.ChipRaster(100, 19, 15, 1), 0), "a chip without a scale is rejected");
+        Reject(() => OpenCodeComposerNativeGeometry.SelectionCover(0, 0, OpenCodeComposerNativeGeometry.ChipRaster(100, 19, 15, 1), 1, -1), "a negative slack is rejected");
+        Check(new OpenCodeComposerNativeGeometry.PixelBox(0, 0, 10, 10).Contains(new(2, 2, 8, 8))
+            && !new OpenCodeComposerNativeGeometry.PixelBox(0, 0, 10, 10).Contains(new(2, 2, 9, 8)), "pixel boxes compare by their edges");
+
+        // Selection: one character per picture.
+        Check(OpenCodeComposerNativeGeometry.SelectionCovers(3, 4, 3) && OpenCodeComposerNativeGeometry.SelectionCovers(0, 9, 3)
+            && !OpenCodeComposerNativeGeometry.SelectionCovers(3, 3, 3) && !OpenCodeComposerNativeGeometry.SelectionCovers(4, 6, 3)
+            && !OpenCodeComposerNativeGeometry.SelectionCovers(0, 3, 3), "a chip is selected only when the selection holds its one character");
+
+        // What keeps a chip visible at rest.
+        Check(OpenCodeComposerNativeGeometry.OverlayStep(true, false, false) == OpenCodeComposerNativeGeometry.ChipOverlayStep.Place
+            && OpenCodeComposerNativeGeometry.OverlayStep(true, true, true) == OpenCodeComposerNativeGeometry.ChipOverlayStep.Place,
+            "a good reading always places the chips");
+        Check(OpenCodeComposerNativeGeometry.OverlayStep(false, true, false) == OpenCodeComposerNativeGeometry.ChipOverlayStep.Wait
+            && OpenCodeComposerNativeGeometry.OverlayStep(false, true, true) == OpenCodeComposerNativeGeometry.ChipOverlayStep.Wait,
+            "a failed reading while the editor is busy is never a failure of the layer");
+        Check(OpenCodeComposerNativeGeometry.OverlayStep(false, false, false) == OpenCodeComposerNativeGeometry.ChipOverlayStep.Recheck
+            && OpenCodeComposerNativeGeometry.OverlayStep(false, false, true) == OpenCodeComposerNativeGeometry.ChipOverlayStep.Fail,
+            "a failed reading at rest is repeated once and then ends the live layer: no retry loop");
     }
 }
