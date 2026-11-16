@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
 namespace FluentCode.Pages.OpenCode;
@@ -99,6 +100,232 @@ internal static class OpenCodeComposerNativeGeometry
             Buffer.BlockCopy(source, row * sourceWidth * 4, result, row * width * 4, bytes);
         return result;
     }
+
+    // ---- Live chips drawn over their pictures (OpenCodeComposerEditor.ChipOverlay.cs) ----
+    // The picture keeps the chip's place in the document; XAML draws the chip itself, at the display's resolution.
+
+    /// <summary>
+    /// A 1x1 fully transparent PNG: the picture a chip leaves in the document while it is drawn live. InsertImage gives it
+    /// the chip's box, ascent and alternate text, and RichEdit stretches it to that box.
+    /// </summary>
+    internal static readonly byte[] TransparentPicture =
+    [
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01,
+        0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, 0x0B, 0x49, 0x44, 0x41,
+        0x54, 0x78, 0xDA, 0x63, 0x60, 0x00, 0x02, 0x00, 0x00, 0x05, 0x00, 0x01, 0xE9, 0xFA, 0xDC, 0xD8, 0x00, 0x00, 0x00, 0x00,
+        0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+    ];
+
+    // Larger than any composer document; a coordinate beyond it is not a position.
+    internal const double MaxNativeCoordinate = 1e7;
+
+    /// <summary>A point TOM returned can be used: finite and inside a plausible document.</summary>
+    internal static bool IsTrustedPoint(double x, double y)
+        => double.IsFinite(x) && double.IsFinite(y) && Math.Abs(x) <= MaxNativeCoordinate && Math.Abs(y) <= MaxNativeCoordinate;
+
+    /// <summary>
+    /// XAML's rounding to a device pixel: a half rounds up (same tag, src/dxaml/xcp/components/math/inlined.cpp, XcpRound).
+    /// Layout rounding and the baseline of text use it (same tag, src/dxaml/xcp/core/native/text/Common/
+    /// D2DTextDrawingContext.cpp, GetGlyphRunTransformAndBounds), so a chip placed with it lands on the row the text is on.
+    /// </summary>
+    internal static int RoundPixel(double value)
+    {
+        if (!double.IsFinite(value) || Math.Abs(value) > MaxNativeCoordinate * 16)
+            throw new ArgumentOutOfRangeException(nameof(value), "A device pixel position must be finite and inside a plausible document.");
+        return (int)Math.Floor(value + 0.5);
+    }
+
+    /// <summary>Where the pictures are in a native story, in order: one object character each.</summary>
+    internal static int[] PicturePositions(string story)
+    {
+        ArgumentNullException.ThrowIfNull(story);
+        var count = 0;
+        foreach (var character in story)
+            if (character == OpenCodeComposerDocument.ObjectCharacter) count++;
+        var positions = new int[count];
+        for (int index = 0, next = 0; index < story.Length; index++)
+            if (story[index] == OpenCodeComposerDocument.ObjectCharacter) positions[next++] = index;
+        return positions;
+    }
+
+    /// <summary>
+    /// The native position of every known picture, or -1 for one that is gone. The pictures are found in the native story
+    /// itself, so this holds while the model and the native story differ (a composition, an edit not yet accepted).
+    /// known: the pictures of the last story the adapter wrote or accepted (baseline), in order. Natively a picture can only
+    /// be deleted, never added or moved (paste and drop are intercepted), so the survivors keep their order and only the
+    /// question of which ones are gone is open. During a composition, replaced is the selection it started from: the
+    /// pictures inside it are gone. Otherwise the text the two stories share at their start and at their end decides.
+    /// False when the pictures cannot be told apart with certainty.
+    /// </summary>
+    internal static bool TryMatchPictures(string baseline, IReadOnlyList<int> known, string story, (int Start, int End)? replaced,
+        out int[] positions)
+    {
+        ArgumentNullException.ThrowIfNull(baseline);
+        ArgumentNullException.ThrowIfNull(known);
+        ArgumentNullException.ThrowIfNull(story);
+        positions = new int[known.Count];
+        Array.Fill(positions, -1);
+        for (var index = 0; index < known.Count; index++)
+            if (known[index] < 0 || known[index] >= baseline.Length || baseline[known[index]] != OpenCodeComposerDocument.ObjectCharacter
+                || (index > 0 && known[index] <= known[index - 1])) return false;
+        var found = PicturePositions(story);
+        if (found.Length > known.Count) return false;
+        if (found.Length == known.Count)
+        {
+            found.CopyTo(positions, 0);
+            return true;
+        }
+        if (replaced is { } range)
+        {
+            var inside = 0;
+            foreach (var position in known)
+                if (position >= range.Start && position < range.End) inside++;
+            if (known.Count - inside == found.Length)
+            {
+                for (int index = 0, next = 0; index < known.Count; index++)
+                    if (known[index] < range.Start || known[index] >= range.End) positions[index] = found[next++];
+                return true;
+            }
+        }
+        var limit = Math.Min(baseline.Length, story.Length);
+        var head = 0;
+        while (head < limit && baseline[head] == story[head]) head++;
+        var tail = 0;
+        while (tail < limit - head && baseline[baseline.Length - 1 - tail] == story[story.Length - 1 - tail]) tail++;
+        var shift = story.Length - baseline.Length;
+        var matched = 0;
+        for (var index = 0; index < known.Count; index++)
+        {
+            int expected;
+            if (known[index] < head) expected = known[index];
+            else if (known[index] >= baseline.Length - tail) expected = known[index] + shift;
+            else continue;
+            if (matched >= found.Length || found[matched] != expected)
+            {
+                Array.Fill(positions, -1);
+                return false;
+            }
+            positions[index] = found[matched++];
+        }
+        if (matched == found.Length) return true;
+        Array.Fill(positions, -1);
+        return false;
+    }
+
+    /// <summary>
+    /// Converts between TOM "client" coordinates and the text viewport: the area inside border and padding, which pointer
+    /// positions and the chip layer use. XAML tells RichEdit that its client rectangle is the whole content, not the visible
+    /// part (same tag, src/dxaml/xcp/core/native/text/Controls/TextBoxView.cpp, CTextBoxView::TxGetClientRect), so a TOM
+    /// point of a scrolled box is not a viewport point. StoryTop is the TOM y of the top of the first line, read together
+    /// with the points to convert: the first line is at the top of the content (same tag, src/dxaml/xcp/core/native/text/
+    /// Controls/TextServicesHost.cpp, TextServicesHost::TxGetViewInset), so the result is the same whether TOM reports
+    /// content coordinates (StoryTop 0) or viewport coordinates (StoryTop = -VerticalOffset).
+    /// </summary>
+    internal readonly record struct TextViewport(double StoryTop, double VerticalOffset)
+    {
+        internal double ToViewport(double nativeY) => nativeY - StoryTop - VerticalOffset;
+        internal double ToNative(double viewportY) => viewportY + StoryTop + VerticalOffset;
+
+        /// <summary>The distance below the top of the first line, which scrolling does not change.</summary>
+        internal double ToContent(double nativeY) => nativeY - StoryTop;
+
+        /// <summary>
+        /// How far the scrolled text is moved, in device pixels: always a whole number, rounded on its own. The row a line
+        /// is drawn on is RoundPixel(content baseline x scale) + ScrollPixels, not RoundPixel((baseline - offset) x scale):
+        /// measured on Windows App SDK 2.6.5 at 125% for offsets 0 to 52.8 DIP and font sizes 13 to 18, 82 lines.
+        /// </summary>
+        internal int ScrollPixels(double scale)
+        {
+            Positive(scale, double.MaxValue, nameof(scale));
+            return RoundPixel(-VerticalOffset * scale);
+        }
+    }
+
+    internal static TextViewport Viewport(double storyTop, double verticalOffset)
+    {
+        if (!IsTrustedPoint(storyTop, verticalOffset) || verticalOffset < 0)
+            throw new ArgumentOutOfRangeException(nameof(verticalOffset), "The text viewport needs a finite story top and scroll offset.");
+        return new(storyTop, verticalOffset);
+    }
+
+    /// <summary>A rectangle of whole device pixels inside the chip layer.</summary>
+    internal readonly record struct PixelBox(int Left, int Top, int Width, int Height)
+    {
+        internal int Right => Left + Width;
+        internal int Bottom => Top + Height;
+        internal bool Contains(PixelBox other) => Left <= other.Left && Top <= other.Top && Right >= other.Right && Bottom >= other.Bottom;
+    }
+
+    /// <summary>
+    /// Where a live chip is drawn. x is the left edge of its picture and baseline the baseline of its line, both in the
+    /// layer's DIPs. The chip is laid out at the plan's pixel size with its label BaselinePixel rows below its top, so the
+    /// top is counted back from the pixel row the line's text is snapped to: chip and text share a baseline row at every
+    /// scale, and every edge of the chip is a whole device pixel.
+    /// </summary>
+    internal static PixelBox PlaceChip(double x, double baseline, ChipRasterPlan plan, double scale)
+    {
+        Positive(scale, double.MaxValue, nameof(scale));
+        if (!IsTrustedPoint(x, baseline)) throw new ArgumentOutOfRangeException(nameof(x), "A chip position must be a trusted point.");
+        return new(RoundPixel(x * scale), RoundPixel(baseline * scale) - plan.BaselinePixel, plan.PixelWidth, plan.PixelHeight);
+    }
+
+    /// <summary>
+    /// The pixels a selected chip repaints: every device pixel its picture can touch. RichEdit draws a selected picture
+    /// with its colours inverted (WinUIEdit.dll, Windows App SDK 2.6.5, CImage::CheckD2dBitmap), which turns the transparent
+    /// picture into a light block, so the chip covers the whole box with the selection colour. x and top are the picture's
+    /// corner in the layer's DIPs; TOM reports whole DIPs, so the box is taken slack DIPs larger on every side it can be
+    /// off and rounded outwards.
+    /// </summary>
+    internal static PixelBox SelectionCover(double x, double top, ChipRasterPlan plan, double scale, double slack)
+    {
+        Positive(scale, double.MaxValue, nameof(scale));
+        if (!IsTrustedPoint(x, top) || !double.IsFinite(slack) || slack < 0 || slack > MaxImageDip)
+            throw new ArgumentOutOfRangeException(nameof(x), "A selection cover needs a trusted corner and a small slack.");
+        var left = (int)Math.Floor((x - slack) * scale + 1e-6);
+        var right = (int)Math.Ceiling((x + plan.Width + slack) * scale - 1e-6);
+        var upper = (int)Math.Floor(top * scale + 1e-6);
+        var lower = (int)Math.Ceiling((top + plan.Height) * scale - 1e-6);
+        return new(left, upper, right - left, lower - upper);
+    }
+
+    /// <summary>A selection from start to end covers the picture at position (one character).</summary>
+    internal static bool SelectionCovers(int start, int end, int position) => start <= position && end > position;
+
+    /// <summary>What the chip layer does with the result of reading the pictures.</summary>
+    internal enum ChipOverlayStep
+    {
+        /// <summary>The layer holds no chip: nothing is read, nothing can fail, nothing is queued.</summary>
+        Idle,
+        /// <summary>Every picture was found and measured: draw the chips there.</summary>
+        Place,
+        /// <summary>The editor is busy (composition, guarded write, render in flight, native text ahead of the model):
+        /// leave the chips where they are; the event that ends the busy state reads again.</summary>
+        Wait,
+        /// <summary>The editor is idle and the reading failed for the first time: read once more after this turn.</summary>
+        Recheck,
+        /// <summary>The editor is idle and the second reading failed too: the layer cannot be trusted. The editor goes back
+        /// to opaque pictures and stays there.</summary>
+        Fail,
+    }
+
+    /// <summary>
+    /// The rule that keeps a chip visible at rest. A reading that fails while the editor is busy is not a failure. One that
+    /// fails at rest is repeated once, because RichEdit can refuse a call made from inside its own notification; a second
+    /// failure ends the live layer for that editor. There is no further retry.
+    /// </summary>
+    internal static ChipOverlayStep OverlayStep(bool trusted, bool busy, bool rechecked)
+        => trusted ? ChipOverlayStep.Place : busy ? ChipOverlayStep.Wait : rechecked ? ChipOverlayStep.Fail : ChipOverlayStep.Recheck;
+
+    /// <summary>
+    /// The layer reads the document only while it holds a chip. An input box without chips behaves as it did before the
+    /// layer existed: no native call and no way to fall back. chips counts the chips of the last write, including one the
+    /// user has since deleted natively: it is hidden by a reading and leaves the count when the deletion is accepted.
+    /// </summary>
+    internal static bool OverlayReads(int chips) => chips > 0;
+
+    /// <summary>The step for a layer with this many chips; the reading's result counts only when there was a reading.</summary>
+    internal static ChipOverlayStep OverlayStep(int chips, bool trusted, bool busy, bool rechecked)
+        => OverlayReads(chips) ? OverlayStep(trusted, busy, rechecked) : ChipOverlayStep.Idle;
 
     internal static float ParagraphSpacing(double lineHeight, double textScale)
     {
