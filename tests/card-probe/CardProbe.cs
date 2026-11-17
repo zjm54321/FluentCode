@@ -32,9 +32,14 @@
 // render and is named name-theme-scale-not-evidence.png: use this mode for its layout numbers, not for looks.
 //
 // CardProbe.exe --out directory --cards list.txt [--theme light|dark] [--scale 125] [--width 808] [--error-paths]
-//               [--display-timeout seconds]
+//               [--display-timeout seconds] [--popover-content] [--table-quiet milliseconds] [--passive]
 // list.txt: one .oui file per line. Per card: name-theme-scale.png and one DATA line in probe-theme-scale.log (the
-// numbers and the faults a picture would show; see Describe). --error-paths: see ErrorPaths.
+// numbers and the faults a picture would show; see Describe). --error-paths: see ErrorPaths. --popover-content: see
+// LayOutPopovers. --passive: the probe never asks for a layout pass itself, so an error in one reaches the
+// application's handler as it does in the product (each arrival is counted; the first ones are in the log as they
+// come), and the data line says under "live" whether the page still lays out with the card in it (see Live).
+// Exit codes: 0 the list was drawn (a card's own faults are in its data line), 2 the probe failed, 3 its 50 seconds were
+// up, 4 a condition for the window did not hold, 7 a card's layout did not come to rest and cards are left (see there).
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -90,14 +95,21 @@ internal sealed partial class ProbeApp : Application, IXamlMetadataProvider
     private readonly IXamlMetadataProvider _types = (IXamlMetadataProvider)Activator.CreateInstance(
         Product.GetTypes().First(type => type.FullName!.EndsWith("_XamlTypeInfo.XamlMetaDataProvider", StringComparison.Ordinal)))!;
     private ProbeWindow? _window;
-    /// <summary>The errors XAML raised while the current card was drawn.</summary>
+    /// <summary>The errors XAML raised while the current card was drawn, and how many reached the handler (the list keeps the first 8).</summary>
     internal static readonly List<string> Faults = [];
+    internal static int Unhandled;
 
     internal ProbeApp()
     {
         // The product notes an unhandled XAML error in its crash log and goes on (App.xaml.cs). The probe goes on too
         // and puts the error in the data line of the card it belongs to.
-        UnhandledException += (_, e) => { e.Handled = true; Faults.Add(string.Join(' ', e.Exception.Message.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))); };
+        UnhandledException += (_, e) =>
+        {
+            e.Handled = true;
+            var fault = $"0x{e.Exception.HResult:X8} " + string.Join(' ', e.Exception.Message.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            if (++Unhandled <= 8) Faults.Add(fault);
+            if (Unhandled <= 3 || Unhandled % 100 == 0) ProbeWindow.Note($"UNHANDLED #{Unhandled} {fault}");
+        };
         LoadComponent(this, new Uri("ms-appx:///App.xaml"), Microsoft.UI.Xaml.Controls.Primitives.ComponentResourceLocation.Application);
     }
 
@@ -142,6 +154,19 @@ internal sealed class ProbeWindow
     private readonly double _displayTimeout = double.TryParse(Program.Option("--display-timeout", ""), out var seconds) ? seconds : -1;
     /// <summary>What PrintWindow gave last for the top of the page: the empty page before a card, then that card.</summary>
     private byte[] _previous = [];
+    /// <summary>The tables of the current card and every width each of them was given, in order, with the time.</summary>
+    private readonly List<(FrameworkElement Table, List<double> Widths, List<long> At)> _tables = [];
+    /// <summary>
+    /// Set when the layout of the current card did not come to rest: a layout pass failed (a layout cycle) or, with
+    /// --passive, an error reached the application's handler or the page stopped laying out. The card is reported as it
+    /// stands, without a picture.
+    /// </summary>
+    private bool _broken;
+    /// <summary>A card is reported once no table of it has changed its width for this long, in milliseconds (the table control settles its own widths 250 ms after a change).</summary>
+    private static readonly int TableQuiet = int.TryParse(Program.Option("--table-quiet", ""), out var quiet) ? Math.Clamp(quiet, 300, 20_000) : 1500;
+    /// <summary>When the current card was handed to the product's view, on the probe's clock.</summary>
+    private long _cardStart;
+    private static readonly System.Globalization.CultureInfo Invariant = System.Globalization.CultureInfo.InvariantCulture;
 
     internal ProbeWindow(string directory, string suffix, string[] cards, bool dark, double width)
     {
@@ -227,6 +252,8 @@ internal sealed class ProbeWindow
     }
 
     private static void Log(string message) => File.AppendAllText(_logPath, $"{Clock.ElapsedMilliseconds,6} {message}\n", Encoding.UTF8);
+    /// <summary>A line in the log from outside this class, once there is a log.</summary>
+    internal static void Note(string message) { if (_logPath.Length > 0) Log(message); }
 
     // ---- the cards ------------------------------------------------------------------------------------------------
 
@@ -237,11 +264,12 @@ internal sealed class ProbeWindow
             Native.GetWindowRect(_hwnd, out var rect);
             Log($"scale={_root.XamlRoot.RasterizationScale} dpi={Native.GetDpiForWindow(_hwnd)} theme={_root.RequestedTheme} width={_width} window=({rect.Left},{rect.Top})-({rect.Right},{rect.Bottom}) product={ProbeApp.Product.GetName().Version} cards={_cards.Length} mode={(_island is null ? "window" : "island")} display-timeout={_displayTimeout} idle={Native.IdleSeconds():F0}");
             var viewType = ProbeApp.Product.GetType("FluentCode.Pages.OpenCode.OpenCodeNativeUiPartView", true)!;
-            foreach (var path in _cards)
+            for (var index = 0; index < _cards.Length; index++)
             {
+                var path = _cards[index];
                 var name = System.IO.Path.GetFileNameWithoutExtension(path);
                 Log("CARD " + name); // A process that ends here leaves the name of the card that ended it.
-                ProbeApp.Faults.Clear();
+                ProbeApp.Faults.Clear(); ProbeApp.Unhandled = 0;
                 var view = Activator.CreateInstance(viewType, true)!;
                 var card = (FrameworkElement)viewType.GetProperty("Element", Any)!.GetValue(view)!;
                 _host.Children.Clear();
@@ -250,10 +278,21 @@ internal sealed class ProbeWindow
                 // The final tool state the server sends for a native_ui part.
                 using var state = JsonDocument.Parse(JsonSerializer.Serialize(new { status = "completed", input = new { source = File.ReadAllText(path), title = name } }));
                 void Send() => viewType.GetMethod("Update", Any, [typeof(JsonElement?)])!.Invoke(view, [state.RootElement]);
+                _tables.Clear(); _broken = false; _cardStart = Clock.ElapsedMilliseconds;
                 Send();
+                WatchTables(view);
+                if (Program.Arguments.Contains("--popover-content")) LayOutPopovers(view);
                 await Report(name, view, card);
-                if (Program.Arguments.Contains("--error-paths")) await ErrorPaths(name, view, card, Send);
+                if (Program.Arguments.Contains("--error-paths") && !_broken) await ErrorPaths(name, view, card, Send);
                 (view as IDisposable)?.Dispose();
+                // A page whose layout did not come to rest lays out nothing more, also after the card is taken out (measured:
+                // a sound card put in next gets no size). So the cards behind it need a new process: the probe ends here
+                // with 7 and leaves the number of cards it has drawn for the launcher, which starts one for the rest.
+                if (_broken && index + 1 < _cards.Length)
+                {
+                    File.WriteAllText(System.IO.Path.Combine(_out, "stopped.txt"), (index + 1).ToString(Invariant));
+                    Fail($"STOPPED after {name}: its layout did not come to rest; {_cards.Length - index - 1} cards of this list are left for a new process", 7);
+                }
             }
             _host.Children.Clear();
             Log("DONE");
@@ -263,16 +302,115 @@ internal sealed class ProbeWindow
         catch (Exception error) { Fail("FAILED " + (error is TargetInvocationException { InnerException: { } inner } ? inner : error)); }
     }
 
+    /// <summary>
+    /// Counts how often each table of the card plans its column widths. The renderer plans once when it draws the
+    /// table and again on every change of the table's width (its SizeChanged handler, NativeUiRenderer.Data.cs); this
+    /// handler sees the same events, so "plans" in the data line is 1 + the changes of width, and "widths" shows
+    /// whether the table settled or kept shrinking. The tables are taken from the renderer's own list before the first
+    /// layout pass, so none is missed, also one that is not in the tree (the content of a Popover).
+    /// </summary>
+    private void WatchTables(object view)
+    {
+        foreach (var visual in Visuals(view))
+        {
+            if (ElementOf(visual) is not { } table || table.GetType().Name != "TableView") continue;
+            var widths = new List<double>(); var at = new List<long>();
+            table.SizeChanged += (_, e) => { if (e.NewSize.Width != e.PreviousSize.Width) { widths.Add(Math.Round(e.NewSize.Width, 2)); at.Add(Clock.ElapsedMilliseconds); } };
+            _tables.Add((table, widths, at));
+        }
+    }
+
+    /// <summary>Everything the renderer of the card has made, in its own list (NativeUiRenderer._visuals), and the element of one entry.</summary>
+    private static IEnumerable<object> Visuals(object view)
+        => view.GetType().GetProperty("Renderer", Any)!.GetValue(view) is { } renderer && renderer.GetType().GetField("_visuals", Any)?.GetValue(renderer) is System.Collections.IDictionary visuals
+            ? visuals.Values.Cast<object>().ToArray() : [];
+    private static FrameworkElement? ElementOf(object visual) => visual.GetType().GetProperty("Element", Any)?.GetValue(visual) as FrameworkElement;
+
+    /// <summary>
+    /// --popover-content: what each Popover of the card would show is laid out below the card, inside a FlyoutPresenter
+    /// (the control an open flyout puts its content in, with the product's style for it) that is offered unlimited
+    /// width, as a popup offers it. Nothing is opened: an open flyout is a window of its own, and the conditions at the
+    /// top of this file are kept for one window only. So this is the layout an open Popover would have, not a sight of
+    /// one. A table in there is in "tables" of the data line; the card's own parts and shape do not include it.
+    /// </summary>
+    private void LayOutPopovers(object view)
+    {
+        var aside = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Margin };
+        foreach (var visual in Visuals(view))
+        {
+            if (ElementOf(visual) is not Button { Flyout: Flyout { Content: FrameworkElement content } flyout } || content.Parent is not null) continue;
+            flyout.Content = null; // One parent at a time: the flyout is never opened here.
+            aside.Children.Add(new FlyoutPresenter { Content = content, VerticalAlignment = VerticalAlignment.Top });
+        }
+        if (aside.Children.Count > 0) _host.Children.Add(aside);
+    }
+
+    /// <summary>Each column of a table as it ends: its width, and what its width was set to (content, a share, pixels) with its minimum.</summary>
+    private static string[] Columns(FrameworkElement table)
+    {
+        if (table.GetType().GetProperty("Columns", Any)?.GetValue(table) is not System.Collections.IEnumerable columns) return [];
+        return columns.Cast<object>().Select(column =>
+        {
+            var type = column.GetType();
+            var actual = type.GetProperty("ActualWidth", Any)?.GetValue(column) is double value ? value : double.NaN;
+            var set = type.GetProperty("Width", Any)?.GetValue(column) is GridLength length
+                ? length.IsAuto ? "auto" : length.Value.ToString("0.#", Invariant) + (length.IsStar ? "*" : "px") : "?";
+            var least = type.GetProperty("MinWidth", Any)?.GetValue(column) is double min ? " min " + min.ToString("0.#", Invariant) : "";
+            return actual.ToString("0.#", Invariant) + " " + set + least;
+        }).ToArray();
+    }
+
     /// <summary>The data line and the picture of what the card shows now.</summary>
     private async Task Report(string name, object view, FrameworkElement card)
     {
         _scroll.ChangeView(null, 0, null, true);
         await Settle();
+        // A table plans its columns again on every change of its width: wait until none has changed for a while.
+        for (var since = Clock.ElapsedMilliseconds; !_broken && Clock.ElapsedMilliseconds - since < Math.Max(12_000, 3 * TableQuiet) && _tables.Any(entry => entry.At.Count > 0 && Clock.ElapsedMilliseconds - entry.At[^1] < TableQuiet);) { await Task.Delay(150); Pass(); }
+        // Passive: no picture of a card that raised an error or left the page unable to lay out (XAML's own render would wait for ever).
+        var live = Program.Arguments.Contains("--passive") ? await Liveness() : null;
+        if (live is { Rests: false } || Program.Arguments.Contains("--passive") && ProbeApp.Unhandled > 0) _broken = true;
         var rendered = view.GetType().GetProperty("Renderer", Any)!.GetValue(view) is not null;
         var parts = new List<object>(); var trimmed = new List<string>();
         Describe(card, card, parts, trimmed);
-        var picture = await Capture(name + "-" + _suffix);
-        Log("DATA " + JsonSerializer.Serialize(new { card = name, rendered, size = new[] { Math.Round(card.ActualWidth, 2), Math.Round(card.ActualHeight, 2) }, picture, faults = ProbeApp.Faults.ToArray(), trimmed, parts }));
+        var boxes = new StringBuilder(); var elements = 0;
+        Shape(card, card, boxes, ref elements);
+        Directory.CreateDirectory(System.IO.Path.Combine(_out, "shape"));
+        File.WriteAllText(System.IO.Path.Combine(_out, "shape", name + "-" + _suffix + ".txt"), boxes.ToString(), Encoding.UTF8);
+        var shape = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(boxes.ToString())))[..12];
+        // No picture of a card whose layout did not come to rest: XAML's own render would wait for it for ever.
+        object? picture = _broken ? null : await Capture(name + "-" + _suffix);
+        var now = Clock.ElapsedMilliseconds;
+        var tables = _tables.Select(entry => new
+        {
+            inTree = entry.Table.XamlRoot is not null && entry.Table.ActualWidth > 0,
+            width = Math.Round(entry.Table.ActualWidth, 2),
+            plans = 1 + entry.Widths.Count,
+            widths = entry.Widths.ToArray(),
+            atMs = entry.At.Select(time => time - _cardStart).ToArray(),
+            quietMs = entry.At.Count > 0 ? now - entry.At[^1] : -1,
+            settled = entry.At.Count == 0 || now - entry.At[^1] >= TableQuiet,
+            columns = Columns(entry.Table),
+        }).ToArray();
+        Log("DATA " + JsonSerializer.Serialize(new { card = name, rendered, size = new[] { Math.Round(card.ActualWidth, 2), Math.Round(card.ActualHeight, 2) }, shape, elements, picture, faults = ProbeApp.Faults.ToArray(), unhandled = ProbeApp.Unhandled, live, tables, trimmed, parts }));
+    }
+
+    /// <summary>
+    /// The type and box of every element the card draws, one per line, indented by depth (shape/name-theme-scale.txt;
+    /// its hash is "shape" in the data line). Two builds lay a card out alike exactly when this text is the same, so a
+    /// change to the renderer can be checked against every card: which ones moved, and what in them.
+    /// </summary>
+    private static void Shape(DependencyObject node, FrameworkElement card, StringBuilder text, ref int count, int depth = 0)
+    {
+        if (node is UIElement { Visibility: Visibility.Collapsed }) return;
+        if (node is FrameworkElement element)
+        {
+            var box = element.TransformToVisual(card).TransformBounds(new Rect(0, 0, element.ActualWidth, element.ActualHeight));
+            text.Append(' ', depth).Append(element.GetType().Name).Append(System.Globalization.CultureInfo.InvariantCulture, $" {Math.Round(box.X, 1)},{Math.Round(box.Y, 1)} {Math.Round(box.Width, 1)}x{Math.Round(box.Height, 1)}");
+            if (element is TextBlock { Text.Length: > 0 } words) text.Append(' ').Append(words.Text.Length > 16 ? words.Text[..16] : words.Text).Replace('\n', ' ', text.Length - Math.Min(16, words.Text.Length), Math.Min(16, words.Text.Length));
+            text.Append('\n'); count++;
+        }
+        for (int index = 0, children = VisualTreeHelper.GetChildrenCount(node); index < children; index++) Shape(VisualTreeHelper.GetChild(node, index), card, text, ref count, depth + 1);
     }
 
     /// <summary>
@@ -309,13 +447,51 @@ internal sealed class ProbeWindow
     private async Task Settle()
     {
         double last = -1;
-        for (int pass = 0, same = 0; pass < 30 && same < 4; pass++)
+        for (int pass = 0, same = 0; pass < 30 && same < 4 && !_broken; pass++)
         {
             await Task.Delay(150);
-            _root.UpdateLayout();
+            Pass();
             same = _host.ActualHeight == last ? same + 1 : 0;
             last = _host.ActualHeight;
         }
+    }
+
+    /// <summary>What the page did while the card was in it and the probe asked for no layout pass (--passive).</summary>
+    /// <param name="PassesIn3s">Layout passes XAML completed in three seconds; a page at rest completes none.</param>
+    /// <param name="ErrorsIn3s">Errors that reached the application's handler in the same three seconds.</param>
+    /// <param name="LineLaidOut">A line of text added below the card got a size within a second.</param>
+    /// <param name="LineFollowsItsText">The same line got its new width within a second of a change of its text.</param>
+    /// <param name="Rests">The page still lays out and has come to rest.</param>
+    private sealed record Live(int PassesIn3s, int ErrorsIn3s, bool LineLaidOut, bool LineFollowsItsText, bool Rests);
+
+    private async Task<Live> Liveness()
+    {
+        int passes = 0, errors = ProbeApp.Unhandled;
+        void Count(object? sender, object e) => passes++;
+        _root.LayoutUpdated += Count;
+        await Task.Delay(3000);
+        _root.LayoutUpdated -= Count;
+        var line = new TextBlock { Text = "x" };
+        _host.Children.Add(line);
+        await Task.Delay(1000);
+        var first = line.ActualWidth;
+        line.Text = "a line that is much wider than one letter";
+        await Task.Delay(1000);
+        var follows = line.ActualWidth > first + 20;
+        _host.Children.Remove(line);
+        return new Live(passes, ProbeApp.Unhandled - errors, first > 0, follows, first > 0 && follows && passes < 30);
+    }
+
+    /// <summary>
+    /// One layout pass, unless the probe is passive. XAML gives up on a layout that does not come to rest (0x88000FA8,
+    /// "layout cycle detected"): the card is then reported as it stands, with the error among its faults, and the next
+    /// card is drawn.
+    /// </summary>
+    private void Pass()
+    {
+        if (_broken || Program.Arguments.Contains("--passive")) return;
+        try { _root.UpdateLayout(); }
+        catch (Exception error) { _broken = true; ProbeApp.Faults.Add($"layout pass failed: 0x{error.HResult:X8} {error.Message}".Trim()); }
     }
 
     /// <summary>
