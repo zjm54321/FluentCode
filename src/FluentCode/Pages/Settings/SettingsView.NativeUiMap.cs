@@ -24,6 +24,7 @@ public sealed partial class SettingsView
     private readonly StackPanel _mapBaidu = new() { Spacing = SettingsCards.RowSpacing, Visibility = Visibility.Collapsed };
     private readonly StackPanel _mapCustom = new() { Spacing = SettingsCards.RowSpacing };
     private readonly Button _mapSave = new() { Content = "保存" };
+    private readonly ToggleSwitch _mapAutoLoad = new() { OnContent = "开", OffContent = "关" };
 
     private NavigationViewItem? _nativeUiCategoryItem;
 
@@ -50,15 +51,18 @@ public sealed partial class SettingsView
         _mapBaidu.Children.Add(SettingsCards.Card("\uE946", "百度地图", "百度地图服务条款适用。", new HyperlinkButton { Content = "服务条款", NavigateUri = new Uri("https://lbsyun.baidu.com/docs/pcsa?title=law/open/law") }));
         _mapCustom.Children.Add(SettingsCards.Expander("\uE774", "XYZ 瓦片地址", "必须为 HTTPS，并包含 {z}、{x}、{y}", null, SettingsCards.SubContent(_mapTemplate)));
         _mapCustom.Children.Add(SettingsCards.Expander("\uE946", "提供方署名", "按提供方要求填写；会显示在地图上", null, SettingsCards.SubContent(_mapAttribution)));
+        AutomationProperties.SetName(_mapAutoLoad, "自动加载图片、音频、视频和地图"); AutomationProperties.SetAutomationId(_mapAutoLoad, "SettingsNativeUiAutoLoad");
         var panel = new StackPanel { Spacing = SettingsCards.GroupSpacing };
         panel.Children.Add(SettingsCards.Group("原生交互卡片",
-            SettingsCards.Card("\uE707", "地图提供方", "卡片先显示地点列表；点击“加载地图”后才会请求瓦片", _mapProvider), _mapTianDiTu, _mapBaidu, _mapCustom));
+            SettingsCards.Card("\uE8B9", "自动加载图片、音频、视频和地图", "卡片出现在屏幕附近时自己加载，不用点击；音频和视频不会自动播放。关闭后改为点击才加载。", _mapAutoLoad),
+            SettingsCards.Card("\uE707", "地图提供方", "卡片先显示地点列表，地图瓦片向这里选择的提供方请求", _mapProvider), _mapTianDiTu, _mapBaidu, _mapCustom));
         panel.Children.Add(SettingsCards.Group(null, SettingsCards.Card("\uE946", "地图服务条款", "请遵守所选提供方的服务条款及授权范围。", null)));
-        panel.Children.Add(SettingsCards.Group(null, SettingsCards.Card("\uE74E", "保存地图设置", "下次点击加载或重新加载卡片地图时生效；媒体和图片也只在点击后加载", _mapSave)));
+        panel.Children.Add(SettingsCards.Group(null, SettingsCards.Card("\uE74E", "保存地图设置", "下次加载或重新加载卡片地图时生效", _mapSave)));
         _mapProvider.SelectionChanged += (_, _) => MapDraftChanged(); _mapKey.PasswordChanged += (_, _) => MapDraftChanged();
         _mapClearKey.Checked += (_, _) => MapDraftChanged(); _mapClearKey.Unchecked += (_, _) => MapDraftChanged();
         _mapTemplate.TextChanged += (_, _) => MapDraftChanged(); _mapAttribution.TextChanged += (_, _) => MapDraftChanged();
         _mapSave.Click += async (_, _) => await SaveNativeUiMapAsync();
+        _mapAutoLoad.Toggled += async (_, _) => await SaveNativeUiAutoLoadAsync();
         ApplyNativeUiMapToUi(); return panel;
     }
 
@@ -73,17 +77,31 @@ public sealed partial class SettingsView
     }
     private void ApplyNativeUiMapToUi()
     {
-        if (_mapDirty) return;
         var suppress = _suppressUiEvents; _suppressUiEvents = true;
         try
         {
             var map = _settings.NativeUiMap;
+            // The switch saves at once and is not part of the map draft, so it shows the saved value even while
+            // a draft is open.
+            _mapAutoLoad.IsOn = map.AutoLoadMedia;
+            if (_mapDirty) return;
             _mapProvider.SelectedIndex = (int)map.Provider; _mapTemplate.Text = map.CustomTileUrlTemplate ?? ""; _mapAttribution.Text = map.CustomAttribution ?? "";
             _mapKey.Password = ""; _mapClearKey.IsChecked = false;
             _mapKeyNote.Text = map.TianDiTuCredentialId is null ? "尚未保存天地图用户密钥。" : "已保存加密密钥；留空保留，输入新值替换。";
             MapDraftChanged(); _mapSave.IsEnabled = false;
         }
         finally { _suppressUiEvents = suppress; }
+    }
+    /// <summary>
+    /// Saved the moment it is flipped, like the other switches. It changes one field of the saved map settings and
+    /// leaves an open map draft alone. Cards read it on their next pass; nothing already on screen is reloaded.
+    /// </summary>
+    private async Task SaveNativeUiAutoLoadAsync()
+    {
+        if (_suppressUiEvents || _mapAutoLoad.IsOn == _settings.NativeUiMap.AutoLoadMedia) return;
+        var onClick = !_mapAutoLoad.IsOn; _mapAutoLoad.IsEnabled = false;
+        try { await SaveAsync(settings => settings with { NativeUiMap = settings.NativeUiMap with { LoadMediaOnClick = onClick } }); }
+        finally { ApplyNativeUiMapToUi(); _mapAutoLoad.IsEnabled = true; }
     }
     private async Task<bool> SaveNativeUiMapAsync()
     {
