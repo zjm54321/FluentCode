@@ -1106,7 +1106,7 @@ public sealed partial class OpenCodePage : Page
             _messageWindowAccepted = true;
             _messagesLoadError = null;
             RecordMessageRefreshTiming(sessionId, initial, response.Timing, orderedMessages.Count, takenTimestamp,
-                _messageRefreshApplyMs, DescribeKeptWindows());
+                _messageRefreshApplyMs, DescribeKeptWindows(), _messageRefreshReconciled);
             RevealTranscript();
             QueueSessionSwitchFirstFrame();
             RetainHistoryChildEvidence(sessionId, MergeMessageHistory());

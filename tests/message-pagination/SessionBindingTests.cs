@@ -233,7 +233,7 @@ internal static partial class Program
         Check(page.AckPublications == 0 && page.ExecutionPublications == 0, "visual reuse requests review but never ACKs without actual viewport proof or publishes execution observation");
         state.Result.SetResult(backend.State("ses_A")); await back;
         foreach (var id in new[] { "ses_C", "ses_D", "ses_E", "ses_F", "ses_G" }) await page.TestSwitchAsync(id, "/" + id[4..]);
-        Check(page.TestCachedBindings <= 3 && page.TestCachedRows <= 600 && page.TestCachedBytes <= 2 * 1024 * 1024, "retained binding windows obey all three page budgets");
+        Check(page.TestCachedBindings <= 3 && page.TestCachedRows <= 600 && page.TestCachedBytes <= 48 * 1024 * 1024, "retained binding windows obey all three page budgets");
         state = backend.Hold("ses_A", false); back = page.TestSwitchAsync("ses_A", "/A");
         Check(page.TestEmptyText == "正在加载消息…", "LRU-evicted window cannot reappear");
         state.Result.SetResult(backend.State("ses_A")); await back;
@@ -243,7 +243,7 @@ internal static partial class Program
         await page.TestSwitchAsync("ses_B", "/B"); var large = backend.Hold("ses_huge", false); var again = page.TestSwitchAsync("ses_huge", "/huge");
         Check(page.TestEmptyText == "正在加载消息…", "oversized live window is not retained as a cache slot");
         large.Result.SetResult(backend.State("ses_huge")); await again;
-        backend.Rows["ses_bytes"] = new() { Live(new string('x', 2 * 1024 * 1024 + 1)) };
+        backend.Rows["ses_bytes"] = new() { Live(new string('x', 6 * 1024 * 1024 + 1)) };
         await page.TestSwitchAsync("ses_bytes", "/bytes"); await page.TestSwitchAsync("ses_B", "/B");
         var bytes = backend.Hold("ses_bytes", false); var byteLoad = page.TestSwitchAsync("ses_bytes", "/bytes");
         Check(page.TestEmptyText == "正在加载消息…", "payload budget prevents retaining huge messages without affecting accepted live content");

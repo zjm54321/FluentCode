@@ -53,6 +53,16 @@ public sealed partial class OpenCodePage
         _sessionItems[_selectedSessionId!] = new();
         return new(_eventCts, _eventReady);
     }
+    /// <summary>As after a real switch: a new, empty reducer for the selected session.</summary>
+    internal StreamBoundary TestBeginLiveEvents()
+    {
+        _eventCts?.Cancel();
+        _eventCts = new();
+        _eventReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _eventReducer = new(_selectedSessionId!);
+        _sessionItems[_selectedSessionId!] = new();
+        return new(_eventCts, _eventReady);
+    }
     internal void TestReady(StreamBoundary stream, bool reconnect = false)
     {
         OnEventStreamConnected(stream.Owner, reconnect);

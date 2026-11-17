@@ -358,6 +358,10 @@ internal static partial class Program
                 ("session-open record: cold, warm, older-page and ordinary-refresh hooks of the real page", SessionOpenLogPageHooks),
                 ("connection rule: table of connected and unconnected pages, invalid ids", MessageWindowConnectionTable),
                 ("connection rule: page inside the older block, rows above the loaded history", MessageWindowConnectionPage),
+                ("kept windows: every tab plus three recent sessions, 12 MiB and 600 rows per window, 48 MiB in total", KeptWindowBudget),
+                ("kept windows: the first refresh joins the kept rows or replaces them", KeptWindowReconcile),
+                ("kept windows: left before the refresh, late answers, older pages, live events and a send", KeptWindowFences),
+                ("kept windows: warm, tail and reconcile lines of the timing record", KeptWindowRecord),
             })
             {
                 var before = _assertions;

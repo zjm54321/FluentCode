@@ -357,6 +357,9 @@ namespace FluentCode.Pages
         internal bool TestRefreshQueued => _refreshQueued;
         internal string? TestBindingDirectory => _messageBinding?.Directory;
         internal int TestCachedBindings => _retainedMessageWindows.Count;
+        internal void TestTab(string id, bool open = true) { if (open) _sessionTabs[id] = new(); else _sessionTabs.Remove(id); }
+        internal string? TestKeptKind(string id) => _retainedMessageWindows.Find(slot => slot.Binding.SessionId == id) is { } slot ? (slot.Tail ? "tail" : "full") : null;
+        internal bool TestPreview => _messageWindowPreview is not null;
         internal long TestCachedBytes => System.Linq.Enumerable.Sum(_retainedMessageWindows, slot => slot.Bytes);
         internal int TestCachedRows => System.Linq.Enumerable.Sum(_retainedMessageWindows, slot => slot.Older.Count + slot.Latest.Count);
         internal void TestRevokeSource() { _source!.Revoke(); ResetMessagePaginationState(); _conversationView.ClearMessages(); }

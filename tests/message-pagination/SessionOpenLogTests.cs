@@ -179,15 +179,17 @@ internal static partial class Program
             var lines = OpenLogLines(path).Select(line => line[(line.IndexOf(" v=1.0.0 ", StringComparison.Ordinal) + 9)..]).ToArray();
             Console.WriteLine("CONTROLLED session-open record: " + string.Join(" | ", lines));
             var tag = Regex.Match(lines.Length > 0 ? lines[0] : "", @" tag=(s[1-9]\d*) ").Groups[1].Value;
-            Check(tag.Length > 1 && lines.Length == 5 && Regex.IsMatch(lines[0], @"^open kind=cold tag=s\d+ tabs=0 kept=0 kept_mib=0\.0 msgs=3 bytes=[1-9]\d* headers_ms=\d+ body_ms=\d+ parse_ms=\d+ queue_ms=\d+ accept_ms=\d+ apply_ms=\d+ frame_ms=\d+$")
+            Check(tag.Length > 1 && lines.Length == 6 && Regex.IsMatch(lines[0], @"^open kind=cold tag=s\d+ tabs=0 kept=0 kept_mib=0\.0 msgs=3 bytes=[1-9]\d* headers_ms=\d+ body_ms=\d+ parse_ms=\d+ queue_ms=\d+ accept_ms=\d+ apply_ms=\d+ frame_ms=\d+$")
                 && Regex.IsMatch(lines[1], @"^open kind=cold tag=s\d+ tabs=0 kept=1 kept_mib=0\.0 msgs=1 bytes=[1-9]\d* ")
                 && !lines[1].Contains(" tag=" + tag + " ", StringComparison.Ordinal),
                 "a cold open is one line with its request, written at its first frame");
             Check(Regex.IsMatch(lines[2], @"^open kind=warm tag=" + tag + @" tabs=0 kept=1 kept_mib=0\.0 msgs=3 apply_ms=\d+ frame_ms=\d+$"),
                 "a return from memory is a warm line for the same ordinal, without request fields");
-            Check(Regex.IsMatch(lines[3], @"^older tag=" + tag + @" msgs=1 bytes=[1-9]\d* headers_ms=\d+ body_ms=\d+ parse_ms=\d+ queue_ms=\d+ accept_ms=\d+ apply_ms=\d+$"),
+            Check(Regex.IsMatch(lines[3], @"^reconcile result=connected tag=" + tag + @" msgs=3 bytes=[1-9]\d* headers_ms=\d+ body_ms=\d+ parse_ms=\d+ queue_ms=\d+ accept_ms=\d+ apply_ms=\d+$"),
+                "the refresh that meets the kept rows is a reconcile line with its request");
+            Check(Regex.IsMatch(lines[4], @"^older tag=" + tag + @" msgs=1 bytes=[1-9]\d* headers_ms=\d+ body_ms=\d+ parse_ms=\d+ queue_ms=\d+ accept_ms=\d+ apply_ms=\d+$"),
                 "an older page is one line with the request and its apply time");
-            Check(Regex.IsMatch(lines[4], @"^refresh-summary count=1 mean_bytes=[1-9]\d* mean_ms=\d+ max_ms=\d+$"),
+            Check(Regex.IsMatch(lines[5], @"^refresh-summary count=1 mean_bytes=[1-9]\d* mean_ms=\d+ max_ms=\d+$"),
                 "an ordinary refresh only feeds the summary; the refresh that follows a warm open is not counted as ordinary");
             Check(!File.ReadAllText(path).Contains("ses_", StringComparison.Ordinal) && !File.ReadAllText(path).Contains("row", StringComparison.Ordinal)
                 && !File.ReadAllText(path).Contains("cursor_a", StringComparison.Ordinal),

@@ -73,12 +73,12 @@ public sealed partial class OpenCodePage
         WriteSessionSwitchPerformance(sample, "prelude");
     }
 
-    private void RecordRetainedSwitchApply(long started, int messages, OpenCodeSessionOpenKept kept)
+    private void RecordRetainedSwitchApply(long started, int messages, OpenCodeSessionOpenKept kept, bool tail)
     {
         if (_sessionSwitchPerformance is not { } sample || !IsCurrentSwitchPerformance(sample)) return;
         sample.RetainedMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
         if (sample.OpenKind is not null || sample.FrameQueued) return;
-        sample.OpenKind = OpenCodeSessionOpenKind.Warm;
+        sample.OpenKind = tail ? OpenCodeSessionOpenKind.Tail : OpenCodeSessionOpenKind.Warm;
         sample.OpenSessionId = _selectedSessionId;
         sample.OpenKept = kept;
         sample.OpenMessages = messages;
@@ -87,15 +87,22 @@ public sealed partial class OpenCodePage
 
     /// <summary>
     /// An accepted refresh of the selected session, for the timing record: the one that fills a cold open becomes
-    /// that open's line (written at its first frame); a later ordinary one only feeds the per-minute summary.
+    /// that open's line (written at its first frame); the one that meets a kept window is a reconcile line; a
+    /// later ordinary one only feeds the per-minute summary.
     /// </summary>
     private void RecordMessageRefreshTiming(string sessionId, bool initial, OpenCodeRequestTiming? timing, int messages,
-        long takenTimestamp, double applyMs, OpenCodeSessionOpenKept kept)
+        long takenTimestamp, double applyMs, OpenCodeSessionOpenKept kept, bool? reconciled = null)
     {
         var now = Stopwatch.GetTimestamp();
+        var acceptMs = Math.Max(0, Stopwatch.GetElapsedTime(takenTimestamp, now).TotalMilliseconds - applyMs);
+        if (reconciled is { } connected)
+        {
+            OpenCodeSessionOpenLog.Shared.WriteReconcile(connected, sessionId,
+                OpenCodeSessionOpenRequest.From(timing, messages, takenTimestamp, acceptMs), applyMs);
+            return;
+        }
         if (_sessionSwitchPerformance is { OpenKind: null, FrameQueued: false } sample && IsCurrentSwitchPerformance(sample))
         {
-            var acceptMs = Math.Max(0, Stopwatch.GetElapsedTime(takenTimestamp, now).TotalMilliseconds - applyMs);
             sample.OpenKind = OpenCodeSessionOpenKind.Cold;
             sample.OpenSessionId = sessionId;
             sample.OpenKept = kept;

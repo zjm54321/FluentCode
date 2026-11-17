@@ -153,6 +153,7 @@ public sealed partial class OpenCodePage
     {
         RevokeMessageRefresh();
         _messageWindowAccepted = false;
+        _messageWindowPreview = null; // The rows stay; from here they are merged as loaded history, as before.
         if (_messageBinding is { } binding) _retainedMessageWindows.RemoveAll(slot => slot.Binding == binding);
         _messageHistoryEpoch++; // Before confirmation/preflight/transport/handoff, not after receipt.
         _messageHistoryWorkflowOwner = owner;
@@ -247,6 +248,8 @@ public sealed partial class OpenCodePage
 
     /// <summary>How long the view took to apply the last refreshed window (timing record only).</summary>
     private double _messageRefreshApplyMs;
+    // Set by the refresh that met a kept window: true = joined to it, false = replaced it; null otherwise.
+    private bool? _messageRefreshReconciled;
 
     /// <summary>cursor.next 的分类：仅 Missing 表示正常结束；Invalid 表示存在但不可用。</summary>
     private enum MessageCursorKind
@@ -380,7 +383,24 @@ public sealed partial class OpenCodePage
     /// <param name="explicitRefresh">true = 用户显式“刷新消息”：可重建正常结束/异常停止的链（提示中的恢复路径）。</param>
     private void ApplyRefreshedMessages(List<OpenCodeMessage> latestAsc, string? nextCursor, bool explicitRefresh)
     {
-        NoteRefreshWindowGap(latestAsc, out _);
+        var preview = _messageWindowPreview is not null;
+        _messageWindowPreview = null;
+        var connects = NoteRefreshWindowGap(latestAsc, out _);
+        _messageRefreshReconciled = preview ? connects : null;
+        if (preview && !connects)
+        {
+            // Kept rows this page cannot be joined to are replaced, as on a cold open: no hole in between.
+            _olderMessages.Clear();
+            _latestMessages.Clear();
+            _messageChainGeneration++;
+            _messageUsedCursors.Clear();
+            _messageCursorWarningShown = false;
+            _messageChainState = MessagePaginationChainState.None;
+            _messageNextCursor = null;
+            _messageHistoryGap = false;
+            NoteRefreshWindowGap(latestAsc, out _);
+        }
+
         PreserveRolledOffLatestMessages(latestAsc);
 
         _latestMessages.Clear();
@@ -617,7 +637,7 @@ public sealed partial class OpenCodePage
     /// </summary>
     private async Task LoadOlderMessagesAsync()
     {
-        if (!SourceReady || !_pageActive || _isLoadingOlderMessages
+        if (!SourceReady || !_pageActive || _isLoadingOlderMessages || _messageWindowPreview is not null
             || _messageHistoryWorkflowOwner is not null || _messageHistoryNeedsState)
         {
             return;

@@ -342,7 +342,8 @@ public sealed partial class OpenCodePage
         if (selectionChanged) RefreshAgentSelectorDisplay();
         _eventProjectionDirty |= changed;
         if (_eventProjectionDirty && _hostWindowVisible && _eventReducer is not null && _selectedSessionId is { } selected
-            && _messageHistoryWorkflowOwner is null && !_messageHistoryNeedsState && !_sessionMissing)
+            && _messageHistoryWorkflowOwner is null && !_messageHistoryNeedsState && !_sessionMissing
+            && _messageWindowPreview is null) // Kept rows wait for their refresh; it merges what arrived meanwhile.
         {
             _eventProjectionDirty = false;
             var follow = IsScrolledToBottom();
