@@ -20,9 +20,10 @@ namespace FluentCode.Pages.OpenCode
 
 namespace FluentCode.Services.Configuration
 {
-    // Settings boundary only: the linked transcript chip keeps offline, brand-colour defaults.
+    // Settings boundary only: the linked transcript chip keeps offline, brand-colour defaults. The chip probe switches
+    // monochrome icons on for one measurement; nothing here ever goes online or asks for an issue's state.
     internal static class AppServices { internal static AdapterSettings Settings { get; } = new(); }
-    internal sealed class AdapterSettings { internal AdapterPreferences? Current => null; }
-    internal sealed class AdapterPreferences { internal AdapterLinkChips? LinkChips => null; }
-    internal sealed class AdapterLinkChips { internal bool OnlineMetadata => false; internal bool MonochromeIcons => false; }
+    internal sealed class AdapterSettings { internal AdapterPreferences? Current { get; set; } }
+    internal sealed class AdapterPreferences { internal AdapterLinkChips? LinkChips { get; set; } }
+    internal sealed class AdapterLinkChips { internal bool OnlineMetadata => false; internal bool MonochromeIcons { get; set; } internal bool IssueStatus => false; }
 }

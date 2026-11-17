@@ -34,6 +34,8 @@
     <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeComposerNativeGeometry.cs" Link="Production/OpenCodeComposerNativeGeometry.cs" />
     <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeComposerActivityPolicy.cs" Link="Production/OpenCodeComposerActivityPolicy.cs" />
     <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeLinkChipView.cs" Link="Production/OpenCodeLinkChipView.cs" />
+    <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeLinkChipView.Status.cs" Link="Production/OpenCodeLinkChipView.Status.cs" />
+    <Compile Include="../../src/FluentCode/Services/LinkChips/OpenCodeLinkStatusService.cs" Link="Production/OpenCodeLinkStatusService.cs" />
     <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeLinkChipParser.cs" Link="Production/OpenCodeLinkChipParser.cs" />
     <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeFaviconCache.cs" Link="Production/OpenCodeFaviconCache.cs" />
     <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeAgentIcons.cs" Link="Production/OpenCodeAgentIcons.cs" />

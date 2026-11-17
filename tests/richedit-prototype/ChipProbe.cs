@@ -68,6 +68,10 @@ internal sealed class ChipProbeWindow : Window
     private OpenCodeComposerSelection _selection;
     private OpenCodeComposerDocumentObservation? _pending;
     private FrameworkElement? _transcriptChip;
+    // Chips of the conversation and bare icons, for the colours each one has in the tree (Themes).
+    private Button? _globeChip, _wrongFlagChip;
+    private Border? _attachmentChip;
+    private FrameworkElement? _monochromeGlobe, _monochromeState;
     private bool _started;
 
     /// <summary>Called first thing in the process: no error dialogs, and a hard end that does not depend on the UI thread.</summary>
@@ -469,6 +473,63 @@ internal sealed class ChipProbeWindow : Window
         });
     }
 
+    private static string Hex(Brush? brush)
+        => brush is SolidColorBrush solid ? $"#{solid.Color.A:X2}{solid.Color.R:X2}{solid.Color.G:X2}{solid.Color.B:X2}" : brush?.GetType().Name ?? "none";
+
+    private static void Collect<T>(DependencyObject parent, List<T> found) where T : class
+    {
+        if (parent is T match) found.Add(match);
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++) Collect(VisualTreeHelper.GetChild(parent, index), found);
+    }
+
+    /// <summary>The colour of the first glyph icon in an element, or else of its first path.</summary>
+    private static string IconColour(DependencyObject? parent)
+    {
+        if (parent is null) return "none";
+        var glyphs = new List<FontIcon>();
+        Collect(parent, glyphs);
+        if (glyphs.Count != 0) return Hex(glyphs[0].Foreground);
+        var paths = new List<Microsoft.UI.Xaml.Shapes.Path>();
+        Collect(parent, paths);
+        return paths.Count != 0 ? Hex(paths[0].Fill) : "none";
+    }
+
+    /// <summary>
+    /// The colours chips and their icons have in the tree, beside the three themes that can disagree: the element's (what
+    /// the user sees around the chip), the application's (fixed when the process starts) and Windows' at this moment.
+    /// </summary>
+    private async Task Themes(string name)
+    {
+        object Chip(Control? chip) => new { fill = Hex(chip?.Background), stroke = Hex(chip?.BorderBrush), icon = IconColour(chip) };
+        // The fill under the pointer, without a pointer: the button is put into that visual state and back.
+        var hover = "none";
+        if (_globeChip is { } button)
+        {
+            VisualStateManager.GoToState(button, "PointerOver", false);
+            await Idle();
+            await Task.Delay(60);
+            var presenters = new List<ContentPresenter>();
+            Collect(button, presenters);
+            if (presenters.Count != 0) hover = Hex(presenters[0].Background);
+            VisualStateManager.GoToState(button, "Normal", false);
+            await Idle();
+        }
+        var composer = new List<FontIcon>();
+        Collect(_editor, composer);
+        Data(new
+        {
+            kind = "theme", name, element = _root.ActualTheme.ToString(), application = Application.Current.RequestedTheme.ToString(),
+            windowsAppsUseLightTheme = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", null),
+            elementOutsideAnyTree = new Border().ActualTheme.ToString(), highContrast = OpenCodeLinkChipView.HighContrast,
+            globeChipUnderThePointer = hover, globeChip = Chip(_globeChip), laptopChip = Chip(_transcriptChip as Control), chipBuiltForTheOtherTheme = Chip(_wrongFlagChip),
+            attachmentChip = new { fill = Hex(_attachmentChip?.Background), stroke = Hex(_attachmentChip?.BorderBrush), icon = IconColour(_attachmentChip) },
+            monochromeGlobeIcon = IconColour(_monochromeGlobe), monochromeStateIcon = IconColour(_monochromeState),
+            composerIcons = composer.GroupBy(icon => (icon.Glyph == "\uE774" ? "globe " : icon.Glyph == "\uE7F8" ? "laptop " : "other ") + Hex(icon.Foreground))
+                .Select(group => group.Key + " x" + group.Count()).ToArray(),
+            composerLive = _editor.LiveChips,
+        });
+    }
+
     private Guid? IdAt(int position)
     {
         foreach (var item in _editor.ObjectMap)
@@ -513,6 +574,21 @@ internal sealed class ChipProbeWindow : Window
         _transcriptChip = OpenCodeLinkChipView.CreateTranscriptChip(localhost, _dark);
         _transcriptChip.HorizontalAlignment = HorizontalAlignment.Left;
         _stack.Children.Insert(1, _transcriptChip);
+        // The conversation's chips beside it: an ordinary site (globe), one built with the flag of the other theme, as a
+        // message rendered before it is in the tree gets it when the application's theme is not the window's, an
+        // attachment chip, and with monochrome icons a bare globe and a state icon.
+        var ordinary = OpenCodeLinkChipParser.Parse("https://linux.do/latest")!;
+        _globeChip = OpenCodeLinkChipView.CreateTranscriptChip(ordinary, _dark);
+        _wrongFlagChip = OpenCodeLinkChipView.CreateTranscriptChip(ordinary, !_dark);
+        _attachmentChip = OpenCodeLinkChipView.CreateAttachmentChip(1, false, _dark);
+        var colours = new FluentCode.Services.Configuration.AdapterLinkChips { MonochromeIcons = true };
+        FluentCode.Services.Configuration.AppServices.Settings.Current = new() { LinkChips = colours };
+        _monochromeGlobe = OpenCodeLinkChipView.CreateIcon(ordinary, _dark);
+        _monochromeState = OpenCodeLinkChipView.CreateStateIcon(FluentCode.Services.LinkChips.OpenCodeLinkState.Open, OpenCodeLinkKind.Issue, _dark);
+        colours.MonochromeIcons = false;
+        var themeRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Left };
+        foreach (var element in new FrameworkElement[] { _globeChip, _wrongFlagChip, _attachmentChip, _monochromeGlobe, _monochromeState }) themeRow.Children.Add(element);
+        _stack.Children.Add(themeRow);
         await Settle();
         Log($"editor font={_editor.FontFamily.Source} size={_editor.FontSize} textScale={_editor.TextScale} line={_editor.LineMetrics.Height} baseline={_editor.LineMetrics.Baseline}");
 #if CHIP_OVERLAY
@@ -726,6 +802,19 @@ internal sealed class ChipProbeWindow : Window
             await Capture("last-chip-deleted");
             await Install(lines, "lines once more");
         }
+
+        // 6c. The window's theme changes while the process runs, as it does when Windows switches between dark and light
+        //     and the application follows: which chips take the new theme? Then back again.
+        await Themes("built");
+        _root.RequestedTheme = _dark ? ElementTheme.Light : ElementTheme.Dark;
+        await Settle();
+        await WaitRendered("theme changed");
+        await Themes("after the theme changed");
+        await Capture("theme-changed");
+        _root.RequestedTheme = _dark ? ElementTheme.Dark : ElementTheme.Light;
+        await Settle();
+        await WaitRendered("theme back");
+        await Themes("after the theme changed back");
 
         // 7. The layer ends while chips are on screen: the editor must show opaque pictures again, with nothing missing.
         if (_editor.LiveChips)

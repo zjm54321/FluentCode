@@ -41,8 +41,44 @@ internal static partial class OpenCodeLinkChipView
     internal static bool OnlineEnabled => AppServices.Settings.Current?.LinkChips?.OnlineMetadata ?? false;
     internal static bool Monochrome => HighContrast || (AppServices.Settings.Current?.LinkChips?.MonochromeIcons ?? false);
 
+    // Answers for the application's theme, not for the element the chip is in: use it for high contrast only, which is
+    // the same for every element. A colour that depends on dark or light comes from the chip's own flag.
     private static Brush ThemeBrush(string key, Windows.UI.Color fallback)
         => Application.Current.Resources.TryGetValue(key, out var value) && value is Brush b ? b : new SolidColorBrush(fallback);
+
+    /// <summary>The brush of an icon without a brand or state colour, on a chip painted for dark or for light.</summary>
+    private static Brush NeutralIconBrush(bool dark)
+        => OpenCodeLinkChipParser.NeutralIconArgb(dark, HighContrast) is { } argb
+            ? new SolidColorBrush(Windows.UI.Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb))
+            : ThemeBrush("TextFillColorPrimaryBrush", dark ? Windows.UI.Color.FromArgb(255, 255, 255, 255) : Windows.UI.Color.FromArgb(0xE4, 0, 0, 0));
+
+    /// <summary>What a conversation chip is painted for, so that it can paint itself again for the other theme.</summary>
+    private sealed class ChipLook
+    {
+        internal bool Dark;
+        /// <summary>The state glyph that took the site icon's place, for either theme; null while the site icon shows.</summary>
+        internal Func<bool, FrameworkElement>? StateIcon;
+    }
+
+    /// <summary>
+    /// A chip is painted with fixed colours for one theme, chosen by the flag its builder was given. That flag can be the
+    /// wrong one: a message is rendered before it is in the tree, where an element reports the application's theme, and
+    /// the application's theme stays what it was when the process started. And the window's theme changes while a
+    /// conversation is on screen. So the chip compares the flag with its own theme when it enters the tree and when that
+    /// theme changes, and paints itself again if they differ.
+    /// </summary>
+    private static void FollowTheme(FrameworkElement chip, ChipLook look, Action<bool> paint)
+    {
+        void Sync()
+        {
+            var dark = chip.ActualTheme == ElementTheme.Dark;
+            if (dark == look.Dark) return;
+            look.Dark = dark;
+            paint(dark);
+        }
+        chip.Loaded += (_, _) => Sync();
+        chip.ActualThemeChanged += (_, _) => Sync();
+    }
 
     internal static (Windows.UI.Color Fill, Windows.UI.Color Stroke, Windows.UI.Color Hover) Colors(bool dark) => dark
         ? (Windows.UI.Color.FromArgb(0x13, 255, 255, 255), Windows.UI.Color.FromArgb(0x1D, 255, 255, 255), Windows.UI.Color.FromArgb(0x1F, 255, 255, 255))
@@ -67,8 +103,7 @@ internal static partial class OpenCodeLinkChipView
     internal static FrameworkElement CreateIcon(OpenCodeLinkChip chip, bool dark, CancellationToken ct = default)
     {
         var mono = Monochrome;
-        Brush foreground = !mono && BrandColor(chip.Site, dark) is { } brand ? new SolidColorBrush(brand)
-            : ThemeBrush("TextFillColorPrimaryBrush", dark ? Windows.UI.Color.FromArgb(255, 255, 255, 255) : Windows.UI.Color.FromArgb(0xE4, 0, 0, 0));
+        Brush foreground = !mono && BrandColor(chip.Site, dark) is { } brand ? new SolidColorBrush(brand) : NeutralIconBrush(dark);
         string? path = chip.Site switch
         {
             OpenCodeLinkSite.GitHub => GitHubMark, OpenCodeLinkSite.GitLab => GitLabMark,
@@ -135,7 +170,7 @@ internal static partial class OpenCodeLinkChipView
     static partial void AddStatus(StackPanel panel, OpenCodeLinkChip chip);
 
     /// <summary>Issue / PR / MR chip: the site mark is swapped in place for the state glyph (OpenCodeLinkChipView.Status.cs).</summary>
-    static partial void AttachStatus(Button button, Viewbox icon, OpenCodeLinkChip chip, bool dark);
+    static partial void AttachStatus(Button button, Viewbox icon, OpenCodeLinkChip chip, ChipLook look);
 
     /// <summary>Only absolute http/https ever reach the system browser.</summary>
     internal static async Task<bool> OpenAsync(string url)
@@ -163,7 +198,7 @@ internal static partial class OpenCodeLinkChipView
     internal static Button CreateTranscriptChip(OpenCodeLinkChip chip, bool dark)
     {
         var hc = HighContrast;
-        var (fill, stroke, hover) = Colors(dark);
+        var look = new ChipLook { Dark = dark };
         var label = new TextBlock { Text = chip.Label, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Full };
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(0, -1, 0, -1) };
         var icon = new Viewbox { Child = CreateIcon(chip, dark), VerticalAlignment = VerticalAlignment.Center };
@@ -181,14 +216,27 @@ internal static partial class OpenCodeLinkChipView
             VerticalAlignment = VerticalAlignment.Center,
             UseSystemFocusVisuals = true,
         };
-        if (!hc)
+        void Paint(bool forDark)
         {
+            if (hc) return;
+            var (fill, stroke, _) = Colors(forDark);
             button.Background = new SolidColorBrush(fill);
             button.BorderBrush = new SolidColorBrush(stroke);
-            button.Resources["ButtonBackgroundPointerOver"] = new SolidColorBrush(hover);
-            button.Resources["ButtonBackgroundPressed"] = new SolidColorBrush(hover);
-            button.Resources["ButtonBorderBrushPointerOver"] = new SolidColorBrush(stroke);
-            button.Resources["ButtonBorderBrushPressed"] = new SolidColorBrush(stroke);
+        }
+        if (!hc)
+        {
+            Paint(dark);
+            // The colours under the pointer are the template's to apply: both themes' are given, and the framework takes
+            // the ones of the theme the chip is in.
+            foreach (var theme in new[] { false, true })
+            {
+                var (_, stroke, hover) = Colors(theme);
+                button.Resources.ThemeDictionaries[theme ? "Dark" : "Light"] = new ResourceDictionary
+                {
+                    ["ButtonBackgroundPointerOver"] = new SolidColorBrush(hover), ["ButtonBackgroundPressed"] = new SolidColorBrush(hover),
+                    ["ButtonBorderBrushPointerOver"] = new SolidColorBrush(stroke), ["ButtonBorderBrushPressed"] = new SolidColorBrush(stroke),
+                };
+            }
         }
         else
         {
@@ -207,7 +255,12 @@ internal static partial class OpenCodeLinkChipView
         menu.Items.Add(Item("复制为 Markdown", "\uE943", () => Copy(Markdown(chip))));
         button.ContextFlyout = menu;
         AlignInline(button, label, icon);
-        AttachStatus(button, icon, chip, dark);
+        AttachStatus(button, icon, chip, look);
+        FollowTheme(button, look, forDark =>
+        {
+            Paint(forDark);
+            icon.Child = look.StateIcon?.Invoke(forDark) ?? CreateIcon(chip, forDark);
+        });
         return button;
     }
 
@@ -221,7 +274,6 @@ internal static partial class OpenCodeLinkChipView
     /// <summary>Transcript "[Image N]" / "[PDF N]" chip backed by an actual file part (presentation of the literal text).</summary>
     internal static Border CreateAttachmentChip(int number, bool pdf, bool dark)
     {
-        var (fill, stroke, _) = Colors(dark);
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(0, -1, 0, -1) };
         var icon = new Viewbox { Child = new FontIcon { Glyph = pdf ? "\uEA90" : "\uEB9F", FontSize = 14 }, VerticalAlignment = VerticalAlignment.Center };
         var label = new TextBlock { Text = (pdf ? "PDF " : "图片 ") + number, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Full };
@@ -232,8 +284,18 @@ internal static partial class OpenCodeLinkChipView
             Child = content, Padding = new Thickness(4, 0, 6, 0), CornerRadius = new CornerRadius(4),
             BorderThickness = new Thickness(1),
         };
-        if (!HighContrast) { chip.Background = new SolidColorBrush(fill); chip.BorderBrush = new SolidColorBrush(stroke); }
+        var hc = HighContrast;
+        void Paint(bool forDark)
+        {
+            if (hc) return;
+            var (fill, stroke, _) = Colors(forDark);
+            chip.Background = new SolidColorBrush(fill);
+            chip.BorderBrush = new SolidColorBrush(stroke);
+        }
+        if (!hc) Paint(dark);
         else chip.BorderBrush = ThemeBrush("SystemColorWindowTextColorBrush", Windows.UI.Color.FromArgb(255, 255, 255, 255));
+        // Its glyph and label have no colour of their own and follow the theme by themselves.
+        FollowTheme(chip, new ChipLook { Dark = dark }, Paint);
         AutomationProperties.SetName(chip, (pdf ? "PDF " : "图片 ") + number + "，已附加的" + (pdf ? "文件" : "图片"));
         ToolTipService.SetToolTip(chip, (pdf ? "PDF " : "图片 ") + number);
         AlignInline(chip, label, icon);

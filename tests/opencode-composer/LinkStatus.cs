@@ -235,8 +235,10 @@ internal static partial class Program
         string Src(string relative) => File.ReadAllText(Path.Combine(repo, "src/FluentCode", relative));
         var view = Src("Pages/OpenCode/OpenCodeLinkChipView.cs");
         var status = Src("Pages/OpenCode/OpenCodeLinkChipView.Status.cs");
-        Check(view.Contains("AttachStatus(button, icon, chip, dark);") && view.Contains("AddStatus(panel, chip);"), "transcript chip and hover card both host the state");
-        Check(status.Contains("button.Loaded +=") && status.Contains("TryGetCached") && status.Contains("icon.Child = CreateStateIcon")
+        Check(view.Contains("AttachStatus(button, icon, chip, look);") && view.Contains("AddStatus(panel, chip);"), "transcript chip and hover card both host the state");
+        // The state glyph is kept as a recipe for either theme, so the chip can paint it again when its theme changes.
+        Check(status.Contains("button.Loaded +=") && status.Contains("TryGetCached")
+            && status.Contains("look.StateIcon = dark => CreateStateIcon(status.State, chip.Kind, dark);") && status.Contains("icon.Child = look.StateIcon(look.Dark);")
             && status.Contains("Visibility = Visibility.Collapsed") && status.Contains("AccessibleNameWith(status.Spoken)"),
             "lazy on realize, cached swap in the same icon box, collapsed card slot until known, Narrator name with state");
         Check(status.Contains("Monochrome") && status.Contains("is { } status) Apply(status)"), "High Contrast / monochrome glyphs; only a known state changes the chip");
