@@ -368,6 +368,179 @@ internal static class Program
             && !settings.Contains("InfoBarSeverity.Success") && !settings.Contains("已保存\""),
             "STATIC settings: editable font boxes, in-place save feedback, no success text/InfoBars");
         Foundation(repo, Read, sources);
+        StockControlRows(Read);
+    }
+
+    // Stock-control migration rows: the rules that hold without WinUI. Text scans; what the controls paint is argued
+    // from the stock templates in the lane report, not here.
+    private static void StockControlRows(Func<string, string> Read)
+    {
+        // A50 / A06. A Border dot became a stock InfoBadge in its dot form: same size, no Value, and out of the
+        // screen-reader views. The radius is pinned locally to the old value: the control's own radius is half the
+        // actual height, and the actual height of a 6 px dot is 6.4 at 125% scale.
+        var home = StripComments(Read("Pages/OpenCode/OpenCodeHomeView.cs"));
+        var badgeStart = home.IndexOf("private static InfoBadge ConnectedBadge()", StringComparison.Ordinal);
+        var badge = badgeStart < 0 ? string.Empty : home[badgeStart..(home.IndexOf("return badge;", badgeStart, StringComparison.Ordinal) + 1)];
+        Check(home.Contains("private readonly InfoBadge _connectedDot = ConnectedBadge();", StringComparison.Ordinal)
+            && badge.Contains("new InfoBadge { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center, Style = OpenCodeInteractionUi.TryStyle(\"SuccessDotInfoBadgeStyle\") }", StringComparison.Ordinal)
+            && badge.Contains("AutomationProperties.SetAccessibilityView(badge, AccessibilityView.Raw);", StringComparison.Ordinal)
+            && !badge.Contains("Value", StringComparison.Ordinal),
+            "STATIC home connected dot is an 8 px stock success InfoBadge dot, silent to screen readers");
+        var browser = StripComments(Read("Pages/OpenCode/OpenCodeBrowserButton.cs"));
+        var browserDots = browser.Split('\n').Where(line => line.Contains("InfoBadge _statusDot", StringComparison.Ordinal) || line.Contains("InfoBadge _dot", StringComparison.Ordinal)).ToArray();
+        Check(browserDots.Length == 2
+            && browserDots.All(line => line.Contains("Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Background = null", StringComparison.Ordinal)
+                && !line.Contains("Value", StringComparison.Ordinal))
+            && browser.Contains("foreach (var dot in new[] { _statusDot, _dot }) AutomationProperties.SetAccessibilityView(dot, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);", StringComparison.Ordinal)
+            && browser.Contains("_dot.Background = _statusDot.Background = Services.Appearance.ThemeResources.Brush(this,", StringComparison.Ordinal)
+            && !browser.Contains("new Border", StringComparison.Ordinal) && !browser.Contains("Border _", StringComparison.Ordinal),
+            "STATIC browser status dots are 6 px stock InfoBadge dots: no fill before the themed brush arrives, silent to screen readers");
+        // Kept on purpose: an Ellipse is a Shape, an InfoBadge dot is a rounded Grid. The two go through different
+        // rasterisers, so the unread dot could not be shown to keep its edge pixels.
+        Check(Read("Pages/OpenCode/OpenCodeTabStatusSlot.cs").Contains("new Ellipse { Style = OpenCodeInteractionUi.TryStyle(OpenCodeInteractionUi.AttentionDotStyleKey) }", StringComparison.Ordinal),
+            "STATIC the tab unread dot stays an Ellipse (not provably identical as an InfoBadge)");
+
+        // A21 / A22 and their sibling chip row: stock subtle style, local geometry, transparent at rest in every theme
+        // (the stock subtle fill at rest is ButtonFace in high contrast), 3 px selection rail untouched.
+        foreach (var (file, field) in new[] { ("OpenCodeToolPartView.cs", "_row"), ("OpenCodeReasoningRowView.cs", "_row"), ("OpenCodeTimelineChipView.cs", "_chip") })
+        {
+            var source = StripComments(Read("Pages/OpenCode/" + file));
+            var start = source.IndexOf(field + " = new Button", StringComparison.Ordinal);
+            var button = start < 0 ? string.Empty : source[start..source.IndexOf("};", start, StringComparison.Ordinal)];
+            Check(button.Contains("Style = OpenCodeInteractionUi.TryStyle(\"SubtleButtonStyle\")", StringComparison.Ordinal)
+                && !source.Contains("OpenCodeTransparentToolButtonStyle", StringComparison.Ordinal),
+                "STATIC timeline row uses the stock subtle button style: " + file);
+            Check(button.Contains("Height = ", StringComparison.Ordinal) && button.Contains("Padding = new Thickness(8, 0, 8, 0)", StringComparison.Ordinal)
+                && button.Contains("BorderThickness = new Thickness(0)", StringComparison.Ordinal)
+                && button.Contains("SolidColorBrush(Microsoft.UI.Colors.Transparent)", StringComparison.Ordinal),
+                "STATIC timeline row keeps its local geometry and a transparent rest fill: " + file);
+            Check(source.Contains("Width = 3,", StringComparison.Ordinal) && source.Contains("CornerRadius = new CornerRadius(1.5),", StringComparison.Ordinal)
+                && source.Contains("Margin = new Thickness(0, 6, 0, 6),", StringComparison.Ordinal),
+                "STATIC timeline row keeps its 3 px selection rail: " + file);
+        }
+        var chipRows = Read("Pages/OpenCode/OpenCodeTimelineChipView.cs");
+        Check(chipRows.Contains("row.CornerRadius = new CornerRadius(4);", StringComparison.Ordinal)
+            && chipRows.Contains("internal static double Height(OpenCodeToolRowStatus? status) => IsRunning(status) ? 36 : 30;", StringComparison.Ordinal),
+            "STATIC timeline rows keep radius 4 and the 30 / 36 px heights");
+
+        // A18. No WinUI geometry parser runs here, so the two new marks must stay inside the path grammar the older
+        // marks already use in the running application: a letter for every segment, exactly its number of arguments,
+        // an absolute first move, one closing Z per figure.
+        var links = Read("Pages/OpenCode/OpenCodeLinkChipView.cs");
+        foreach (var name in new[] { "GitLabMark", "CodebergMark" })
+        {
+            var data = System.Text.RegularExpressions.Regex.Match(links, "private const string " + name + " = \"([^\"]+)\";").Groups[1].Value;
+            var segments = System.Text.RegularExpressions.Regex.Matches(data, "([A-Za-z])([^A-Za-z]*)");
+            var arity = new System.Collections.Generic.Dictionary<char, int> { ['M'] = 2, ['L'] = 2, ['H'] = 1, ['V'] = 1, ['C'] = 6, ['A'] = 7, ['Z'] = 0 };
+            var wellFormed = segments.Count > 8 && segments.Sum(segment => segment.Length) == data.Length;
+            var closes = 0;
+            for (var i = 0; i < segments.Count && wellFormed; i++)
+            {
+                var letter = char.ToUpperInvariant(segments[i].Groups[1].Value[0]);
+                var numbers = System.Text.RegularExpressions.Regex.Matches(segments[i].Groups[2].Value, @"[+-]?(?:\d+\.?\d*|\.\d+)");
+                wellFormed = arity.TryGetValue(letter, out var expected) && numbers.Count == expected
+                    && numbers.Sum(number => number.Length) == segments[i].Groups[2].Value.Replace(" ", string.Empty, StringComparison.Ordinal).Length
+                    && (letter != 'Z' || (i > 0 && char.ToUpperInvariant(segments[i - 1].Groups[1].Value[0]) != 'Z'));
+                if (letter == 'Z') closes++;
+            }
+            Check(wellFormed && data.StartsWith('M') && data.EndsWith('Z') && closes == (name == "GitLabMark" ? 1 : 4),
+                "STATIC " + name + " is spelled in the path grammar the other marks already use");
+        }
+        // WinUI's path parser leaves the pen at the last point after a close, where SVG returns it to the figure's start
+        // (measured with the chip probe on Windows App SDK 2.6.5: the Codeberg mark as Simple Icons spells it, with three
+        // relative moves after a close, came out 29.324 units wide instead of 24, its lower stripes outside the circle).
+        // A mark must therefore draw the same under both readings: every segment ends at the same point either way.
+        var markPaths = System.Text.RegularExpressions.Regex.Matches(links, "private const string (\\w+Mark) = \"([^\"]+)\";");
+        Check(markPaths.Count >= 4, "STATIC the link chip's mark paths are found: " + markPaths.Count);
+        foreach (System.Text.RegularExpressions.Match mark in markPaths)
+        {
+            var svg = PathEndPoints(mark.Groups[2].Value, penReturnsAfterClose: true);
+            var winui = PathEndPoints(mark.Groups[2].Value, penReturnsAfterClose: false);
+            var apart = svg is null || winui is null || svg.Length != winui.Length ? double.NaN
+                : svg.Zip(winui, (a, b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y))).DefaultIfEmpty(double.NaN).Max();
+            Check(apart <= 1e-9, "STATIC " + mark.Groups[1].Value + " draws the same whether or not the pen returns to the figure's start after a close (apart: "
+                + apart.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + ")");
+        }
+        Check(!links.Contains("M8 15.2 1 9.9 2.5 1.4 4.6 6.6h6.8l2.1-5.2 1.5 8.5Z", StringComparison.Ordinal) && !links.Contains("M8 1.5 15.2 14.5H.8Z", StringComparison.Ordinal)
+            && links.Contains("Stretch = Stretch.Uniform, Width = 14, Height = 14", StringComparison.Ordinal),
+            "STATIC the approximate GitLab / Codeberg marks are gone and the 14 px host is unchanged");
+    }
+
+    /// <summary>
+    /// Where every segment of a path string ends, or null when the string is not in the path grammar. Control points and
+    /// arc shapes are not needed to see a moved pen. penReturnsAfterClose: SVG's rule (true) or WinUI's (false).
+    /// </summary>
+    private static (double X, double Y)[]? PathEndPoints(string data, bool penReturnsAfterClose)
+    {
+        var points = new System.Collections.Generic.List<(double X, double Y)>();
+        double x = 0, y = 0, startX = 0, startY = 0;
+        var at = 0;
+        var command = '\0';
+        void Skip() { while (at < data.Length && (data[at] == ' ' || data[at] == ',')) at++; }
+        bool Number(out double value)
+        {
+            Skip();
+            var match = System.Text.RegularExpressions.Regex.Match(data[at..], @"^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?");
+            value = match.Success ? double.Parse(match.Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
+            at += match.Length;
+            return match.Success;
+        }
+        bool Flag() // An arc's two flags are single digits and may be written without a separator.
+        {
+            Skip();
+            if (at >= data.Length || (data[at] != '0' && data[at] != '1')) return false;
+            at++;
+            return true;
+        }
+        while (true)
+        {
+            Skip();
+            if (at >= data.Length) return points.Count == 0 ? null : points.ToArray();
+            if (char.IsLetter(data[at])) command = data[at++];
+            else if (command is '\0' or 'Z' or 'z') return null;
+            var relative = char.IsLower(command);
+            double baseX = relative ? x : 0, baseY = relative ? y : 0, a, b, unused;
+            switch (char.ToUpperInvariant(command))
+            {
+                case 'M':
+                    if (!Number(out a) || !Number(out b)) return null;
+                    (x, y) = (baseX + a, baseY + b);
+                    (startX, startY) = (x, y);
+                    command = relative ? 'l' : 'L'; // Further pairs after a move are lines.
+                    break;
+                case 'L' or 'T':
+                    if (!Number(out a) || !Number(out b)) return null;
+                    (x, y) = (baseX + a, baseY + b);
+                    break;
+                case 'H':
+                    if (!Number(out a)) return null;
+                    x = baseX + a;
+                    break;
+                case 'V':
+                    if (!Number(out a)) return null;
+                    y = baseY + a;
+                    break;
+                case 'C':
+                    if (!Number(out unused) || !Number(out unused) || !Number(out unused) || !Number(out unused) || !Number(out a) || !Number(out b)) return null;
+                    (x, y) = (baseX + a, baseY + b);
+                    break;
+                case 'S' or 'Q':
+                    if (!Number(out unused) || !Number(out unused) || !Number(out a) || !Number(out b)) return null;
+                    (x, y) = (baseX + a, baseY + b);
+                    break;
+                case 'A':
+                    if (!Number(out unused) || !Number(out unused) || !Number(out unused) || !Flag() || !Flag() || !Number(out a) || !Number(out b)) return null;
+                    (x, y) = (baseX + a, baseY + b);
+                    break;
+                case 'Z':
+                    // The closing line itself is the same under both readings; only where the pen is afterwards differs.
+                    if (penReturnsAfterClose) (x, y) = (startX, startY);
+                    continue;
+                default:
+                    return null;
+            }
+            points.Add((x, y));
+        }
     }
 
     // Guards over lane F's published contract (App.xaml keys + Controls/CommunityTextBadge.cs). Text scans, because a

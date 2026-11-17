@@ -148,12 +148,27 @@ namespace FluentCode.Pages.OpenCode
     internal sealed class OpenCodeUserBubbleView
     {
         internal FrameworkElement Element { get; }
+        private readonly StackPanel _body = new();
+        private TextBlock? _cardSelection;
         internal OpenCodeUserBubbleView(FrameworkElement content, bool delivered, FrameworkElement? attachments)
         {
-            var body = new StackPanel();
-            body.Children.Add(new ContentControl { Content = content, MaxHeight = 40 });
-            if (attachments is not null) body.Children.Add(attachments);
-            Element = body;
+            _body.Children.Add(new ContentControl { Content = content, MaxHeight = 40 });
+            if (attachments is not null) _body.Children.Add(attachments);
+            Element = _body;
+        }
+        // The real bubble paints a card click's data as a 卡片选择 line under the sentence (inside its two-line clip).
+        // Here it is one inert text element with the same AutomationId, present only once there was something to show.
+        internal void SetCardSelection(FluentCode.Services.NativeUi.NativeUiCardSelection? selection)
+        {
+            var shown = selection is { IsEmpty: false };
+            if (_cardSelection is null)
+            {
+                if (!shown) return;
+                _cardSelection = new TextBlock { AutomationId = "OpenCodeUserMessageCardSelection" };
+                _body.Children.Insert(1, _cardSelection);
+            }
+            _cardSelection.Text = shown ? selection!.Summary : "";
+            _cardSelection.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
         }
     }
     internal sealed record OpenCodeContextCommand(string Label, string Glyph, Action Run)

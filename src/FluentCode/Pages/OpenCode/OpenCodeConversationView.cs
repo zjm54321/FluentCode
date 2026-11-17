@@ -32,6 +32,8 @@ internal sealed record OpenCodeIdleCompletion(string MessageId, double Watermark
 /// 只显示一行工具样式的紧凑行（<see cref="OpenCodeTimelineChipView"/>，全文在悬停详情中）；原始后台调用行随完成通知显示最终状态。
 /// question 工具是“处理过程”分组内的普通工具行（“提问”，详情为问题与所选回答）；回答在输入区的提问遮罩中进行。
 /// 用户消息气泡默认最多两行，更长时可用 chevron 展开（<see cref="OpenCodeUserBubbleView"/>）。
+/// 卡片点击发出的消息（<see cref="NativeUiCardSelectionText"/>）只画用户的那句话，卡片数据在句子下面一行“卡片选择”里；
+/// 这只是显示：菜单的“复制整段”和撤回仍使用消息的完整原文；对话导航列出的也是那句话。
 /// 无法识别的类型只显示类型名，不猜测含义。
 /// </para>
 /// <para>
@@ -147,10 +149,12 @@ public sealed class OpenCodeConversationView : StackPanel
                 turns.Add(previous);
             else
             {
-                var prompt = message.Text ?? string.Empty;
+                // A card click is listed by its sentence, as its bubble shows it; the card data is not the question.
+                var prompt = NativeUiCardSelectionText.Sentence(message.Text) ?? string.Empty;
                 // Attachment-only turns stay navigable; their question line is the bubble's own placeholder.
                 if (string.IsNullOrWhiteSpace(prompt) && OpenCodeUserAttachments.FromMessage(message).Count == 0) continue;
-                turns.Add(new OpenCodeTurnOutlineItem(entry.Key, prompt));
+                turns.Add(previous is not null && previous.Key == entry.Key && string.Equals(previous.Prompt, prompt, StringComparison.Ordinal)
+                    ? previous : new OpenCodeTurnOutlineItem(entry.Key, prompt));
             }
             index++;
         }
@@ -619,6 +623,7 @@ public sealed class OpenCodeConversationView : StackPanel
         internal readonly StackPanel Content = new() { Spacing = 4 };
         internal readonly OpenCodeRichTextPresenter Presenter = new() { TextIsComplete = true };
         internal readonly OpenCodeUserAttachmentsView Attachments = new();
+        internal OpenCodeUserBubbleView? Bubble;
         // [switch | bubble]: the switch uses the free space left of the right-aligned bubble, so the row is exactly as
         // tall as the bubble and nothing moves when the switch hides or the message is delivered.
         internal readonly Grid Layout = new() { ColumnSpacing = 4 };
@@ -671,6 +676,7 @@ public sealed class OpenCodeConversationView : StackPanel
                     row = new SteerRow { Item = item };
                     row.Content.Children.Add(row.Presenter.Element);
                     var bubble = new OpenCodeUserBubbleView(row.Content, delivered: false, attachments: row.Attachments.Element);
+                    row.Bubble = bubble;
                     // An Auto column measures at unlimited width, and the bubble caps itself (72% of its parent) only
                     // once loaded. Start from the same share so a long message never lays out on one line first.
                     bubble.Element.MaxWidth = (ActualWidth > 0 ? ActualWidth : 480) * 0.72;
@@ -720,7 +726,7 @@ public sealed class OpenCodeConversationView : StackPanel
         row.DeliveryButton.Visibility = change ? Visibility.Visible : Visibility.Collapsed;
         row.DeliveryButton.IsEnabled = !_steerBusy;
         // Several messages can be pending at once, so the name says which one this button moves.
-        AutomationProperties.SetName(row.DeliveryButton, QueueSwitchLabel + "：" + (OpenCodeQueuedPromptsView.ReadText(item.Payload) is { Length: > 0 } text ? text : "附件消息"));
+        AutomationProperties.SetName(row.DeliveryButton, QueueSwitchLabel + "：" + (NativeUiCardSelectionText.Sentence(OpenCodeQueuedPromptsView.ReadText(item.Payload)) is { Length: > 0 } text ? text : "附件消息"));
         var signature = withdraw + "|" + change;
         var samePayload = row.RenderedPayload is { } previous && item.Payload is { } current
             ? JsonElement.DeepEquals(previous, current) : row.RenderedPayload is null && item.Payload is null;
@@ -731,7 +737,10 @@ public sealed class OpenCodeConversationView : StackPanel
         var rawText = OpenCodeQueuedPromptsView.ReadText(item.Payload);
         var files = OpenCodeUserAttachments.FromInbox(item);
         row.Presenter.AttachmentCounts = OpenCodeUserAttachments.Counts(files);
-        row.Presenter.Render(rawText, OpenCodeRichTextStyle.Body);
+        // A card click that is still pending is painted like a delivered one: its sentence and the 卡片选择 line.
+        var selection = NativeUiCardSelectionText.Read(rawText);
+        row.Presenter.Render(selection?.Sentence ?? rawText, OpenCodeRichTextStyle.Body);
+        row.Bubble?.SetCardSelection(selection);
         row.Attachments.Update(files, !string.IsNullOrEmpty(rawText));
         while (row.Content.Children.Count > 1) row.Content.Children.RemoveAt(1);
         if (item.Payload is { ValueKind: JsonValueKind.Object } payload)
@@ -752,6 +761,7 @@ public sealed class OpenCodeConversationView : StackPanel
         row.Element.IsTabStop = withdraw || change;
         // Same shared menu shape as delivered messages: copy row on the text, then this row's own actions.
         // Native context input includes right-click, Shift+F10/Menu key and touch-and-hold; state is read on open.
+        // 复制整段 keeps the message as it was sent, card data included.
         var steerText = rawText;
         var menu = OpenCodeMessageContextMenu.Create(() => steerText, actions: () => SteerActions(row));
         row.Presenter.TextContextFlyout = menu;
@@ -2236,14 +2246,18 @@ public sealed class OpenCodeConversationView : StackPanel
     private Entry CreateUserEntry(string key, OpenCodeMessage message)
     {
         var presenter = new OpenCodeRichTextPresenter { AttachmentCounts = UserAttachmentCounts(message), TextIsComplete = true };
-        presenter.Render(message.Text, OpenCodeRichTextStyle.Body);
+        // A card click is painted as its sentence plus a quiet 卡片选择 line; every other message as it is.
+        var selection = NativeUiCardSelectionText.Read(message.Text);
+        presenter.Render(selection?.Sentence ?? message.Text, OpenCodeRichTextStyle.Body);
 
         var attachments = new OpenCodeUserAttachmentsView();
         attachments.Update(message);
         // 默认最多两行，更长时用 chevron 展开 / 收起（H14）；呈现器实例与 key 跨更新保持。
         var bubble = new OpenCodeUserBubbleView(presenter.Element, delivered: true, attachments: attachments.Element);
+        bubble.SetCardSelection(selection);
         if (_rowExpansion.TryGetValue(key, out var expanded)) bubble.SetExpanded(expanded);
         bubble.Element.Margin = new Thickness(0, 6, 0, 6);
+        // The menu keeps the message as it was sent: 复制整段 and 撤回 use the full text, card data included.
         var text = message.Text;
         // One menu for right-click, menu key and touch press-and-hold: copy, 复制整段, 撤回 / 恢复.
         var menu = OpenCodeMessageContextMenu.Create(() => text, () => RollbackMenuState(key), RequestRollback);
@@ -2254,7 +2268,15 @@ public sealed class OpenCodeConversationView : StackPanel
         {
             Key = key,
             Element = bubble.Element,
-            Update = m => { text = m.Text; presenter.AttachmentCounts = UserAttachmentCounts(m); presenter.Render(m.Text, OpenCodeRichTextStyle.Body); attachments.Update(m); },
+            Update = m =>
+            {
+                text = m.Text;
+                var updated = NativeUiCardSelectionText.Read(m.Text);
+                presenter.AttachmentCounts = UserAttachmentCounts(m);
+                presenter.Render(updated?.Sentence ?? m.Text, OpenCodeRichTextStyle.Body);
+                bubble.SetCardSelection(updated);
+                attachments.Update(m);
+            },
             Dispose = () => { _rowExpansion[key] = bubble.IsExpanded; attachments.Dispose(); },
         };
     }

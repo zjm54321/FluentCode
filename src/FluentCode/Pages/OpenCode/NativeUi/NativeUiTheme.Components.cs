@@ -32,6 +32,58 @@ internal static class NativeUiComponentTheme
 }
 
 /// <summary>
+/// One option of a RadioGroup: a stock RadioButton with the stock template, laid out so that the circle is centred on
+/// the first line of the label whatever the text size, and, as a `cards` tile, inset like the text.
+/// <para>The stock template (generic.xaml of Windows App SDK 2.6.5, DefaultRadioButtonStyle) is a grid named RootGrid
+/// that draws background and border, with the circle in a 20 DIP column and the content beside it. It gives
+/// <see cref="Control.Padding"/> to the content alone, so padding a tile moved the text away from the border and from
+/// the circle's line while the circle stayed in the corner. The space around a tile is therefore put on RootGrid's own
+/// padding here, and Padding only places the text against the circle. The numbers are
+/// <see cref="NativeUiStyleMath.RadioTile"/>. A template without RootGrid keeps the stock look.</para>
+/// <para>The height of a line is read from a hidden one-line copy of the label's text style, so it follows the
+/// system's text size.</para>
+/// </summary>
+internal sealed partial class NativeUiRadioTile : RadioButton
+{
+    private readonly TextBlock _strut = NativeUiComponentTheme.Text("国");
+    private readonly bool _card;
+    private Grid? _root;
+    private double _line = -1;
+
+    internal NativeUiRadioTile(FrameworkElement label, bool card)
+    {
+        _card = card;
+        _strut.IsTextSelectionEnabled = false; _strut.TextWrapping = TextWrapping.NoWrap; _strut.Opacity = 0; _strut.IsHitTestVisible = false;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetAccessibilityView(_strut, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
+        // A Canvas of no size: the strut is measured but takes no room.
+        var probe = new Canvas { Width = 0, Height = 0, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        probe.Children.Add(_strut);
+        Content = new Grid { Children = { probe, label } };
+        _strut.SizeChanged += OnStrutSizeChanged;
+    }
+
+    protected override void OnApplyTemplate()
+    {
+        base.OnApplyTemplate();
+        _root = GetTemplateChild("RootGrid") as Grid; _line = -1;
+        Fit();
+    }
+
+    private void OnStrutSizeChanged(object sender, SizeChangedEventArgs e) => Fit();
+
+    private void Fit()
+    {
+        if (_root is null) return;
+        var line = _strut.ActualHeight > 0 ? _strut.ActualHeight : NativeUiStyleMath.BodyLine;
+        if (line == _line) return;
+        _line = line;
+        var fit = NativeUiStyleMath.RadioTile(line, _card);
+        _root.Padding = new Thickness(fit.Side, fit.Top, fit.Side, fit.Bottom);
+        Padding = new Thickness(fit.TextLeft, fit.TextTop, 0, fit.TextBottom);
+    }
+}
+
+/// <summary>
 /// The Pressable tile: a stock Button with the platform's own template and visual states, made to look at rest
 /// like the tile it replaces. The facts below are from microsoft/microsoft-ui-xaml, tag winui3/release/2.6.5.
 /// <para>Rest look. DefaultButtonStyle (src/controls/dev/CommonStyles/Button_themeresources.xaml) sets a fill, a

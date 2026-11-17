@@ -78,7 +78,7 @@ python tests/run-suite.py --windows --root "artifacts\windows-ci-suite-$(Get-Dat
 | 24 | `tests/desktop-bridge-qol/run.ps1` | 桌面增强 QoL 功能：紧凑 Token 格式化（如 `82.3K` / `1M`）、Billion 上下文遥测与压缩块列表投影 |
 | 25 | `tests/opencode-persistent-pty/run.ps1` | 原生终端卡片布局、WinUI 空域（Airspace）同步遮挡与恢复、Windows Terminal 子窗口生命周期 |
 | 26 | `tests/opencode-persistent-pty-transport/run-backend.ps1` | 终端底层 WebSocket 传输协议、VT100 字节流解析、服务端权威网格尺寸协商（Resize）与控制权接管 |
-| 27 | `tests/opencode-tool-presentation/run.ps1` | 工具行呈现：会话/终端类工具按精确名称命名与配图标、不套用文件读取/差异视图，通用详情构建与分组仅标题行悬停高亮；悬停预览与来源行之间让出相邻一整行、详情浮层跟随应用/Windows 主题、完成通知使用 Fluent 完成/出错字形；悬停提示文案简洁，快捷键统一为“名称（快捷键）”，并保留标题、路径等隐藏值 |
+| 27 | `tests/opencode-tool-presentation/run.ps1` | 工具行呈现：会话/终端类工具按精确名称命名与配图标、不套用文件读取/差异视图，会话工具两代输出（session-reader 0.1.2 与 0.2.0 的各种读取方式、截断说明、认不出时回退）的解析与工具行文字，通用详情构建与分组仅标题行悬停高亮；悬停预览与来源行之间让出相邻一整行、详情浮层跟随应用/Windows 主题、大详情视图对读屏软件标为带名称的对话框且标题为一级标题、悬停预览只接没有被其他控件用掉的 Esc 并在预览关闭时停止监听（规则按真值表执行，接线读语法树；读屏实际读出的内容和按键本身不在此覆盖）、完成通知使用 Fluent 完成/出错字形；悬停提示文案简洁，快捷键统一为“名称（快捷键）”，并保留标题、路径等隐藏值 |
 | 28 | `tests/opencode-tabs/run.ps1` | 标题栏标签的保存与恢复：顺序与选中项往返、损坏/更高版本文件、恢复前不写入（连接失败后退出保留原文件）、重连后恢复、已删除会话移除、列表外会话按 ID 查询、通知目标优先、不同服务器互不影响、首页不记录、设置标签唯一、延迟合并写入与原子替换、恢复失败后不写入、列表到达前的 404 不算删除、退出保存后不再写入、按 ID 读入的会话不增加刷新页数 |
 | 29 | `tests/native-ui/run.ps1` | 原生卡片：OpenUI Lang 1.1.0 解析器一致性与本地响应式运行时；不依赖 WinUI 的渲染规则（颜色对比度、百分比长度、弹性份额、图标字形）、按压块规则、地图瓦片与导航、媒体与地图外框 |
 | 30 | `tests/browser-runtime/runtime.test.mjs` | Node.js 侧运行时单元测试：本地 HTTP/CONNECT/WebSocket 隧道代理、TCP 半关闭与背压控制 |
@@ -106,3 +106,9 @@ python tests/run-suite.py --windows --root "artifacts\windows-ci-suite-$(Get-Dat
   - 原生终端着色器与快速访问编辑器按钮的前景继承色是否正确更新。
   - 测试结束前在 `finally` 块中**严格还原用户原有的 Windows 系统主题设置**。
 > **注意**：由于该测试会直接改变宿主 Windows 桌面的外观，因此故意排除在全自动套件之外，需开发者手动触发。
+
+---
+
+## 5. 原生卡片静默取图（Card Probe）
+
+`tests/card-probe/card-probe.ps1` 不在自动化套件内，用来看一张原生卡片在产品渲染器里实际长什么样：它启动独立的小程序 `CardProbe.exe`（不是 FluentCode），在一份 Debug 发布目录的副本里加载产品程序集和产品的资源字典，用产品的 `OpenCodeNativeUiPartView` 渲染 `.oui` 文件，每张卡片输出一张图片和一行布局数据（单位 DIP）：表格各列宽度、各行高度，单选项圆圈与标题的位置，失败卡片的错误条，被截断的文字，以及图片上会显出来的四类问题：子元素超出父元素（`past-parent`）、同一排里的兄弟元素互相重叠（`overlap`）、图标或单选圆圈离所在控件的边框不足 4 DIP（`glyph-at-edge`）、圆圈或复选框的中心与首行文字的中心相差超过 2 DIP（`mark-off-line`）；绘制时 XAML 报出的错误记在同一行的 `faults` 里。窗口放在所有显示器之外，不激活、不置顶、不进任务栏和 Alt+Tab，不发送键盘鼠标输入、不碰剪贴板；进程 50 秒内自行退出，脚本在 60 秒时结束整个进程树并报告是否有残留进程。运行方式：先构建产品，再执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/card-probe/card-probe.ps1 -Build -Out <新目录> -Cards <.oui 文件或目录> [-Theme light|dark] [-Scale 125|100|0] [-Width 808]`。加上 `-ErrorPaths` 会把通向错误条的其它路径也走一遍：失败的卡片再上报一次（日志里的 `REPEAT` 行，错误条必须还是同一个），渲染成功的卡片让渲染器在重绘和主题切换时各失败一次（数据行 `名称+repaint-fails`、`名称+theme-change-fails`）。`-Scale 0` 用显示器自身的缩放并以 `PrintWindow` 取图，这才是屏幕上的真实画面；指定缩放（默认 125）时图片是 XAML 自己的渲染结果，文件名以 `-not-evidence` 结尾，不能当作外观的证据，这种方式只用来核对布局数字。`-Scale 0` 的图片也只有在显示器醒着时才算证据：显示器休眠后合成器不再出新的画面，`PrintWindow` 可能拿到旧画面，而显示器列表看不出休眠（休眠的显示器仍在列表里；显示器关闭时 Windows 只报告一块 1024×768、100% 的显示器）。因此探针对每张图片检查两件事：取图时距离上一次键盘鼠标输入的时间短于显示器的关闭时限（脚本从当前电源计划读取），并且这张图与放入卡片之前拍下的空白页不同。两项都满足，文件才叫 `名称-主题-缩放.png`，否则同样以 `-not-evidence` 结尾；日志里每张图有一行 `EVIDENCE`，脚本开头的 `DISPLAY` 行给出空闲秒数、关闭时限和显示器是否醒着。加上 `-RequireAwake` 时，显示器已休眠就什么也不启动并以 5 退出。探针只读取上一次输入的时间，从不唤醒显示器。`-Scale 0` 时高卡片要分页取图，用 `-Batch 8` 让每个进程只画 8 张。

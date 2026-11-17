@@ -23,6 +23,8 @@ public partial class App : Application
 
     public App()
     {
+        // The silent chip measurement: no error dialog and a hard end, before anything else can go wrong.
+        if (Environment.GetCommandLineArgs().Contains("--chip-probe")) ChipProbeWindow.ArmProcess();
         InitializeComponent();
         UnhandledException += (_, e) =>
         {
@@ -34,6 +36,15 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         var arguments = Environment.GetCommandLineArgs();
+        if (arguments.Contains("--chip-probe"))
+        {
+            // Its own window, shown without activation outside every monitor. Nothing below this branch runs: the
+            // fixtures that take the foreground, send input or use the clipboard are not reachable from it.
+            var directory = Array.IndexOf(arguments, "--out") is var at && at >= 0 && at + 1 < arguments.Length ? arguments[at + 1] : AppContext.BaseDirectory;
+            ProbeLog.Path = System.IO.Path.Combine(directory, "chip-probe-unhandled.log");
+            _window = ChipProbeWindow.Launch(arguments);
+            return;
+        }
         var logIndex = Array.IndexOf(arguments, "--log");
         ProbeLog.Path = logIndex >= 0 ? arguments[logIndex + 1] :
             System.IO.Path.Combine(AppContext.BaseDirectory, "rep1-runtime.log");

@@ -30,9 +30,13 @@ internal static class NativeUiSyntax
         if (source.Length > limits.SourceLength + limits.Depth + 2) throw new NativeUiLimitException("Native UI source exceeds the character limit.");
         var tokens = new List<NativeUiToken>();
         var i = 0;
+        // Line breaks are whitespace to the server's validator (opencode-qol native-ui validate.ts, scan): it skips them
+        // before it counts, so they are not counted here either. A program the server accepted is not refused for its
+        // blank lines. Their number is still bounded by the source length checked above.
+        var counted = 0;
         void Add(NativeUiTokenKind kind, object? value = null, int? offset = null)
         {
-            if (tokens.Count >= limits.Nodes) throw new NativeUiLimitException("Native UI exceeds the token limit.");
+            if (kind != NativeUiTokenKind.Newline && ++counted > limits.Nodes) throw new NativeUiLimitException("Native UI exceeds the token limit.");
             tokens.Add(new(kind, value, offset ?? i));
         }
         while (i < source.Length)

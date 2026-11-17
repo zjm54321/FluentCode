@@ -37,6 +37,8 @@ internal static partial class OpenCodeToolDetailBuiltins
             OpenCodeBuiltinToolView.Companion => Companion(model, options),
             OpenCodeBuiltinToolView.SessionRead => SessionRead(model, options.Compact),
             OpenCodeBuiltinToolView.SessionList => SessionList(model, options.Compact),
+            // No patches (not recorded / unavailable): say so; real patches keep the generic view they always had.
+            OpenCodeBuiltinToolView.SessionDiff => SessionChanges(model, options.Compact) ?? Generic(model, options.Compact),
             _ => Generic(model, options.Compact),
         };
         if (body is not null) AutomationProperties.SetAutomationId(body, "OpenCodeToolDetailBuiltin." + OpenCodeToolDetailBuiltinData.Resolve(model));

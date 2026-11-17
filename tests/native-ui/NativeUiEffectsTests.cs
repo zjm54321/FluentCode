@@ -282,9 +282,33 @@ internal static class NativeUiEffectsTests
         require(radio.Contains("var host = new RadioButtons { MaxColumns = 1, HorizontalAlignment = HorizontalAlignment.Stretch };", StringComparison.Ordinal)
             && !radio.Contains("GroupName = key", StringComparison.Ordinal),
             "A default/cards radio group is hosted by one native RadioButtons control, not a loose StackPanel of radios");
-        require(radio.Contains("host.Items.Add(new RadioButton { Content = tileLabel, Tag = choice.Value });", StringComparison.Ordinal)
+        require(radio.Contains("host.Items.Add(new NativeUiRadioTile(tileLabel, cardStyle) { Tag = choice.Value });", StringComparison.Ordinal)
             && radio.Contains("var tileLabel = new StackPanel { Spacing = NativeUiTheme.Gap(1) };", StringComparison.Ordinal),
             "The items stay RadioButton with their label and description, so the cards style is unchanged");
+        // The circle of an option: centred on the first line, and inset like the text in a `cards` tile.
+        var cardFit = NativeUiStyleMath.RadioTile(20, true); var plainFit = NativeUiStyleMath.RadioTile(20, false);
+        require(plainFit == new NativeUiStyleMath.RadioFit(0, 0, 0, 8, 6, 0), "A plain option at the default text size keeps the stock layout (text 8 right of the circle, 6 down)");
+        require(cardFit == new NativeUiStyleMath.RadioFit(12, 6, 6, 8, 6, 6), "A cards tile puts 12 DIP around circle and text: 12 at the sides, 6 + 6 above and below");
+        require(cardFit.Top + 32 + cardFit.Bottom == 44 && cardFit.Top + cardFit.TextTop == 12 && cardFit.Bottom + cardFit.TextBottom == 12, "A one-line cards tile is 44 DIP high with the text 12 from top and bottom");
+        foreach (var line in new[] { 16d, 20d, 24d, 28d, 36d, 45d })
+            foreach (var card in new[] { true, false })
+            {
+                var fit = NativeUiStyleMath.RadioTile(line, card);
+                // Circle centre: 16 below the grid's padding. First line centre: padding + TextTop + line / 2.
+                require(fit.Top + 16 == fit.Top + fit.TextTop + line / 2, "The circle is centred on the first line at line height " + line);
+                require(fit.Top >= 0 && fit.Top + fit.TextTop >= (card ? 12 : 0), "The text does not leave the option at line height " + line);
+                require(fit.Top + 6 >= (card ? 12 : 0), "The circle (6 below the grid's padding) keeps the tile's inset at line height " + line);
+            }
+        require(NativeUiStyleMath.RadioTile(double.NaN, true) == cardFit && NativeUiStyleMath.RadioTile(0, true) == cardFit, "An unknown line height is treated as the default one");
+        var parts = File.ReadAllText(Path.Combine(folder, "NativeUiTheme.Components.cs"));
+        var radioCard = Slice(theme, "internal static void RadioCard(RadioButton radio)", "internal static void Checkbox(");
+        require(!radioCard.Contains("radio.Padding", StringComparison.Ordinal), "The cards style no longer pads the stock RadioButton, whose template gives Padding to the text only");
+        var tileClass = Slice(parts, "internal sealed partial class NativeUiRadioTile : RadioButton", "internal sealed partial class NativeUiPressableButton");
+        require(tileClass.Contains("GetTemplateChild(\"RootGrid\") as Grid", StringComparison.Ordinal) && tileClass.Contains("if (_root is null) return;", StringComparison.Ordinal)
+            && !tileClass.Contains("Template =", StringComparison.Ordinal) && !tileClass.Contains("DefaultStyleKey", StringComparison.Ordinal),
+            "The option keeps the stock RadioButton template and only pads its root grid; without that grid it stays stock");
+        require(radio.Contains("foreach (var line in tileLabel.Children.OfType<TextBlock>()) line.IsTextSelectionEnabled = false;", StringComparison.Ordinal),
+            "The label of a radio option is not selectable, so a click on it chooses the option");
         var radioChange = Slice(radio, "host.SelectionChanged += (_, _) =>", "radios = host;");
         require(radioChange.Contains("if (host.SelectedIndex >= 0 && host.SelectedIndex < current.Length)", StringComparison.Ordinal)
             && Regex.IsMatch(radioChange, @"if \(value != NativeUiValues.Text\(Field\(radioVisual, key, ""value"", label\)\)\)\s+SetField\(radioVisual, key, ""value"", label, value\);"),

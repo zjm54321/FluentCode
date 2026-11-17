@@ -242,7 +242,10 @@ internal static class OpenCodeRollbackConfirmationDialog
         var state = new OpenCodeRollbackConfirmationState(preview);
         var undo = preview.Kind == OpenCodeRollbackKind.Undo;
         var body = new StackPanel { Spacing = 12, MinWidth = 320, MaxWidth = 480 };
-        if (undo && !string.IsNullOrEmpty(preview.TargetText)) body.Children.Add(Excerpt(preview.TargetText));
+        // A card click is quoted by its sentence, as its bubble shows it. What returns to the input box is still
+        // preview.TargetText, the full message with its card data.
+        if (undo && !string.IsNullOrEmpty(preview.TargetText))
+            body.Children.Add(Excerpt(FluentCode.Services.NativeUi.NativeUiCardSelectionText.Sentence(preview.TargetText) ?? preview.TargetText));
         body.Children.Add(OpenCodeInteractionUi.StyledText(state.Summary, OpenCodeInteractionUi.BodyStyleKey));
         if (state.OffersFileRestoration)
         {

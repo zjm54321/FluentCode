@@ -71,6 +71,14 @@ internal static class OpenCodeDetailPopupLayout
     internal const int HoverLeaveGraceMs = 360;
 
     /// <summary>
+    /// Esc 关闭悬停预览的条件：按的是 Esc、这次按键没有被任何控件认领（<paramref name="claimedElsewhere"/> =
+    /// 路由事件的 Handled）、并且当前确实是预览。菜单、选择器、对话框、浏览器 / 终端浮层、输入框自己的候选列表
+    /// 等用到 Esc 时都会把它标为已处理，那一次按键归它们；预览只接没人要的 Esc。大视图有自己的 Esc 处理，不走这里。
+    /// </summary>
+    internal static bool PreviewTakesEscape(bool isEscape, bool claimedElsewhere, OpenCodeDetailPopupMode mode)
+        => isEscape && !claimedElsewhere && mode == OpenCodeDetailPopupMode.Preview;
+
+    /// <summary>
     /// 大视图的上限矩形：窗口的 80%，居中；窗口很小时不小于最小尺寸但绝不超出窗口（减去边距）。
     /// 实际大小按内容收缩（<see cref="LargeViewWidthRange"/> / <see cref="LargeViewHeightRange"/>），只有并排 diff、
     /// 浏览器与图片等需要宽度的视图才占满这一宽度。

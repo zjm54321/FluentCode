@@ -20,12 +20,41 @@ namespace FluentCode.Pages.OpenCode;
 
 internal sealed partial class NativeUiRenderer
 {
-    private sealed class TableRow(int index, int columns)
+    private sealed class TableRow
     {
-        internal int Index { get; } = index;
-        internal object?[] Values { get; } = new object?[columns];
-        internal Border[] Cells { get; } = Enumerable.Range(0, columns).Select(column => new Border { Padding = new Thickness(column == 0 ? 16 : 12, 0, column == columns - 1 ? 16 : 12, 0), VerticalAlignment = VerticalAlignment.Center }).ToArray();
-        internal TableViewCell?[] Owners { get; } = new TableViewCell?[columns];
+        internal TableRow(int index, int columns)
+        {
+            Index = index; Values = new object?[columns]; Owners = new TableViewCell?[columns];
+            Slots = Enumerable.Range(0, columns).Select(_ => new TableSlot()).ToArray();
+            Cells = Slots.Select(slot => new Border { VerticalAlignment = VerticalAlignment.Center, Child = slot }).ToArray();
+        }
+        internal int Index { get; }
+        internal object?[] Values { get; }
+        // A cell is a Border (padding) around a slot that holds the content.
+        internal TableSlot[] Slots { get; }
+        internal Border[] Cells { get; }
+        internal TableViewCell?[] Owners { get; }
+    }
+    /// <summary>
+    /// Holds one cell's content. Content that cannot wrap (a badge, a button) is measured with
+    /// <see cref="NativeUiTableLayout.RoundingSlack"/> more room than the cell has and laid out at the width it asked
+    /// for; the reason is at that constant. Anything else is measured and laid out in the cell's own width.
+    /// </summary>
+    private sealed partial class TableSlot : Panel
+    {
+        internal bool Loose;
+        protected override Windows.Foundation.Size MeasureOverride(Windows.Foundation.Size available)
+        {
+            if (Children.Count == 0) return new(0, 0);
+            var child = Children[0];
+            child.Measure(Loose ? new(available.Width + NativeUiTableLayout.RoundingSlack, available.Height) : available);
+            return new(Math.Min(child.DesiredSize.Width, available.Width), Math.Min(child.DesiredSize.Height, available.Height));
+        }
+        protected override Windows.Foundation.Size ArrangeOverride(Windows.Foundation.Size final)
+        {
+            if (Children.Count > 0) Children[0].Arrange(new(0, 0, Loose ? Math.Max(final.Width, Children[0].DesiredSize.Width) : final.Width, final.Height));
+            return final;
+        }
     }
     private sealed partial class ComponentColumn(int index) : TableViewColumn
     {
@@ -71,35 +100,78 @@ internal sealed partial class NativeUiRenderer
     {
         if (type == "Table")
         {
-            var table = new TableView { AutoGenerateColumns = false, IsReadOnly = true, CanResizeColumns = true, CanSortColumns = true, CanFilterColumns = false, MaxHeight = 480, MinHeight = 80, HorizontalAlignment = HorizontalAlignment.Stretch };
+            var table = new TableView { AutoGenerateColumns = false, IsReadOnly = true, CanResizeColumns = true, CanSortColumns = true, CanFilterColumns = false, MinHeight = 80, HorizontalAlignment = HorizontalAlignment.Stretch };
             var visual = new Visual(table); string signature = ""; TableRow[] currentRows = [];
+            // Widths follow NativeUiTableLayout. `assigned` is what this code last set on each column: a column whose
+            // width is something else was resized by the user (a drag sets pixels, a double-click on the sizer sets
+            // Auto) and is left alone from then on.
+            NativeUiTableLayout.Spec[] specs = []; GridLength[] assigned = [];
+            void PlanWidths()
+            {
+                if (visual.Disposed || table.Columns.Count != specs.Length) return;
+                // Before the first layout there is no width yet: every column is planned as if it fitted, and the
+                // SizeChanged below plans again with the real one.
+                var available = table.ActualWidth > 0 ? table.ActualWidth - NativeUiTableLayout.Slack : double.PositiveInfinity;
+                var input = new NativeUiTableLayout.Spec[specs.Length];
+                for (var c = 0; c < specs.Length; c++)
+                {
+                    var column = table.Columns[c];
+                    input[c] = column.Width.Equals(assigned[c]) ? specs[c] : specs[c] with { Taken = column.Width.IsAbsolute ? column.Width.Value : column.ActualWidth };
+                }
+                var plan = NativeUiTableLayout.Plan(input, available);
+                for (var c = 0; c < plan.Length; c++)
+                {
+                    if (!plan[c].Planned) continue;
+                    var column = table.Columns[c]; var width = plan[c].Auto ? GridLength.Auto : new GridLength(plan[c].Star, GridUnitType.Star);
+                    double? min = plan[c].Auto ? null : plan[c].Min;
+                    if (column.MinWidth != min) column.MinWidth = min;
+                    assigned[c] = width;
+                    if (!column.Width.Equals(width)) column.Width = width;
+                }
+            }
+            // Only a change of width plans again: rows that grow or shrink change the height alone.
+            table.SizeChanged += (_, e) => { if (e.NewSize.Width != e.PreviousSize.Width) PlanWidths(); };
             visual.Apply = node =>
             {
                 NativeUiTheme.Table(table, _root.ActualTheme);
                 var columns = (P(node, "columns") as IReadOnlyList<object?> ?? []).Select(NativeUiValues.Text).ToArray();
                 var rows = (P(node, "rows") as IReadOnlyList<object?> ?? []).OfType<IReadOnlyList<object?>>().ToArray();
-                var nextSignature = string.Join("\0", columns) + "/" + rows.Length;
+                table.MaxHeight = NativeUiTableLayout.MaxHeight(rows.Length);
+                // The columns are rebuilt only when their names change, so widths the user set and the sort order
+                // survive a re-render, also one that adds or removes rows.
+                var nextSignature = string.Join("\0", columns);
                 if (signature != nextSignature)
                 {
-                    table.Columns.Clear();
-                    for (var c = 0; c < columns.Length; c++) table.Columns.Add(new ComponentColumn(c) { Header = columns[c], Width = new GridLength(1, GridUnitType.Star), CanSort = true, CanFilter = false, IsReadOnly = true });
-                    currentRows = rows.Select((_, i) => new TableRow(i, columns.Length)).ToArray();
-                    signature = nextSignature;
+                    table.Columns.Clear(); assigned = new GridLength[columns.Length];
+                    for (var c = 0; c < columns.Length; c++)
+                    {
+                        assigned[c] = GridLength.Auto;
+                        table.Columns.Add(new ComponentColumn(c) { Header = columns[c], Width = assigned[c], CanSort = true, CanFilter = false, IsReadOnly = true });
+                    }
+                    currentRows = []; signature = nextSignature;
                 }
+                if (currentRows.Length != rows.Length) currentRows = rows.Select((_, i) => new TableRow(i, columns.Length)).ToArray();
+                specs = new NativeUiTableLayout.Spec[columns.Length];
                 for (var c = 0; c < columns.Length; c++)
                 {
-                    var numeric = rows.Any(row => c < row.Count && NumericCell(row[c]));
-                    table.Columns[c].HeaderStyle = NativeUiTheme.TableHeader(c == 0, c == columns.Length - 1, numeric, _root.ActualTheme);
+                    var index = c; var values = rows.Select(row => index < row.Count ? row[index] : null);
+                    specs[c] = NativeUiTableLayout.Measure(columns[c], values, c, columns.Length);
+                    table.Columns[c].HeaderStyle = NativeUiTheme.TableHeader(c == 0, c == columns.Length - 1, values.Any(NativeUiTableLayout.Numeric), _root.ActualTheme);
                 }
                 for (var r = 0; r < rows.Length; r++) for (var c = 0; c < columns.Length; c++)
                 {
-                    var value = c < rows[r].Count ? rows[r][c] : null; var cell = currentRows[r].Cells[c]; currentRows[r].Values[c] = value;
+                    var value = c < rows[r].Count ? rows[r][c] : null; var cell = currentRows[r].Cells[c]; var slot = currentRows[r].Slots[c]; currentRows[r].Values[c] = value;
                     FrameworkElement child;
                     if (value is NativeUiElement component) child = Node(component, key + "/rows/" + r + "/" + c, depth + 1);
-                    else { var text = cell.Child as TextBlock ?? NativeUiComponentTheme.Text(""); text.Text = value is double number ? number.ToString("N2", CultureInfo.GetCultureInfo("en-US")).TrimEnd('0').TrimEnd('.') : NativeUiValues.Text(value); text.TextAlignment = NumericCell(value) ? TextAlignment.Right : TextAlignment.Left; child = text; }
-                    if (!ReferenceEquals(cell.Child, child)) { Detach(child); cell.Child = child; }
+                    else { var text = (slot.Children.Count == 1 ? slot.Children[0] as TextBlock : null) ?? NativeUiComponentTheme.Text(""); text.Text = NativeUiTableLayout.CellText(value); text.TextAlignment = NativeUiTableLayout.Numeric(value) ? TextAlignment.Right : TextAlignment.Left; child = text; }
+                    var padY = NativeUiTableLayout.PadY(value is NativeUiElement);
+                    cell.Padding = new Thickness(NativeUiTableLayout.PadLeft(c), padY, NativeUiTableLayout.PadRight(c, columns.Length), padY);
+                    var loose = !NativeUiTableLayout.Wraps(value);
+                    if (slot.Loose != loose) { slot.Loose = loose; slot.InvalidateMeasure(); }
+                    if (slot.Children.Count != 1 || !ReferenceEquals(slot.Children[0], child)) { Detach(child); slot.Children.Clear(); slot.Children.Add(child); }
                 }
                 if (!ReferenceEquals(table.ItemsSource, currentRows)) table.ItemsSource = currentRows;
+                PlanWidths();
             }; return visual;
         }
         if (type != "Chart") return null;
@@ -153,5 +225,4 @@ internal sealed partial class NativeUiRenderer
             host.Children.Add(chart);
         }; return chartVisual;
     }
-    private static bool NumericCell(object? value) => value is double || value is string text && double.TryParse(text.Trim('$', '¥', '€', '£', '%').Replace(",", "", StringComparison.Ordinal), NumberStyles.Float, CultureInfo.InvariantCulture, out _);
 }

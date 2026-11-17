@@ -33,6 +33,8 @@ internal static partial class Program
             ["OpenCodeToolRowPresentation.cs:CodeKeys"] = "HashSet<string>",
             ["OpenCodeToolRowPresentation.cs:Models"] = "ConditionalWeakTable<OpenCodeContentPart, ToolModels>",
             ["OpenCodeToolRowPresentation.cs:StructuredOutputs"] = "ConditionalWeakTable<string, StructuredProperties>",
+            // Keyed by a part snapshot's decoded state; the value is that snapshot's joined output text and nothing else.
+            ["OpenCodeToolRowPresentation.cs:JoinedOutputs"] = "ConditionalWeakTable<OpenCodeToolState, StrongBox<string?>>",
             ["OpenCodeConversationView.cs:MessageFingerprints"] = "System.Runtime.CompilerServices.ConditionalWeakTable<OpenCodeMessage, SnapshotFingerprint>",
             ["OpenCodeConversationView.cs:PartFingerprints"] = "System.Runtime.CompilerServices.ConditionalWeakTable<OpenCodeContentPart, SnapshotFingerprint>",
             ["OpenCodeConversationView.cs:MessageProjections"] = "System.Runtime.CompilerServices.ConditionalWeakTable<OpenCodeMessage, MessageProjection>",

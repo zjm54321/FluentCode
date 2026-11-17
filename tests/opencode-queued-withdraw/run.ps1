@@ -24,6 +24,8 @@ $arguments += '"' + (Join-Path "$repo/src/FluentCode/Pages/OpenCode" 'OpenCodeQu
 # The queue header takes its link labels from the real scanner and label rules (pure: no UI, no network).
 $arguments += '"' + (Join-Path "$repo/src/FluentCode/Pages/OpenCode" 'OpenCodeLinkChipParser.cs') + '"'
 $arguments += '"' + (Join-Path "$repo/src/FluentCode/Pages/OpenCode" 'OpenCodeTouchInput.cs') + '"'
+# A queued or pending card click is read back for display by the real recogniser (pure: System.Text.Json only).
+$arguments += '"' + (Join-Path "$repo/src/FluentCode/Services/NativeUi" 'NativeUiCardSelection.cs') + '"'
 $arguments += '"' + (Join-Path "$repo/src/FluentCode/Pages" 'OpenCodePage.ComposerDelivery.cs') + '"'
 $arguments += '"' + (Join-Path "$repo/src/FluentCode/Pages" 'OpenCodePage.SteerChat.cs') + '"'
 # Extract complete verbatim members/regions; controls and unrelated page services are explicit inert boundaries.
@@ -39,7 +41,7 @@ $conversation = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCode/Open
 $steer = [regex]::Match($conversation, '(?ms)^    private sealed class SteerRow.*?(?=^    // Not a Button/detail source:)')
 if (!$steer.Success) { throw 'Missing actual pending-steer view region.' }
 $steerMembers = Join-Path $output 'PendingDelivery.SteerMembers.cs'
-"using System; using System.Collections.Generic; using System.Globalization; using System.Linq; using System.Text.Json; using FluentCode.Services.OpenCode; using Microsoft.UI.Xaml; using Microsoft.UI.Xaml.Automation; using Microsoft.UI.Xaml.Controls; namespace FluentCode.Pages.OpenCode; public sealed partial class OpenCodeConversationView {`n" + $steer.Value + "`n}" | Set-Content -Encoding UTF8 $steerMembers
+"using System; using System.Collections.Generic; using System.Globalization; using System.Linq; using System.Text.Json; using FluentCode.Services.NativeUi; using FluentCode.Services.OpenCode; using Microsoft.UI.Xaml; using Microsoft.UI.Xaml.Automation; using Microsoft.UI.Xaml.Controls; namespace FluentCode.Pages.OpenCode; public sealed partial class OpenCodeConversationView {`n" + $steer.Value + "`n}" | Set-Content -Encoding UTF8 $steerMembers
 $arguments += '"' + $steerMembers + '"'
 $arguments += '"' + (Join-Path $PSScriptRoot 'PendingDelivery.TestHost.cs') + '"'
 $arguments += '"' + (Join-Path $PSScriptRoot 'PendingDeliveryTests.cs') + '"'

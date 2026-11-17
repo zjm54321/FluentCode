@@ -166,6 +166,8 @@ internal static class Program
             await BaiduMapTests.Run(repo, Require);
             NativeUiCoreTests.Run(repo, Require, args.Length > 1 ? args[1] : null);
             NativeUiEffectsTests.Run(repo, Require);
+            ContractGapTests.Run(repo, Require);
+            TableLayoutTests.Run(repo, Require);
             await MediaAndMapChromeTests.Run(repo, Require);
             foreach (var source in new[] { "http://example.org/a.mp4", "file:///a.mp4", "https://user:secret@example.org/a.mp4", "javascript:alert(1)" }) Require(!NativeUiMediaPolicy.Https(source), "Media disallows non-HTTPS and credential URLs");
             Require(NativeUiMediaPolicy.Https("https://example.org/full/video.mp4?token=1#track") && NativeUiMediaPolicy.YouTubeId("https://youtu.be/dQw4w9WgXcQ") == "dQw4w9WgXcQ" && NativeUiMediaPolicy.YouTubeId("https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ") is null, "Full HTTPS media and allowlisted YouTube IDs");
@@ -191,6 +193,7 @@ internal static class Program
             Require(!NativeUiComposerPolicy.Create(payload, true, false, catalog.Limits).Allowed, "Unsupported queue fails closed");
             Require(!NativeUiComposerPolicy.Create(payload with { Message = "!rm -rf /" }, false, true, catalog.Limits).Allowed
                 && !NativeUiComposerPolicy.Create(payload with { Message = "/btw do this" }, false, true, catalog.Limits).Allowed, "Cards cannot enter command routes");
+            CardSelectionTests.Run(Require);
             var inputJson = JsonSerializer.Serialize(new { source = "root = Text(\"History\")", title = "Example" });
             var streamingState = JsonSerializer.SerializeToElement(new { status = "streaming", input = inputJson });
             Require(NativeUiToolInput.Read(streamingState, catalog.Limits).Streaming, "Complete-looking prefix remains a placeholder");
