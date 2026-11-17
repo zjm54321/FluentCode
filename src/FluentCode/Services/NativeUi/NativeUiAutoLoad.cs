@@ -87,13 +87,13 @@ internal static class NativeUiAutoLoad
     /// the system's language and wording, so it is replaced by one plain sentence.
     /// </summary>
     internal static string FailureText(Exception error)
-        => error is InvalidOperationException && error.Message.Length is > 0 and <= 60
+        => error is InvalidOperationException or NativeUiMediaTooLargeException && error.Message.Length is > 0 and <= 60
             ? error.Message
             : error is OperationCanceledException or TimeoutException ? "下载超时，请检查网络后重试。" : "无法下载，请检查网络或地址后重试。";
 }
 
 /// <summary>Thrown instead of downloading when a file is longer than the card may fetch by itself.</summary>
-internal sealed class NativeUiMediaTooLargeException(long? bytes) : InvalidOperationException(NativeUiAutoLoad.TooLargeText(bytes))
+internal sealed class NativeUiMediaTooLargeException(long? bytes) : Exception(NativeUiAutoLoad.TooLargeText(bytes))
 {
     internal long? Bytes { get; } = bytes;
 }

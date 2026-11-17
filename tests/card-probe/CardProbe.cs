@@ -264,6 +264,11 @@ internal sealed class ProbeWindow
             Native.GetWindowRect(_hwnd, out var rect);
             Log($"scale={_root.XamlRoot.RasterizationScale} dpi={Native.GetDpiForWindow(_hwnd)} theme={_root.RequestedTheme} width={_width} window=({rect.Left},{rect.Top})-({rect.Right},{rect.Bottom}) product={ProbeApp.Product.GetName().Version} cards={_cards.Length} mode={(_island is null ? "window" : "island")} display-timeout={_displayTimeout} idle={Native.IdleSeconds():F0}");
             var viewType = ProbeApp.Product.GetType("FluentCode.Pages.OpenCode.OpenCodeNativeUiPartView", true)!;
+            if (Program.Arguments.Contains("--focus-jump"))
+            {
+                await FocusJump();
+                Log("DONE"); Native.ShowWindow(_hwnd, Native.SwHide); Environment.Exit(0);
+            }
             var media = Program.Option("--media", "");
             if (media.Length > 0) await MediaSettings(media == "off");
             for (var index = 0; index < _cards.Length; index++)
@@ -304,6 +309,85 @@ internal sealed class ProbeWindow
             Environment.Exit(0);
         }
         catch (Exception error) { Fail("FAILED " + (error is TargetInvocationException { InnerException: { } inner } ? inner : error)); }
+    }
+
+    // ---- where the focus goes after a click nothing handles (--focus-jump) ----------------------------------------------
+
+    /// <summary>
+    /// No card is drawn. A stock ScrollView stands over a tall column: one control at the top, 3,000 DIP of plain
+    /// space, then a button and a plain block (the place of a loaded picture) at the bottom. Scrolled to the bottom,
+    /// the probe calls what the ScrollView itself calls when a left click reaches it unhandled, Focus(Pointer)
+    /// (microsoft-ui-xaml, winui3/release/2.6.5, src/controls/dev/ScrollView/ScrollView.cpp:680-701), and reads
+    /// which element has the focus and where the view is, before and after. Then the bottom button is focused and
+    /// hidden (a focused control that goes away), and last the top control is focused as the keyboard does it, which
+    /// must scroll. Last the product's own rule for a control that goes away (NativeUiFocus.Release) is called before
+    /// the button is hidden. Each is done with the top control a Button and a TextBox, and with the ScrollView as it is
+    /// when nothing sets IsTabStop (its own style says False once it is in the tree) and with the value the fix sets, True.
+    /// What this does NOT show: Windows gives a disabled window no keyboard focus, and without it XAML raises no
+    /// GotFocus, so what a control does when it receives the focus (a text box scrolls itself into view) is not run.
+    /// The lines say where the focus goes, not that the view then jumps.
+    /// No input is sent. The window is disabled first (EnableWindow false): Windows then refuses to give it the
+    /// keyboard focus, so XAML's own request for it cannot make the window active; the probe checks that after every
+    /// call and stops at once if the window is active or in front.
+    /// </summary>
+    private async Task FocusJump()
+    {
+        Native.EnableWindow(_hwnd, false);
+        Log($"FOCUS window enabled={Native.IsWindowEnabled(_hwnd)} win32-focus={Native.GetFocus():X}");
+        if (Native.IsWindowEnabled(_hwnd)) Fail("FOCUS: the window could not be disabled; nothing was measured", 4);
+        _scroll.Visibility = Visibility.Collapsed;
+        string Focused()
+        {
+            var element = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(_root.XamlRoot);
+            return element is null ? "nothing" : element.GetType().Name + (element is FrameworkElement { Name.Length: > 0 } named ? " '" + named.Name + "'" : "") + (element is Control control ? " (" + control.FocusState + ")" : "");
+        }
+        foreach (var text in new[] { false, true })
+            foreach (var tabStop in new[] { false, true })
+            {
+                Control top = text ? new TextBox { Name = "top", Width = 300, HorizontalAlignment = HorizontalAlignment.Left } : new Button { Name = "top", Content = "top" };
+                var load = new Button { Name = "load", Content = "load" };
+                var column = new StackPanel { Children = { top, new Border { Height = 3000 }, load, new Border { Name = "picture", Height = 300, Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x80, 0x80, 0x80)) }, new Button { Name = "after", Content = "after" } } };
+                var view = new ScrollView { Name = "transcript", Content = column, Height = 600, VerticalAlignment = VerticalAlignment.Top };
+                if (tabStop) view.IsTabStop = true;
+                _root.Children.Add(view);
+                async Task Rest(int milliseconds = 300) { for (var waited = 0; waited < milliseconds; waited += 100) { await Task.Delay(100); Pass(); Guard("focus"); } }
+                async Task Bottom() { view.ScrollTo(0, view.ScrollableHeight, new ScrollingScrollOptions(ScrollingAnimationMode.Disabled, ScrollingSnapPointsMode.Ignore)); await Rest(); }
+                string State() => $"offset={Math.Round(view.VerticalOffset, 1)} of {Math.Round(view.ScrollableHeight, 1)} focus={Focused()}";
+                var label = $"FOCUS top={(text ? "TextBox" : "Button")} scroll-view-tab-stop={view.IsTabStop}{(tabStop ? " (set, as the fix does)" : " (from the control's own style)")}";
+                await Rest(); await Bottom();
+                Log($"{label} | 1 scrolled to the bottom: {State()}");
+                var took = view.Focus(FocusState.Pointer);
+                Guard("focus"); await Rest();
+                Log($"{label} | 2 unhandled click = ScrollView.Focus(Pointer) returned {took}: {State()} win32-focus={Native.GetFocus():X}");
+                await Bottom();
+                took = load.Focus(FocusState.Pointer); Guard("focus"); await Rest();
+                Log($"{label} | 3 click on the bottom button = Focus(Pointer) returned {took}: {State()}");
+                load.Visibility = Visibility.Collapsed; await Rest();
+                Log($"{label} | 4 the focused bottom button is hidden: {State()}");
+                load.Visibility = Visibility.Visible; await Bottom();
+                took = load.Focus(FocusState.Keyboard); Guard("focus"); await Rest(); await Bottom();
+                Log($"{label} | 5 bottom button focused by keyboard, view at the bottom again: {State()}");
+                load.Visibility = Visibility.Collapsed; await Rest();
+                Log($"{label} | 6 the keyboard-focused bottom button is hidden: {State()}");
+                load.Visibility = Visibility.Visible; await Bottom();
+                took = top.Focus(FocusState.Keyboard); Guard("focus"); await Rest();
+                Log($"{label} | 7 top control focused by keyboard = Focus(Keyboard) returned {took}: {State()}");
+                // The product's own rule for a control that a card takes away (absent in builds before the fix).
+                var release = ProbeApp.Product.GetType("FluentCode.Pages.OpenCode.NativeUiFocus")?.GetMethod("Release", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                if (release is null) Log($"{label} | 8-9 skipped: this product build has no NativeUiFocus.Release");
+                else
+                {
+                    await Bottom();
+                    took = load.Focus(FocusState.Pointer); Guard("focus"); await Rest();
+                    release.Invoke(null, [load]); Guard("focus"); load.Visibility = Visibility.Collapsed; await Rest();
+                    Log($"{label} | 8 clicked bottom button released by the product's rule, then hidden: {State()}");
+                    load.Visibility = Visibility.Visible; await Bottom();
+                    took = load.Focus(FocusState.Keyboard); Guard("focus"); await Rest(); await Bottom();
+                    release.Invoke(null, [load]); Guard("focus"); load.Visibility = Visibility.Collapsed; await Rest();
+                    Log($"{label} | 9 keyboard-focused bottom button released by the product's rule, then hidden: {State()}");
+                }
+                _root.Children.Remove(view); await Rest(200);
+            }
     }
 
     // ---- pictures, players and maps (--media on|off) -----------------------------------------------------------------
@@ -843,6 +927,9 @@ internal static class Native
     }
     [DllImport("user32.dll")] internal static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] internal static extern nint GetActiveWindow();
+    [DllImport("user32.dll")] internal static extern nint GetFocus();
+    [DllImport("user32.dll")] internal static extern bool EnableWindow(nint window, bool enable);
+    [DllImport("user32.dll")] internal static extern bool IsWindowEnabled(nint window);
     [DllImport("user32.dll")] internal static extern bool GetWindowRect(nint window, out RECT rect);
     [DllImport("user32.dll")] internal static extern bool GetClientRect(nint window, out RECT rect);
     [DllImport("user32.dll")] internal static extern nint MonitorFromRect(ref RECT rect, uint flags);

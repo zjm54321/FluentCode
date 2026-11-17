@@ -124,6 +124,7 @@ internal static class AutoLoadTests
         // ---------------------------------------------------------------- what the card says
         Check(NativeUiAutoLoad.TooLargeText(40L * 1024 * 1024) == "文件较大（约 40 MB），点击后加载。" && NativeUiAutoLoad.TooLargeText(null) == "文件较大，点击后加载。" && NativeUiAutoLoad.TooLargeText(1) == "文件较大（约 1 MB），点击后加载。", "A long file says its size and asks for a click");
         Check(new NativeUiMediaTooLargeException(40L * 1024 * 1024).Message == NativeUiAutoLoad.TooLargeText(40L * 1024 * 1024), "The size limit carries the same sentence");
+        Check(NativeUiAutoLoad.FailureText(new NativeUiMediaTooLargeException(40L * 1024 * 1024)) == NativeUiAutoLoad.TooLargeText(40L * 1024 * 1024), "The size limit's sentence is shown as it is");
         Check(NativeUiAutoLoad.FailureText(new InvalidOperationException("图片超过 8 MB")) == "图片超过 8 MB", "A limit's own sentence is shown as it is");
         Check(NativeUiAutoLoad.FailureText(new System.Net.Http.HttpRequestException("No such host is known. (media.example:443)")) == "无法下载，请检查网络或地址后重试。", "A network error is said in plain words");
         Check(NativeUiAutoLoad.FailureText(new TaskCanceledException()) == "下载超时，请检查网络后重试。", "A timeout is said in plain words");
@@ -172,6 +173,28 @@ internal static class AutoLoadTests
         try { Check(!NativeUiAutoLoad.Setting(new()) && !NativeUiAutoLoad.Setting(null), "The offline showcase makes every card wait for a click"); }
         finally { NativeUiAutoLoad.ClickOnly = false; }
         Check(NativeUiAutoLoad.Setting(new()) && Source("App.NativeUiCapture.cs").Contains("NativeUiAutoLoad.ClickOnly = true;", StringComparison.Ordinal) && Count(string.Concat(content, media, map, starter), "ClickOnly") == 0, "Only the offline showcase sets it");
+
+        // A click inside a card leaves the conversation where it is.
+        // 1. A click nothing handles reaches the message list, which then asks for the focus. While the list was not a
+        //    tab stop, the platform handed that focus to the first control inside it, far above. It is one now, with a name.
+        var page = Source("Pages/OpenCodePage.xaml"); var list = page.IndexOf("x:Name=\"MessageScroll\"", StringComparison.Ordinal);
+        var listTag = list < 0 ? "" : page[list..page.IndexOf('>', list)];
+        Check(listTag.Contains("IsTabStop=\"True\"", StringComparison.Ordinal) && listTag.Contains("AutomationProperties.Name=\"对话内容\"", StringComparison.Ordinal)
+            && listTag.Contains("AutomationProperties.AutomationId=\"OpenCodeMessageScroll\"", StringComparison.Ordinal), "The message list keeps the focus a click gives it, and has a name for a screen reader");
+        // 2. A control that was clicked and is then disabled or hidden gives its focus to the list first; a focus that
+        //    came from the keyboard goes on to the next control, as before.
+        var focus = Source("Pages/OpenCode/NativeUi/NativeUiFocus.cs"); var renderer = Source("Pages/OpenCode/NativeUi/NativeUiRenderer.cs"); var controls = Source("Pages/OpenCode/NativeUi/NativeUiRenderer.Controls.cs");
+        Check(focus.Contains("internal static bool Parks(FocusState state, bool focusInside) => focusInside && state == FocusState.Pointer;", StringComparison.Ordinal)
+            && focus.Contains("if (!Parks(focused.FocusState, inside)) return;", StringComparison.Ordinal)
+            && focus.Contains("if (node is Control { IsTabStop: true, IsEnabled: true, Visibility: Visibility.Visible } park && park.Focus(FocusState.Pointer)) return;", StringComparison.Ordinal)
+            && focus.Contains("if (!enabled && control.IsEnabled) Release(control);", StringComparison.Ordinal), "Only a focus from a click is parked, on the nearest tab stop around the control");
+        Check(Count(content, "NativeUiFocus.Release(load); load.IsEnabled = false;") == 1 && Count(content, "NativeUiFocus.Release(placeholder); placeholder.Visibility = Visibility.Collapsed;") == 1
+            && Count(media, "NativeUiFocus.Release(load); load.IsEnabled = false;") == 3 && Count(map, "NativeUiFocus.Release(load); load.IsEnabled = false;") == 1
+            && Count(string.Concat(content, media, map), "load.IsEnabled = false") == 5, "Every load button gives up a clicked focus before it is disabled or replaced by its picture");
+        Check(renderer.Contains("NativeUiFocus.Enable(button, !NativeUiTheme.Flag(node, \"disabled\") && !_runtime.IsExecuting);", StringComparison.Ordinal)
+            && controls.Contains("NativeUiFocus.Enable(iconButton, !_runtime.IsExecuting);", StringComparison.Ordinal), "A card's button that is disabled while its action runs gives up a clicked focus first");
+        // A failed player says what a failed picture says.
+        Check(media.Contains("catch (Exception error) { if (!visual.Disposed && generation == version) status.Text = NativeUiAutoLoad.FailureText(error); }", StringComparison.Ordinal), "A failed audio or video download uses the shared failure sentence");
 
         Console.WriteLine($"PASS media auto-load rule, switch storage, viewport test, download gate and renderer rules ({checks} checks)");
     }

@@ -168,7 +168,7 @@ internal sealed partial class NativeUiRenderer
         async Task Load()
         {
             if (visual.Disposed || !gate.Request()) return;
-            failed = false; StopMap(); var version = generation; load.IsEnabled = false; load.Content = "正在加载地图…";
+            failed = false; StopMap(); var version = generation; NativeUiFocus.Release(load); load.IsEnabled = false; load.Content = "正在加载地图…";
             try
             {
                 context = await GetMapContextAsync();

@@ -66,7 +66,7 @@ internal sealed partial class NativeUiRenderer
         async Task Load(bool byItself)
         {
             if (visual.Disposed || !NativeUiMediaPolicy.Https(gate.Source) || !gate.Request()) return;
-            Stop(); pending = new(); var token = pending.Token; var generation = version; load.IsEnabled = false; status.Text = "正在加载…";
+            Stop(); pending = new(); var token = pending.Token; var generation = version; NativeUiFocus.Release(load); load.IsEnabled = false; status.Text = "正在加载…";
             try
             {
                 NativeUiMediaAsset asset;
@@ -80,7 +80,7 @@ internal sealed partial class NativeUiRenderer
             // Stop() moves the version on, so a cancellation that still belongs to this load is the time limit.
             catch (OperationCanceledException) { if (!visual.Disposed && generation == version) status.Text = "下载超时，请检查网络后重试。"; }
             catch (NativeUiMediaTooLargeException large) { if (!visual.Disposed && generation == version) status.Text = large.Message; }
-            catch (Exception) { if (!visual.Disposed && generation == version) status.Text = "加载失败；仅支持 HTTPS 与系统支持的媒体格式（最大 128 MB）。"; }
+            catch (Exception error) { if (!visual.Disposed && generation == version) status.Text = NativeUiAutoLoad.FailureText(error); }
             finally { if (!visual.Disposed && generation == version) load.IsEnabled = true; }
         }
         load.Click += async (_, _) => await Load(false);
@@ -149,7 +149,7 @@ internal sealed partial class NativeUiRenderer
         async Task Load(bool byItself)
         {
             if (visual.Disposed || !gate.Request()) return;
-            Reset(); pending = new(); var token = pending.Token; var version = generation; load.IsEnabled = false; status.Text = "正在加载图片集…";
+            Reset(); pending = new(); var token = pending.Token; var version = generation; NativeUiFocus.Release(load); load.IsEnabled = false; status.Text = "正在加载图片集…";
             try
             {
                 foreach (var entry in images)
@@ -233,7 +233,7 @@ internal sealed partial class NativeUiRenderer
         async Task Load(bool byItself)
         {
             if (visual.Disposed || id is null || !gate.Request()) return;
-            pending?.Cancel(); pending?.Dispose(); pending = new(); var token = pending.Token; var generation = ++version; load.IsEnabled = false; failed = false; Box();
+            pending?.Cancel(); pending?.Dispose(); pending = new(); var token = pending.Token; var generation = ++version; NativeUiFocus.Release(load); load.IsEnabled = false; failed = false; Box();
             try
             {
                 NativeUiMediaAsset asset;

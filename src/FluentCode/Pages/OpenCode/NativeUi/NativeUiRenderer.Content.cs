@@ -142,7 +142,7 @@ internal sealed partial class NativeUiRenderer
         {
             if (visual.Disposed || !NativeUiMediaPolicy.Https(current)) return;
             Abandon(); pending = new(); var token = pending.Token;
-            var source = current; var version = generation; requested = loading = true; load.IsEnabled = false; load.Content = "正在加载…";
+            var source = current; var version = generation; requested = loading = true; NativeUiFocus.Release(load); load.IsEnabled = false; load.Content = "正在加载…";
             try
             {
                 byte[] bytes;
@@ -152,7 +152,7 @@ internal sealed partial class NativeUiRenderer
                 using (var writer = new Windows.Storage.Streams.DataWriter(stream)) { writer.WriteBytes(bytes); await writer.StoreAsync(); writer.DetachStream(); }
                 stream.Seek(0); var bitmap = new BitmapImage { DecodePixelWidth = 1280 }; await bitmap.SetSourceAsync(stream);
                 if (visual.Disposed || version != generation) return;
-                image.Source = bitmap; image.Visibility = Visibility.Visible; placeholder.Visibility = Visibility.Collapsed;
+                image.Source = bitmap; image.Visibility = Visibility.Visible; NativeUiFocus.Release(placeholder); placeholder.Visibility = Visibility.Collapsed;
             }
             catch (Exception error) { if (!visual.Disposed && version == generation) { load.Content = "加载失败，点击重试"; ToolTipService.SetToolTip(load, NativeUiAutoLoad.FailureText(error)); load.IsEnabled = true; } }
             finally { if (version == generation) loading = false; }
