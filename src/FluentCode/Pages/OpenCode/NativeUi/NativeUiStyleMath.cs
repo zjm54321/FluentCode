@@ -61,6 +61,23 @@ internal static class NativeUiStyleMath
         var total = flex.Where(weight => weight > 0).Sum();
         return flex.Select(weight => weight > 0 && total > 0 ? Math.Max(0, free) * weight / total : 0).ToArray();
     }
+    // The same split for children that are already measured: none gets less than the size it was measured at
+    // (`floors`). One that would is kept at that size and the others share what is left. With room for every floor
+    // these are the shares above; with exactly the room the floors need (a Box as wide as its content) the floors.
+    internal const double FlexSlack = 0.01;
+    internal static double[] FlexShares(double free, IReadOnlyList<double> flex, IReadOnlyList<double> floors)
+    {
+        var shares = new double[flex.Count]; var open = Enumerable.Range(0, flex.Count).Where(i => flex[i] > 0).ToList();
+        while (open.Count > 0)
+        {
+            var total = open.Sum(i => flex[i]); var space = Math.Max(0, free);
+            // FlexSlack: a share that differs from its floor only by a float's rounding is not "less".
+            var kept = open.Where(i => space * flex[i] / total < floors[i] - FlexSlack).ToList();
+            if (kept.Count == 0) { foreach (var i in open) shares[i] = space * flex[i] / total; break; }
+            foreach (var i in kept) { shares[i] = floors[i]; free -= floors[i]; open.Remove(i); }
+        }
+        return shares;
+    }
     [Flags] internal enum InlineStyle { None = 0, Bold = 1, Italic = 2, Strike = 4, Code = 8 }
     internal sealed record InlineSpan(string Text, InlineStyle Style);
     // OIU markdown.tsx `inline`: `code`, **bold**/__bold__, ~~strike~~, *italic*/_italic_ and [label](url).
