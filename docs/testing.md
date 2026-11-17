@@ -57,7 +57,7 @@ python tests/run-suite.py --windows --root "artifacts\windows-ci-suite-$(Get-Dat
 | 3 | `tests/opencode-ssh/run.ps1` | SSH 连接：`ssh` 命令行与 `-o` 参数转义、主机密钥校验与独立的 known_hosts 文件、隧道进程归属与进程退出时的 Job 清理、凭据脱敏；使用隔离文件、伪 CLI、回环 socket 与自有无窗口进程，不连接真实主机 |
 | 4 | `tests/opencode-pairing/run.ps1` | V2 一次性配对链接解析、合法性校验、显式 GET 兑换流程与非自动持久化约定；生成配对码、各连接类型的地址、可编辑链接框（二维码内容、可用性、换配对码时保留地址）与按服务记住的地址（只存地址、独立文件、损坏内容忽略） |
 | 5 | `tests/opencode-event-sync/run.ps1` | SSE 事件流解析、50ms 批量合并、断线恢复；真实页面处理函数/权限卡片/遮罩的子会话请求归属、回复 HTTP/Gate、初始 pending/重连/回退、父子导航、忙碌/IME 与未知拒绝恢复（原生控件为替身） |
-| 6 | `tests/message-pagination/run.ps1` | 会话消息历史双向分页拉取、不透明 Cursor 游标维护、增量更新与分页边界对齐 |
+| 6 | `tests/message-pagination/run.ps1` | 会话消息历史双向分页拉取、不透明 Cursor 游标维护、增量更新与分页边界对齐；打开会话的全过程：内存里保留的消息窗口（保留哪些、上限、收缩顺序、核对后接上或替换）、首页 30 条与随后的更早一页、后台预取与运行结束后的刷新、切换时的显示状态序列、计时记录的格式 |
 | 7 | `tests/opencode-view-ack/run.ps1` | 界面确认机制、未处理提示同步、会话未读计数与已观测执行状态 |
 | 8 | `tests/opencode-observations/run.ps1` | 权威会话状态、active 快照与 idle 终态；未打开子会话/孙会话权限和表单的通知跟踪、无关根排除、重连与跟踪退役，保留 root-only 完成通知规则 |
 | 9 | `tests/notification-form/run.ps1` | 原生 Toast 通知组装、交互按钮与输入表单 Nonce 映射、`OpenCodeInteractionGate` 仲裁与未知结果锁定；真实提问卡片/遮罩的“其他”单多选输入、延迟焦点与刷新保留回归（受控调度/原生控件替身，不是物理输入法自动化） |
@@ -70,7 +70,7 @@ python tests/run-suite.py --windows --root "artifacts\windows-ci-suite-$(Get-Dat
 | 16 | `tests/opencode-session-ui-state/run.ps1` | 会话前端运行态投影、正在执行动效短语（Working Phrases）上下文匹配与状态同步 |
 | 17 | `tests/fluent-motion/run.ps1` | Fluent 物理动画令牌、贝塞尔曲线参数计算、系统动画设置与用户“减弱动态效果”偏好仲裁 |
 | 18 | `tests/startup-smoke/run.ps1` | **端到端发布冒烟**：编译并发布 Release 产物，拉起独立沙盒进程运行至少 15 秒，验证 HWND 句柄可用性与 UI 调度器就绪标记 |
-| 19 | `tests/opencode-session-return/run.ps1` | 子代理会话层级导航、祖先链（Ancestry）拓扑合法性复核与一键安全返回原点 |
+| 19 | `tests/opencode-session-return/run.ps1` | 子代理会话层级导航、祖先链（Ancestry）拓扑合法性复核与一键安全返回原点；用真实时间线控件测量保留窗口的实际内存（`KEPTMEM` 行）和接收一页消息时界面线程的耗时分布（`ACCEPT` 行） |
 | 20 | `tests/opencode-capabilities/run.ps1` | 服务端特性嗅探、目录级扩展指令发现与多工作区环境配置适配 |
 | 21 | `tests/opencode-browser-engine/run.ps1` | 会话级浏览器工作区生命周期、WebView2 与外部 Chrome 引擎切换、未保存设置脏状态导航拦截 |
 | 22 | `tests/browser-runtime/run.ps1` | 离线浏览器运行时 C# 宿主集成、反向隧道回调（`tunnel.open/read/write`）、CDP 代理与 Lighthouse 审计 |
