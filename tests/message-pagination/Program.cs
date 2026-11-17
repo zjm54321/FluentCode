@@ -364,6 +364,7 @@ internal static partial class Program
                 ("kept windows: a failed refresh is as visible as over loaded rows and is asked again by the session's events", KeptWindowFailedRefresh),
                 ("kept windows: warm, tail and reconcile lines of the timing record", KeptWindowRecord),
                 ("first page: one request of 30, then one older page; later pages join", FirstPageColdOpen),
+                ("first page: the older page supplies the execution baseline a short first page lacks", FirstPageExecutionBaseline),
                 ("first page: a refresh that arrives before the older page, or instead of it", FirstPageRefreshBeforeOlderPage),
                 ("first page: kept whole windows refresh with 100, kept newest pages like a cold open", FirstPageKeptWindows),
                 ("first page: cold and grow lines of the timing record", FirstPageRecord),

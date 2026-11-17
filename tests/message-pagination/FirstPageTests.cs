@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using FluentCode.Pages;
+using FluentCode.Pages.OpenCode;
 using FluentCode.Services.OpenCode;
 
 // The small first page of a session and the older page that follows its first frame: what is requested, in
@@ -73,6 +74,57 @@ internal static partial class Program
             await page.TestLatestAsync(); await page.TestGrownAsync();
             Check(backend.Asked("ses_D") == "30 at30/100 100" && FirstRange(page) == "151..250",
                 "the refresh after a history reset keeps today's depth of 100; only the refresh of a switch is small");
+        }
+    }
+
+    private static async Task FirstPageExecutionBaseline()
+    {
+        OpenCodeMessage Idle(int number) => new() { Id = "m" + number, Type = OpenCodeMessageTypes.Idle, Outcome = OpenCodeSessionOutcomes.Succeeded };
+        List<OpenCodeMessage> Rows(int to, params int[] idles) => KeptRows(1, to).Select(message => idles.Contains(int.Parse(message.Id![1..])) ? Idle(int.Parse(message.Id![1..])) : message).ToList();
+        {
+            // The running turn is longer than the first page: the last finished run (m200) is only in the older page.
+            var (backend, page, client) = FirstFixture("ses_A", 250); using var owned = client;
+            backend.Rows["ses_A"] = Rows(250, 200);
+            var first = backend.Hold("ses_A", true); var grow = backend.Hold("ses_A", true);
+            var open = page.TestSwitchOnlyAsync("ses_A", "/A"); await first.Started.Task;
+            first.Result.SetResult(backend.Messages("ses_A", 30)); await open;
+            Check(page.ExecutionPublications == 0 && page.ExecutionEvents.Count == 0, "a first page without a finished run records no baseline");
+            grow.Result.SetResult(backend.Messages("ses_A", 100, "at30")); await page.TestGrownAsync();
+            Check(page.ExecutionPublications == 1 && page.ExecutionEvents.Count == 0, "the older page supplies the baseline and reports nothing");
+            backend.Rows["ses_A"] = Rows(251, 200, 251);
+            await page.TestLatestAsync();
+            Check(page.ExecutionEvents.Count == 1 && page.ExecutionEvents[0].MessageId == "m251" && page.ExecutionEvents[0].State == OpenCodeExecutionState.Completed,
+                "so the end of the running turn is reported, as it was with a first page of 100");
+        }
+        {
+            // A baseline taken from the first page is not replaced by an older run.
+            var (backend, page, client) = FirstFixture("ses_B", 250); using var owned = client;
+            backend.Rows["ses_B"] = Rows(250, 200, 240);
+            await page.TestSwitchAsync("ses_B", "/B");
+            Check(FirstRange(page) == "121..250" && page.ExecutionPublications == 1 && page.ExecutionEvents.Count == 0,
+                "fixture: the first page holds a finished run, and the older page with an earlier one has been merged");
+            backend.Rows["ses_B"] = Rows(251, 200, 240, 251);
+            await page.TestLatestAsync();
+            Check(page.ExecutionEvents.Count == 1 && page.ExecutionEvents[0].MessageId == "m251", "a finished run in the first page stays the baseline; the next one is reported once");
+        }
+        {
+            // A working session without a baseline reports the first finished run it sees. The run in the older page
+            // is history, so the older page must leave such a session alone: no completion, and it stays working.
+            var (backend, page, client) = FirstFixture("ses_C", 250); using var owned = client;
+            backend.Rows["ses_C"] = Rows(250, 200);
+            var first = backend.Hold("ses_C", true); var grow = backend.Hold("ses_C", true);
+            var open = page.TestSwitchOnlyAsync("ses_C", "/C"); await first.Started.Task;
+            first.Result.SetResult(backend.Messages("ses_C", 30)); await open;
+            page.TestAcceptedWorking("prompt_c"); // Marks the selected session, ses_C.
+            var events = page.ExecutionEvents.Count;
+            grow.Result.SetResult(backend.Messages("ses_C", 100, "at30")); await page.TestGrownAsync();
+            Check(FirstRange(page) == "121..250" && page.ExecutionEvents.Count == events && page.ExecutionPublications == 0 && page.TestWorking,
+                "for a working session the older page neither reports nor records the earlier run");
+            backend.Rows["ses_C"] = Rows(251, 200, 251);
+            await page.TestLatestAsync();
+            Check(page.ExecutionEvents.Count == events + 1 && page.ExecutionEvents[^1].MessageId == "m251"
+                && page.ExecutionEvents[^1].State == OpenCodeExecutionState.Completed && !page.TestWorking,
+                "and the end of its own run is the one completion that is reported");
         }
     }
 

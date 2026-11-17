@@ -41,6 +41,9 @@ namespace FluentCode.Pages;
 /// 状态隔离：本分页路径不调用 ObserveExecutionState / RaiseSessionTracked，不触碰工作集合、
 /// 等待文本与完成通知——加载历史绝不产生新的完成通知或虚假回合状态，也绝不把旧 idle 覆盖为
 /// 最新执行状态（执行状态观察只由刷新路径以其最新窗口进行，本文件从不喂入旧页）。
+/// One exception, which keeps that promise: after the older page that follows a small first page,
+/// <see cref="OnMessageHistoryGrown"/> lets the page take a missing baseline from the loaded history. It runs
+/// only for a session that has no baseline and is not working, so it can record a finished run but never report one.
 /// </para>
 /// <para>
 /// 并发与代际：请求携带会话令牌（会话切换/来源失效/页面卸载即取消）；响应应用前必须同时通过
@@ -212,6 +215,12 @@ public sealed partial class OpenCodePage
     /// history deeper than one refresh page. Every later refresh asks for <see cref="MessagePageSize"/>.
     /// </summary>
     private const int FirstMessagePageSize = 30;
+
+    /// <summary>
+    /// The older page that follows the first frame of a switch has been merged. The page uses it to take the
+    /// execution baseline a short first page could not hold (OpenCodePage.xaml.cs); it records and never reports.
+    /// </summary>
+    partial void OnMessageHistoryGrown(string sessionId);
 
     // Only the refresh of a switch may be small: a reset history (send, undo, redo) is observed for execution
     // state with the accepted prompt as its mark, and that needs the depth it has always had.
@@ -778,6 +787,7 @@ public sealed partial class OpenCodePage
                 ApplyOlderPageAndPreserveScroll();
                 applyMs = System.Diagnostics.Stopwatch.GetElapsedTime(applyStarted).TotalMilliseconds;
             }
+            if (grow) OnMessageHistoryGrown(sessionId);
             OpenCodeSessionOpenLog.Shared.WritePage(grow ? OpenCodeSessionPageKind.Grow : OpenCodeSessionPageKind.Older, sessionId,
                 OpenCodeSessionOpenRequest.From(response.Timing, data.Count, takenTimestamp, Math.Max(0,
                     System.Diagnostics.Stopwatch.GetElapsedTime(takenTimestamp).TotalMilliseconds - (applyMs ?? 0))), applyMs);

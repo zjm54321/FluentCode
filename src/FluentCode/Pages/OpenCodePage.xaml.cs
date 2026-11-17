@@ -4074,6 +4074,21 @@ public sealed partial class OpenCodePage : Page
         RaiseExecutionState(new OpenCodeExecutionStateChangedEventArgs(sessionId, mapped.Value, idleId));
     }
 
+    /// <summary>
+    /// The first page of a switch can be shorter than the turn that is running, and then holds no finished run to
+    /// compare the next one with. The older page supplies it: the last finished run of the loaded history becomes
+    /// the baseline, as a longer first page would have made it. This records and never reports: with no baseline
+    /// and the session not working, <see cref="ObserveExecutionState"/> takes the run as first seen. A working
+    /// session is left alone, because there a first-seen run is reported and this one is history; so is a reset
+    /// history that still waits for its accepted prompt.
+    /// </summary>
+    partial void OnMessageHistoryGrown(string sessionId)
+    {
+        if (sessionId == _selectedSessionId && !_lastIdleBySession.ContainsKey(sessionId)
+            && !_workingSessions.Contains(sessionId) && !_historyExecutionRebaseline)
+            ObserveExecutionState(sessionId, ProjectMessageHistory(MergeMessageHistory()));
+    }
+
     private void RaiseExecutionState(OpenCodeExecutionStateChangedEventArgs args)
     {
         var handler = ExecutionStateChanged;

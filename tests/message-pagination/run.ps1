@@ -101,7 +101,7 @@ $sources = @($sources | ForEach-Object { Production-Path $_ })
 $pagePath = Production-Path (Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.xaml.cs')
 $builtinPath = Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.BuiltinActions.cs'
 $eventPath = Production-Path (Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.EventSync.cs')
-$extractions = @(@{ Path = $pagePath; Names = @('CreateOperationToken', 'SwitchToSessionAsync', 'NavigateToSessionAsync', 'UpdateEmptyState', 'RefreshMessagesAsync', 'StartAuxiliaryRead', 'PollTimer_Tick', 'CancelSessionOperations', 'OrderMessages', 'ObserveExecutionState', 'MarkWorking', 'RefreshSessionsAsync', 'IsRootSession', 'RebuildSessionList') },
+$extractions = @(@{ Path = $pagePath; Names = @('CreateOperationToken', 'SwitchToSessionAsync', 'NavigateToSessionAsync', 'UpdateEmptyState', 'RefreshMessagesAsync', 'StartAuxiliaryRead', 'PollTimer_Tick', 'CancelSessionOperations', 'OrderMessages', 'ObserveExecutionState', 'OnMessageHistoryGrown', 'MarkWorking', 'RefreshSessionsAsync', 'IsRootSession', 'RebuildSessionList') },
     @{ Path = "$repo/src/FluentCode/Pages/OpenCodePage.Home.cs"; Names = @('CreateHomeStatus', 'HomeEventCurrent', 'OwnsHome', 'RemoteChildDirectory', 'HomeSessionActionTargetCurrent', 'CopyHomeSessionId', 'OpenHomeSessionAsync', 'HomeChromeTimer_Tick', 'CanRefreshHome', 'UpdateHomeRefreshVisibility', 'RequestHomeCatchUp', 'StartHomeRefreshIfDue', 'HomeEventStreamConnected', 'RefreshHomeLiveAsync', 'OnHomeEventStreamConnected', 'OnHomeActiveSessionsAccepted', 'OnHomeSessionBecameInactive', 'MarkHomeMetadataDirty', 'MarkHomeCatalogDirty', 'OnHomeCatalogEvent', 'AcceptHomeCatalogRefresh') },
     @{ Path = "$repo/src/FluentCode/Pages/OpenCodePage.HomeActions.cs"; Names = @('HomeActionOwner', 'CaptureHomeActionRoots', 'CanRequestHomeSessionAction', 'OwnsHomeAction', 'HomeActionRootCurrent', 'CanStartHomeAction', 'RunHomeSessionActionAsync', 'SetHomeActionStatus', 'InvalidateDeletedHomeSession', 'RefreshHomeActionMetadataAsync') },
     @{ Path = "$repo/src/FluentCode/Pages/OpenCodePage.ComposerLayout.cs"; Names = @('ConversationColumn', 'ConversationScrollBarLeft') },
@@ -114,7 +114,8 @@ foreach ($extraction in $extractions) {
     foreach ($name in $extraction.Names) {
         $matches = [regex]::Matches($text, ('(?m)^    (?:private|internal|partial) [^\r\n]*\b' + $name + '\('))
         if ($BaseRegression -and $matches.Count -eq 0 -and $name -in @('HomeChromeTimer_Tick', 'CanRefreshHome', 'UpdateHomeRefreshVisibility', 'RequestHomeCatchUp',
-            'StartHomeRefreshIfDue', 'HomeEventStreamConnected', 'RefreshHomeLiveAsync', 'OnHomeEventStreamConnected', 'OnHomeActiveSessionsAccepted', 'OnHomeSessionBecameInactive', 'MarkHomeMetadataDirty', 'MarkHomeCatalogDirty', 'OnHomeCatalogEvent', 'AcceptHomeCatalogRefresh')) { continue }
+            'StartHomeRefreshIfDue', 'HomeEventStreamConnected', 'RefreshHomeLiveAsync', 'OnHomeEventStreamConnected', 'OnHomeActiveSessionsAccepted', 'OnHomeSessionBecameInactive', 'MarkHomeMetadataDirty', 'MarkHomeCatalogDirty', 'OnHomeCatalogEvent', 'AcceptHomeCatalogRefresh',
+            'OnMessageHistoryGrown')) { continue } # A partial hook the wave base does not implement: its call compiles to nothing there.
         if ($matches.Count -ne 1) { throw "Missing/ambiguous production member: $name" }
         $start = $matches[0].Index
         $opening = $text.IndexOf('{', $start); $arrow = $text.IndexOf('=>', $start)
