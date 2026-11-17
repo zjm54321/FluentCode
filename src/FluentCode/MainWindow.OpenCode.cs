@@ -208,6 +208,7 @@ public sealed partial class MainWindow
         }
 
         _ = FlushPendingOpenCodeNavigationAsync();
+        DeliverHeldSessionLink();
     }
 
     /// <summary>把缓冲中的结构化目标按序交付给页面公开导航入口（页面未就绪/身份未注入时由页面自身排队）。</summary>

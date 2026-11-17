@@ -65,6 +65,24 @@ public static class OpenCodeSessionLink
         return OpenCodeSessionLinkKind.Session;
     }
 
+    /// <summary>
+    /// What a link handed over by Windows asks of the app: the session to open, or null with the kind of link that
+    /// opens nothing. The link itself goes no further than this call.
+    /// </summary>
+    public static (OpenCodeSessionLinkKind Kind, string? SessionId) Route(string? link)
+    {
+        var kind = Read(link, out var sessionId);
+        return (kind, kind == OpenCodeSessionLinkKind.Session ? sessionId : null);
+    }
+
+    /// <summary>What the window says about a link that opens nothing; null for a session link.</summary>
+    public static string? Notice(OpenCodeSessionLinkKind kind) => kind switch
+    {
+        OpenCodeSessionLinkKind.Session => null,
+        OpenCodeSessionLinkKind.Foreign => "这个 opencode 链接不是会话链接，没有可打开的内容。",
+        _ => "这个会话链接无法识别。",
+    };
+
     /// <summary>The only thing diagnostics keep about a link Windows handed over: what kind it was.</summary>
     public static string DiagnosticCode(OpenCodeSessionLinkKind kind) => kind switch
     {

@@ -26,6 +26,7 @@ foreach ($entry in @{
     uap10 = 'http://schemas.microsoft.com/appx/manifest/uap/windows10/10'
     desktop = 'http://schemas.microsoft.com/appx/manifest/desktop/windows10'
     com = 'http://schemas.microsoft.com/appx/manifest/com/windows10'
+    uap = 'http://schemas.microsoft.com/appx/manifest/uap/windows10'
     rescap = 'http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities'
 }.GetEnumerator()) { $ns.AddNamespace($entry.Key, $entry.Value) }
 function Assert([bool]$Condition, [string]$Message) { if (!$Condition) { throw $Message } }
@@ -39,6 +40,9 @@ Assert ($application.Executable -eq 'FluentCode.exe' -and $application.EntryPoin
 $toast = $manifest.SelectSingleNode('//desktop:ToastNotificationActivation', $ns)
 $server = $manifest.SelectSingleNode('//com:ExeServer', $ns)
 Assert ($toast.ToastActivatorCLSID -eq '77E0A389-0925-45DF-A8D1-7B7552DAB83D' -and $server.Class.Id -eq $toast.ToastActivatorCLSID -and $server.Executable -eq 'FluentCode.exe' -and $server.Arguments -eq '----AppNotificationActivated:') 'Toast COM activation contract mismatch.'
+$protocols = @($manifest.SelectNodes('/f:Package/f:Applications/f:Application/f:Extensions/uap:Extension[@Category="windows.protocol"]/uap:Protocol', $ns))
+Assert ($protocols.Count -eq 1 -and $protocols[0].Name -ceq 'opencode' -and $protocols[0].SelectSingleNode('uap:DisplayName', $ns).InnerText -eq 'OpenCode 会话链接') 'The package opens opencode: links, that scheme alone, under its Chinese name.'
+Assert ($manifest.SelectNodes('/f:Package/f:Capabilities/*', $ns).Count -eq 1) 'A link association needs no capability beyond runFullTrust.'
 Assert ($manifest.SelectNodes('//rescap:Capability[@Name="runFullTrust"]', $ns).Count -eq 1) 'Missing runFullTrust capability.'
 Assert ($manifest.OuterXml -notmatch 'startupTask|appinstaller') 'No startup task or update endpoint is authorized.'
 $checked = 0

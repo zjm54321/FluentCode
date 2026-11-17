@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using FluentCode.Services.Notifications;
+using FluentCode.Services.OpenCode;
 using Microsoft.Windows.AppLifecycle;
 using Microsoft.Windows.AppNotifications;
 
@@ -83,10 +84,12 @@ public partial class App
 
     private void ReadInitialActivationAfterRegistration()
     {
-        if (_completionNotifications?.Status != NotificationServiceStatus.Initialized)
-        { RecordDiagnostic("activation-registration-unavailable"); return; }
-        _activationRegistered = true;
-        RouteActivation(AppInstance.GetCurrent().GetActivatedEventArgs(), coldStart: true);
+        var registered = _completionNotifications?.Status == NotificationServiceStatus.Initialized;
+        if (registered) _activationRegistered = true;
+        else RecordDiagnostic("activation-registration-unavailable");
+        var activation = AppInstance.GetCurrent().GetActivatedEventArgs();
+        // A link from Windows needs no notification registration; everything else waits for it, as before.
+        if (registered || activation.Kind == ExtendedActivationKind.Protocol) RouteActivation(activation, coldStart: true);
     }
 
     private void OnRedirectedActivation(object? sender, AppActivationArguments args)
@@ -101,6 +104,7 @@ public partial class App
         if (_closing) return;
         try
         {
+            if (activation.Kind == ExtendedActivationKind.Protocol) { RouteLinkActivation(activation); return; }
             if (activation.Kind != ExtendedActivationKind.AppNotification)
             { PostToApp(ShowMainWindow); return; }
             if (activation.Data is not AppNotificationActivatedEventArgs notification)
@@ -109,6 +113,20 @@ public partial class App
                 new Dictionary<string, string>(notification.UserInput), coldStart);
         }
         catch (Exception ex) { RecordDiagnostic("activation-failed", error: ex); PublishActivationNeedsApp("activation-needs-app"); }
+    }
+
+    /// <summary>
+    /// An opencode: link opened through Windows, in this process or handed over by a second one. The link is read here
+    /// and dropped: only the session id it names, or the kind of link that opens nothing, goes on to the window, and
+    /// the diagnostics record the kind alone.
+    /// </summary>
+    private void RouteLinkActivation(AppActivationArguments activation)
+    {
+        (OpenCodeSessionLinkKind Kind, string? SessionId) link;
+        try { link = OpenCodeSessionLink.Route((activation.Data as Windows.ApplicationModel.Activation.IProtocolActivatedEventArgs)?.Uri?.OriginalString); }
+        catch (Exception) { link = OpenCodeSessionLink.Route(null); } // A link Windows passed on that cannot be held as a Uri.
+        RecordDiagnostic(OpenCodeSessionLink.DiagnosticCode(link.Kind));
+        PostToApp(() => { ShowMainWindow(); (_window as MainWindow)?.OpenLinkFromWindows(link.Kind, link.SessionId); });
     }
 
     private void RouteNotificationActivation(IReadOnlyDictionary<string, string> arguments,

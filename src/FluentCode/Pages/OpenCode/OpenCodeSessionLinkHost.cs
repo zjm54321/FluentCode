@@ -30,7 +30,8 @@ internal sealed class OpenCodeSessionLinkHost
     private readonly Queue<string> _waiting = new();
     private readonly HashSet<string> _asked = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<WeakReference<Action>>> _listeners = new(StringComparer.Ordinal);
-    private object? _owner;
+    private object? _owner, _heldFor;
+    private string? _held;
     private int _running, _generation;
 
     /// <param name="connection">The page's connection while it may be asked; null while there is none.</param>
@@ -49,6 +50,21 @@ internal sealed class OpenCodeSessionLinkHost
     }
 
     internal void Open(string sessionId) => _open(sessionId);
+
+    /// <summary>
+    /// A link opened through Windows waits here until the page has its connection. One link: a newer one takes its
+    /// place. It is for the connection there was when it came, or, when there was none, for the first one that comes.
+    /// </summary>
+    internal void Hold(string sessionId) => (_held, _heldFor) = (sessionId, _connection());
+
+    /// <summary>The waiting link, once, when the page is connected; null while it is not, or when the connection is another one.</summary>
+    internal string? TakeHeld()
+    {
+        if (_held is not { } sessionId || _connection() is not { } connection) return null;
+        var mine = _heldFor is null || ReferenceEquals(_heldFor, connection);
+        (_held, _heldFor) = (null, null);
+        return mine ? sessionId : null;
+    }
 
     /// <summary>The session's title when the page or an earlier answer has one, and whether this server lacks the session.</summary>
     internal (string? Title, bool Missing) Info(string sessionId)

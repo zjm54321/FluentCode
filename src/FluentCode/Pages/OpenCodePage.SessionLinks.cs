@@ -61,6 +61,24 @@ public sealed partial class OpenCodePage
         => await ReadLinkedSessionAsync(sessionId) is { } info ? info.Title ?? string.Empty : null;
 
     /// <summary>
+    /// A session link opened through Windows. With the connection ready it opens now; else it waits, as a
+    /// notification's session does, until this page is connected, and then opens ahead of the tab saved as selected.
+    /// </summary>
+    internal void OpenSessionLinkFromWindows(string sessionId)
+    {
+        if (!OpenCodeSessionLink.IsId(sessionId)) return;
+        _sessionLinks?.Hold(sessionId);
+        OpenHeldSessionLink();
+    }
+
+    private void OpenHeldSessionLink()
+    {
+        if (_sessionLinks?.TakeHeld() is not { } sessionId) return;
+        CancelSavedTabSelection(); // Like a notification's session, the link outranks the saved selection.
+        _ = OpenSessionLinkAsync(sessionId);
+    }
+
+    /// <summary>
     /// Opens a session named by a chip or by a link from Windows. A root session opens like a click on its row on Home
     /// or on its tab. A subagent's session opens in its root session's tab, with the way back to its parent. A session
     /// this server does not have opens nothing and says so.
