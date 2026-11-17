@@ -48,7 +48,10 @@ namespace Microsoft.UI.Xaml.Controls
 
     public class TextBlock : Microsoft.UI.Xaml.FrameworkElement
     {
-        public string Text { get; set; } = string.Empty;
+        private string _text = string.Empty;
+        /// <summary>Every text this block was given, in order.</summary>
+        public List<string> History { get; } = new();
+        public string Text { get => _text; set { _text = value; History.Add(value); } }
         public Microsoft.UI.Xaml.TextWrapping TextWrapping { get; set; }
         public Microsoft.UI.Xaml.TextTrimming TextTrimming { get; set; }
     }
@@ -160,7 +163,7 @@ namespace FluentCode.Pages
         internal void SeedUnknownAck() => _viewAcknowledgementAttempted.Add(new("endpoint", SessionForTests, 42), new() { Count = 4 });
         private const string SessionForTests = "ses_test";
         private bool IsScrolledToBottom() => false;
-        private void ScrollToBottom(bool animated) { }
+        private void ScrollToBottom(bool animated) => TestBottomScrolls++;
         private readonly TextBlock EmptyStateText = new();
         private void UpdateScrollToBottomButton() { }
         private void RefreshRightPanelMetadata() { } // B2 native slot projection is outside this pagination host.
@@ -276,8 +279,24 @@ namespace FluentCode.Pages
         private void ConfigureAgentSelectorForSession(string sessionId) { }
         private void UpdateWaitingText() { }
         // Fluent motion (OpenCodePage.Motion.cs) is presentation-only; the transcript reveal is inert here.
-        private void BeginTranscriptSwitchMotion() { }
-        private void RevealTranscript() { }
+        // The two calls of OpenCodePage.Motion.cs, recorded: "begin", then once per switch "step" (the short opacity
+        // step) or "shown" (no animation), decided by the production rule TranscriptStepsIn.
+        internal readonly List<string> TestMotion = new();
+        internal bool TestMotionEnabled = true;
+        private bool _testStepPending;
+        private void BeginTranscriptSwitchMotion() { _testStepPending = true; TestMotion.Add("begin"); }
+        private void RevealTranscript()
+        {
+            if (!_testStepPending) return;
+            _testStepPending = false;
+            TestMotion.Add(TranscriptStepsIn(_sessionSwitchPerformance?.OpenKind, _conversationView.Children.Count, TestMotionEnabled) ? "step" : "shown");
+        }
+        // The loading text delay has passed at once unless a test holds it; TestLoadingTextTick stands for the page's timer.
+        internal bool TestHoldLoadingText;
+        partial void OnMessagesLoadingStarted() { if (!TestHoldLoadingText) _messagesLoadingSince -= System.Diagnostics.Stopwatch.Frequency; }
+        internal void TestLoadingTextTick(bool due) { if (due) _messagesLoadingSince -= System.Diagnostics.Stopwatch.Frequency; UpdateEmptyState(); }
+        internal List<string> TestEmptyTexts => EmptyStateText.History;
+        internal int TestBottomScrolls;
         private void UpdateInteractionsSection() { }
         private void RaiseSessionTracked(string sessionId, OpenCodeSessionTrackReason reason) { }
         internal object TestPrepareHomeClick(string id, string directory)

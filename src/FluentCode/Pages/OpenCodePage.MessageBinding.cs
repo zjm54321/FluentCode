@@ -32,6 +32,12 @@ public sealed partial class OpenCodePage
     private bool _firstMessagesLoading;
     private bool _messagesResponseEmpty;
     private string? _messagesLoadError;
+    /// <summary>The loading text of a switch waits this long; a load that answers sooner never shows it.</summary>
+    private static readonly TimeSpan MessagesLoadingTextDelay = TimeSpan.FromMilliseconds(200);
+    private long _messagesLoadingSince;
+    private string? MessagesLoadingText()
+        => System.Diagnostics.Stopwatch.GetElapsedTime(_messagesLoadingSince) >= MessagesLoadingTextDelay ? "正在加载消息…" : null;
+    partial void OnMessagesLoadingStarted();
     internal long MessageWindowSerializationCount { get; private set; }
     private long _messageWindowEstimatedBytes;
 
@@ -91,6 +97,8 @@ public sealed partial class OpenCodePage
         if (_source is { IsRevoked: false } source && _client is { } client)
             _messageBinding = new(source, _sourceRevision, _sourceGeneration, _pageGeneration, client, sessionId, directory);
         _firstMessagesLoading = true; // Before any observable binding callback / empty-state update.
+        _messagesLoadingSince = System.Diagnostics.Stopwatch.GetTimestamp();
+        OnMessagesLoadingStarted();
         RestoreMessageWindow();
         UpdateEmptyState();
     }
@@ -216,6 +224,7 @@ public sealed partial class OpenCodePage
         var visibleHistory = MergeMessageHistory();
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         _conversationView.ApplyMessages(visibleHistory);
+        ScrollToBottom(animated: false); // A return opens at the newest row, in the frame that shows the rows.
         RecordRetainedSwitchApply(started, visibleHistory.Count, DescribeKeptWindows(), window.Tail);
         NotifyViewAcknowledgementRendered(visibleHistory, HostAttentionVisible);
         UpdateLoadOlderMessagesUi();

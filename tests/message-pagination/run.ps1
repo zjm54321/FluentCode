@@ -88,6 +88,7 @@ $sources = $openCode + @(
     (Join-Path $PSScriptRoot 'KeptWindowTests.cs'),
     (Join-Path $PSScriptRoot 'FirstPageTests.cs'),
     (Join-Path $PSScriptRoot 'PrefetchTests.cs'),
+    (Join-Path $PSScriptRoot 'SwitchVisualTests.cs'),
     (Join-Path $PSScriptRoot 'SessionOpenLogTests.cs'),
     (Join-Path $PSScriptRoot 'Viewport.TestHost.cs'),
     (Join-Path $PSScriptRoot 'ViewportTests.cs'),

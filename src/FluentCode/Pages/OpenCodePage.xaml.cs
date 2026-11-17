@@ -1096,7 +1096,8 @@ public sealed partial class OpenCodePage : Page
             // 阅读位置：以“追加前”的实时位置判定是否跟随（尊重用户在本次 await 期间的上翻）；
             // initial（会话首次完整加载）与 forceFollow（用户主动发送）显式定位底部；
             // 折叠工具/富文本、窗宽变化不经此路径，不触碰用户阅读位置。
-            var followBottom = initial || forceFollow || IsScrolledToBottom();
+            var atBottom = IsScrolledToBottom();
+            var followBottom = initial || forceFollow || atBottom;
             var orderedMessages = OrderMessages(response.Data);
             // A same-session authoritative boundary read can reset the reducer without losing this
             // valid history read. Every event in that replacement reducer is newer than its reset.
@@ -1104,6 +1105,8 @@ public sealed partial class OpenCodePage : Page
             orderedMessages = _eventReducer?.MergeSnapshot(orderedMessages, mergeVersion) ?? orderedMessages;
             ApplyRefreshedMessages(orderedMessages, response.Cursor?.Next, explicitRefresh);
             if (!OwnsMessageRefresh(refreshOwner) || !IsCurrentMessageHistoryRead(historyRead)) return;
+            // Kept rows were shown at the bottom when the switch began; a reader who has moved since is left there.
+            if (_messageRefreshReconciled == true && !forceFollow && !atBottom && !_conversationView.IsFollowingBottom) followBottom = false;
             _firstMessagesLoading = false;
             _messagesResponseEmpty = response.Data is { Count: 0 } && orderedMessages.Count == 0;
             _messageWindowAccepted = true;
@@ -3940,7 +3943,7 @@ public sealed partial class OpenCodePage : Page
         }
         else if (_conversationView.Children.Count == 0)
         {
-            text = _messagesLoadError ?? (_firstMessagesLoading ? "正在加载消息…"
+            text = _messagesLoadError ?? (_firstMessagesLoading ? MessagesLoadingText()
                 : _messagesResponseEmpty ? "该会话暂无消息。"
                 : "暂无可显示的消息");
         }

@@ -30,6 +30,13 @@ public sealed partial class OpenCodePage
     }
 
     private SessionSwitchPerformance? _sessionSwitchPerformance;
+
+    /// <summary>
+    /// Whether the rows of a switch get the short opacity step when they come on screen: only rows that arrived
+    /// from the server (a cold open), never rows drawn from memory, an empty transcript or reduce-motion.
+    /// </summary>
+    internal static bool TranscriptStepsIn(OpenCodeSessionOpenKind? kind, int rows, bool motion)
+        => motion && kind == OpenCodeSessionOpenKind.Cold && rows > 0;
     private Task TranscriptFirstFrame => _sessionSwitchPerformance?.Frame.Task ?? Task.CompletedTask;
 
     private async Task WaitForTranscriptFirstFrameAsync()

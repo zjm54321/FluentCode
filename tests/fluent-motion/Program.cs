@@ -350,10 +350,13 @@ internal static class Program
         Check(!conversation.Contains("ChildrenTransitions") && conversation.Contains("MaxLiveEntrances = 6"), "STATIC transcript has no children transitions; live entrances capped");
         var transcriptMotion = Read("Pages/OpenCodePage.Motion.cs");
         Check(transcriptMotion.Contains("FluentMotion.Settle(MessageScroll)")
-            && transcriptMotion.Contains("FluentMotion.Snap(MessageScroll, 0f)")
-            && transcriptMotion.Contains("FluentMotion.SlideFadeIn(MessageScroll,")
-            && transcriptMotion.Contains("MessageHost.LayoutUpdated += OnLayout"),
-            "STATIC session motion targets outer ScrollView and retains content layout reveal gate");
+            && !transcriptMotion.Contains("FluentMotion.Snap(MessageScroll") && !transcriptMotion.Contains("SlideFadeIn(MessageScroll")
+            && transcriptMotion.Contains("FluentMotion.FadeIn(MessageScroll, FluentMotion.Faster, fromOpacity: 0.6f)")
+            && transcriptMotion.Contains("TranscriptStepsIn(_sessionSwitchPerformance?.OpenKind, _conversationView.Children.Count, FluentMotion.Enabled)"),
+            "STATIC session switch targets the outer ScrollView and never hides it: no snap to transparent and no slide, one short opacity step for arriving rows");
+        Check(transcriptMotion.Contains("_loadingTextTimer.Tick += LoadingTextTimer_Tick") && transcriptMotion.Contains("timer.Tick -= LoadingTextTimer_Tick")
+            && Read("Pages/OpenCodePage.Notices.Layout.cs").Contains("StopLoadingTextTimer();"),
+            "STATIC loading-text timer has a named Tick handler that is removed when the page unloads");
         Check(!sources.Any(path => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(path),
             @"FluentMotion\.\w+\(MessageHost\b|MessageHost\.(Scale|Translation)\s*=|GetElementVisual\(MessageHost\b")),
             "STATIC direct scroll content is never reset/animated by app motion or visual handout");

@@ -70,7 +70,7 @@ public sealed partial class OpenCodePage
             var offset = Math.Min(MessageScroll.ScrollableHeight, Math.Max(1, MessageScroll.ViewportHeight) * 2);
             MessageScroll.ScrollTo(0, offset, new ScrollingScrollOptions(ScrollingAnimationMode.Disabled, ScrollingSnapPointsMode.Ignore));
             await Task.Delay(250);
-            RevealTranscript(); // Keep the production MessageHost.LayoutUpdated reveal gate.
+            RevealTranscript(); // The production reveal path.
             await Task.Delay(700);
             var origin = MessageHost.TransformToVisual(MessageScroll).TransformPoint(new Windows.Foundation.Point(0, 0));
             var unit = MessageHost.TransformToVisual(MessageScroll).TransformPoint(new Windows.Foundation.Point(1, 1));

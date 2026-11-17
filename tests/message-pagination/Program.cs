@@ -370,6 +370,7 @@ internal static partial class Program
                 ("prefetch: one at a time, after the first frame of a switch, dropped when the session is opened", PrefetchYieldsToSwitch),
                 ("prefetch: staged revert, failed read, empty session, source change, no room", PrefetchSkips),
                 ("background refresh: a tab or kept session whose run ended is read once", PrefetchSettledSession),
+                ("switch visuals: no hidden phase when warm, loading text only after its delay, one step for arriving rows", SwitchVisualStates),
             })
             {
                 var before = _assertions;

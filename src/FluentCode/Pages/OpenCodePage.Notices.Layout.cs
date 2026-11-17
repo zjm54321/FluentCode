@@ -41,6 +41,7 @@ public sealed partial class OpenCodePage
     {
         if (IsLoaded) return;
         StopNoticeTimers();
+        StopLoadingTextTimer();
         ReleaseNoticeAirspace();
         if (_shellNoticeBar is null) return;
         _shellNoticeBar.UnregisterPropertyChangedCallback(InfoBar.IsOpenProperty, _shellNoticeOpenToken);
