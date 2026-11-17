@@ -236,6 +236,7 @@ internal sealed class ProbeWindow
         {
             Native.GetWindowRect(_hwnd, out var rect);
             Log($"scale={_root.XamlRoot.RasterizationScale} dpi={Native.GetDpiForWindow(_hwnd)} theme={_root.RequestedTheme} width={_width} window=({rect.Left},{rect.Top})-({rect.Right},{rect.Bottom}) product={ProbeApp.Product.GetName().Version} cards={_cards.Length} mode={(_island is null ? "window" : "island")} display-timeout={_displayTimeout} idle={Native.IdleSeconds():F0}");
+            if (_cards is [var job] && job.EndsWith(".elements", StringComparison.OrdinalIgnoreCase)) { await ElementProbe.Run(job, _page, _host, _suffix, _island is null ? Blank : null, Settle, Capture, Describe, Log); return; } // Element mode: ElementProbe.cs.
             var viewType = ProbeApp.Product.GetType("FluentCode.Pages.OpenCode.OpenCodeNativeUiPartView", true)!;
             foreach (var path in _cards)
             {
