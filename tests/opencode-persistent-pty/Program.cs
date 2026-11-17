@@ -121,10 +121,11 @@ internal static class Program
             && toolBar.Contains("var trim = glyph % 4 == 0 && (height - glyph) % 4 == 0 ? 0 : 0.2;") && toolBar.Contains("var inset = (height - glyph) / 2 + FocusRoom - trim;"),
             "the bar is 4 DIP larger than its plates on every side (48 and 40 high: whole pixels at 125 %, so the stock overflow button stays hidden), and the stock focus rectangle is not pulled inside the bar's own clip; plates and divider keep their size");
         Check(viewSource.Contains("overflowOrder: 1);") && viewSource.Contains("\"关闭终端\", \"Ctrl+`\");") && viewSource.Contains("TitleMinWidth = 120")
-            && viewSource.Contains("_tools.MaxWidth = OpenCodeToolBar.MaxWidth(_header.ActualWidth, reserved, commandWidth: 42);")
+            && viewSource.Contains("_tools.MaxWidth = OpenCodeToolBar.MaxWidth(_header.ActualWidth, reserved, keptWidth: 42 + 15);")
+            && toolBar.Contains("=> Math.Max(2 * FocusRoom + keptWidth + OverflowButtonWidth, hostWidth - reserved);")
             && viewSource.Contains("_tools.Opening += (_, _) => { overflowAirspace?.Dispose(); overflowAirspace = Renderer.SuppressAirspace(snapshot: true); };")
             && viewSource.Contains("_tools.Closed += (_, _) => { overflowAirspace?.Dispose(); overflowAirspace = null; };"),
-            "a narrow card overflows 更多 first and × last, never before the title has 120 DIP, and the stock overflow menu freezes the terminal frame like the 更多 menu");
+            "a narrow card overflows 更多 first, never before the title has 120 DIP; × and its divider stay beside the stock overflow button; the stock overflow menu freezes the terminal frame like the 更多 menu");
         foreach (var id in new[] { "OpenCodePersistentPtyClose", "OpenCodePersistentPtyCopy", "OpenCodePersistentPtyMore", "OpenCodePersistentPtyFind", "OpenCodePersistentPtyPaste", "OpenCodePersistentPtyList", "OpenCodePersistentPtyJump" })
             Check(viewSource.Contains("\"" + id + "\""), "header command keeps its AutomationId " + id);
         var previewSource = File.ReadAllText(Path.Combine(args[0], "src/FluentCode/Pages/OpenCode/OpenCodeShellTerminalPreview.cs"));

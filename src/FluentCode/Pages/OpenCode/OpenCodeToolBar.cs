@@ -94,8 +94,9 @@ internal static class OpenCodeToolBar
 
     /// <summary>
     /// Width left for the row once <paramref name="reserved"/> DIP are kept for everything beside it. Below its natural
-    /// width the stock control moves commands behind its own "…" button; the floor keeps one command and that button.
+    /// width the stock control moves commands behind its own "…" button. The floor keeps <paramref name="keptWidth"/>
+    /// (the last command, with the separator before it when there is one) beside that button and the bar's focus room.
     /// </summary>
-    internal static double MaxWidth(double hostWidth, double reserved, double commandWidth)
-        => Math.Max(FocusRoom + commandWidth + OverflowButtonWidth, hostWidth - reserved);
+    internal static double MaxWidth(double hostWidth, double reserved, double keptWidth)
+        => Math.Max(2 * FocusRoom + keptWidth + OverflowButtonWidth, hostWidth - reserved);
 }

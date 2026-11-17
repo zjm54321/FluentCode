@@ -188,7 +188,7 @@ internal sealed class OpenCodePersistentPtyView : Grid
             (_back, "关闭终端（Ctrl+`）"),
         }) ToolTipService.SetToolTip(button, new ToolTip { Content = tooltip, Placement = PlacementMode.Top });
         // Stock CommandBar: Left/Right move between the commands, and what a narrow card cannot show goes behind the stock "…"
-        // (更多 first, × last). A command is its 40-DIP plate plus 1 DIP on each side, and the bar keeps 4 DIP of focus room
+        // (更多 first; × and its divider stay beside it). A command is its 40-DIP plate plus 1 DIP on each side, and the bar keeps 4 DIP of focus room
         // around the plates, which the margins take off again. So the plates and the 1×20 divider sit where the separate
         // Buttons did: first plate 6 DIP into the column, 2 between plates, last plate flush with its right edge.
         foreach (var command in new ICommandBarElement[] { _find, _copy, _paste, _more, OpenCodeToolBar.Separator(plateHeight: 40, lineHeight: 20, side: 7), _back })
@@ -254,7 +254,8 @@ internal sealed class OpenCodePersistentPtyView : Grid
         if (_header.ActualWidth <= 0) return; // Collapsed behind the end confirmation: keep the last fit.
         var reserved = _header.Padding.Left + _header.Padding.Right + 3 * _header.ColumnSpacing
             + _menuHost.ActualWidth + TitleMinWidth + _chips.ActualWidth + _tools.Margin.Left + _tools.Margin.Right;
-        _tools.MaxWidth = OpenCodeToolBar.MaxWidth(_header.ActualWidth, reserved, commandWidth: 42);
+        // × and the divider before it (42 + 15) never go behind "…": on a card too narrow for that, the title gives way.
+        _tools.MaxWidth = OpenCodeToolBar.MaxWidth(_header.ActualWidth, reserved, keptWidth: 42 + 15);
     }
 
     private void BuildConfirm()
