@@ -56,6 +56,38 @@ internal sealed partial class NativeUiRenderer
             return final;
         }
     }
+    /// <summary>
+    /// Holds the table and plans its column widths from the width the parent offers, in the measure pass, when that
+    /// width or the table's data has changed. The offer does not depend on the table's columns, so no plan can bring
+    /// about the width that asks for another plan. Planned from the table's own width, a table in a parent that sizes
+    /// to its content (a Row, a Box laid out as a row, a Col with an alignment) went back and forth between two plans
+    /// until XAML gave up: with text columns of 63 and 482 DIP it was 161 DIP wide while both shared, 148 with the
+    /// first as wide as its content, and 161 again.
+    /// The control turns the plan into pixels in its own size-changed handler, from its arranged width
+    /// (src/TableViewHeaderRow.cs:281-357); that cannot change what the parent offers.
+    /// </summary>
+    private sealed partial class TableHost : Panel
+    {
+        private double _offer; private bool _planned;
+        /// <summary>Sets the columns for an offered width.</summary>
+        internal Action<double>? Plan;
+        /// <summary>How often the columns were planned; the card probe reads it.</summary>
+        internal int Plans { get; private set; }
+        /// <summary>The data changed: the next measure pass plans again, for what is offered then.</summary>
+        internal void Replan() { _planned = false; InvalidateMeasure(); }
+        protected override Windows.Foundation.Size MeasureOverride(Windows.Foundation.Size available)
+        {
+            if (Children.Count == 0) return new(0, 0);
+            if (!_planned || available.Width != _offer) { _offer = available.Width; _planned = true; Plans++; Plan?.Invoke(_offer); }
+            Children[0].Measure(available);
+            return Children[0].DesiredSize;
+        }
+        protected override Windows.Foundation.Size ArrangeOverride(Windows.Foundation.Size final)
+        {
+            if (Children.Count > 0) Children[0].Arrange(new(0, 0, final.Width, final.Height));
+            return final;
+        }
+    }
     private sealed partial class ComponentColumn(int index) : TableViewColumn
     {
         public override FrameworkElement GenerateElement(TableViewCell cell, object? dataItem)
@@ -101,17 +133,16 @@ internal sealed partial class NativeUiRenderer
         if (type == "Table")
         {
             var table = new TableView { AutoGenerateColumns = false, IsReadOnly = true, CanResizeColumns = true, CanSortColumns = true, CanFilterColumns = false, MinHeight = 80, HorizontalAlignment = HorizontalAlignment.Stretch };
-            var visual = new Visual(table); string signature = ""; TableRow[] currentRows = [];
+            var tableHost = new TableHost { Children = { table } };
+            var visual = new Visual(tableHost); string signature = ""; TableRow[] currentRows = [];
             // Widths follow NativeUiTableLayout. `assigned` is what this code last set on each column: a column whose
             // width is something else was resized by the user (a drag sets pixels, a double-click on the sizer sets
             // Auto) and is left alone from then on.
             NativeUiTableLayout.Spec[] specs = []; GridLength[] assigned = [];
-            void PlanWidths()
+            void PlanWidths(double offer)
             {
                 if (visual.Disposed || table.Columns.Count != specs.Length) return;
-                // Before the first layout there is no width yet: every column is planned as if it fitted, and the
-                // SizeChanged below plans again with the real one.
-                var available = table.ActualWidth > 0 ? table.ActualWidth - NativeUiTableLayout.Slack : double.PositiveInfinity;
+                var available = NativeUiTableLayout.Available(offer);
                 var input = new NativeUiTableLayout.Spec[specs.Length];
                 for (var c = 0; c < specs.Length; c++)
                 {
@@ -129,8 +160,8 @@ internal sealed partial class NativeUiRenderer
                     if (!column.Width.Equals(width)) column.Width = width;
                 }
             }
-            // Only a change of width plans again: rows that grow or shrink change the height alone.
-            table.SizeChanged += (_, e) => { if (e.NewSize.Width != e.PreviousSize.Width) PlanWidths(); };
+            // Planned by the host, from the width it is offered: see TableHost.
+            tableHost.Plan = PlanWidths;
             visual.Apply = node =>
             {
                 NativeUiTheme.Table(table, _root.ActualTheme);
@@ -139,8 +170,8 @@ internal sealed partial class NativeUiRenderer
                 table.MaxHeight = NativeUiTableLayout.MaxHeight(rows.Length);
                 // The columns are rebuilt only when their names change, so widths the user set and the sort order
                 // survive a re-render, also one that adds or removes rows.
-                var nextSignature = string.Join("\0", columns);
-                if (signature != nextSignature)
+                var nextSignature = string.Join("\0", columns); var rebuilt = signature != nextSignature;
+                if (rebuilt)
                 {
                     table.Columns.Clear(); assigned = new GridLength[columns.Length];
                     for (var c = 0; c < columns.Length; c++)
@@ -151,7 +182,7 @@ internal sealed partial class NativeUiRenderer
                     currentRows = []; signature = nextSignature;
                 }
                 if (currentRows.Length != rows.Length) currentRows = rows.Select((_, i) => new TableRow(i, columns.Length)).ToArray();
-                specs = new NativeUiTableLayout.Spec[columns.Length];
+                var earlier = specs; specs = new NativeUiTableLayout.Spec[columns.Length];
                 for (var c = 0; c < columns.Length; c++)
                 {
                     var index = c; var values = rows.Select(row => index < row.Count ? row[index] : null);
@@ -171,7 +202,7 @@ internal sealed partial class NativeUiRenderer
                     if (slot.Children.Count != 1 || !ReferenceEquals(slot.Children[0], child)) { Detach(child); slot.Children.Clear(); slot.Children.Add(child); }
                 }
                 if (!ReferenceEquals(table.ItemsSource, currentRows)) table.ItemsSource = currentRows;
-                PlanWidths();
+                if (rebuilt || !specs.AsSpan().SequenceEqual(earlier)) tableHost.Replan();
             }; return visual;
         }
         if (type != "Chart") return null;

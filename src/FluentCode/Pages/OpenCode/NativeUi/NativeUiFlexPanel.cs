@@ -22,24 +22,38 @@ internal sealed partial class NativeUiFlexPanel : Panel
         => Math.Max(0, child.Tag is NativeUiElement node ? NativeUiComponentTheme.Number(node, "flex") : Equals(child.Tag, "native-ui-spacer") ? 1 : 0);
     // A Box with its own width (px or %) keeps it instead of stretching across a column.
     private static bool Sized(FrameworkElement child, string key) => child.Tag is NativeUiElement node && NativeUiTheme.Prop(node, key) is double or string { Length: > 0 };
-    private List<List<Cell>> Lines(Size available)
+    // Whether the last measure gave the flex children shares of a known length. ArrangeOverride follows it: XAML
+    // measures again before it arranges whenever a child, the model or the offered size has changed.
+    private bool _shared;
+    // Only MeasureOverride measures (`measuring`); arranging places the children at the sizes they reported.
+    // A child measured again while arranging can report another size than in the measure pass, and XAML then sends
+    // the panel back to measure, which restores the first size, without end (a layout cycle). Two ways it happened:
+    // XAML floors the size it offers to whole pixels from a float, so at 125%, 150% or 175% about four sizes in ten
+    // arrive one pixel short when a child is offered exactly the size it asked for; and a flex child of a Box that
+    // is as wide as its content was measured at its own width and then squeezed to an equal share.
+    private List<List<Cell>> Lines(Size available, bool measuring)
     {
         var wrap = NativeUiTheme.Flag(Model, "wrap"); var mainLimit = Row ? available.Width : available.Height;
         var children = Children.OfType<FrameworkElement>().ToArray();
         // A column only has free space to share when the Box sets its own height (CSS auto height has none).
         var share = !wrap && double.IsFinite(mainLimit) && (Row || NativeUiTheme.Prop(Model, "height") is not null) && children.Any(child => Flex(child) > 0);
+        double Main(FrameworkElement child) => Row ? child.DesiredSize.Width : child.DesiredSize.Height;
         double Measure(FrameworkElement child, double main)
         {
-            child.Measure(Row ? new(main, available.Height) : new(available.Width, main));
-            return Row ? child.DesiredSize.Width : child.DesiredSize.Height;
+            if (measuring) child.Measure(Row ? new(main, available.Height) : new(available.Width, main));
+            return Main(child);
         }
+        if (measuring) _shared = share;
         var mains = new double[children.Length];
         // A percentage on the main axis resolves against this Box, so offer it the whole line.
         for (var i = 0; i < children.Length; i++) if (!share || Flex(children[i]) == 0) mains[i] = Measure(children[i], NativeUiBoxHost.Percent(children[i].Tag, Row ? "width" : "height") is not null ? mainLimit : double.PositiveInfinity);
         if (share)
         {
-            var shares = NativeUiStyleMath.FlexShares(mainLimit - mains.Sum() - Gap * Math.Max(0, children.Length - 1), children.Select(Flex).ToArray());
-            for (var i = 0; i < children.Length; i++) if (Flex(children[i]) > 0) { mains[i] = shares[i]; Measure(children[i], mains[i]); }
+            var free = mainLimit - mains.Sum() - Gap * Math.Max(0, children.Length - 1); var flex = children.Select(Flex).ToArray();
+            // The shares the children were measured at. A Box as wide as its content measured them without a limit:
+            // arranged, none of them gets less than it reported then, so each keeps its own width.
+            var shares = measuring || _shared ? NativeUiStyleMath.FlexShares(free, flex) : NativeUiStyleMath.FlexShares(free, flex, children.Select(Main).ToArray());
+            for (var i = 0; i < children.Length; i++) if (flex[i] > 0) { mains[i] = shares[i]; Measure(children[i], mains[i]); }
         }
         var lines = new List<List<Cell>> { new() }; var used = 0d;
         for (var i = 0; i < children.Length; i++)
@@ -52,12 +66,12 @@ internal sealed partial class NativeUiFlexPanel : Panel
     }
     protected override Size MeasureOverride(Size availableSize)
     {
-        var lines = Lines(availableSize); var main = lines.Max(line => line.Sum(cell => cell.Main) + Gap * Math.Max(0, line.Count - 1)); var cross = lines.Sum(line => line.Select(cell => cell.Cross).DefaultIfEmpty().Max()) + Gap * Math.Max(0, lines.Count - 1);
+        var lines = Lines(availableSize, measuring: true); var main = lines.Max(line => line.Sum(cell => cell.Main) + Gap * Math.Max(0, line.Count - 1)); var cross = lines.Sum(line => line.Select(cell => cell.Cross).DefaultIfEmpty().Max()) + Gap * Math.Max(0, lines.Count - 1);
         return Row ? new(main, cross) : new(cross, main);
     }
     protected override Size ArrangeOverride(Size finalSize)
     {
-        var lines = Lines(finalSize); var mainAvailable = Row ? finalSize.Width : finalSize.Height; var crossAvailable = Row ? finalSize.Height : finalSize.Width; var crossPosition = 0d;
+        var lines = Lines(finalSize, measuring: false); var mainAvailable = Row ? finalSize.Width : finalSize.Height; var crossAvailable = Row ? finalSize.Height : finalSize.Width; var crossPosition = 0d;
         foreach (var line in lines)
         {
             var baseMain = line.Sum(cell => cell.Main); var free = Math.Max(0, mainAvailable - baseMain - Gap * Math.Max(0, line.Count - 1)); var totalFlex = line.Sum(cell => cell.Flex);

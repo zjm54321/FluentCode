@@ -155,7 +155,7 @@ internal sealed class ProbeWindow
     /// <summary>What PrintWindow gave last for the top of the page: the empty page before a card, then that card.</summary>
     private byte[] _previous = [];
     /// <summary>The tables of the current card and every width each of them was given, in order, with the time.</summary>
-    private readonly List<(FrameworkElement Table, List<double> Widths, List<long> At)> _tables = [];
+    private readonly List<(FrameworkElement Table, FrameworkElement? Host, List<double> Widths, List<long> At)> _tables = [];
     /// <summary>
     /// Set when the layout of the current card did not come to rest: a layout pass failed (a layout cycle) or, with
     /// --passive, an error reached the application's handler or the page stopped laying out. The card is reported as it
@@ -303,22 +303,31 @@ internal sealed class ProbeWindow
     }
 
     /// <summary>
-    /// Counts how often each table of the card plans its column widths. The renderer plans once when it draws the
-    /// table and again on every change of the table's width (its SizeChanged handler, NativeUiRenderer.Data.cs); this
-    /// handler sees the same events, so "plans" in the data line is 1 + the changes of width, and "widths" shows
-    /// whether the table settled or kept shrinking. The tables are taken from the renderer's own list before the first
+    /// Counts how often each table of the card plans its column widths, and records every change of its width
+    /// ("widths": whether the table settled, kept shrinking or went back and forth). The renderer plans in the measure
+    /// pass of the table's host, from the width the parent offers, and counts that itself (TableHost.Plans,
+    /// NativeUiRenderer.Data.cs): that count is "plans", and "offer" is the width last offered. A build through
+    /// 1.2611.24 has no host: it planned once when it drew the table and again on every change of the table's width,
+    /// so there "plans" is 1 + the changes of width. The tables are taken from the renderer's own list before the first
     /// layout pass, so none is missed, also one that is not in the tree (the content of a Popover).
     /// </summary>
     private void WatchTables(object view)
     {
         foreach (var visual in Visuals(view))
         {
-            if (ElementOf(visual) is not { } table || table.GetType().Name != "TableView") continue;
+            if (ElementOf(visual) is not { } element) continue;
+            var host = element.GetType().Name == "TableHost" ? element : null;
+            var table = host is Panel { Children.Count: 1 } panel ? panel.Children[0] as FrameworkElement : element;
+            if (table is null || table.GetType().Name != "TableView") continue;
             var widths = new List<double>(); var at = new List<long>();
             table.SizeChanged += (_, e) => { if (e.NewSize.Width != e.PreviousSize.Width) { widths.Add(Math.Round(e.NewSize.Width, 2)); at.Add(Clock.ElapsedMilliseconds); } };
-            _tables.Add((table, widths, at));
+            _tables.Add((table, host, widths, at));
         }
     }
+
+    /// <summary>The width an element was last offered by its parent; a parent that sets no limit offers "unlimited".</summary>
+    private static object Offer(FrameworkElement element)
+        => Microsoft.UI.Xaml.Controls.Primitives.LayoutInformation.GetAvailableSize(element).Width is var width && double.IsFinite(width) ? Math.Round(width, 2) : "unlimited";
 
     /// <summary>Everything the renderer of the card has made, in its own list (NativeUiRenderer._visuals), and the element of one entry.</summary>
     private static IEnumerable<object> Visuals(object view)
@@ -385,7 +394,8 @@ internal sealed class ProbeWindow
         {
             inTree = entry.Table.XamlRoot is not null && entry.Table.ActualWidth > 0,
             width = Math.Round(entry.Table.ActualWidth, 2),
-            plans = 1 + entry.Widths.Count,
+            plans = entry.Host?.GetType().GetProperty("Plans", Any)?.GetValue(entry.Host) is int count ? count : 1 + entry.Widths.Count,
+            offer = Offer(entry.Host ?? entry.Table),
             widths = entry.Widths.ToArray(),
             atMs = entry.At.Select(time => time - _cardStart).ToArray(),
             quietMs = entry.At.Count > 0 ? now - entry.At[^1] : -1,

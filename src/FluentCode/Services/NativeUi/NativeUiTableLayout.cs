@@ -22,6 +22,11 @@ namespace FluentCode.Services.NativeUi;
 /// in proportion to their text, each at least <see cref="Floor"/> wide. A text column counts as short while giving
 /// it its full width still leaves the longer ones at least an equal share.</item>
 /// <item>Only when even that is not enough the columns keep their minimum and the control scrolls sideways.</item>
+/// <item>The width the rule plans for is the one the table's parent offers, never the table's own: a table whose
+/// width comes from its columns would otherwise change the width that the plan was made for. A parent that offers
+/// no limit (a Row, a Box laid out as a row) gets the plan of item 3. The control gives a sharing column its least
+/// width when nothing sets the table's width, so every wrapping column is then <see cref="Floor"/> wide, or as wide
+/// as its text when that is less, and the table is as narrow as this rule lets it be.</item>
 /// </list>
 /// A column the user resized is not planned again: it keeps its width and the others share the rest.
 /// The widths of text are estimated from the characters, not measured: the estimate decides who is short, who is
@@ -74,6 +79,9 @@ internal static class NativeUiTableLayout
     internal readonly record struct Spec(Kind Kind, double Natural, double Floor, double? Taken = null);
     /// <summary>What to set on the column: content width (<see cref="Auto"/>) or a share of the rest (<see cref="Star"/>, at least <see cref="Min"/>).</summary>
     internal readonly record struct Width(bool Planned, bool Auto, double Star, double Min);
+
+    /// <summary>The room for the columns of a table whose parent offers it <paramref name="offer"/>; no limit stays no limit.</summary>
+    internal static double Available(double offer) => double.IsFinite(offer) ? Math.Max(0, offer - Slack) : double.PositiveInfinity;
 
     internal static Width[] Plan(IReadOnlyList<Spec> columns, double available)
     {
