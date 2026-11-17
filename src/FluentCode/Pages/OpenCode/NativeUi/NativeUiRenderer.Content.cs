@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using FluentCode.Services.NativeUi;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -129,31 +131,44 @@ internal sealed partial class NativeUiRenderer
     {
         var panel = new StackPanel { Spacing = NativeUiTheme.Gap(2) }; var description = NativeUiComponentTheme.Text(""); var urlText = NativeUiComponentTheme.Text("", true); var load = new Button { Content = "点击加载" }; var image = new Image { Visibility = Visibility.Collapsed, MaxHeight = 480 }; var placeholder = MediaPreview("image", description, load); var frame = new Border { Child = new Grid { Children = { image, placeholder } } };
         panel.Children.Add(frame); panel.Children.Add(urlText); var visual = new Visual(panel); string current = ""; var generation = 0; var aspect = 1.5;
+        var auto = new AutoStart(panel); CancellationTokenSource? pending = null; var requested = false; var loading = false;
+        // Ends whatever load is under way: its result is dropped and its place in the download queue is given up.
+        void Abandon() { generation++; loading = false; pending?.Cancel(); pending?.Dispose(); pending = null; }
         void ImageSize() { image.Height = placeholder.Height = Math.Clamp((frame.ActualWidth > 0 ? frame.ActualWidth : 320) / aspect, 80, 480); }
         frame.SizeChanged += (_, _) => ImageSize();
-        load.Click += async (_, _) =>
+        // One routine for both ways in. byItself: the card started it, so it takes one of the shared download
+        // places; a click never waits for one.
+        async Task Load(bool byItself)
         {
-            if (visual.Disposed || !NativeUiImages.Https(current)) return;
-            var source = current; var version = ++generation; load.IsEnabled = false; load.Content = "正在加载…";
+            if (visual.Disposed || !NativeUiMediaPolicy.Https(current)) return;
+            Abandon(); pending = new(); var token = pending.Token;
+            var source = current; var version = generation; requested = loading = true; NativeUiFocus.Release(load); load.IsEnabled = false; load.Content = "正在加载…";
             try
             {
-                var bytes = await NativeUiImages.LoadAsync(source);
+                byte[] bytes;
+                using (byItself ? await NativeUiAutoLoad.Downloads.EnterAsync(token) : null) bytes = await NativeUiImages.LoadAsync(source, token);
                 if (visual.Disposed || version != generation) return;
                 using var stream = new Windows.Storage.Streams.InMemoryRandomAccessStream();
                 using (var writer = new Windows.Storage.Streams.DataWriter(stream)) { writer.WriteBytes(bytes); await writer.StoreAsync(); writer.DetachStream(); }
                 stream.Seek(0); var bitmap = new BitmapImage { DecodePixelWidth = 1280 }; await bitmap.SetSourceAsync(stream);
                 if (visual.Disposed || version != generation) return;
-                image.Source = bitmap; image.Visibility = Visibility.Visible; placeholder.Visibility = Visibility.Collapsed;
+                image.Source = bitmap; image.Visibility = Visibility.Visible; NativeUiFocus.Release(placeholder); placeholder.Visibility = Visibility.Collapsed;
             }
-            catch (Exception error) { if (!visual.Disposed && version == generation) { load.Content = "加载失败，点击重试"; ToolTipService.SetToolTip(load, error.Message); load.IsEnabled = true; } }
-        };
+            catch (Exception error) { if (!visual.Disposed && version == generation) { load.Content = "加载失败，点击重试"; ToolTipService.SetToolTip(load, NativeUiAutoLoad.FailureText(error)); load.IsEnabled = true; } }
+            finally { if (version == generation) loading = false; }
+        }
+        load.Click += async (_, _) => await Load(false);
         visual.Apply = node =>
         {
             var source = S(node, "src"); description.Text = S(node, "alt"); urlText.Text = source;
-            if (source != current) { current = source; generation++; image.Source = null; image.Visibility = Visibility.Collapsed; placeholder.Visibility = Visibility.Visible; load.Content = "点击加载"; }
-            load.IsEnabled = NativeUiImages.Https(source); if (!load.IsEnabled) load.Content = "仅支持 HTTPS 图片";
+            if (source != current) { Abandon(); current = source; requested = false; image.Source = null; image.Visibility = Visibility.Collapsed; placeholder.Visibility = Visibility.Visible; load.Content = "点击加载"; }
+            var decision = LoadDecision("Image", source);
+            load.IsEnabled = decision != NativeUiAutoLoadDecision.Refused && !loading; if (decision == NativeUiAutoLoadDecision.Refused) load.Content = "仅支持 HTTPS 图片";
             image.Stretch = S(node, "fit") == "contain" ? Stretch.Uniform : Stretch.UniformToFill; aspect = Math.Clamp(N(node, "aspectRatio", 1.5), 0.2, 5); ImageSize(); AutomationProperties.SetName(image, S(node, "alt"));
             frame.CornerRadius = placeholder.CornerRadius = NativeUiComponentTheme.Radius(P(node, "radius"));
-        }; visual.Cleanup = () => { generation++; image.Source = null; }; return visual;
+            // The frame already has the picture's height (ImageSize), so nothing moves when it arrives. A failed
+            // load is not tried again by itself: the button says so and retries.
+            auto.Want(decision == NativeUiAutoLoadDecision.Automatic && !requested, () => _ = Load(true));
+        }; visual.Cleanup = () => { auto.Detach(); Abandon(); image.Source = null; }; return visual;
     }
 }

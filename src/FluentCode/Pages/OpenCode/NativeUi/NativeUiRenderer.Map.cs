@@ -100,10 +100,14 @@ internal sealed partial class NativeUiRenderer
         var visual = new Visual(panel); var gate = new NativeUiLoadGate(); MapControl? control = null; NativeUiTileClient? tiles = null; NativeUiBaiduTileSource? baiduTiles = null;
         NativeUiMapContext? context = null; MemoryLayer? points = null; MemoryLayer? route = null; NativeUiElement[] markers = []; var generation = 0;
         ZoomInOutWidget? zoom = null;
+        var auto = new AutoStart(panel); var automatic = false; var failed = false; bool? shown = null;
+        // Waiting for a click, there is no map area until the map is there. Loading by itself, the area keeps its
+        // place from the start, so the card does not grow when the map arrives; a map that failed gives it back.
+        void Box() { if (control is null) host.Visibility = automatic && !failed && load.IsEnabled && !visual.Disposed ? Visibility.Visible : Visibility.Collapsed; }
         void StopMap()
         {
             generation++; control?.Dispose(); control = null; tiles?.Dispose(); tiles = null; baiduTiles?.Dispose(); baiduTiles = null; points = route = null; context = null; zoom = null;
-            host.Children.Clear(); host.Visibility = fit.Visibility = Visibility.Collapsed;
+            host.Children.Clear(); host.Visibility = fit.Visibility = Visibility.Collapsed; Box();
         }
         (MPoint Point, NativeUiElement Marker)[] Projected() => markers.Where(marker => NativeUiCoordinates.Valid(new(N(marker, "lat"), N(marker, "lng"))))
             .Select(marker => { var xy = NativeUiCoordinates.Project(new(N(marker, "lat"), N(marker, "lng")), context?.Settings.Provider ?? NativeUiMapProvider.OpenStreetMap); return (new MPoint(xy.X, xy.Y), marker); }).ToArray();
@@ -159,15 +163,17 @@ internal sealed partial class NativeUiRenderer
             route.FeaturesWereModified(); control.RefreshGraphics();
         }
         fit.Click += (_, _) => Fit();
-        load.Click += async (_, _) =>
+        // One routine for both ways in: the button, and the card itself once it is near the visible part of the
+        // transcript. Tiles are asked of the provider chosen in the settings, with that provider's own limits.
+        async Task Load()
         {
             if (visual.Disposed || !gate.Request()) return;
-            StopMap(); var version = generation; load.IsEnabled = false; load.Content = "正在加载地图…";
+            failed = false; StopMap(); var version = generation; NativeUiFocus.Release(load); load.IsEnabled = false; load.Content = "正在加载地图…";
             try
             {
                 context = await GetMapContextAsync();
                 if (visual.Disposed || version != generation) return;
-                void TileFailed() => panel.DispatcherQueue.TryEnqueue(() => { if (!visual.Disposed && version == generation) { StopMap(); status.Text = "地图瓦片不可用，已保留地点列表；可重试或更换提供方。"; load.Content = "重试加载地图"; } });
+                void TileFailed() => panel.DispatcherQueue.TryEnqueue(() => { if (!visual.Disposed && version == generation) { failed = true; StopMap(); status.Text = "地图瓦片不可用，已保留地点列表；可重试或更换提供方。"; load.Content = "重试加载地图"; } });
                 IHttpTileSource source;
                 if (context.Settings.Provider == NativeUiMapProvider.Baidu)
                 { baiduTiles = new(context); baiduTiles.Failed += TileFailed; source = baiduTiles; }
@@ -198,15 +204,19 @@ internal sealed partial class NativeUiRenderer
                 status.Text = NativeUiMapProviders.Name(context.Settings.Provider) + " · 拖动平移，右上角或滚轮缩放；连线仅表示地点顺序。"; load.Content = "重新加载地图";
             }
             catch (Exception error) when (error is not OutOfMemoryException)
-            { if (!visual.Disposed && version == generation) { StopMap(); status.Text = error is NotSupportedException ? error.Message : "地图加载失败；仍可使用地点列表。请检查网络与地图设置。"; load.Content = "重试加载地图"; } }
+            { if (!visual.Disposed && version == generation) { failed = true; StopMap(); status.Text = error is NotSupportedException ? error.Message : "地图加载失败；仍可使用地点列表。请检查网络与地图设置。"; load.Content = "重试加载地图"; } }
             finally { if (!visual.Disposed) load.IsEnabled = true; }
-        };
+        }
+        load.Click += async (_, _) => await Load();
         visual.Apply = node =>
         {
             markers = type == "MapMarker" ? [node] : (P(node, "markers") as IReadOnlyList<object?> ?? []).OfType<NativeUiElement>().ToArray();
             var identity = NativeUiValues.ToJson(markers)?.ToJsonString() ?? "";
-            if (gate.Source != identity) { StopMap(); gate.Bind(identity); load.Content = "加载地图"; status.Text = "点击后才会向设置中的提供方请求地图瓦片。"; }
+            automatic = LoadDecision(type, null) == NativeUiAutoLoadDecision.Automatic; var changed = gate.Source != identity;
+            if (changed) { failed = false; StopMap(); gate.Bind(identity); load.Content = "加载地图"; }
+            if (changed || shown != automatic) { shown = automatic; if (!gate.Requested) status.Text = automatic ? "即将向设置中的提供方请求地图瓦片。" : "点击后才会向设置中的提供方请求地图瓦片。"; }
             load.IsEnabled = markers.Any(marker => NativeUiCoordinates.Valid(new(N(marker, "lat"), N(marker, "lng"))));
+            host.MinHeight = automatic ? Math.Clamp(N(node, "height", 320), 180, 640) : 0; Box();
             var cards = new List<UIElement>(); var selected = NativeUiValues.Text(Field(visual, key, "selected", ""));
             for (var i = 0; i < markers.Length; i++)
             {
@@ -222,7 +232,9 @@ internal sealed partial class NativeUiRenderer
                 var border = new Border { Child = body }; NativeUiTheme.Card(border, body, new("Card", new Dictionary<string, object?> { ["variant"] = selected == label ? "soft" : "outline", ["padding"] = 3d })); cards.Add(border);
             }
             Sync(locations, cards); Features(); if (control is not null) control.Height = Math.Clamp(N(node, "height", 320), 180, 640);
+            // A map that failed is not tried again by itself: the button retries.
+            auto.Want(automatic && load.IsEnabled && !gate.Requested, () => _ = Load());
         };
-        visual.Cleanup = StopMap; return visual;
+        visual.Cleanup = () => { auto.Detach(); StopMap(); }; return visual;
     }
 }

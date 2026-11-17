@@ -129,7 +129,7 @@ internal sealed partial class NativeUiRenderer
             case "IconButton":
                 var iconButton = new Button(); var iconVisual = new Visual(iconButton);
                 iconButton.Click += async (_, _) => { if (!iconVisual.Disposed && P(iconVisual.Model, "action") is NativeUiActionPlan plan) await _runtime.ExecuteAsync(plan); };
-                iconVisual.Apply = node => { iconButton.Content = NativeUiTheme.Icon(S(node, "icon")); AutomationProperties.SetName(iconButton, S(node, "label") is { Length: > 0 } label ? label : S(node, "icon")); ToolTipService.SetToolTip(iconButton, S(node, "label")); NativeUiTheme.Button(iconButton, node); iconButton.IsEnabled = !_runtime.IsExecuting; }; return iconVisual;
+                iconVisual.Apply = node => { iconButton.Content = NativeUiTheme.Icon(S(node, "icon")); AutomationProperties.SetName(iconButton, S(node, "label") is { Length: > 0 } label ? label : S(node, "icon")); ToolTipService.SetToolTip(iconButton, S(node, "label")); NativeUiTheme.Button(iconButton, node); NativeUiFocus.Enable(iconButton, !_runtime.IsExecuting); }; return iconVisual;
             case "Pressable":
                 var tileContent = new StackPanel { Spacing = NativeUiTheme.Gap(2) };
                 // A stock Button, neutral at rest (NativeUiPressableButton): hover, pressed, focus and Narrator come from the platform.

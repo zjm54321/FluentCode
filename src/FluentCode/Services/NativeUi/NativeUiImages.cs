@@ -8,19 +8,20 @@ using System.Threading.Tasks;
 
 namespace FluentCode.Services.NativeUi;
 
-// Invoked only by the image's explicit load button; redirects cannot downgrade to HTTP.
+// Invoked by the image's load button or, with the switch on, by the card itself once the picture is near the
+// visible part of the transcript. Redirects cannot downgrade to HTTP or carry credentials.
 internal static class NativeUiImages
 {
     private const int MaxBytes = 8 * 1024 * 1024;
     internal static bool Https(string value) => NativeUiSafety.HttpUrl(value) && new Uri(value).Scheme == "https";
-    internal static async Task<byte[]> LoadAsync(string value)
+    internal static async Task<byte[]> LoadAsync(string value, CancellationToken cancellationToken = default)
     {
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken); deadline.CancelAfter(TimeSpan.FromSeconds(30));
         using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, Credentials = null };
         using var client = new HttpClient(handler); var uri = new Uri(value);
         for (var redirects = 0; redirects <= 5; redirects++)
         {
-            if (!Https(uri.AbsoluteUri)) throw new InvalidOperationException("图片和重定向必须使用 HTTPS");
+            if (!NativeUiMediaPolicy.Https(uri.AbsoluteUri)) throw new InvalidOperationException("图片和重定向必须使用 HTTPS");
             using var response = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
             if ((int)response.StatusCode is >= 300 and <= 399 && response.Headers.Location is { } location) { uri = location.IsAbsoluteUri ? location : new Uri(uri, location); continue; }
             response.EnsureSuccessStatusCode();

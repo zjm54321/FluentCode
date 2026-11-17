@@ -264,6 +264,13 @@ internal sealed class ProbeWindow
             Native.GetWindowRect(_hwnd, out var rect);
             Log($"scale={_root.XamlRoot.RasterizationScale} dpi={Native.GetDpiForWindow(_hwnd)} theme={_root.RequestedTheme} width={_width} window=({rect.Left},{rect.Top})-({rect.Right},{rect.Bottom}) product={ProbeApp.Product.GetName().Version} cards={_cards.Length} mode={(_island is null ? "window" : "island")} display-timeout={_displayTimeout} idle={Native.IdleSeconds():F0}");
             var viewType = ProbeApp.Product.GetType("FluentCode.Pages.OpenCode.OpenCodeNativeUiPartView", true)!;
+            if (Program.Arguments.Contains("--focus-jump"))
+            {
+                await FocusJump();
+                Log("DONE"); Native.ShowWindow(_hwnd, Native.SwHide); Environment.Exit(0);
+            }
+            var media = Program.Option("--media", "");
+            if (media.Length > 0) await MediaSettings(media == "off");
             for (var index = 0; index < _cards.Length; index++)
             {
                 var path = _cards[index];
@@ -282,7 +289,9 @@ internal sealed class ProbeWindow
                 Send();
                 WatchTables(view);
                 if (Program.Arguments.Contains("--popover-content")) LayOutPopovers(view);
+                if (media.Length > 0) await MediaWait();
                 await Report(name, view, card);
+                if (media.Length > 0) MediaReport(name, card);
                 if (Program.Arguments.Contains("--error-paths") && !_broken) await ErrorPaths(name, view, card, Send);
                 (view as IDisposable)?.Dispose();
                 // A page whose layout did not come to rest lays out nothing more, also after the card is taken out (measured:
@@ -300,6 +309,228 @@ internal sealed class ProbeWindow
             Environment.Exit(0);
         }
         catch (Exception error) { Fail("FAILED " + (error is TargetInvocationException { InnerException: { } inner } ? inner : error)); }
+    }
+
+    // ---- where the focus goes after a click nothing handles (--focus-jump) ----------------------------------------------
+
+    /// <summary>
+    /// No card is drawn. A stock ScrollView stands over a tall column: one control at the top, 3,000 DIP of plain
+    /// space, then a button and a plain block (the place of a loaded picture) at the bottom. Scrolled to the bottom,
+    /// the probe calls what the ScrollView itself calls when a left click reaches it unhandled, Focus(Pointer)
+    /// (microsoft-ui-xaml, winui3/release/2.6.5, src/controls/dev/ScrollView/ScrollView.cpp:680-701), and reads
+    /// which element has the focus and where the view is, before and after. Then the bottom button is focused and
+    /// hidden (a focused control that goes away), and last the top control is focused as the keyboard does it, which
+    /// must scroll. Last the product's own rule for a control that goes away (NativeUiFocus.Release) is called before
+    /// the button is hidden. Each is done with the top control a Button and a TextBox, and with the ScrollView as it is
+    /// when nothing sets IsTabStop (its own style says False once it is in the tree) and with the value the fix sets, True.
+    /// What this does NOT show: Windows gives a disabled window no keyboard focus, and without it XAML raises no
+    /// GotFocus, so what a control does when it receives the focus (a text box scrolls itself into view) is not run.
+    /// The lines say where the focus goes, not that the view then jumps.
+    /// No input is sent. The window is disabled first (EnableWindow false): Windows then refuses to give it the
+    /// keyboard focus, so XAML's own request for it cannot make the window active; the probe checks that after every
+    /// call and stops at once if the window is active or in front.
+    /// </summary>
+    private async Task FocusJump()
+    {
+        Native.EnableWindow(_hwnd, false);
+        Log($"FOCUS window enabled={Native.IsWindowEnabled(_hwnd)} win32-focus={Native.GetFocus():X}");
+        if (Native.IsWindowEnabled(_hwnd)) Fail("FOCUS: the window could not be disabled; nothing was measured", 4);
+        _scroll.Visibility = Visibility.Collapsed;
+        string Focused()
+        {
+            var element = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(_root.XamlRoot);
+            return element is null ? "nothing" : element.GetType().Name + (element is FrameworkElement { Name.Length: > 0 } named ? " '" + named.Name + "'" : "") + (element is Control control ? " (" + control.FocusState + ")" : "");
+        }
+        foreach (var text in new[] { false, true })
+            foreach (var tabStop in new[] { false, true })
+            {
+                Control top = text ? new TextBox { Name = "top", Width = 300, HorizontalAlignment = HorizontalAlignment.Left } : new Button { Name = "top", Content = "top" };
+                var load = new Button { Name = "load", Content = "load" };
+                var column = new StackPanel { Children = { top, new Border { Height = 3000 }, load, new Border { Name = "picture", Height = 300, Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x80, 0x80, 0x80)) }, new Button { Name = "after", Content = "after" } } };
+                var view = new ScrollView { Name = "transcript", Content = column, Height = 600, VerticalAlignment = VerticalAlignment.Top };
+                if (tabStop) view.IsTabStop = true;
+                _root.Children.Add(view);
+                async Task Rest(int milliseconds = 300) { for (var waited = 0; waited < milliseconds; waited += 100) { await Task.Delay(100); Pass(); Guard("focus"); } }
+                async Task Bottom() { view.ScrollTo(0, view.ScrollableHeight, new ScrollingScrollOptions(ScrollingAnimationMode.Disabled, ScrollingSnapPointsMode.Ignore)); await Rest(); }
+                string State() => $"offset={Math.Round(view.VerticalOffset, 1)} of {Math.Round(view.ScrollableHeight, 1)} focus={Focused()}";
+                var label = $"FOCUS top={(text ? "TextBox" : "Button")} scroll-view-tab-stop={view.IsTabStop}{(tabStop ? " (set, as the fix does)" : " (from the control's own style)")}";
+                await Rest(); await Bottom();
+                Log($"{label} | 1 scrolled to the bottom: {State()}");
+                var took = view.Focus(FocusState.Pointer);
+                Guard("focus"); await Rest();
+                Log($"{label} | 2 unhandled click = ScrollView.Focus(Pointer) returned {took}: {State()} win32-focus={Native.GetFocus():X}");
+                await Bottom();
+                took = load.Focus(FocusState.Pointer); Guard("focus"); await Rest();
+                Log($"{label} | 3 click on the bottom button = Focus(Pointer) returned {took}: {State()}");
+                load.Visibility = Visibility.Collapsed; await Rest();
+                Log($"{label} | 4 the focused bottom button is hidden: {State()}");
+                load.Visibility = Visibility.Visible; await Bottom();
+                took = load.Focus(FocusState.Keyboard); Guard("focus"); await Rest(); await Bottom();
+                Log($"{label} | 5 bottom button focused by keyboard, view at the bottom again: {State()}");
+                load.Visibility = Visibility.Collapsed; await Rest();
+                Log($"{label} | 6 the keyboard-focused bottom button is hidden: {State()}");
+                load.Visibility = Visibility.Visible; await Bottom();
+                took = top.Focus(FocusState.Keyboard); Guard("focus"); await Rest();
+                Log($"{label} | 7 top control focused by keyboard = Focus(Keyboard) returned {took}: {State()}");
+                // The product's own rule for a control that a card takes away (absent in builds before the fix).
+                var release = ProbeApp.Product.GetType("FluentCode.Pages.OpenCode.NativeUiFocus")?.GetMethod("Release", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                if (release is null) Log($"{label} | 8-9 skipped: this product build has no NativeUiFocus.Release");
+                else
+                {
+                    await Bottom();
+                    took = load.Focus(FocusState.Pointer); Guard("focus"); await Rest();
+                    release.Invoke(null, [load]); Guard("focus"); load.Visibility = Visibility.Collapsed; await Rest();
+                    Log($"{label} | 8 clicked bottom button released by the product's rule, then hidden: {State()}");
+                    load.Visibility = Visibility.Visible; await Bottom();
+                    took = load.Focus(FocusState.Keyboard); Guard("focus"); await Rest(); await Bottom();
+                    release.Invoke(null, [load]); Guard("focus"); load.Visibility = Visibility.Collapsed; await Rest();
+                    Log($"{label} | 9 keyboard-focused bottom button released by the product's rule, then hidden: {State()}");
+                }
+                _root.Children.Remove(view); await Rest(200);
+            }
+    }
+
+    // ---- pictures, players and maps (--media on|off) -----------------------------------------------------------------
+
+    /// <summary>
+    /// Every request the product's code sends in this process and how each ended (the status, or the error's type and
+    /// first words), from the runtime's own notices.
+    /// </summary>
+    private sealed class HttpWatch : IObserver<System.Diagnostics.DiagnosticListener>, IObserver<KeyValuePair<string, object?>>
+    {
+        internal readonly List<(long At, string Host)> Requests = [];
+        internal readonly List<string> Ends = [];
+        public void OnNext(System.Diagnostics.DiagnosticListener listener) { if (listener.Name == "HttpHandlerDiagnosticListener") listener.Subscribe(this); }
+        public void OnNext(KeyValuePair<string, object?> notice)
+        {
+            if (notice.Value is not { } data) return;
+            var address = (data.GetType().GetProperty("Request")?.GetValue(data) as System.Net.Http.HttpRequestMessage)?.RequestUri;
+            var host = address is null ? "?" : address.Scheme + "://" + address.Host;
+            if (notice.Key == "System.Net.Http.HttpRequestOut.Start" && address is not null)
+                lock (Requests) Requests.Add((Clock.ElapsedMilliseconds, host));
+            else if (notice.Key == "System.Net.Http.HttpRequestOut.Stop")
+                lock (Requests) Ends.Add(host + " " + (data.GetType().GetProperty("Response")?.GetValue(data) is System.Net.Http.HttpResponseMessage response ? ((int)response.StatusCode).ToString(Invariant) : data.GetType().GetProperty("RequestTaskStatus")?.GetValue(data)?.ToString()));
+            else if (notice.Key == "System.Net.Http.Exception" && data.GetType().GetProperty("Exception")?.GetValue(data) is Exception error)
+                lock (Requests) Ends.Add(host + " " + error.GetType().Name + ": " + (error.InnerException ?? error).Message.Split('\n')[0]);
+        }
+        public void OnCompleted() { }
+        public void OnError(Exception error) { }
+    }
+    private static readonly HttpWatch Http = new();
+
+    /// <summary>
+    /// The switch "自动加载图片、音频、视频和地图" is given to the product the way the product gets it: a settings file,
+    /// read by the product's own settings service. The file is the probe's own (FC_STARTUP_SMOKE_ROOT, set by the
+    /// launcher, puts it under the output folder); with any other path the probe stops before it touches it.
+    /// on = no settings file, which is what a user of an earlier version has; off = the stored exception.
+    /// </summary>
+    private async Task MediaSettings(bool onClick)
+    {
+        System.Diagnostics.DiagnosticListener.AllListeners.Subscribe(Http);
+        var settings = ProbeApp.Product.GetType("FluentCode.Services.Configuration.AppServices", true)!.GetProperty("Settings", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!.GetValue(null)!;
+        var file = (string)settings.GetType().GetProperty("SettingsFilePath", Any)!.GetValue(settings)!;
+        if (!System.IO.Path.GetFullPath(file).StartsWith(System.IO.Path.GetFullPath(_out) + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) Fail("--media: the settings file is not under the output folder: " + file);
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
+        if (onClick) File.WriteAllText(file, "{\"nativeUiMap\":{\"loadMediaOnClick\":true}}");
+        else if (File.Exists(file)) File.Delete(file);
+        await (Task)settings.GetType().GetMethod("LoadAsync", Any)!.Invoke(settings, [CancellationToken.None])!;
+        var current = settings.GetType().GetProperty("Current", Any)!.GetValue(settings)!;
+        var map = current.GetType().GetProperty("NativeUiMap", Any)!.GetValue(current)!;
+        Log($"MEDIA-SETTINGS file={(File.Exists(file) ? File.ReadAllText(file) : "(none: the defaults)")} autoLoadMedia={map.GetType().GetProperty("AutoLoadMedia", Any)!.GetValue(map)}");
+    }
+
+    private static bool Loading(DependencyObject node)
+    {
+        if (node is UIElement { Visibility: Visibility.Collapsed }) return false;
+        if (node is TextBlock { Text: var words } && words.Contains("正在加载", StringComparison.Ordinal)) return true;
+        if (node is Button { Content: string label } && label.Contains("正在加载", StringComparison.Ordinal)) return true;
+        for (int index = 0, children = VisualTreeHelper.GetChildrenCount(node); index < children; index++) if (Loading(VisualTreeHelper.GetChild(node, index))) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// Lets the card do what it does by itself. Every part of it passes the visible part of the page once, as when a
+    /// reader scrolls down (ScrollViewer.ChangeView; no input is sent), then the probe waits until nothing in the
+    /// card says it is loading and no request has started for 2.5 s, 30 s at most.
+    /// </summary>
+    private async Task MediaWait()
+    {
+        lock (Http.Requests) { Http.Requests.Clear(); Http.Ends.Clear(); }
+        var start = Clock.ElapsedMilliseconds;
+        await Settle();
+        for (double top = 0; top < _host.ActualHeight && !_broken; top += 600) { _scroll.ChangeView(null, top, null, true); await Task.Delay(200); Pass(); }
+        _scroll.ChangeView(null, 0, null, true);
+        while (!_broken && Clock.ElapsedMilliseconds - start < 30_000)
+        {
+            await Task.Delay(250); Pass();
+            long last; lock (Http.Requests) last = Http.Requests.Count > 0 ? Http.Requests[^1].At : start;
+            if (Clock.ElapsedMilliseconds - start > 3000 && Clock.ElapsedMilliseconds - last > 2500 && !Loading(_host)) break;
+        }
+        Log($"MEDIA-WAIT {Clock.ElapsedMilliseconds - start} ms, still loading={Loading(_host)}");
+        // Where each player stands now; the report, about a second later, says how far it has moved since.
+        _positions.Clear(); _positionsAt = Clock.ElapsedMilliseconds;
+        void Players(DependencyObject node)
+        {
+            if (node is MediaPlayerElement { MediaPlayer: { } player } element) _positions[element] = player.PlaybackSession.Position.TotalSeconds;
+            for (int index = 0, children = VisualTreeHelper.GetChildrenCount(node); index < children; index++) Players(VisualTreeHelper.GetChild(node, index));
+        }
+        Players(_host);
+    }
+    private readonly Dictionary<MediaPlayerElement, double> _positions = [];
+    private long _positionsAt;
+
+    /// <summary>
+    /// What each picture, player, gallery and map of the card holds, and which hosts were asked. "shown" is false for
+    /// an element that is, or is inside, a collapsed one. A picture's "pixels" are its decoded size: 0 or null = empty.
+    /// A player's "moved" is how far its position went in the "overMs" since the wait ended: 0 = it is not playing.
+    /// </summary>
+    private void MediaReport(string name, FrameworkElement card)
+    {
+        var items = new List<object>();
+        double[] Box(FrameworkElement element) => [Math.Round(element.ActualWidth, 1), Math.Round(element.ActualHeight, 1)];
+        static int[]? Pixels(object? source) => source is BitmapSource bitmap ? [bitmap.PixelWidth, bitmap.PixelHeight] : null;
+        static Image? Picture(DependencyObject node)
+        {
+            if (node is Image image) return image;
+            if (node is ContentControl { Content: DependencyObject content }) return Picture(content);
+            return node is Panel panel ? panel.Children.Select(Picture).FirstOrDefault(found => found is not null) : null;
+        }
+        void Walk(DependencyObject node, bool shown)
+        {
+            if (node is UIElement { Visibility: Visibility.Collapsed }) shown = false;
+            switch (node)
+            {
+                case MediaPlayerElement player:
+                    var session = player.MediaPlayer?.PlaybackSession;
+                    items.Add(new
+                    {
+                        kind = "player", id = Microsoft.UI.Xaml.Automation.AutomationProperties.GetAutomationId(player), shown, box = Box(player),
+                        source = player.MediaPlayer?.Source is not null, state = session?.PlaybackState.ToString(),
+                        seconds = Math.Round(session?.NaturalDuration.TotalSeconds ?? 0, 1), position = Math.Round(session?.Position.TotalSeconds ?? 0, 2),
+                        moved = _positions.TryGetValue(player, out var earlier) ? Math.Round((session?.Position.TotalSeconds ?? 0) - earlier, 3) : (double?)null,
+                        overMs = Clock.ElapsedMilliseconds - _positionsAt,
+                        autoPlay = player.AutoPlay || player.MediaPlayer?.AutoPlay == true,
+                    });
+                    return;
+                case FlipView flip:
+                    items.Add(new { kind = "gallery", shown, box = Box(flip), pictures = flip.Items.OfType<DependencyObject>().Select(item => Pixels(Picture(item)?.Source)).ToArray() });
+                    return;
+                case Image image:
+                    items.Add(new { kind = "picture", shown, box = Box(image), pixels = Pixels(image.Source) });
+                    break;
+                case Button { Content: string label } button:
+                    items.Add(new { kind = "button", label, shown, enabled = button.IsEnabled });
+                    break;
+                case FrameworkElement map when map.GetType().Name == "MapControl":
+                    items.Add(new { kind = "map", shown, box = Box(map) });
+                    return;
+            }
+            for (int index = 0, children = VisualTreeHelper.GetChildrenCount(node); index < children; index++) Walk(VisualTreeHelper.GetChild(node, index), shown);
+        }
+        Walk(card, true);
+        string[] hosts, ends;
+        lock (Http.Requests) { hosts = Http.Requests.GroupBy(request => request.Host).Select(group => group.Key + " x" + group.Count()).ToArray(); ends = Http.Ends.GroupBy(end => end).Select(group => group.Key + " x" + group.Count()).ToArray(); }
+        Log("MEDIA " + JsonSerializer.Serialize(new { card = name, hosts, ends, items }, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
     }
 
     /// <summary>
@@ -706,6 +937,9 @@ internal static class Native
     }
     [DllImport("user32.dll")] internal static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] internal static extern nint GetActiveWindow();
+    [DllImport("user32.dll")] internal static extern nint GetFocus();
+    [DllImport("user32.dll")] internal static extern bool EnableWindow(nint window, bool enable);
+    [DllImport("user32.dll")] internal static extern bool IsWindowEnabled(nint window);
     [DllImport("user32.dll")] internal static extern bool GetWindowRect(nint window, out RECT rect);
     [DllImport("user32.dll")] internal static extern bool GetClientRect(nint window, out RECT rect);
     [DllImport("user32.dll")] internal static extern nint MonitorFromRect(ref RECT rect, uint flags);

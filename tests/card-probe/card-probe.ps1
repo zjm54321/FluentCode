@@ -20,6 +20,15 @@
 #           open flyout puts it in; nothing is opened (an open flyout is a window of its own). Layout numbers only
 #   -TableQuiet  milliseconds without a change of any table's width before a card is reported (1500); a longer wait
 #           shows that a table has come to rest. Use a smaller -Batch with it: a probe process ends itself after 50 s
+#   -Media  on | off: what the card's pictures, players and maps do by themselves. The switch "自动加载图片、音频、视频和
+#           地图" reaches the product through a settings file of the probe's own, read by the product's settings service
+#           (on = no file, the default; off = the stored exception). The card is scrolled past the visible part of
+#           the page once, the probe waits (30 s at most) until nothing says it is loading, and a MEDIA line tells
+#           what each element holds and which hosts were asked. With on, the card's own addresses ARE contacted.
+#           One card per run: a probe process ends itself after 50 s
+#   -FocusJump  no card is drawn (-Cards is still needed, any file): where the focus goes and whether the view moves
+#           when a stock ScrollView gets what an unhandled click gives it, Focus(Pointer); FOCUS lines in the log.
+#           The window is disabled first, so it cannot become active; no input is sent
 #   -RequireAwake  do nothing and exit 5 unless the last input is more recent than the display's idle timeout
 #   -Batch  cards per probe process (16; use 8 with -Scale 0, where tall cards are captured page by page)
 #   -App    the product's publish folder (default: the newest artifacts/native-debug-*/publish of this clone)
@@ -45,6 +54,8 @@ param(
     [switch]$RequireAwake,
     [switch]$Passive,
     [switch]$PopoverContent,
+    [ValidateSet('','on','off')][string]$Media = '',
+    [switch]$FocusJump,
     [ValidateRange(0,20000)][int]$TableQuiet = 0,
     [ValidateRange(1,16)][int]$Batch = 16
 )
@@ -185,6 +196,8 @@ while ($next -lt $files.Count) {
     if ($ErrorPaths) { $arguments += ' --error-paths' }
     if ($Passive) { $arguments += ' --passive' }
     if ($PopoverContent) { $arguments += ' --popover-content' }
+    if ($Media) { $arguments += ' --media ' + $Media }
+    if ($FocusJump) { $arguments += ' --focus-jump' }
     if ($TableQuiet -gt 0) { $arguments += ' --table-quiet ' + $TableQuiet }
     $processId = 0; $forced = $false; $started = [DateTime]::UtcNow
     $code = [CardProbeLauncher]::Run($exe, $arguments, $mirror, 60000, [ref]$processId, [ref]$forced)

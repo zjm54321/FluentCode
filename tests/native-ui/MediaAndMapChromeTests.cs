@@ -275,12 +275,12 @@ internal static class MediaAndMapChromeTests
             "No dependency on MediaTransportControls.IsFullWindowButtonVisible, which this WinUI version does not have");
         Check(mediaSource.Contains("load.Content = \"点击加载\"") && mediaSource.Contains("|| !gate.Request()) return;")
             && mediaSource.Contains("NativeUiMediaPolicy.Https(gate.Source)"),
-            "Media still loads only after an explicit click on an allowed HTTPS source");
+            "A click still loads an allowed HTTPS source, and each address is asked for at most once until the user asks again");
         Check(mediaSource.Contains("element.Unloaded -= OnUnloaded; Stop(); element.SetMediaPlayer(null); player.Dispose();"),
             "Media still detaches the player and the unload callback before disposal");
         Check(mediaSource.Contains("media?.Dispose(); media = null; stream?.Dispose(); stream = null;")
-            && mediaSource.Contains("element.Visibility = Visibility.Collapsed;"),
-            "Reloading or disposing still releases the media buffers and hides the in-card player");
+            && mediaSource.Contains("element.Visibility = automatic && !visual.Disposed ? Visibility.Visible : Visibility.Collapsed;"),
+            "Reloading or disposing still releases the media buffers; an empty player is hidden unless the card loads by itself and keeps its place");
 
         // C34: FlipView + PipsPager + zoomable full-size viewer.
         Check(mediaSource.Contains("new PipsPager") && mediaSource.Contains("pager.NumberOfPages = flip.Items.Count")

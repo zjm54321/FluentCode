@@ -413,6 +413,8 @@
                                         ContentOrientation="Vertical"
                                         Loaded="MessageScroll_Loaded"
                                         ViewChanged="MessageScroll_ViewChanged"
+                                        IsTabStop="True"
+                                        AutomationProperties.Name="对话内容"
                                         AutomationProperties.AutomationId="OpenCodeMessageScroll">
                                         <Grid
                                             x:Name="MessageHost"
