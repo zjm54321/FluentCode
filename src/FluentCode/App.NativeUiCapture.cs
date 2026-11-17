@@ -30,6 +30,8 @@ public partial class App
         if (Environment.GetEnvironmentVariable("FC_NATIVE_UI_CAPTURE_ROOT") is not { Length: > 0 } root) return false;
         var fixtures = Environment.GetEnvironmentVariable("FC_NATIVE_UI_FIXTURES") ?? throw new InvalidOperationException("FC_NATIVE_UI_FIXTURES is required for offline capture.");
         root = Path.GetFullPath(root); Directory.CreateDirectory(root);
+        // The capture presses each load button itself and checks that nothing was fetched before the press.
+        NativeUiAutoLoad.ClickOnly = true;
         var window = new Window { Title = "Native UI · Offline showcase" };
         _window = window;
         var timeline = new OpenCodeConversationView();

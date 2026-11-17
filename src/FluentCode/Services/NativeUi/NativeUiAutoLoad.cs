@@ -37,8 +37,14 @@ internal static class NativeUiAutoLoad
 
     internal static readonly NativeUiDownloadSlots Downloads = new(ConcurrentDownloads);
 
+    /// <summary>
+    /// Set by the offline showcase capture, which presses every load button itself and counts what its fixtures
+    /// were asked for: there, cards wait for a click whatever the settings say. Nothing else sets it.
+    /// </summary>
+    internal static bool ClickOnly { get; set; }
+
     /// <summary>The switch as stored. A settings file written before the switch existed has it on.</summary>
-    internal static bool Setting(NativeUiMapSettings? settings) => settings?.AutoLoadMedia ?? true;
+    internal static bool Setting(NativeUiMapSettings? settings) => !ClickOnly && (settings?.AutoLoadMedia ?? true);
 
     /// <summary>
     /// <paramref name="address"/> is the component's own address: <c>src</c> for Image, Video and Audio, the
