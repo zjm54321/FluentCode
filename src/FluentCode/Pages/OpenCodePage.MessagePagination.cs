@@ -207,6 +207,19 @@ public sealed partial class OpenCodePage
     private const int MessagePageSize = 100;
 
     /// <summary>
+    /// The page a session opens with. It is small so that it arrives and paints early; one older page follows
+    /// right after the first frame (<see cref="LoadOlderMessagesAsync"/> with grow), which makes the loaded
+    /// history deeper than one refresh page. Every later refresh asks for <see cref="MessagePageSize"/>.
+    /// </summary>
+    private const int FirstMessagePageSize = 30;
+
+    // Only the refresh of a switch may be small: a reset history (send, undo, redo) is observed for execution
+    // state with the accepted prompt as its mark, and that needs the depth it has always had.
+    private int RefreshMessagePageSize(bool initial)
+        => initial && (_messageWindowPreview is { } preview ? preview.Tail : _olderMessages.Count + _latestMessages.Count == 0)
+            ? FirstMessagePageSize : MessagePageSize;
+
+    /// <summary>
     /// 页面侧对 opaque cursor 的防御上限（客户端未定义数值上限、服务端契约不承诺上限）：
     /// 明确标注为页面防御预算（与会话分页一致），只做边界防呆，避免异常超长游标进入 URL；
     /// 不解析 cursor 内容。
@@ -385,7 +398,7 @@ public sealed partial class OpenCodePage
     {
         var preview = _messageWindowPreview is not null;
         _messageWindowPreview = null;
-        var connects = NoteRefreshWindowGap(latestAsc, out _);
+        var connects = NoteRefreshWindowGap(latestAsc, out var above);
         _messageRefreshReconciled = preview ? connects : null;
         if (preview && !connects)
         {
@@ -409,6 +422,7 @@ public sealed partial class OpenCodePage
         var acceptedHistory = ProjectMessageHistory(MergeMessageHistory());
         EnsureConversationImages();
         var applyStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (connects && above > 0) KeepReadingPosition(); // The page starts before the loaded rows: rows go in above.
         if (!_conversationView.TryApplyRefreshedMessages(acceptedHistory)) _conversationView.ApplyMessages(acceptedHistory);
         _messageRefreshApplyMs = System.Diagnostics.Stopwatch.GetElapsedTime(applyStarted).TotalMilliseconds;
         RecordRestSwitchApply(applyStarted);
@@ -635,7 +649,7 @@ public sealed partial class OpenCodePage
     /// 选中会话校验，并以链代际判定是否仍可推进游标——链已被刷新重建时只合并旧页内容、绝不混合
     /// 分页链；失败路径不改变已渲染内容。
     /// </summary>
-    private async Task LoadOlderMessagesAsync()
+    private async Task LoadOlderMessagesAsync(bool grow = false)
     {
         if (!SourceReady || !_pageActive || _isLoadingOlderMessages || _messageWindowPreview is not null
             || _messageHistoryWorkflowOwner is not null || _messageHistoryNeedsState)
@@ -764,7 +778,7 @@ public sealed partial class OpenCodePage
                 ApplyOlderPageAndPreserveScroll();
                 applyMs = System.Diagnostics.Stopwatch.GetElapsedTime(applyStarted).TotalMilliseconds;
             }
-            OpenCodeSessionOpenLog.Shared.WritePage(OpenCodeSessionPageKind.Older, sessionId,
+            OpenCodeSessionOpenLog.Shared.WritePage(grow ? OpenCodeSessionPageKind.Grow : OpenCodeSessionPageKind.Older, sessionId,
                 OpenCodeSessionOpenRequest.From(response.Timing, data.Count, takenTimestamp, Math.Max(0,
                     System.Diagnostics.Stopwatch.GetElapsedTime(takenTimestamp).TotalMilliseconds - (applyMs ?? 0))), applyMs);
 
@@ -884,16 +898,26 @@ public sealed partial class OpenCodePage
     /// </summary>
     private void ApplyOlderPageAndPreserveScroll()
     {
+        KeepReadingPosition();
+        EnsureConversationImages();
+        _conversationView.ApplyMessages(ProjectMessageHistory(MergeMessageHistory()));
+        RefreshConversationSessionActivity();
+    }
+
+    /// <summary>
+    /// Call before rows are inserted above the loaded ones (an older page, or a refreshed page that starts
+    /// before them). A view that follows the bottom keeps following it; otherwise the row at the top of the
+    /// viewport keeps its place.
+    /// </summary>
+    private void KeepReadingPosition()
+    {
+        if (_conversationView.IsFollowingBottom) return;
         var pageGeneration = _pageGeneration;
         var sessionGeneration = _sessionGeneration;
         var sessionId = _selectedSessionId;
         var historyEpoch = _messageHistoryEpoch;
         _conversationView.PreserveReadingAnchor(MessageScroll,
             () => IsScrollContextCurrent(pageGeneration, sessionGeneration, sessionId) && historyEpoch == _messageHistoryEpoch);
-
-        EnsureConversationImages();
-        _conversationView.ApplyMessages(ProjectMessageHistory(MergeMessageHistory()));
-        RefreshConversationSessionActivity();
     }
 
     /// <summary>安全停止分页：清 next、标记链为 Stopped（轮询不复活）并给出不声称完整的警告提示；可经“刷新消息”重新开始。</summary>

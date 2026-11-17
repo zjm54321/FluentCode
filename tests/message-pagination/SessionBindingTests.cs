@@ -24,6 +24,14 @@ internal static partial class Program
         internal readonly Dictionary<string, List<OpenCodeMessage>> Rows = new(StringComparer.Ordinal);
         internal readonly Dictionary<string, string?> Cursors = new(StringComparer.Ordinal);
         internal readonly Dictionary<string, int> StateCount = new(StringComparer.Ordinal), MessageCount = new(StringComparer.Ordinal);
+        /// <summary>Rows a request with a cursor answers for a session that is not <see cref="Paged"/> (none by default) and the cursor it returns (none by default).</summary>
+        internal readonly Dictionary<string, List<OpenCodeMessage>> OlderRows = new(StringComparer.Ordinal);
+        internal readonly Dictionary<string, string?> OlderCursors = new(StringComparer.Ordinal);
+        /// <summary>Sessions whose Rows are the whole history, newest first; limit and cursor ("at{offset}") are honoured.</summary>
+        internal readonly HashSet<string> Paged = new(StringComparer.Ordinal);
+        /// <summary>Every message request of a session in order: its limit, prefixed by "cursor/" when it carried one.</summary>
+        internal readonly Dictionary<string, List<string>> Queries = new(StringComparer.Ordinal);
+        internal string Asked(string id) => string.Join(" ", Queries.GetValueOrDefault(id, new()));
         private readonly Dictionary<string, Queue<BindingRead>> _held = new(StringComparer.Ordinal);
         internal BindingRead Hold(string id, bool messages)
         {
@@ -34,7 +42,17 @@ internal static partial class Program
         internal HttpResponseMessage State(string id) => new(HttpStatusCode.OK) { Content = new StringContent(
             StateResponse(Boundaries.GetValueOrDefault(id)).Replace("ses_test", id, StringComparison.Ordinal)
                 .Replace(JsonSerializer.Serialize("/synthetic"), JsonSerializer.Serialize(Directories.GetValueOrDefault(id, "/" + id[4..])), StringComparison.Ordinal)) };
-        internal HttpResponseMessage Messages(string id) => Json(new { data = Rows.GetValueOrDefault(id, new() { Live(id) }), cursor = new { next = Cursors.GetValueOrDefault(id) } });
+        internal HttpResponseMessage Messages(string id, int limit = 0, string? cursor = null)
+        {
+            var rows = Rows.GetValueOrDefault(id, new() { Live(id) });
+            if (Paged.Contains(id))
+            {
+                var start = cursor is null ? 0 : int.Parse(cursor[2..]);
+                return Json(new { data = rows.Skip(start).Take(limit).ToList(), cursor = new { next = start + limit < rows.Count ? "at" + (start + limit) : null } });
+            }
+            return cursor is null ? Json(new { data = rows, cursor = new { next = Cursors.GetValueOrDefault(id) } })
+                : Json(new { data = OlderRows.GetValueOrDefault(id, new()), cursor = new { next = OlderCursors.GetValueOrDefault(id) } });
+        }
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var path = request.RequestUri!.AbsolutePath;
@@ -46,12 +64,20 @@ internal static partial class Program
             Check(!request.RequestUri.Query.Contains("directory", StringComparison.Ordinal), "message/state GET never invents a directory query parameter");
             var counts = messages ? MessageCount : StateCount;
             counts[id] = counts.GetValueOrDefault(id) + 1;
+            var query = request.RequestUri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
+                .Select(pair => pair.Split('=')).ToDictionary(pair => pair[0], pair => Uri.UnescapeDataString(pair[1]));
+            var limit = int.Parse(query.GetValueOrDefault("limit", "50")); var cursor = query.GetValueOrDefault("cursor");
+            if (messages)
+            {
+                if (!Queries.TryGetValue(id, out var asked)) Queries[id] = asked = new();
+                lock (asked) asked.Add((cursor is null ? "" : cursor + "/") + limit);
+            }
             if (_held.TryGetValue(key, out var queue) && queue.Count > 0)
             {
                 var read = queue.Dequeue(); read.Started.TrySetResult(true);
                 return read.Result.Task; // Deliberately ignore cancellation; real client still enforces its contract.
             }
-            return Task.FromResult(messages ? Messages(id) : State(id));
+            return Task.FromResult(messages ? Messages(id, limit, cursor) : State(id));
         }
         internal OpenCodeClient Client() => new(new HttpClient(this), new() { BaseUrl = "https://offline.invalid" }, true);
     }
@@ -276,10 +302,8 @@ internal static partial class Program
         }
         {
             var backend = new BindingBackend(); using var client = backend.Client(); var page = new OpenCodePage(); page.TestActivate("ses_seed", client);
-            backend.Cursors["ses_A"] = "older-A";
-            await page.TestSwitchAsync("ses_A", "/A");
-            var older = backend.Hold("ses_A", true); var prepend = page.TestLoadOlderAsync();
-            older.Result.SetResult(Json(new { data = new[] { Live("old row") with { Id = "msg_old" } }, cursor = new { next = (string?)null } })); await prepend;
+            backend.Cursors["ses_A"] = "older-A"; backend.OlderRows["ses_A"] = new() { Live("old row") with { Id = "msg_old" } };
+            await page.TestSwitchAsync("ses_A", "/A"); // The older page follows the first frame by itself.
             Check(page.TestRetainedRows.Count == 2 && page.TestNextCursor is null, "real continuation establishes retained older buffer and exhausted chain");
             var oldBuffer = page.TestOlderBuffer; var latestBuffer = page.TestLatestBuffer;
             await page.TestSwitchAsync("ses_B", "/B"); var state = backend.Hold("ses_A", false); var back = page.TestSwitchAsync("ses_A", "/A");

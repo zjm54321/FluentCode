@@ -362,6 +362,10 @@ internal static partial class Program
                 ("kept windows: the first refresh joins the kept rows or replaces them", KeptWindowReconcile),
                 ("kept windows: left before the refresh, late answers, older pages, live events and a send", KeptWindowFences),
                 ("kept windows: warm, tail and reconcile lines of the timing record", KeptWindowRecord),
+                ("first page: one request of 30, then one older page; later pages join", FirstPageColdOpen),
+                ("first page: a refresh that arrives before the older page, or instead of it", FirstPageRefreshBeforeOlderPage),
+                ("first page: kept whole windows refresh with 100, kept newest pages like a cold open", FirstPageKeptWindows),
+                ("first page: cold and grow lines of the timing record", FirstPageRecord),
             })
             {
                 var before = _assertions;

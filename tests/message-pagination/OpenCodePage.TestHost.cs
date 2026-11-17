@@ -96,7 +96,9 @@ namespace FluentCode.Pages
     /// <summary>记录每次 ApplyMessages 的应用快照（不渲染）：测试据此断言应用顺序、去重与内容更新。</summary>
     public sealed partial class OpenCodeConversationView
     {
-        public void PreserveReadingAnchor(Microsoft.UI.Xaml.Controls.ScrollView viewport, Func<bool> ownerCurrent) { }
+        internal int Anchors;
+        internal bool IsFollowingBottom { get; set; }
+        public void PreserveReadingAnchor(Microsoft.UI.Xaml.Controls.ScrollView viewport, Func<bool> ownerCurrent) => Anchors++;
         public IReadOnlyList<OpenCodeMessage> Children { get; private set; } = Array.Empty<OpenCodeMessage>();
         public List<IReadOnlyList<OpenCodeMessage>> Applied { get; } = new();
         public bool? TurnActivity { get; private set; }
@@ -351,7 +353,17 @@ namespace FluentCode.Pages
 
         internal Task TestLoadOlderAsync() => LoadOlderMessagesAsync();
         internal Task TestLatestAsync() => RefreshMessagesAsync();
-        internal Task TestSwitchAsync(string id, string? directory = null, Action? onBound = null) => SwitchToSessionAsync(id, directory: directory, onBound: onBound);
+        /// <summary>A switch and the older page that follows its first frame (requested without being awaited by the page).</summary>
+        internal async Task TestSwitchAsync(string id, string? directory = null, Action? onBound = null)
+        {
+            await SwitchToSessionAsync(id, directory: directory, onBound: onBound);
+            await TestGrownAsync();
+        }
+        internal async Task TestGrownAsync() { for (var i = 0; i < 2000 && _isLoadingOlderMessages; i++) await Task.Delay(2); }
+        internal Task TestSwitchOnlyAsync(string id, string? directory = null) => SwitchToSessionAsync(id, directory: directory);
+        internal int TestAnchors => _conversationView.Anchors;
+        internal void TestFollowBottom(bool following) => _conversationView.IsFollowingBottom = following;
+        internal bool TestHistoryGap => _messageHistoryGap;
         internal Task TestNavigateAsync(string id) => NavigateToSessionAsync(id);
         internal string TestEmptyText => EmptyStateText.Text;
         internal bool TestRefreshQueued => _refreshQueued;

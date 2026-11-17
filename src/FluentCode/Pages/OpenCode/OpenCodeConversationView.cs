@@ -342,6 +342,9 @@ public sealed class OpenCodeConversationView : StackPanel
         QueueWindowUpdate();
     }
 
+    /// <summary>True while the view keeps the newest row in sight (set by FollowToBottom, ended by the reader).</summary>
+    internal bool IsFollowingBottom => _followingBottom;
+
     internal void PreserveReadingAnchor(ScrollView viewport, Func<bool> ownerCurrent)
     {
         ConnectViewport(viewport);

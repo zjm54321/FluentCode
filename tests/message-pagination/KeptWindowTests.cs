@@ -21,12 +21,10 @@ internal static partial class Program
 
     private static async Task KeptVisit(OpenCodePage page, BindingBackend backend, string id, List<OpenCodeMessage> latest, List<OpenCodeMessage>? older = null)
     {
+        // The older page follows the first frame of the switch by itself; TestSwitchAsync waits for it.
         backend.Rows[id] = latest; backend.Cursors[id] = older is null ? null : "older";
+        if (older is not null) backend.OlderRows[id] = older;
         await page.TestSwitchAsync(id, "/" + id[4..]);
-        if (older is null) return;
-        backend.Rows[id] = older; backend.Cursors[id] = null;
-        await page.TestLoadOlderAsync();
-        backend.Rows[id] = latest; backend.Cursors[id] = "older";
     }
 
     private static async Task KeptUntil(Func<bool> condition)
@@ -68,7 +66,8 @@ internal static partial class Program
             Check(KeptIds(page) == "m3,m4" && page.TestNextCursor is null && !page.TestHistoryComplete && page.TestPreview,
                 "a newest-page window shows at once, without cursor chain and without a claim of complete history");
             state.Result.SetResult(backend.State("ses_bytes")); messages.Result.SetResult(backend.Messages("ses_bytes")); await back;
-            Check(KeptIds(page) == "m3,m4" && page.TestNextCursor == "older" && !page.TestPreview, "its refresh joins the rows and establishes the chain from the response");
+            Check(KeptIds(page) == "m1,m2,m3,m4" && page.TestNextCursor is null && page.TestHistoryComplete && !page.TestPreview,
+                "its refresh joins the rows and establishes the chain from the response; the older page then follows as on a cold open");
             backend.Rows["ses_huge"] = new() { Live(new string('x', 6 * KeptMiB + 1)) };
             await page.TestSwitchAsync("ses_huge", "/huge"); await page.TestSwitchAsync("ses_B", "/B");
             Check(page.TestKeptKind("ses_huge") is null, "a newest page above 12 MiB is not kept at all");
@@ -119,7 +118,7 @@ internal static partial class Program
         Check(KeptIds(page) == "m10,m11,m12" && page.TestNextCursor == "fresh" && string.Join(",", page.TestLastApplied().Select(m => m.Id)) == "m10,m11,m12",
             "a page that does not continue the kept rows replaces them and restarts the chain from the response");
         backend.Cursors["ses_A"] = null;
-        backend.Rows["ses_A"] = new() { Live("old") with { Id = "m9" } };
+        backend.OlderRows["ses_A"] = new() { Live("old") with { Id = "m9" } };
         await page.TestLoadOlderAsync();
         Check(page.TestHistoryComplete && KeptIds(page) == "m9,m10,m11,m12", "the replaced window pages on from its own cursor to a complete history, without a gap mark");
         backend.Rows["ses_A"] = KeptRows(10, 12);
@@ -149,6 +148,7 @@ internal static partial class Program
     {
         var backend = new BindingBackend(); using var client = backend.Client(); var page = new OpenCodePage(); page.TestActivate("ses_seed", client);
         backend.Rows["ses_A"] = KeptRows(1, 3); backend.Cursors["ses_A"] = "older";
+        backend.OlderRows["ses_A"] = KeptRows(0, 0); backend.OlderCursors["ses_A"] = "oldest"; // The older page after the first frame.
         await page.TestSwitchAsync("ses_A", "/A"); await page.TestSwitchAsync("ses_B", "/B");
 
         // Left again before the refresh answered: the same window goes back, and the late answer changes nothing.
@@ -158,35 +158,35 @@ internal static partial class Program
         await page.TestSwitchAsync("ses_B", "/B");
         Check(page.TestKeptKind("ses_A") == "full" && LiveText(page) == "ses_B", "leaving before the refresh puts the window back");
         var state = backend.Hold("ses_A", false); var messages = backend.Hold("ses_A", true); var second = page.TestSwitchAsync("ses_A", "/A");
-        Check(KeptIds(page) == "m1,m2,m3" && ReferenceEquals(latest, page.TestLatestBuffer) && page.TestNextCursor == "older",
+        Check(KeptIds(page) == "m0,m1,m2,m3" && ReferenceEquals(latest, page.TestLatestBuffer) && page.TestNextCursor == "oldest",
             "the next return shows the same buffers and cursor again");
         var applied = page.TestAppliedCount;
         firstState.Result.SetResult(backend.State("ses_A")); firstMessages.Result.SetResult(Json(new { data = KeptRows(20, 21), cursor = new { next = (string?)null } }));
         await first;
-        Check(page.TestAppliedCount == applied && page.TestPreview && KeptIds(page) == "m1,m2,m3", "the answer of the abandoned return cannot reconcile the new one");
+        Check(page.TestAppliedCount == applied && page.TestPreview && KeptIds(page) == "m0,m1,m2,m3", "the answer of the abandoned return cannot reconcile the new one");
 
         // While kept rows wait for their refresh nothing else may rewrite them.
         state.Result.SetResult(backend.State("ses_A"));
         await KeptUntil(() => !page.TestNeedsState);
         var requests = backend.MessageCount["ses_A"];
         await page.TestLoadOlderAsync();
-        Check(backend.MessageCount["ses_A"] == requests && KeptIds(page) == "m1,m2,m3", "no older page is requested before the refresh answered");
+        Check(backend.MessageCount["ses_A"] == requests && page.TestNextCursor == "oldest" && KeptIds(page) == "m0,m1,m2,m3", "no older page is requested before the refresh answered");
         var stream = page.TestBeginLiveEvents();
         page.TestReceive(stream, Wire("session.text.started", """{"sessionID":"ses_A","assistantMessageID":"m4","ordinal":0}"""));
         page.TestReceive(stream, Wire("session.text.delta", """{"sessionID":"ses_A","assistantMessageID":"m4","ordinal":0,"delta":"streamed"}"""));
-        Check(!page.TestNeedsState && page.TestAppliedCount == applied && page.TestPreview && KeptIds(page) == "m1,m2,m3",
+        Check(!page.TestNeedsState && page.TestAppliedCount == applied && page.TestPreview && KeptIds(page) == "m0,m1,m2,m3",
             "a live event between the state read and the messages answer does not replace the kept newest page");
         messages.Result.SetResult(backend.Messages("ses_A")); await second;
-        Check(KeptIds(page) == "m1,m2,m3,m4" && !page.TestPreview && page.TestAppliedCount > applied, "the refresh merges what arrived meanwhile into the kept rows");
+        Check(KeptIds(page) == "m0,m1,m2,m3,m4" && !page.TestPreview && page.TestAppliedCount > applied, "the refresh merges what arrived meanwhile into the kept rows");
         page.TestReceive(stream, Wire("session.text.delta", """{"sessionID":"ses_A","assistantMessageID":"m4","ordinal":0,"delta":" on"}"""));
-        Check(KeptIds(page) == "m1,m2,m3,m4" && page.TestLastApplied().Count == 4, "live events publish again after the refresh");
+        Check(KeptIds(page) == "m0,m1,m2,m3,m4" && page.TestLastApplied().Count == 5, "live events publish again after the refresh");
 
         // A send during the preview ends it: the rows stay as loaded history and are not kept from there.
         var other = new OpenCodePage(); other.TestActivate("ses_seed", client);
         await other.TestSwitchAsync("ses_A", "/A"); await other.TestSwitchAsync("ses_B", "/B");
         var held = backend.Hold("ses_A", true); var returning = other.TestSwitchAsync("ses_A", "/A");
         other.TestBeginSend(7);
-        Check(!other.TestPreview && KeptIds(other) == "m1,m2,m3", "a send keeps the rows and ends the preview");
+        Check(!other.TestPreview && KeptIds(other) == "m0,m1,m2,m3", "a send keeps the rows and ends the preview");
         held.Result.SetResult(backend.Messages("ses_A")); await returning;
         await other.TestSwitchAsync("ses_B", "/B");
         Check(other.TestKeptKind("ses_A") is null, "a window left during a send is not kept, as before");
@@ -214,9 +214,10 @@ internal static partial class Program
             Check(warm > 0 && Regex.IsMatch(lines[warm], @"^open kind=warm tag=s\d+ tabs=1 kept=1 kept_mib=0\.0 msgs=3 apply_ms=\d+ frame_ms=\d+$")
                 && Regex.IsMatch(lines[warm + 1], @"^reconcile result=replaced tag=" + tag + @" msgs=2 bytes=[1-9]\d* headers_ms=\d+ body_ms=\d+ parse_ms=\d+ queue_ms=\d+ accept_ms=\d+ apply_ms=\d+$"),
                 "a return whose page does not continue the kept rows is a warm open followed by reconcile result=replaced");
-            Check(Regex.IsMatch(lines[^2], @"^open kind=tail tag=s\d+ tabs=1 kept=2 kept_mib=\d+\.\d msgs=100 apply_ms=\d+ frame_ms=\d+$")
-                && Regex.IsMatch(lines[^1], @"^reconcile result=connected tag=s\d+ msgs=100 bytes=[1-9]\d* "),
-                "a return to a newest-page window is kind=tail followed by reconcile result=connected");
+            Check(Regex.IsMatch(lines[^3], @"^open kind=tail tag=s\d+ tabs=1 kept=2 kept_mib=\d+\.\d msgs=100 apply_ms=\d+ frame_ms=\d+$")
+                && Regex.IsMatch(lines[^2], @"^reconcile result=connected tag=s\d+ msgs=100 bytes=[1-9]\d* ")
+                && lines[^1].StartsWith("grow tag=s", StringComparison.Ordinal),
+                "a return to a newest-page window is kind=tail followed by reconcile result=connected and the older page");
         }
         finally { OpenCodeSessionOpenLog.Shared.Configure(null, null); }
     }

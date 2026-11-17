@@ -1259,6 +1259,7 @@ namespace FluentCode.Pages.OpenCode
 {
     public sealed class OpenCodeConversationView {
         public void PreserveReadingAnchor(Microsoft.UI.Xaml.Controls.ScrollViewer viewport, Func<bool> ownerCurrent) { }
+        public bool IsFollowingBottom => false;
         public event EventHandler? SubagentSessionRequested;
         public event Action<string>? TerminalRequested;
         internal event EventHandler<NativeUiAssistantRequestedEventArgs>? NativeUiAssistantRequested;

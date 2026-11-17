@@ -80,6 +80,7 @@ namespace FluentCode.Pages.OpenCode
     internal sealed class OpenCodeConversationView : Microsoft.UI.Xaml.Element
     {
         internal void PreserveReadingAnchor(Microsoft.UI.Xaml.Controls.ScrollView viewport, Func<bool> ownerCurrent) { }
+        internal bool IsFollowingBottom => false;
         internal long RenderVersion { get; private set; }
         private IReadOnlyList<OpenCodeMessage> _messages = Array.Empty<OpenCodeMessage>();
         internal bool IsIdleLayoutCurrent { get; private set; }

@@ -983,6 +983,7 @@ public sealed partial class OpenCodePage : Page
             PrepareEventSnapshot(); // Buffered events drained here must win along with subsequent inflight events.
             OpenCodeSessionMessagesResponse response;
             Task<OpenCodeAuxiliarySnapshot?>? auxiliaryRead = null;
+            int pageSize;
             try
             {
                 // Start both reads in the same turn; state is still authoritative for publication.
@@ -991,9 +992,10 @@ public sealed partial class OpenCodePage : Page
                 using var speculativeCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 var boundaryRead = _messageHistoryNeedsState ? RefreshHistoryBoundaryAsync(historyRead, ct) : null;
                 var messageRead = historyRead;
+                pageSize = RefreshMessagePageSize(initial);
                 var pendingMessages = IsCurrentMessageHistoryRead(messageRead)
                     ? StartMessageHistoryRead(messageRead,
-                        new OpenCodeMessageQuery { Order = OpenCodeSessionOrders.Desc, Limit = 100 }, speculativeCts.Token)
+                        new OpenCodeMessageQuery { Order = OpenCodeSessionOrders.Desc, Limit = pageSize }, speculativeCts.Token)
                     : null;
                 auxiliaryRead = StartAuxiliaryRead(messageRead, ct);
                 if (pendingMessages is not null)
@@ -1018,8 +1020,9 @@ public sealed partial class OpenCodePage : Page
                         // Directory resolution/correction or rollback reset changes read identity.
                         // Never relabel an in-flight snapshot with the new directory/epoch.
                         speculativeCts.Cancel();
+                        pageSize = RefreshMessagePageSize(initial); // The state read may have reset or restored rows.
                         pendingMessages = StartMessageHistoryRead(historyRead,
-                            new OpenCodeMessageQuery { Order = OpenCodeSessionOrders.Desc, Limit = 100 }, ct);
+                            new OpenCodeMessageQuery { Order = OpenCodeSessionOrders.Desc, Limit = pageSize }, ct);
                         // Auxiliary endpoints take only sessionID, not directory. Resolving a
                         // formerly unknown directory does not change their source/epoch scope;
                         // an actual rollback/directory correction DOES retire that epoch.
@@ -1126,6 +1129,7 @@ public sealed partial class OpenCodePage : Page
 
             await TranscriptFirstFrame.ConfigureAwait(true);
             if (!OwnsMessageRefresh(refreshOwner) || !IsCurrentMessageHistoryRead(historyRead)) return;
+            if (pageSize == FirstMessagePageSize) _ = LoadOlderMessagesAsync(grow: true); // Painted; now today's depth.
             if (auxiliaryRead is not null)
                 await RefreshAuxiliaryAsync(auxiliaryRead, sessionId,
                     () => OwnsMessageRefresh(refreshOwner) && IsCurrentMessageHistoryRead(historyRead));
