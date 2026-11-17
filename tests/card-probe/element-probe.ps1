@@ -29,9 +29,8 @@ $jobs = [ordered]@{
         'terminal-rest surface=terminal w=760 h=320',
         'terminal-over-find surface=terminal w=760 h=320 over=OpenCodePersistentPtyFind',
         'terminal-press-find surface=terminal w=760 h=320 press=OpenCodePersistentPtyFind',
-        'terminal-over-row surface=terminal w=760 h=320 over=name:build',
-        'terminal-over-shown-row surface=terminal w=760 h=320 over=name:server',
-        'terminal-press-row surface=terminal w=760 h=320 press=name:build')
+        'terminal-inside-row surface=terminal w=760 h=320 inside=name:build',
+        'terminal-inside-shown-row surface=terminal w=760 h=320 inside=name:server')
     'terminal-narrow' = @(
         'terminal-520 surface=terminal w=520 h=320',
         'terminal-500 surface=terminal w=500 h=320',

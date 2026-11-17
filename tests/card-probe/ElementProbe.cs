@@ -18,7 +18,9 @@
 // used, as its PointerEntered handler does. Keyboard focus is never moved, so focus rectangles are not covered.
 //
 // The job file (*.elements, one scene per line):  name surface=terminal|browser|tile [w=760] [h=320] [list=0|1]
-//   [over=target] [press=target] [disable=target,target]
+//   [over=target] [press=target] [inside=target] [disable=target,target]
+// over, press: the control's visual state PointerOver or Pressed, plus what "inside" does. inside: only what the product
+// itself keeps when the pointer enters (see PointerInside), for a control whose pointer state cannot be set from outside.
 // target: an AutomationId, glyph:E72C (the command whose icon is that glyph) or name:text (the accessible name starts
 // with text). Per scene: one DATA line (every element of the surface with its box in DIP relative to the surface's
 // frame, and what Describe of CardProbe.cs flags) and one picture, named and judged as the card pictures are.
@@ -73,8 +75,13 @@ internal static class ElementProbe
                 if (Option(key, "") is { Length: > 0 } target)
                 {
                     if (Find(root, target) is not { } control) { applied.Add("NOT FOUND " + target); continue; }
+                    // A stock list item has no states in XAML (its presenter draws them in code) and answers False: such a
+                    // state can only come from a real pointer, so no picture of it is taken as one (see "inside").
                     applied.Add($"{state} {Label(control)}: GoToState={VisualStateManager.GoToState(control, state, false)}{PointerInside(control)}");
                 }
+            // The part of a pointer's entry that the product keeps itself, without the control's pointer state.
+            if (Option("inside", "") is { Length: > 0 } entered)
+                applied.Add(Find(root, entered) is { } control ? "pointer inside " + Label(control) + PointerInside(control) : "NOT FOUND " + entered);
             if (applied.Count > 0) await settle();
             var nodes = new List<object>(); var parts = new List<object>(); var trimmed = new List<string>();
             Dump(root, frame, 0, nodes);
@@ -238,7 +245,8 @@ internal static class ElementProbe
     /// Every element under <paramref name="node"/>, in tree order: d depth, t type, n name, id AutomationId, b box in DIP
     /// relative to <paramref name="frame"/>, and only where they say something: hidden (collapsed: listed, not entered),
     /// o opacity, fill (background or shape fill), fg (text or icon colour), r corner radius, edge (border thickness and
-    /// colour), text, glyph and its font size, off (disabled), sel (selected item), overflow (moved behind "…").
+    /// colour), text, glyph and its font size, off (disabled), sel (selected item), overflow (moved behind "…"), brushes
+    /// (a stock list item's fills per pointer state).
     /// </summary>
     private static void Dump(DependencyObject node, UIElement frame, int depth, List<object> nodes)
     {
@@ -264,6 +272,13 @@ internal static class ElementProbe
             if (element is FontIcon { Glyph.Length: > 0 } font) { entry["glyph"] = ((int)font.Glyph[0]).ToString("X4"); entry["fs"] = font.FontSize; }
             if (element is Control { IsEnabled: false }) entry["off"] = 1;
             if (element is ListViewItem { IsSelected: true }) entry["sel"] = 1;
+            // What the stock list item will fill its plate with in each pointer state: drawn in code, so read here.
+            if (element is ListViewItemPresenter chrome)
+                entry["brushes"] = new Dictionary<string, string?>
+                {
+                    ["PointerOver"] = Colour(chrome.PointerOverBackground), ["Pressed"] = Colour(chrome.PressedBackground), ["Selected"] = Colour(chrome.SelectedBackground),
+                    ["SelectedPointerOver"] = Colour(chrome.SelectedPointerOverBackground), ["SelectedPressed"] = Colour(chrome.SelectedPressedBackground), ["Indicator"] = Colour(chrome.SelectionIndicatorBrush),
+                };
             if (element is AppBarButton { IsInOverflow: true } or AppBarSeparator { IsInOverflow: true }) entry["overflow"] = 1;
         }
         for (int index = 0, count = VisualTreeHelper.GetChildrenCount(node); index < count; index++) Dump(VisualTreeHelper.GetChild(node, index), frame, depth + 1, nodes);
