@@ -356,6 +356,8 @@ internal static partial class Program
                 ("session-open record: line formats, invariant culture, one refresh summary per minute", SessionOpenLogFormats),
                 ("session-open record: off-thread coalesced file, 256 KiB cap, privacy markers, swallowed I/O failures", SessionOpenLogFile),
                 ("session-open record: cold, warm, older-page and ordinary-refresh hooks of the real page", SessionOpenLogPageHooks),
+                ("connection rule: table of connected and unconnected pages, invalid ids", MessageWindowConnectionTable),
+                ("connection rule: page inside the older block, rows above the loaded history", MessageWindowConnectionPage),
             })
             {
                 var before = _assertions;

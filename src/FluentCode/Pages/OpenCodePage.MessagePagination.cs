@@ -380,7 +380,7 @@ public sealed partial class OpenCodePage
     /// <param name="explicitRefresh">true = 用户显式“刷新消息”：可重建正常结束/异常停止的链（提示中的恢复路径）。</param>
     private void ApplyRefreshedMessages(List<OpenCodeMessage> latestAsc, string? nextCursor, bool explicitRefresh)
     {
-        NoteRefreshWindowGap(latestAsc);
+        NoteRefreshWindowGap(latestAsc, out _);
         PreserveRolledOffLatestMessages(latestAsc);
 
         _latestMessages.Clear();
@@ -425,88 +425,23 @@ public sealed partial class OpenCodePage
     }
 
     /// <summary>
-    /// 只读观察：仅允许旧窗口的连续后缀成为新窗口的前缀，再追加新 id（不推测时间戳/id 顺序）。
-    /// 回退、尾部/内部删除、重排、无效/重复 id 或非空变空均使完整性存疑；普通刷新/重启游标不清除。
-    /// 不改变既有窗口保留、合并、游标或滚动行为。
+    /// 只读观察：新窗口必须接得上已加载的历史（规则见 <see cref="OpenCodeMessageWindowConnection"/>，不推测
+    /// 时间戳/id 顺序）。回退、尾部/内部删除、重排、无效/重复 id 或非空变空均使完整性存疑；普通刷新/重启
+    /// 游标不清除。不改变既有窗口保留、合并、游标或滚动行为。
     /// </summary>
-    private void NoteRefreshWindowGap(List<OpenCodeMessage> incoming)
+    /// <returns>新窗口是否接得上；<paramref name="above"/> 为新窗口在已加载历史之前带来的条数。</returns>
+    private bool NoteRefreshWindowGap(List<OpenCodeMessage> incoming, out int above)
     {
-        if (_messageHistoryGap)
+        var connects = OpenCodeMessageWindowConnection.Connects(
+            MergeMessageHistory().ConvertAll(message => message?.Id), incoming.ConvertAll(message => message?.Id), out above);
+        // Rows in front of the loaded history are only credible while the server still reports older history.
+        if (above > 0 && _messageChainState != MessagePaginationChainState.Active)
         {
-            return;
+            connects = false;
         }
 
-        if (incoming.Count == 0)
-        {
-            _messageHistoryGap = _latestMessages.Count > 0 || _olderMessages.Count > 0;
-            return;
-        }
-
-        if (!TryGetObservedWindowIds(incoming, out var incomingIds)
-            || !TryGetObservedWindowIds(_latestMessages, out var previousIds))
-        {
-            _messageHistoryGap = true;
-            return;
-        }
-
-        if (_latestMessages.Count == 0)
-        {
-            return;
-        }
-
-        // A shared id alone is insufficient: the old tail must survive, unchanged in order.
-        var start = _latestMessages.FindIndex(message =>
-            string.Equals(message.Id, incoming[0].Id, StringComparison.Ordinal));
-        var overlap = _latestMessages.Count - start;
-        if (start < 0 || incoming.Count < overlap)
-        {
-            _messageHistoryGap = true;
-            return;
-        }
-
-        for (var i = 0; i < incoming.Count; i++)
-        {
-            if (i < overlap
-                ? !string.Equals(_latestMessages[start + i].Id, incoming[i].Id, StringComparison.Ordinal)
-                : previousIds.Contains(incoming[i].Id!))
-            {
-                _messageHistoryGap = true;
-                return;
-            }
-        }
-
-        // An already retained older id cannot be certified as a newly appended message.
-        foreach (var message in _olderMessages)
-        {
-            if (message?.Id is { } id && incomingIds.Contains(id) && !previousIds.Contains(id))
-            {
-                _messageHistoryGap = true;
-                return;
-            }
-        }
-    }
-
-    private static bool TryGetObservedWindowIds(List<OpenCodeMessage> messages, out HashSet<string> ids)
-    {
-        ids = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var message in messages)
-        {
-            var id = message?.Id;
-            if (string.IsNullOrWhiteSpace(id) || !ids.Add(id))
-            {
-                return false;
-            }
-
-            foreach (var character in id)
-            {
-                if (char.IsWhiteSpace(character) || char.IsControl(character))
-                {
-                    return false;
-                }
-            }
-        }
-
-        return true;
+        _messageHistoryGap |= !connects;
+        return connects;
     }
 
     /// <summary>
@@ -531,6 +466,8 @@ public sealed partial class OpenCodePage
             }
         }
 
+        // A page that starts inside the older block now owns those ids; a second copy would return on roll-off.
+        _olderMessages.RemoveAll(message => message?.Id is { } id && incomingIds.Contains(id));
         foreach (var message in _latestMessages)
         {
             if (message?.Id is not { Length: > 0 } id || incomingIds.Contains(id))
