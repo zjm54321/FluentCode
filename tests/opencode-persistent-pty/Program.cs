@@ -174,6 +174,11 @@ internal static class Program
             && inventoryView.Contains("internal readonly ListViewItem Item = new() { MinHeight = 48, Margin = new Thickness(0, -1, 0, -1), Padding = new Thickness(0, 0, 4, 0), VerticalContentAlignment = VerticalAlignment.Stretch };")
             && inventoryView.Contains("_list.Margin = new Thickness(-4, 0, -4, 0);") && !inventoryView.Contains("ControlTemplate") && !inventoryView.Contains("ItemContainerStyle"),
             "side list is a stock ListView with stock items: 44-DIP plates at a 46-DIP pitch through container properties, no template copy");
+        // Measured in a hosted list (tests/card-probe element mode): the item's content starts at the item's left edge,
+        // 4 DIP outside the plate. 14 and 32 put the icon 10 and the rename box 28 DIP inside the plate, as in 1.2611.23.
+        Check(inventoryView.Contains("var content = new Grid { ColumnSpacing = 10, Margin = new Thickness(14, 0, 6, 0) };")
+            && inventoryView.Contains("private readonly OpenCodeTerminalRenameBox _rename = new() { Margin = new Thickness(32, 2, 4, 2) };"),
+            "side list rows keep icon and text 10 DIP and the rename box 28 DIP inside the plate");
         Check(inventoryView.Contains("_list.SelectedItem = _rows.FirstOrDefault(row => row.Entry?.Id == _inventory.OpenId)?.Item;")
             && inventoryView.Contains("_list.ItemClick += (_, args) => Show(args.ClickedItem);")
             && inventoryView.Contains("_list.SelectionChanged += (_, args) => { if (_syncing) return; var chosen = args.AddedItems.FirstOrDefault(); Select(); Show(chosen); };")

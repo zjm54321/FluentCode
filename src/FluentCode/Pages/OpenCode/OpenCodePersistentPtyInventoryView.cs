@@ -460,8 +460,9 @@ internal sealed class OpenCodeTerminalSwitcher : Grid
     {
         private readonly OpenCodePersistentPtyInventoryView _inventory;
         // Stock container at the old row's metrics. The stock plate is the item less 4,2,4,2: 48 keeps the 44-DIP plate and
-        // the -1 margins keep the 46-DIP pitch. The stock presenter keeps 7 DIP at the left for its selection indicator
-        // (4 + 3), so the content starts 3 DIP inside the plate; the margins below place icon, text and rename box where they were.
+        // the -1 margins keep the 46-DIP pitch. The content starts at the item's left edge, 4 DIP outside the plate (measured
+        // in a hosted list: the presenter keeps no room for its selection indicator here); the margins below place icon,
+        // text and rename box where they were, 10 and 28 DIP inside the plate.
         internal readonly ListViewItem Item = new() { MinHeight = 48, Margin = new Thickness(0, -1, 0, -1), Padding = new Thickness(0, 0, 4, 0), VerticalContentAlignment = VerticalAlignment.Stretch };
         private readonly TextBlock _title = new() { FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 };
         private readonly TextBlock _state = new() { FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 };
@@ -469,7 +470,7 @@ internal sealed class OpenCodeTerminalSwitcher : Grid
         private readonly Button _end = OpenCodeTerminalUi.IconButton("\uE711", "结束终端", 24, 24, 10);
         private readonly FrameworkElement _icon = OpenCodeQuickAccessStyle.TerminalIcon(16);
         private readonly ContentControl _renameFeedback = new() { Width = 16, Height = 18, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
-        private readonly OpenCodeTerminalRenameBox _rename = new() { Margin = new Thickness(25, 2, 4, 2) };
+        private readonly OpenCodeTerminalRenameBox _rename = new() { Margin = new Thickness(32, 2, 4, 2) };
         private readonly MenuFlyoutItem _renameItem = new() { Text = "重命名…", KeyboardAcceleratorTextOverride = "F2", Icon = new FontIcon { Glyph = "\uE8AC" } };
         internal bool IsRenaming => _rename.IsEditing;
         private bool _hover, _isSelected;
@@ -478,7 +479,7 @@ internal sealed class OpenCodeTerminalSwitcher : Grid
         internal Row(OpenCodePersistentPtyInventoryView inventory)
         {
             _inventory = inventory; Item.Tag = this;
-            var content = new Grid { ColumnSpacing = 10, Margin = new Thickness(7, 0, 6, 0) };
+            var content = new Grid { ColumnSpacing = 10, Margin = new Thickness(14, 0, 6, 0) };
             content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
             content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
