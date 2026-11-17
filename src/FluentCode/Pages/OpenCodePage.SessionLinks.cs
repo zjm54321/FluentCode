@@ -24,6 +24,7 @@ public sealed partial class OpenCodePage
             KnownSessionTitle, ReadSessionTitleAsync, id => _ = OpenSessionLinkAsync(id));
         _conversationView.SessionLinks = _sessionLinks;
         _queuedPromptsView.SessionLinks = _sessionLinks;
+        InitializeSessionLinkMenus();
     }
 
     /// <summary>The title this page already has for a session ("" when it is untitled); null when it has none.</summary>

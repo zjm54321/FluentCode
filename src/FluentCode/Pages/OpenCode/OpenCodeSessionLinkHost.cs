@@ -61,6 +61,13 @@ internal sealed class OpenCodeSessionLinkHost
     /// <summary>What stands for the session where there is one line for it: its title, or the short form of its id.</summary>
     internal string Label(string sessionId) => Label(sessionId, Info(sessionId).Title);
 
+    /// <summary>The tooltip of a session chip: the title above the full id, the id alone, or that the server lacks it.</summary>
+    internal string Describe(string sessionId)
+    {
+        var (title, missing) = Info(sessionId);
+        return missing ? MissingText : string.IsNullOrWhiteSpace(title) ? sessionId : Label(sessionId, title) + "\n" + sessionId;
+    }
+
     internal static string Label(string sessionId, string? title)
     {
         // A title is one line on a chip, whatever blanks and line breaks it was saved with.

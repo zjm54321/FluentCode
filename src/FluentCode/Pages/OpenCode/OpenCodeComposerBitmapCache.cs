@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
+using FluentCode.Services.OpenCode;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -74,6 +75,7 @@ internal static class OpenCodeComposerBitmapCache
 
     private static readonly Dictionary<Key, Bitmap> Cache = new();
     private static long _colors;
+    internal const string SessionGlyph = "\uE8F2"; // OpenCodeSessionLinkHost.Glyph; this file also builds without the host.
     internal static Func<OpenCodeLinkChip, bool, FrameworkElement>? SiteIcon { get; set; }
     internal static Func<bool> OnlineEnabled { get; set; } = () => false;
     internal static Func<string> IconOptions { get; set; } = () => "";
@@ -169,6 +171,13 @@ internal static class OpenCodeComposerBitmapCache
             var fallback = SiteIcon?.Invoke(link, dark) ?? new FontIcon { Glyph = "\uE774", FontSize = 14 };
             var favicon = await OpenCodeFaviconCache.Shared.GetAsync(link, key.Online, default);
             icon = favicon is { Length: > 0 } ? await ImageAsync(favicon, 16) : fallback;
+        }
+        else if (token.Kind == OpenCodeComposerInlineKind.Link && OpenCodeSessionLink.SessionId(token.Value) is { } session)
+        {
+            // The session chip of the conversation: the same glyph, in the colour of the text beside it.
+            alt = (token.Label == OpenCodeSessionLink.ShortId(session) ? "会话 " : "会话：") + token.Label;
+            icon = new FontIcon { Glyph = SessionGlyph, FontSize = 14, Foreground = foreground,
+                FontFamily = (FontFamily)Application.Current.Resources["SymbolThemeFontFamily"] };
         }
         else if (token.Kind is OpenCodeComposerInlineKind.Image or OpenCodeComposerInlineKind.Pdf)
         {

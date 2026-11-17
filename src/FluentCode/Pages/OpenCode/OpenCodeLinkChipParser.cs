@@ -641,6 +641,16 @@ internal static class OpenCodeComposerChips
     }
 
     /// <summary>
+    /// Clipboard text that is exactly one session id or one session link (surrounding whitespace allowed) → that text
+    /// and the session it names; else null. Text typed into the input box is never read this way.
+    /// </summary>
+    internal static (string Raw, string SessionId)? SingleSession(string? clipboard)
+    {
+        var trimmed = clipboard?.Trim();
+        return !string.IsNullOrEmpty(trimmed) && FluentCode.Services.OpenCode.OpenCodeSessionLink.SessionId(trimmed) is { } session ? (trimmed, session) : null;
+    }
+
+    /// <summary>
     /// Transcript "[Image N]" / "[PDF N]" tokens backed by an actual file part (N ≤ count of that kind); a typed
     /// "[Image 3]" with no third image stays text.
     /// </summary>

@@ -1,0 +1,96 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using FluentCode.Pages.OpenCode;
+using FluentCode.Services.OpenCode;
+
+internal static partial class Program
+{
+    /// <summary>Session chips in the input box: which paste becomes one, what is sent, and what stays out of typing.</summary>
+    private static void SessionChipInput()
+    {
+        // ---- the paste rule: the whole clipboard is one session id or one session link
+        var link = "opencode://session/" + SesA;
+        Check(OpenCodeComposerChips.SingleSession(SesA) == (SesA, SesA) && OpenCodeComposerChips.SingleSession("  " + SesA + " \n") == (SesA, SesA),
+            "a pasted session id, with or without blanks around it, names its session");
+        Check(OpenCodeComposerChips.SingleSession(link) == (link, SesA) && OpenCodeComposerChips.SingleSession("\t" + link + "?from=chat#top\r\n") == (link + "?from=chat#top", SesA)
+            && OpenCodeComposerChips.SingleSession("OpenCode://Session/" + SesB) == ("OpenCode://Session/" + SesB, SesB),
+            "a pasted session link names its session and keeps every character it was pasted with");
+        foreach (var plain in new[] { null, "", "  ", "看 " + SesA, SesA + " 好了", SesA + " " + SesB, SesA + "\n" + SesB, "/" + SesA, "`" + SesA + "`", SesA + "x", "ses_short",
+            "https://example.com/" + SesA, "opencode://project/" + SesA, "opencode://session/" + SesA + "/x", "[会话](" + SesA + ")" })
+            Check(OpenCodeComposerChips.SingleSession(plain) is null, "a paste that is more or other than one session stays text: " + plain);
+        Check(OpenCodeComposerChips.SingleLink(SesA) is null && OpenCodeComposerChips.SingleLink(link) is null && OpenCodeLinkChipParser.Parse(link) is null
+            && OpenCodeComposerChips.SingleSession("https://example.com/a") is null, "a web link and a session are never both: each paste has one reading");
+
+        // ---- what is sent is what was pasted
+        foreach (var pasted in new[] { SesA, link, link + "?from=chat" })
+        {
+            var chip = new OpenCodeComposerInlineToken(Guid.NewGuid(), OpenCodeComposerInlineKind.Link, pasted, "修复登录");
+            var document = OpenCodeComposerDocument.Text("看这个 。").InsertToken(4, 0, chip);
+            var sent = document.Serialize();
+            Check(sent.Text == "看这个 " + pasted + "。" && sent.Contexts.Length == 0 && OpenCodeComposerDocument.Raw(chip) == pasted,
+                "a session chip is sent as the text that was pasted, with nothing attached: " + pasted);
+            Check(document.Replace(4, 1, pasted).Serialize().Text == sent.Text && document.Replace(4, 1, pasted).Objects.Count == 0,
+                "turning the chip back into text leaves the same message");
+        }
+
+        // ---- the tooltip a chip shows in either place
+        var server = new SessionTitleServer();
+        var host = server.Host();
+        server.Known[SesA] = " 修复\n登录 ";
+        Check(host.Describe(SesA) == "修复 登录\n" + SesA && host.Describe(SesB) == SesB, "the tooltip is the title above the full id, or the id alone");
+        Action none = () => { };
+        host.Ask(SesB, none);
+        server.Answer(SesB, null);
+        Check(host.Describe(SesB) == OpenCodeSessionLinkHost.MissingText && server.Opened.Count == 0, "a session the server lacks says so; describing opens nothing");
+        GC.KeepAlive(none);
+
+        // ---- production wiring (source checks; the input box itself is not run here)
+        var repo = Environment.GetEnvironmentVariable("FC_SPLASH_REPO")!;
+        string Src(string relative) => File.ReadAllText(Path.Combine(repo, "src/FluentCode", relative));
+        var editor = Src("Pages/OpenCode/OpenCodeComposerEditor.cs");
+        var paste = editor[editor.IndexOf("private async Task PastePlainAsync(", StringComparison.Ordinal)..editor.IndexOf("internal bool ReplaceSelection(", StringComparison.Ordinal)];
+        Check(paste.Contains("if (label is null && OpenCodeComposerChips.SingleSession(text) is { } named && SessionLabel?.Invoke(named.SessionId) is { } title)")
+            && paste.Contains("(raw, label) = (named.Raw, OpenCodeLinkChipParser.Ellipsize(title));")
+            && paste.Contains("new OpenCodeComposerInlineToken(Guid.NewGuid(), OpenCodeComposerInlineKind.Link, raw, label)")
+            && paste.Contains("else ReplaceSelection(text);") && Regex.Matches(paste, @"\bStageDocument\(").Count == 1,
+            "a pasted session takes the link chip's own paste transaction: one staged document, plain text when there is no chip");
+        Check(Regex.Matches(editor, @"\bSessionLabel\b").Count == 2 && Regex.Matches(editor, @"\bSingleSession\b").Count == 1 && !editor.Contains("OpenCodeSessionLink"),
+            "the editor reads a session only in its paste handler");
+        var typing = new[] { "OpenCodeComposerEditor.Pointer.cs", "OpenCodeComposerEditor.ChipOverlay.cs", "OpenCodeComposerEditorSync.cs", "OpenCodeComposerDocument.cs",
+            "OpenCodeComposerController.cs", "OpenCodeComposerController.Chips.cs", "OpenCodeComposerController.Slots.cs", "OpenCodeComposerNativeGeometry.cs",
+            "OpenCodeComposerComposition.cs", "OpenCodeComposerCharTriggers.cs", "OpenCodeComposerInputPolicy.cs" };
+        Check(typing.All(name => !Regex.IsMatch(Src("Pages/OpenCode/" + name), @"SessionLink|SingleSession|SessionLabel")),
+            "typing, the caret, selection, composition, undo and the guarded writes know nothing of sessions: typed ids stay text");
+        var view = Src("Pages/OpenCode/OpenCodeComposerView.cs");
+        var chips = Src("Pages/OpenCode/OpenCodeComposerView.LinkChips.cs");
+        Check(view.Contains("editor.SessionLabel = id => SessionLinks?.Label(id);") && view.Contains("previous.SessionLabel = null;")
+            && chips.Contains("internal OpenCodeSessionLinkHost? SessionLinks { get; set; }"),
+            "an input box without a page that opens sessions makes no session chip");
+        var released = chips[chips.IndexOf("private void OnChipPointerReleased(", StringComparison.Ordinal)..chips.IndexOf("private void OnChipPointerMoved(", StringComparison.Ordinal)];
+        Check(released.Contains("if (_editor is not { } editor || _composing || !IsControlDown()) return;")
+            && released.Contains("if (OpenCodeSessionLink.SessionId(token.Value) is { } session) SessionLinks?.Open(session);")
+            && released.Contains("else _ = OpenCodeLinkChipView.OpenAsync(token.Value);"),
+            "Ctrl+click opens the session through the host; a plain click still places the caret; nothing of a session reaches the browser");
+        Check(chips.Contains("content = SessionLinks?.Describe(session) ?? session;") && Regex.Matches(chips, @"SessionLinks\?\.\w+").Select(match => match.Value)
+            .OrderBy(call => call, StringComparer.Ordinal).SequenceEqual(new[] { "SessionLinks?.Describe", "SessionLinks?.Open" }),
+            "the input box asks the host for a tooltip and to open, and never for a request to the server");
+        var bitmap = Src("Pages/OpenCode/OpenCodeComposerBitmapCache.cs");
+        Check(bitmap.Contains("internal const string SessionGlyph = \"\\u" + ((int)OpenCodeSessionLinkHost.Glyph[0]).ToString("X4") + "\";") && OpenCodeSessionLinkHost.Glyph.Length == 1
+            && bitmap.Contains("else if (token.Kind == OpenCodeComposerInlineKind.Link && OpenCodeSessionLink.SessionId(token.Value) is { } session)")
+            && bitmap.Contains("alt = (token.Label == OpenCodeSessionLink.ShortId(session) ? \"会话 \" : \"会话：\") + token.Label;")
+            && bitmap.Contains("icon = new FontIcon { Glyph = SessionGlyph, FontSize = 14, Foreground = foreground,"),
+            "the chip in the input box has the conversation chip's glyph in the text's colour, and the same spoken name");
+        var menu = Src("Pages/OpenCodePage.ComposerContextMenu.cs");
+        var menus = Src("Pages/OpenCodePage.SessionLinkMenus.cs");
+        Check(menu.Contains("var linkItems = ComposerSessionItems(link, view) ?? (link is null || chip is null || view is null ?")
+            && Regex.Matches(menus, "new\\(\"([^\"]+)\"").Select(match => match.Groups[1].Value).SequenceEqual(new[] { "打开会话", "复制会话链接", "复制会话 ID", "转回文字", "删除" })
+            && menus.Contains("if (link is null || view is null || OpenCodeSessionLink.SessionId(link.Url) is not { } session) return null;")
+            && menus.Contains("() => _sessionLinks?.Open(session)) { Accelerator = \"Ctrl+单击\" }")
+            && menus.Contains("OpenCodeLinkChipView.Copy(OpenCodeSessionLink.Write(session) ?? session);") && menus.Contains("OpenCodeLinkChipView.Copy(session);"),
+            "the menu of a session chip in the input box: open, copy link, copy id, back to text, delete");
+        Check(menus.Contains("if (_composerView is { } view) view.SessionLinks = _sessionLinks;") && !menus.Contains("SwitchToSessionAsync") && !Regex.IsMatch(menus, @"client\.\w+\(")
+            && !menus.Contains("_sessionItems"), "the menus open and copy through what exists; they switch nothing and ask nothing by themselves");
+    }
+}

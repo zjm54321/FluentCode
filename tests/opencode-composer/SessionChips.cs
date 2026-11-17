@@ -278,7 +278,7 @@ internal static partial class Program
         Check(menu.SequenceEqual(new[] { "打开会话", "复制会话链接", "复制会话 ID" }) && chip.Contains("Copy(OpenCodeSessionLink.Write(sessionId) ?? sessionId)") && chip.Contains("() => Copy(sessionId)"),
             "the chip's menu: " + string.Join(" / ", menu));
         Check(chip.Contains("(titled ? \"会话：\" : \"会话 \") + label.Text") && chip.Contains("content.Opacity = missing && !hc ? 0.6 : 1;")
-            && chip.Contains("ToolTipService.SetToolTip(button, missing ? OpenCodeSessionLinkHost.MissingText")
+            && chip.Contains("ToolTipService.SetToolTip(button, host.Describe(sessionId));")
             && chip.Contains("AutomationProperties.SetAutomationId(button, \"OpenCodeSessionChip\");"),
             "screen-reader name, the quieter look and the tooltip of a missing session, the automation id");
         Check(chip.Contains("button.Loaded += (_, _) => { show(); host.Ask(sessionId, show); };") && !chip.Contains("EffectiveViewportChanged") && !Regex.IsMatch(chip, @"\bstatic\s+(readonly\s+)?[A-Z]\w*<"),
@@ -301,9 +301,10 @@ internal static partial class Program
         Check(setters.SequenceEqual(new[]
             {
                 "OpenCodeConversationView.cs:SessionLinks", "OpenCodeConversationView.cs:SessionLinks", "OpenCodeConversationView.cs:SessionLinks",
-                "OpenCodePage.SessionLinks.cs:_sessionLinks", "OpenCodePage.SessionLinks.cs:_sessionLinks", "OpenCodeQueuedPromptsView.cs:SessionLinks",
+                "OpenCodePage.SessionLinkMenus.cs:_sessionLinks", "OpenCodePage.SessionLinks.cs:_sessionLinks", "OpenCodePage.SessionLinks.cs:_sessionLinks",
+                "OpenCodeQueuedPromptsView.cs:SessionLinks",
             }),
-            "session chips are on for a user's bubble, a pending bubble, an assistant's text and a queued row, and for nothing else: " + string.Join(", ", setters));
+            "session chips are on for a user's bubble, a pending bubble, an assistant's text, a queued row and the page's input box, and for nothing else: " + string.Join(", ", setters));
         Check(conversation.Contains("TextIsComplete = true, SessionLinks = SessionLinks };") && conversation.Contains("row.Presenter.SessionLinks = SessionLinks;")
             && conversation.Contains("var presenter = new OpenCodeRichTextPresenter { SessionLinks = SessionLinks };\n                presenter.Render(part.Text, OpenCodeRichTextStyle.Body);".Replace("\n", conversation.Contains("\r\n") ? "\r\n" : "\n"))
             && queue.Contains("TextIsComplete = true, SessionLinks = SessionLinks };") && queue.Contains("OpenCodeLinkChipParser.PreviewText(rows[0].Text,"),

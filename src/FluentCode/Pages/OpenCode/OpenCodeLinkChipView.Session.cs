@@ -70,8 +70,7 @@ internal static partial class OpenCodeLinkChipView
             content.Opacity = missing && !hc ? 0.6 : 1;
             AutomationProperties.SetName(button, (titled ? "会话：" : "会话 ") + label.Text);
             AutomationProperties.SetHelpText(button, missing ? OpenCodeSessionLinkHost.MissingText : sessionId);
-            ToolTipService.SetToolTip(button, missing ? OpenCodeSessionLinkHost.MissingText
-                : string.IsNullOrWhiteSpace(title) ? sessionId : title.Trim() + "\n" + sessionId);
+            ToolTipService.SetToolTip(button, host.Describe(sessionId));
         }
         AutomationProperties.SetAutomationId(button, "OpenCodeSessionChip");
         button.Click += (_, _) => host.Open(sessionId);
