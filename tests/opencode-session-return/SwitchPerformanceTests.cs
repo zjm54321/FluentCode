@@ -26,7 +26,7 @@ internal static partial class Program
     /// message 138 KiB; 90th percentile 4,512 KiB and 867 KiB): prompts, reasoning, replies and tool calls whose
     /// state holds JSON input and long output, ASCII mixed with CJK. Serialized as the server would send it.
     /// </summary>
-    private static byte[] SyntheticMessagePage(int targetKiB, int largestKiB)
+    private static byte[] SyntheticMessagePage(int targetKiB, int largestKiB, int rows = 100)
     {
         string Text(int seed, int length)
         {
@@ -35,13 +35,13 @@ internal static partial class Program
             for (var i = seed; text.Length < length; i++) text.Append(words[i * 7 % words.Length]).Append(i % 9 == 0 ? '\n' : ' ');
             return text.ToString(0, length);
         }
-        return SyntheticMessagePage(targetKiB, largestKiB, Text, 1d);
+        return SyntheticMessagePage(targetKiB, largestKiB, Text, 1d, rows);
     }
 
-    private static byte[] SyntheticMessagePage(int targetKiB, int largestKiB, Func<int, int, string> Text, double scale)
+    private static byte[] SyntheticMessagePage(int targetKiB, int largestKiB, Func<int, int, string> Text, double scale, int rows)
     {
-        var unit = Math.Max(64, (int)((targetKiB - largestKiB) * 1024 / 100 / 12 * scale));
-        var messages = Enumerable.Range(0, 100).Select(index => index % 4 == 0
+        var unit = Math.Max(64, (int)((targetKiB - largestKiB) * 1024 / rows / 12 * scale));
+        var messages = Enumerable.Range(0, rows).Select(index => index % 4 == 0
             ? new OpenCodeMessage { Id = "msg_mem_" + index, Type = "user", Time = new() { Created = index + 1 }, Text = Text(index, unit) }
             : new OpenCodeMessage
             {
@@ -51,7 +51,7 @@ internal static partial class Program
                     new() { Id = "part_mem_r" + index, Type = "reasoning", Text = Text(index + 1, 2 * unit) },
                     new() { Id = "part_mem_a" + index, Type = "tool", Name = "bash", State = JsonSerializer.SerializeToElement(new
                         { status = "completed", input = new { command = Text(index + 2, unit / 4), description = "step " + index },
-                          output = Text(index + 3, index == 50 ? largestKiB * 1024 * 3 / 4 : 4 * unit), metadata = new { exit = 0, truncated = false } }) },
+                          output = Text(index + 3, index == rows / 2 ? largestKiB * 1024 * 3 / 4 : 4 * unit), metadata = new { exit = 0, truncated = false } }) },
                     new() { Id = "part_mem_b" + index, Type = "tool", Name = "read", State = JsonSerializer.SerializeToElement(new
                         { status = "completed", input = new { filePath = "src/area/file" + index + ".cs", offset = index, limit = 200 },
                           output = Text(index + 4, 5 * unit), metadata = new { lines = 200 } }) },
@@ -60,7 +60,64 @@ internal static partial class Program
             }).Reverse().ToList();
         var json = JsonSerializer.SerializeToUtf8Bytes(new { data = messages, cursor = new { next = "cursor" } }, OpenCodeJson.Options);
         var ratio = targetKiB * 1024d / json.Length;
-        return Math.Abs(ratio - 1) < 0.03 ? json : SyntheticMessagePage(targetKiB, largestKiB, Text, scale * ratio);
+        return Math.Abs(ratio - 1) < 0.03 ? json : SyntheticMessagePage(targetKiB, largestKiB, Text, scale * ratio, rows);
+    }
+
+    /// <summary>
+    /// Where the time of accepting a newest page goes, for synthetic pages of the measured sizes (newest 30:
+    /// median 531 KiB, 90th percentile 1,956 KiB; newest 100: 1,423 and 4,512 KiB). "parse" runs off the UI
+    /// thread in the app; the other columns run on it, in this order: the reducer's snapshot merge (every
+    /// message to a JSON node and back to a new object), the size estimate (the first fingerprint of each of
+    /// those objects), the page's id bookkeeping (merge and revert projection), and the view's apply. The
+    /// apply is the headless one: rows are built, nothing is measured or drawn, and without a viewport every
+    /// row is built. Median of six runs after two warm-up runs; each run uses fresh objects.
+    /// </summary>
+    private static void AcceptanceCost()
+    {
+        static double Ms(long from) => Stopwatch.GetElapsedTime(from).TotalMilliseconds;
+        static FieldInfo Field(object value, string name) => value.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!;
+        static object? Call(object value, string name, params object?[] args)
+            => value.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(value, args);
+        using var client = new OpenCodeClient(new System.Net.Http.HttpClient(),
+            new() { BaseUrl = "https://offline.invalid", AuthenticationMode = OpenCodeAuthenticationMode.None }, true);
+        foreach (var (name, rows, targetKiB, largestKiB) in new[] { ("p50/30", 30, 531, 138), ("p90/30", 30, 1956, 867), ("p50/100", 100, 1423, 138), ("p90/100", 100, 4512, 867) })
+        {
+            var json = SyntheticMessagePage(targetKiB, largestKiB, rows);
+            var samples = new System.Collections.Generic.List<double[]>();
+            for (var run = 0; run < 8; run++)
+            {
+                var started = Stopwatch.GetTimestamp();
+                System.Collections.Generic.List<OpenCodeMessage> page;
+                using (var document = JsonDocument.Parse(json)) page = document.RootElement.Deserialize<OpenCodeSessionMessagesResponse>(OpenCodeJson.Options)!.Data!;
+                var parse = Ms(started);
+                started = Stopwatch.GetTimestamp();
+                page.Reverse();
+                var merged = new OpenCodeEventReducer("ses_cost").MergeSnapshot(page, 0);
+                var merge = Ms(started);
+                Check(merged.Count == rows && !ReferenceEquals(merged[0], page[0]), "accept." + name + ".the-reducer-hands-the-page-new-message-objects");
+                var view = new OpenCodeConversationView();
+                started = Stopwatch.GetTimestamp();
+                long estimate = 0;
+                foreach (var message in merged) estimate += view.EstimateMessageBytes(message);
+                var fingerprints = Ms(started);
+                var host = new FluentCode.Pages.OpenCodePage(new FluentCode.Services.Notifications.OpenCodePageSource("accept-cost", 1, () => client));
+                Field(host, "_messageHistoryBoundaryKnown").SetValue(host, true);
+                Field(host, "_messageHistoryNeedsState").SetValue(host, false);
+                ((System.Collections.Generic.List<OpenCodeMessage>)Field(host, "_latestMessages").GetValue(host)!).AddRange(merged);
+                started = Stopwatch.GetTimestamp();
+                var projected = Call(host, "ProjectMessageHistory", Call(host, "MergeMessageHistory"));
+                var projection = Ms(started);
+                started = Stopwatch.GetTimestamp();
+                view.ApplyMessages(merged);
+                var apply = Ms(started);
+                GC.KeepAlive(projected);
+                if (run >= 2) samples.Add(new[] { parse, merge, fingerprints, projection, apply });
+                Check(estimate > 2L * targetKiB * 1024 * 9 / 10, "accept." + name + ".the-estimate-covers-the-page");
+            }
+            double Median(int column) { var values = samples.Select(sample => sample[column]).OrderBy(value => value).ToArray(); return (values[2] + values[3]) / 2; }
+            Console.WriteLine(FormattableString.Invariant($"ACCEPT {name}: rows={rows} json_kib={json.Length / 1024} parse_ms={Median(0):F1} | ui: merge_ms={Median(1):F1} fingerprints_ms={Median(2):F1} projection_ms={Median(3):F2} apply_ms={Median(4):F1} ui_total_ms={Median(1) + Median(2) + Median(3) + Median(4):F1}"));
+            Check(Math.Abs(json.Length / 1024d / targetKiB - 1) < 0.05, "accept." + name + ".synthetic-page-has-the-measured-size");
+        }
     }
 
     /// <summary>
