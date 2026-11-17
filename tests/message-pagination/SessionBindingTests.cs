@@ -32,6 +32,9 @@ internal static partial class Program
         /// <summary>Every message request of a session in order: its limit, prefixed by "cursor/" when it carried one.</summary>
         internal readonly Dictionary<string, List<string>> Queries = new(StringComparer.Ordinal);
         internal string Asked(string id) => string.Join(" ", Queries.GetValueOrDefault(id, new()));
+        /// <summary>Every state and message request in the order it was sent: "state ses_x" or "page ses_x".</summary>
+        internal readonly List<string> Log = new();
+        internal string Sent(int from = 0) { lock (Log) return string.Join(" ", Log.Skip(from)); }
         private readonly Dictionary<string, Queue<BindingRead>> _held = new(StringComparer.Ordinal);
         internal BindingRead Hold(string id, bool messages)
         {
@@ -62,6 +65,7 @@ internal static partial class Program
             var key = path[13..]; var messages = key.EndsWith("/message", StringComparison.Ordinal);
             var id = messages ? key[..^8] : key;
             Check(!request.RequestUri.Query.Contains("directory", StringComparison.Ordinal), "message/state GET never invents a directory query parameter");
+            lock (Log) Log.Add((messages ? "page " : "state ") + id);
             var counts = messages ? MessageCount : StateCount;
             counts[id] = counts.GetValueOrDefault(id) + 1;
             var query = request.RequestUri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)

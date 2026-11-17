@@ -359,7 +359,15 @@ namespace FluentCode.Pages
             await SwitchToSessionAsync(id, directory: directory, onBound: onBound);
             await TestGrownAsync();
         }
-        internal async Task TestGrownAsync() { for (var i = 0; i < 2000 && _isLoadingOlderMessages; i++) await Task.Delay(2); }
+        internal async Task TestGrownAsync() { for (var i = 0; i < 2000 && (_isLoadingOlderMessages || _messagePrefetchRunning); i++) await Task.Delay(2); }
+        // The tab strip of this host: empty unless a test turns it on, so only prefetch tests see background reads of tabs.
+        internal bool TestPrefetchTabs;
+        private readonly List<string> _testTabOrder = new();
+        private List<string> SessionTabOrder() => TestPrefetchTabs ? new(_testTabOrder) : new();
+        internal void TestQueuePrefetch() => QueueTabPrefetch();
+        internal bool TestPrefetchBusy => _messagePrefetchRunning;
+        internal string TestKeptIds(string id) => _retainedMessageWindows.Find(slot => slot.Binding.SessionId == id) is { } slot
+            ? string.Join(",", System.Linq.Enumerable.Select(System.Linq.Enumerable.Concat(slot.Older, slot.Latest), message => message.Id)) : "none";
         internal Task TestSwitchOnlyAsync(string id, string? directory = null) => SwitchToSessionAsync(id, directory: directory);
         internal int TestAnchors => _conversationView.Anchors;
         internal void TestFollowBottom(bool following) => _conversationView.IsFollowingBottom = following;
@@ -369,7 +377,11 @@ namespace FluentCode.Pages
         internal bool TestRefreshQueued => _refreshQueued;
         internal string? TestBindingDirectory => _messageBinding?.Directory;
         internal int TestCachedBindings => _retainedMessageWindows.Count;
-        internal void TestTab(string id, bool open = true) { if (open) _sessionTabs[id] = new(); else _sessionTabs.Remove(id); }
+        internal void TestTab(string id, bool open = true)
+        {
+            _testTabOrder.Remove(id);
+            if (open) { _sessionTabs[id] = new(); _testTabOrder.Add(id); } else _sessionTabs.Remove(id);
+        }
         internal string? TestKeptKind(string id) => _retainedMessageWindows.Find(slot => slot.Binding.SessionId == id) is { } slot ? (slot.Tail ? "tail" : "full") : null;
         internal bool TestPreview => _messageWindowPreview is not null;
         internal long TestCachedBytes => System.Linq.Enumerable.Sum(_retainedMessageWindows, slot => slot.Bytes);

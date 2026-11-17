@@ -1130,6 +1130,7 @@ public sealed partial class OpenCodePage : Page
             await TranscriptFirstFrame.ConfigureAwait(true);
             if (!OwnsMessageRefresh(refreshOwner) || !IsCurrentMessageHistoryRead(historyRead)) return;
             if (pageSize == FirstMessagePageSize) _ = LoadOlderMessagesAsync(grow: true); // Painted; now today's depth.
+            if (initial) QueueTabPrefetch(); // And the other tabs, one at a time.
             if (auxiliaryRead is not null)
                 await RefreshAuxiliaryAsync(auxiliaryRead, sessionId,
                     () => OwnsMessageRefresh(refreshOwner) && IsCurrentMessageHistoryRead(historyRead));

@@ -8,6 +8,7 @@ public sealed partial class OpenCodePage
         if (visible && _pageActive)
         {
             if (_eventProjectionDirty) DrainEventQueue();
+            QueueTabPrefetch(); // Tabs restored or opened while the window was hidden.
             RefreshConversationSessionActivity();
             RefreshComposerSessionActivity();
             RefreshSessionStateUi();

@@ -25,6 +25,8 @@ public sealed partial class OpenCodePage
     // The kept window on screen until the first refresh of this binding answers. While it is set nothing else
     // may change the two buffers, so leaving early can put the same window back.
     private MessageWindow? _messageWindowPreview;
+    /// <summary>The session a background read is in flight for (OpenCodePage.MessagePrefetch.cs); opening it clears the mark.</summary>
+    private string? _messagePrefetchSession;
     private MessageBinding? _messageBinding;
     private bool _messageWindowAccepted;
     private bool _firstMessagesLoading;
@@ -78,6 +80,7 @@ public sealed partial class OpenCodePage
 
     private void BeginSessionMessageBinding(string sessionId, string? directory)
     {
+        if (_messagePrefetchSession == sessionId) _messagePrefetchSession = null; // This switch reads newer rows itself.
         RetainMessageWindow();
         _messageBinding = null; // Reset must not evict the outgoing transferred window.
         _olderMessages = new();

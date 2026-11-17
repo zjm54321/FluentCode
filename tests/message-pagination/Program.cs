@@ -366,6 +366,10 @@ internal static partial class Program
                 ("first page: a refresh that arrives before the older page, or instead of it", FirstPageRefreshBeforeOlderPage),
                 ("first page: kept whole windows refresh with 100, kept newest pages like a cold open", FirstPageKeptWindows),
                 ("first page: cold and grow lines of the timing record", FirstPageRecord),
+                ("prefetch: tab order, one state and one message read each, nothing published, opened from memory", PrefetchTabs),
+                ("prefetch: one at a time, after the first frame of a switch, dropped when the session is opened", PrefetchYieldsToSwitch),
+                ("prefetch: staged revert, failed read, empty session, source change, no room", PrefetchSkips),
+                ("background refresh: a tab or kept session whose run ended is read once", PrefetchSettledSession),
             })
             {
                 var before = _assertions;
