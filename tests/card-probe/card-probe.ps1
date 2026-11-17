@@ -13,6 +13,13 @@
 #           and the capture differs from the one of the empty page before the card (the probe checks both per
 #           picture and logs an EVIDENCE line). The list of monitors does not tell: an idle display sleeps and is
 #           still listed. Nothing here wakes the display.
+#   -Passive  the probe asks for no layout pass itself: an error in one (a layout cycle) then reaches the
+#           application's unhandled-error handler, as it does in the product, instead of the probe's own call; the
+#           data line then says under "live" whether the page still lays out with the card in it
+#   -PopoverContent  what each Popover would show is laid out below the card in a FlyoutPresenter, the control an
+#           open flyout puts it in; nothing is opened (an open flyout is a window of its own). Layout numbers only
+#   -TableQuiet  milliseconds without a change of any table's width before a card is reported (1500); a longer wait
+#           shows that a table has come to rest. Use a smaller -Batch with it: a probe process ends itself after 50 s
 #   -RequireAwake  do nothing and exit 5 unless the last input is more recent than the display's idle timeout
 #   -Batch  cards per probe process (16; use 8 with -Scale 0, where tall cards are captured page by page)
 #   -App    the product's publish folder (default: the newest artifacts/native-debug-*/publish of this clone)
@@ -22,6 +29,9 @@
 #           change (data lines name+repaint-fails and name+theme-change-fails)
 # Each probe process draws at most -Batch cards and ends by itself within 50 seconds; this script ends its whole process
 # tree after 60 at the latest, also when the script itself is stopped, and reports whether a probe process is left.
+# A card whose layout does not come to rest (XAML's "layout cycle") leaves its page unable to lay out anything more.
+# The probe reports that card and ends with 7; this script then starts a new process for the cards behind it, so one
+# such card does not hide the others. That card is found by its "faults" in the log; it does not change the exit code.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$Out,
@@ -33,6 +43,9 @@ param(
     [switch]$Build,
     [switch]$ErrorPaths,
     [switch]$RequireAwake,
+    [switch]$Passive,
+    [switch]$PopoverContent,
+    [ValidateRange(0,20000)][int]$TableQuiet = 0,
     [ValidateRange(1,16)][int]$Batch = 16
 )
 $ErrorActionPreference = 'Stop'
@@ -161,20 +174,29 @@ $evidence = if ($Scale -ne 0) { 'no (a given scale is XAML''s own render: layout
 Write-Output "DISPLAY screens=[$($screens -join ', ')] monitors-off=$off idle-seconds=$idle display-timeout=$timeout display-awake=$awake pictures-are-evidence=$evidence"
 if ($RequireAwake -and !$awake) { Write-Output 'REFUSED: the display is off or asleep (last input older than the display timeout); nothing was started.'; exit 5 }
 $exe = Join-Path $mirror 'CardProbe.exe'
-$worst = 0
-for ($start = 0; $start -lt $files.Count; $start += $Batch) {
+$worst = 0; $next = 0; $stopped = Join-Path $Out 'stopped.txt'
+while ($next -lt $files.Count) {
+    $start = $next; $count = [Math]::Min($Batch, $files.Count - $start)
     $list = Join-Path $Out ('cards-' + $start + '.txt')
-    $files[$start..([Math]::Min($start + $Batch - 1, $files.Count - 1))] | Set-Content -Encoding UTF8 $list
+    $files[$start..($start + $count - 1)] | Set-Content -Encoding UTF8 $list
+    Remove-Item $stopped -ErrorAction SilentlyContinue
     $arguments = '--out "' + $Out + '" --cards "' + $list + '" --theme ' + $Theme + ' --width ' + $Width + ' --display-timeout ' + $timeout
     if ($Scale -ne 0) { $arguments += ' --scale ' + $Scale }
     if ($ErrorPaths) { $arguments += ' --error-paths' }
+    if ($Passive) { $arguments += ' --passive' }
+    if ($PopoverContent) { $arguments += ' --popover-content' }
+    if ($TableQuiet -gt 0) { $arguments += ' --table-quiet ' + $TableQuiet }
     $processId = 0; $forced = $false; $started = [DateTime]::UtcNow
     $code = [CardProbeLauncher]::Run($exe, $arguments, $mirror, 60000, [ref]$processId, [ref]$forced)
     $seconds = [Math]::Round(([DateTime]::UtcNow - $started).TotalSeconds, 1)
     Start-Sleep -Milliseconds 300
     $left = @(Get-Process -Name CardProbe -ErrorAction SilentlyContinue).Count
-    Write-Output "PROBE cards=$start.. pid=$processId exit=$code forced-end=$forced seconds=$seconds processes-left=$left"
+    # Exit 7: the probe stopped after a card whose layout did not come to rest and left the number of cards it drew.
+    $drawn = $count
+    if ($code -eq 7 -and (Test-Path $stopped)) { $drawn = [Math]::Max(1, [Math]::Min($count, [int](Get-Content $stopped -Raw))); Remove-Item $stopped }
+    Write-Output "PROBE cards=$start.. pid=$processId exit=$code forced-end=$forced seconds=$seconds processes-left=$left$(if ($drawn -lt $count) { " stopped-after=$drawn" })"
     if ($left -ne 0) { exit 126 }
-    if ($code -ne 0) { $worst = $code }
+    if ($code -ne 0 -and $code -ne 7) { $worst = $code }
+    $next = $start + $drawn
 }
 exit $worst
