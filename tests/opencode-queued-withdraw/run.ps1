@@ -23,6 +23,8 @@ $arguments += '"' + (Join-Path "$repo/src/FluentCode/Pages/OpenCode" 'OpenCodeQu
 $arguments += '"' + (Join-Path "$repo/src/FluentCode/Pages/OpenCode" 'OpenCodeQueuedPromptsView.cs') + '"'
 # The queue header takes its link labels from the real scanner and label rules (pure: no UI, no network).
 $arguments += '"' + (Join-Path "$repo/src/FluentCode/Pages/OpenCode" 'OpenCodeLinkChipParser.cs') + '"'
+# The queue hands its rows and its header the page's answers about sessions (pure: titles, no UI, no network).
+$arguments += '"' + (Join-Path "$repo/src/FluentCode/Pages/OpenCode" 'OpenCodeSessionLinkHost.cs') + '"'
 $arguments += '"' + (Join-Path "$repo/src/FluentCode/Pages/OpenCode" 'OpenCodeTouchInput.cs') + '"'
 # A queued or pending card click is read back for display by the real recogniser (pure: System.Text.Json only).
 $arguments += '"' + (Join-Path "$repo/src/FluentCode/Services/NativeUi" 'NativeUiCardSelection.cs') + '"'

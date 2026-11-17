@@ -118,6 +118,22 @@ internal static partial class Program
         view.ApplyMessages(new[] { first, answer, last with { Text = "最后一条（已更新）" }, User("msg_menu_u3", "更新后的最后一条", 5), writing });
         Check(Constructed<OpenCodeRichTextPresenter>().Single(p => p.Source == writing.Content![0].Text).RenderedAsComplete == false,
             "transcript.assistant-text-still-being-written-is-not-declared-complete");
+
+        // Sessions named in a message: a user's bubble and an assistant's text are given the page's answers about
+        // sessions before they render (their renderer makes the chips). A view that has none gives none.
+        Check(Constructed<OpenCodeRichTextPresenter>().All(p => p.RenderedSessions is null), "transcript.no-session-answers-no-session-chips");
+        var sessions = new OpenCodeSessionLinkHost(() => null, _ => null, _ => System.Threading.Tasks.Task.FromResult<string?>(null), _ => { });
+        view.SessionLinks = sessions;
+        var asks = User("msg_menu_u4", "从 ses_e1bc90e51ffe7jwd31wg9OqQ2m 恢复", 7);
+        var names = new OpenCodeMessage
+        {
+            Id = "msg_menu_a3", Type = "assistant", Time = new() { Created = 8, Completed = 9 },
+            Content = new() { new() { Id = "part_menu_names", Type = "text", Text = "见 `ses_e1bc90e51ffe7jwd31wg9OqQ2m`" } },
+        };
+        view.ApplyMessages(new[] { first, answer, last with { Text = "最后一条（已更新）" }, User("msg_menu_u3", "更新后的最后一条", 5), writing, asks, names });
+        Check(ReferenceEquals(Constructed<OpenCodeRichTextPresenter>().Single(p => p.Source == asks.Text).RenderedSessions, sessions)
+            && ReferenceEquals(Constructed<OpenCodeRichTextPresenter>().Single(p => p.Source == names.Content![0].Text).RenderedSessions, sessions),
+            "transcript.user-bubble-and-assistant-text-take-the-session-answers-before-rendering");
         Console.WriteLine($"PASS transcript message menu: {_assertions - before} assertions; real ConversationView + policy, inert menu shim.");
     }
 }

@@ -737,6 +737,7 @@ public sealed class OpenCodeConversationView : StackPanel
         var rawText = OpenCodeQueuedPromptsView.ReadText(item.Payload);
         var files = OpenCodeUserAttachments.FromInbox(item);
         row.Presenter.AttachmentCounts = OpenCodeUserAttachments.Counts(files);
+        row.Presenter.SessionLinks = SessionLinks;
         // A card click that is still pending is painted like a delivered one: its sentence and the 卡片选择 line.
         var selection = NativeUiCardSelectionText.Read(rawText);
         row.Presenter.Render(selection?.Sentence ?? rawText, OpenCodeRichTextStyle.Body);
@@ -1143,6 +1144,9 @@ public sealed class OpenCodeConversationView : StackPanel
     private readonly HashSet<string> _subagentInvocationKeys = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string? Agent, string? Description)> _childToolTargets = new(StringComparer.Ordinal);
     internal Func<string, (string? Agent, string? Description)?>? ChildSessionTarget { get; set; }
+
+    /// <summary>The page's answers about sessions named in a message; with it, a user's and an assistant's text show them as session chips.</summary>
+    internal OpenCodeSessionLinkHost? SessionLinks { get; set; }
     private (string? Agent, string? Description)? FindChildTool(string child)
         => ChildSessionTarget?.Invoke(child) ?? (_childToolTargets.TryGetValue(child, out var target) ? target : null);
     public event Action<OpenCodeShellTerminalRequest>? TerminalRequested;
@@ -2245,7 +2249,7 @@ public sealed class OpenCodeConversationView : StackPanel
 
     private Entry CreateUserEntry(string key, OpenCodeMessage message)
     {
-        var presenter = new OpenCodeRichTextPresenter { AttachmentCounts = UserAttachmentCounts(message), TextIsComplete = true };
+        var presenter = new OpenCodeRichTextPresenter { AttachmentCounts = UserAttachmentCounts(message), TextIsComplete = true, SessionLinks = SessionLinks };
         // A card click is painted as its sentence plus a quiet 卡片选择 line; every other message as it is.
         var selection = NativeUiCardSelectionText.Read(message.Text);
         presenter.Render(selection?.Sentence ?? message.Text, OpenCodeRichTextStyle.Body);
@@ -3212,7 +3216,7 @@ public sealed class OpenCodeConversationView : StackPanel
         {
             case OpenCodePartTypes.Text:
             {
-                var presenter = new OpenCodeRichTextPresenter();
+                var presenter = new OpenCodeRichTextPresenter { SessionLinks = SessionLinks };
                 presenter.Render(part.Text, OpenCodeRichTextStyle.Body);
                 var text = part.Text;
                 var menu = OpenCodeMessageContextMenu.Create(() => text, () => RollbackMenuState(null), RequestRollback);

@@ -221,6 +221,7 @@ public sealed partial class OpenCodePage : Page
         InitializeComposerToolbar();
         InitializeWslQuickAccess();
         InitializeAgentTree();
+        InitializeSessionLinks();
 
         UpdateConnectionStatus();
         UpdateComposerButtons();

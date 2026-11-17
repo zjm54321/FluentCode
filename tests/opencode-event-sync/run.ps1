@@ -24,6 +24,7 @@ foreach ($name in @('OpenCodeSessionInsights.cs', 'OpenCodeContextHeader.cs', 'O
 }
 $arguments += '"' + "$repo/src/FluentCode/Services/Rendering/SafeContentRenderer.cs" + '"'
 $arguments += '"' + "$PSScriptRoot/SanitizerRegressionTests.cs" + '"'
+$arguments += '"' + "$PSScriptRoot/SessionLinkTargetTests.cs" + '"'
 $arguments += Get-ChildItem "$repo/src/FluentCode/Services/Billion/*.cs" | ForEach-Object { '"' + $_.FullName + '"' }
 $nuget = Join-Path $env:USERPROFILE '.nuget/packages'
 foreach ($relative in @('markdig/1.6.0/lib/net10.0/Markdig.dll', 'htmlsanitizer/11.0.26/lib/net8.0/HtmlSanitizer.dll',

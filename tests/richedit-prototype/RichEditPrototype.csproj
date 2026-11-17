@@ -37,6 +37,7 @@
     <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeLinkChipView.Status.cs" Link="Production/OpenCodeLinkChipView.Status.cs" />
     <Compile Include="../../src/FluentCode/Services/LinkChips/OpenCodeLinkStatusService.cs" Link="Production/OpenCodeLinkStatusService.cs" />
     <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeLinkChipParser.cs" Link="Production/OpenCodeLinkChipParser.cs" />
+    <Compile Include="../../src/FluentCode/Services/OpenCode/OpenCodeSessionLink.cs" Link="Production/OpenCodeSessionLink.cs" />
     <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeFaviconCache.cs" Link="Production/OpenCodeFaviconCache.cs" />
     <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeAgentIcons.cs" Link="Production/OpenCodeAgentIcons.cs" />
   </ItemGroup>
