@@ -361,6 +361,7 @@ internal static partial class Program
                 ("kept windows: every tab plus three recent sessions, 12 MiB and 600 rows per window, 48 MiB in total", KeptWindowBudget),
                 ("kept windows: the first refresh joins the kept rows or replaces them", KeptWindowReconcile),
                 ("kept windows: left before the refresh, late answers, older pages, live events and a send", KeptWindowFences),
+                ("kept windows: a failed refresh is as visible as over loaded rows and is asked again by the session's events", KeptWindowFailedRefresh),
                 ("kept windows: warm, tail and reconcile lines of the timing record", KeptWindowRecord),
                 ("first page: one request of 30, then one older page; later pages join", FirstPageColdOpen),
                 ("first page: a refresh that arrives before the older page, or instead of it", FirstPageRefreshBeforeOlderPage),

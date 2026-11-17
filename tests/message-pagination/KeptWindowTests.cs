@@ -192,6 +192,41 @@ internal static partial class Program
         Check(other.TestKeptKind("ses_A") is null, "a window left during a send is not kept, as before");
     }
 
+    private static async Task KeptWindowFailedRefresh()
+    {
+        var backend = new BindingBackend(); using var client = backend.Client(); var page = new OpenCodePage(); page.TestActivate("ses_seed", client);
+        backend.Rows["ses_A"] = KeptRows(1, 3);
+        await page.TestSwitchAsync("ses_A", "/A");
+        var loaded = backend.Hold("ses_A", true); var refresh = page.TestLatestAsync();
+        loaded.Result.SetException(new System.Net.Http.HttpRequestException("offline fixture")); await refresh;
+        Check(page.Notices.Count == 1 && KeptIds(page) == "m1,m2,m3", "fixture: a failed refresh over loaded rows keeps them and shows one notice");
+        var notice = page.Notices[0];
+        await page.TestSwitchAsync("ses_B", "/B");
+
+        var held = backend.Hold("ses_A", true); var back = page.TestSwitchOnlyAsync("ses_A", "/A");
+        held.Result.SetException(new System.Net.Http.HttpRequestException("offline fixture")); await back;
+        Check(KeptIds(page) == "m1,m2,m3" && page.TestPreview && page.TestEmptyText == "" && page.Notices.Count == 2 && page.Notices[1] == notice,
+            "a failed refresh over kept rows keeps them on screen and shows the same notice as a failed refresh over loaded rows");
+        var stream = page.TestBeginLiveEvents(); var requests = backend.MessageCount["ses_A"]; var applied = page.TestAppliedCount;
+        page.TestReceive(stream, Wire("session.text.started", """{"sessionID":"ses_A","assistantMessageID":"m4","ordinal":0}"""));
+        Check(backend.MessageCount["ses_A"] == requests && page.TestPreview && page.TestAppliedCount == applied,
+            "an event right after the failure is held and does not ask again yet");
+        page.TestAgeLoadFailure();
+        var again = backend.Hold("ses_A", true);
+        page.TestReceive(stream, Wire("session.text.delta", """{"sessionID":"ses_A","assistantMessageID":"m4","ordinal":0,"delta":"streamed"}"""));
+        page.TestReceive(stream, Wire("session.text.delta", """{"sessionID":"ses_A","assistantMessageID":"m4","ordinal":0,"delta":" more"}"""));
+        Check(backend.MessageCount["ses_A"] == requests + 1 && page.TestPreview, "two seconds after the failure the session's next event asks again, once while that request is on its way");
+        again.Result.SetResult(backend.Messages("ses_A")); await KeptUntil(() => !page.TestPreview);
+        Check(KeptIds(page) == "m1,m2,m3,m4" && !page.TestPreview && page.TestLastApplied().Count == 4,
+            "its answer joins the kept rows and brings every event that was held");
+        var blocked = backend.Hold("ses_A", true); var left = page.TestSwitchOnlyAsync("ses_B", "/B"); await left;
+        back = page.TestSwitchOnlyAsync("ses_A", "/A");
+        Check(page.TestPreview, "fixture: kept rows wait for their refresh again");
+        page.TestReplaceSource(); page.TestHardReset();
+        Check(!page.TestPreview, "a source change ends the wait together with everything kept");
+        blocked.Result.SetResult(backend.Messages("ses_A")); await back;
+    }
+
     private static async Task KeptWindowRecord()
     {
         var path = OpenLogPath("kept.log");

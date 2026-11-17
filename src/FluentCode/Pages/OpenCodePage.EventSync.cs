@@ -389,7 +389,7 @@ public sealed partial class OpenCodePage
             if (follow) ScrollToBottom(animated: false);
             Debug.WriteLine($"OpenCode.SSE apply received_utc={first:O} applied_utc={DateTimeOffset.UtcNow:O} latency_ms={(DateTimeOffset.UtcNow - first).TotalMilliseconds:F1} events={count}");
         }
-        if (refetch) _ = RefreshMessagesAsync();
+        if (refetch || _eventProjectionDirty && KeptRowsNeedRefresh()) _ = RefreshMessagesAsync();
         OpenCodeEventDrainMetrics.Record(drainedCount, Stopwatch.GetElapsedTime(drainStarted).TotalMilliseconds);
     }
 

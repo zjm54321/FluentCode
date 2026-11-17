@@ -66,6 +66,7 @@ public sealed partial class OpenCodePage : FrameworkElement
     private object? _messageHistoryWorkflowOwner = null;
     private bool _messageHistoryNeedsState = false;
     private readonly object? _messageWindowPreview = null;
+    private bool KeptRowsNeedRefresh() => false; // Kept windows are outside this host.
     private readonly Dictionary<string, (bool Working, long Version)> _liveSessionStatuses = new();
     private readonly Dictionary<string, OpenCodeSessionRetryMark> _liveSessionRetries = new();
     private long _liveStatusVersion;

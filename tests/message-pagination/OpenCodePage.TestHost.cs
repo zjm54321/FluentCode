@@ -403,6 +403,8 @@ namespace FluentCode.Pages
         }
         internal string? TestKeptKind(string id) => _retainedMessageWindows.Find(slot => slot.Binding.SessionId == id) is { } slot ? (slot.Tail ? "tail" : "full") : null;
         internal bool TestPreview => _messageWindowPreview is not null;
+        /// <summary>Makes the last failed message load three seconds old.</summary>
+        internal void TestAgeLoadFailure() => _messagesLoadFailedAt -= 3 * System.Diagnostics.Stopwatch.Frequency;
         internal long TestCachedBytes => System.Linq.Enumerable.Sum(_retainedMessageWindows, slot => slot.Bytes);
         internal int TestCachedRows => System.Linq.Enumerable.Sum(_retainedMessageWindows, slot => slot.Older.Count + slot.Latest.Count);
         internal void TestRevokeSource() { _source!.Revoke(); ResetMessagePaginationState(); _conversationView.ClearMessages(); }

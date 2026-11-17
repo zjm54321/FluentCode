@@ -253,9 +253,20 @@ public sealed partial class OpenCodePage
         _messagesLoadError = null;
     }
 
+    /// <summary>
+    /// Kept rows wait for their refresh before live events are shown over them. If that refresh failed while the
+    /// event stream stayed up, nothing else would ask again (polling is off then), so the session's own events
+    /// do, at most every two seconds, until a refresh answers.
+    /// </summary>
+    private bool KeptRowsNeedRefresh()
+        => _messageWindowPreview is not null && !_isRefreshing && _messagesLoadError is not null
+            && System.Diagnostics.Stopwatch.GetElapsedTime(_messagesLoadFailedAt) >= TimeSpan.FromSeconds(2);
+    private long _messagesLoadFailedAt;
+
     private void SetMessageLoadFailure(MessageRefreshOwner owner)
     {
         if (!OwnsMessageRefresh(owner)) return;
+        _messagesLoadFailedAt = System.Diagnostics.Stopwatch.GetTimestamp();
         _firstMessagesLoading = false;
         _messagesLoadError = "消息加载未完成，本页会自动重试。";
         UpdateEmptyState();
