@@ -110,6 +110,7 @@ public sealed partial class OpenCodePage
 
     partial void OnSessionBackgroundActivity(string sessionId, bool working)
     {
+        QueueSettledSessionRefresh(sessionId, working);
         var coverage = CaptureHealthyEventStream();
         RememberBackgroundActivity(sessionId, working, DateTimeOffset.UtcNow, HasContinuousEventCoverage(coverage) ? coverage : null);
     }

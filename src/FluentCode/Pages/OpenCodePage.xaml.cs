@@ -983,6 +983,7 @@ public sealed partial class OpenCodePage : Page
             PrepareEventSnapshot(); // Buffered events drained here must win along with subsequent inflight events.
             OpenCodeSessionMessagesResponse response;
             Task<OpenCodeAuxiliarySnapshot?>? auxiliaryRead = null;
+            int pageSize;
             try
             {
                 // Start both reads in the same turn; state is still authoritative for publication.
@@ -991,9 +992,10 @@ public sealed partial class OpenCodePage : Page
                 using var speculativeCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 var boundaryRead = _messageHistoryNeedsState ? RefreshHistoryBoundaryAsync(historyRead, ct) : null;
                 var messageRead = historyRead;
+                pageSize = RefreshMessagePageSize(initial);
                 var pendingMessages = IsCurrentMessageHistoryRead(messageRead)
                     ? StartMessageHistoryRead(messageRead,
-                        new OpenCodeMessageQuery { Order = OpenCodeSessionOrders.Desc, Limit = 100 }, speculativeCts.Token)
+                        new OpenCodeMessageQuery { Order = OpenCodeSessionOrders.Desc, Limit = pageSize }, speculativeCts.Token)
                     : null;
                 auxiliaryRead = StartAuxiliaryRead(messageRead, ct);
                 if (pendingMessages is not null)
@@ -1018,8 +1020,9 @@ public sealed partial class OpenCodePage : Page
                         // Directory resolution/correction or rollback reset changes read identity.
                         // Never relabel an in-flight snapshot with the new directory/epoch.
                         speculativeCts.Cancel();
+                        pageSize = RefreshMessagePageSize(initial); // The state read may have reset or restored rows.
                         pendingMessages = StartMessageHistoryRead(historyRead,
-                            new OpenCodeMessageQuery { Order = OpenCodeSessionOrders.Desc, Limit = 100 }, ct);
+                            new OpenCodeMessageQuery { Order = OpenCodeSessionOrders.Desc, Limit = pageSize }, ct);
                         // Auxiliary endpoints take only sessionID, not directory. Resolving a
                         // formerly unknown directory does not change their source/epoch scope;
                         // an actual rollback/directory correction DOES retire that epoch.
@@ -1088,11 +1091,13 @@ public sealed partial class OpenCodePage : Page
             }
 
             SetConnectionState(ConnectionState.Connected);
+            var takenTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
 
             // 阅读位置：以“追加前”的实时位置判定是否跟随（尊重用户在本次 await 期间的上翻）；
             // initial（会话首次完整加载）与 forceFollow（用户主动发送）显式定位底部；
             // 折叠工具/富文本、窗宽变化不经此路径，不触碰用户阅读位置。
-            var followBottom = initial || forceFollow || IsScrolledToBottom();
+            var atBottom = IsScrolledToBottom();
+            var followBottom = initial || forceFollow || atBottom;
             var orderedMessages = OrderMessages(response.Data);
             // A same-session authoritative boundary read can reset the reducer without losing this
             // valid history read. Every event in that replacement reducer is newer than its reset.
@@ -1100,10 +1105,14 @@ public sealed partial class OpenCodePage : Page
             orderedMessages = _eventReducer?.MergeSnapshot(orderedMessages, mergeVersion) ?? orderedMessages;
             ApplyRefreshedMessages(orderedMessages, response.Cursor?.Next, explicitRefresh);
             if (!OwnsMessageRefresh(refreshOwner) || !IsCurrentMessageHistoryRead(historyRead)) return;
+            // Kept rows were shown at the bottom when the switch began; a reader who has moved since is left there.
+            if (_messageRefreshReconciled == true && !forceFollow && !atBottom && !_conversationView.IsFollowingBottom) followBottom = false;
             _firstMessagesLoading = false;
             _messagesResponseEmpty = response.Data is { Count: 0 } && orderedMessages.Count == 0;
             _messageWindowAccepted = true;
             _messagesLoadError = null;
+            RecordMessageRefreshTiming(sessionId, initial, response.Timing, orderedMessages.Count, takenTimestamp,
+                _messageRefreshApplyMs, DescribeKeptWindows(), _messageRefreshReconciled);
             RevealTranscript();
             QueueSessionSwitchFirstFrame();
             RetainHistoryChildEvidence(sessionId, MergeMessageHistory());
@@ -1123,6 +1132,8 @@ public sealed partial class OpenCodePage : Page
 
             await TranscriptFirstFrame.ConfigureAwait(true);
             if (!OwnsMessageRefresh(refreshOwner) || !IsCurrentMessageHistoryRead(historyRead)) return;
+            if (pageSize == FirstMessagePageSize) _ = LoadOlderMessagesAsync(grow: true); // Painted; now today's depth.
+            if (initial) QueueTabPrefetch(); // And the other tabs, one at a time.
             if (auxiliaryRead is not null)
                 await RefreshAuxiliaryAsync(auxiliaryRead, sessionId,
                     () => OwnsMessageRefresh(refreshOwner) && IsCurrentMessageHistoryRead(historyRead));
@@ -3932,7 +3943,7 @@ public sealed partial class OpenCodePage : Page
         }
         else if (_conversationView.Children.Count == 0)
         {
-            text = _messagesLoadError ?? (_firstMessagesLoading ? "正在加载消息…"
+            text = _messagesLoadError ?? (_firstMessagesLoading ? MessagesLoadingText()
                 : _messagesResponseEmpty ? "该会话暂无消息。"
                 : "暂无可显示的消息");
         }
@@ -4061,6 +4072,21 @@ public sealed partial class OpenCodePage : Page
         }
 
         RaiseExecutionState(new OpenCodeExecutionStateChangedEventArgs(sessionId, mapped.Value, idleId));
+    }
+
+    /// <summary>
+    /// The first page of a switch can be shorter than the turn that is running, and then holds no finished run to
+    /// compare the next one with. The older page supplies it: the last finished run of the loaded history becomes
+    /// the baseline, as a longer first page would have made it. This records and never reports: with no baseline
+    /// and the session not working, <see cref="ObserveExecutionState"/> takes the run as first seen. A working
+    /// session is left alone, because there a first-seen run is reported and this one is history; so is a reset
+    /// history that still waits for its accepted prompt.
+    /// </summary>
+    partial void OnMessageHistoryGrown(string sessionId)
+    {
+        if (sessionId == _selectedSessionId && !_lastIdleBySession.ContainsKey(sessionId)
+            && !_workingSessions.Contains(sessionId) && !_historyExecutionRebaseline)
+            ObserveExecutionState(sessionId, ProjectMessageHistory(MergeMessageHistory()));
     }
 
     private void RaiseExecutionState(OpenCodeExecutionStateChangedEventArgs args)

@@ -61,7 +61,7 @@ FluentCode 客户端接入了以下 OpenCode V2 核心端点：
 | `POST` | `api/session` | `{ parentID?, title?, agent?, model?, location? }` | `{ data: Session.Info }` | 创建新会话 |
 | `POST` | `api/session/{id}/prompt` | `{ text, files?, agents?, skills? }` | `{ data: Session.Inbox.User }` | **仅代表服务端接纳并排程输入，不代表模型执行完毕** |
 | `POST` | `api/session/{id}/interrupt` | 可选 `resume` | `{ interrupted: bool }` | 中断当前正在执行的回合 |
-| `GET` | `api/session/{id}/message` | `limit`, `order`, `cursor` | `{ data: Message.Info[], cursor }` | 拉取会话消息快照；支持从旧到新与从新到旧两种序列 |
+| `GET` | `api/session/{id}/message` | `limit`, `order`, `cursor` | `{ data: Message.Info[], cursor }` | 拉取会话消息快照；支持从旧到新与从新到旧两种序列。打开会话取 `order=desc&limit=30`，第一帧之后用返回的 `cursor` 再取 `limit=100` 的更早一页；此后的刷新取 `order=desc&limit=100`；后台为标签读取时取 `order=desc&limit=30`（见 [架构文档](architecture.md) 第 5.3 节） |
 | `GET` | `api/session/{id}/inbox` | — | `{ data: Inbox.Info[] }` | 查询当前排队中尚未处理的输入条目 |
 | `GET` | `api/session/{id}/permission` | — | `{ data: Permission.Request[] }` | 查询当前等待用户审批的敏感权限请求 |
 | `POST` | `api/session/{id}/command` | `{ name, text }` | `204 No Content` | 执行斜杠命令或自定义扩展指令 |

@@ -280,6 +280,11 @@ public sealed partial class OpenCodePage
     // Tabs → guarded session navigation
     // ------------------------------------------------------------------
 
+    /// <summary>Session ids of the open session tabs, left to right.</summary>
+    private List<string> SessionTabOrder()
+        => SessionTabs.TabItems.Select(item => item is TabViewItem { Tag: string id } && _sessionTabs.ContainsKey(id) ? id : null)
+            .Where(id => id is not null).Select(id => id!).ToList();
+
     private void SessionTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         OnTabSelectionMoved();

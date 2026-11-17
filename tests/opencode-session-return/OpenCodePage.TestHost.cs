@@ -145,6 +145,8 @@ namespace FluentCode.Pages
         private CancellationTokenSource? _pageCts, _sessionCts;
         private bool _sessionMissing;
         private readonly Dictionary<string, OpenCodeSessionInfo> _sessionItems = new(StringComparer.Ordinal);
+        // Title-bar tabs are a native surface; the binding partial only asks which sessions have one.
+        private readonly Dictionary<string, object> _sessionTabs = new(StringComparer.Ordinal);
         // The real RebuildSessionList delegates to the source-linked catalog acceptance fence.
         private long _sessionCatalogReadVersion = 0;
         private long _sessionCatalogAcceptedReads;

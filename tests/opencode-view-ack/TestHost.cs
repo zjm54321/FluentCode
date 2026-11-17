@@ -80,6 +80,7 @@ namespace FluentCode.Pages.OpenCode
     internal sealed class OpenCodeConversationView : Microsoft.UI.Xaml.Element
     {
         internal void PreserveReadingAnchor(Microsoft.UI.Xaml.Controls.ScrollView viewport, Func<bool> ownerCurrent) { }
+        internal bool IsFollowingBottom => false;
         internal long RenderVersion { get; private set; }
         private IReadOnlyList<OpenCodeMessage> _messages = Array.Empty<OpenCodeMessage>();
         internal bool IsIdleLayoutCurrent { get; private set; }
@@ -166,7 +167,8 @@ namespace FluentCode.Pages
         private void UpdateEmptyState() { }
         private void UpdateComposerButtons() { }
         private void BindComposer() { } // Native composer binding is outside this acknowledgement fixture.
-        private void RecordRetainedSwitchApply(long started) { } // Native switch timing is outside this acknowledgement fixture.
+        private void RecordRetainedSwitchApply(long started, int messages, OpenCodeSessionOpenKept kept, bool tail) { } // Native switch timing is outside this acknowledgement fixture.
+        private void ScrollToBottom(bool animated) { }
         private void RecordRestSwitchApply(long started) { }
         private void CancelSessionOperations() { _sessionCts?.Cancel(); _sessionCts = null; }
         internal object Diagnostics => (_isRefreshing, _refreshQueued, _refreshQueuedInitial, _refreshQueuedForceFollow,

@@ -9,20 +9,35 @@ namespace FluentCode.Pages;
 public sealed partial class OpenCodePage
 {
     // Page-owned visual windows, not execution/permission/ACK state. Lists change owners, not copies.
-    private const int RetainedMessageBindings = 3;
+    // Kept for every session that has a tab plus the three other sessions shown last. Sizes are in the unit of
+    // OpenCodeConversationView.EstimateMessageBytes. Measured (tests/opencode-session-return, KeptWindowMemory):
+    // a kept window holds 2.1 to 2.6 times its estimate in managed memory, so the total stays below 150 MB.
+    private const int RetainedRecentWindows = 3;
     private const int RetainedMessageRows = 600;
-    private const long RetainedMessageBytes = 2 * 1024 * 1024;
+    private const long RetainedMessageBytes = 12 * 1024 * 1024;
+    private const long RetainedTotalBytes = 48 * 1024 * 1024;
     private sealed record MessageBinding(OpenCodePageSource Source, long Revision, int SourceGeneration,
         int PageGeneration, OpenCodeClient Client, string SessionId, string? Directory);
     private sealed record MessageWindow(MessageBinding Binding, List<OpenCodeMessage> Older,
         List<OpenCodeMessage> Latest, string? Next, MessagePaginationChainState Chain,
-        HashSet<string> Used, bool Warning, bool Gap, long Bytes);
+        HashSet<string> Used, bool Warning, bool Gap, long Bytes, bool Tail = false);
     private readonly List<MessageWindow> _retainedMessageWindows = new();
+    // The kept window on screen until the first refresh of this binding answers. While it is set nothing else
+    // may change the two buffers, so leaving early can put the same window back.
+    private MessageWindow? _messageWindowPreview;
+    /// <summary>The session a background read is in flight for (OpenCodePage.MessagePrefetch.cs); opening it clears the mark.</summary>
+    private string? _messagePrefetchSession;
     private MessageBinding? _messageBinding;
     private bool _messageWindowAccepted;
     private bool _firstMessagesLoading;
     private bool _messagesResponseEmpty;
     private string? _messagesLoadError;
+    /// <summary>The loading text of a switch waits this long; a load that answers sooner never shows it.</summary>
+    private static readonly TimeSpan MessagesLoadingTextDelay = TimeSpan.FromMilliseconds(200);
+    private long _messagesLoadingSince;
+    private string? MessagesLoadingText()
+        => System.Diagnostics.Stopwatch.GetElapsedTime(_messagesLoadingSince) >= MessagesLoadingTextDelay ? "正在加载消息…" : null;
+    partial void OnMessagesLoadingStarted();
     internal long MessageWindowSerializationCount { get; private set; }
     private long _messageWindowEstimatedBytes;
 
@@ -71,6 +86,7 @@ public sealed partial class OpenCodePage
 
     private void BeginSessionMessageBinding(string sessionId, string? directory)
     {
+        if (_messagePrefetchSession == sessionId) _messagePrefetchSession = null; // This switch reads newer rows itself.
         RetainMessageWindow();
         _messageBinding = null; // Reset must not evict the outgoing transferred window.
         _olderMessages = new();
@@ -81,6 +97,8 @@ public sealed partial class OpenCodePage
         if (_source is { IsRevoked: false } source && _client is { } client)
             _messageBinding = new(source, _sourceRevision, _sourceGeneration, _pageGeneration, client, sessionId, directory);
         _firstMessagesLoading = true; // Before any observable binding callback / empty-state update.
+        _messagesLoadingSince = System.Diagnostics.Stopwatch.GetTimestamp();
+        OnMessagesLoadingStarted();
         RestoreMessageWindow();
         UpdateEmptyState();
     }
@@ -100,21 +118,56 @@ public sealed partial class OpenCodePage
 
     private void RetainMessageWindow()
     {
-        if (!_messageWindowAccepted || _messageBinding is not { Directory: not null } binding
-            || binding.Source.IsRevoked || !_messageHistoryBoundaryKnown || _messageHistoryNeedsState
-            || _messageRevertBoundary is not null || _messageHistoryWorkflowOwner is not null) return;
-        var rows = _olderMessages.Count + _latestMessages.Count;
-        if (rows == 0 || rows > RetainedMessageRows) return;
-        // Acceptance maintains this estimate. Switching transfers buffers without serializing them.
-        var bytes = _messageWindowEstimatedBytes;
-        if (bytes > RetainedMessageBytes) return;
+        var preview = _messageWindowPreview;
+        _messageWindowPreview = null;
+        if (_messageBinding is not { Directory: not null } binding || binding.Source.IsRevoked) return;
+        MessageWindow? window;
+        if (preview is not null) window = preview with { Binding = binding }; // Left before its refresh answered.
+        else
+        {
+            if (!_messageWindowAccepted || !_messageHistoryBoundaryKnown || _messageHistoryNeedsState
+                || _messageRevertBoundary is not null || _messageHistoryWorkflowOwner is not null
+                || _latestMessages.Count == 0) return;
+            // Acceptance maintains this estimate. Switching transfers buffers without serializing them.
+            window = new(binding, _olderMessages, _latestMessages, _messageNextCursor, _messageChainState,
+                new(_messageUsedCursors, StringComparer.Ordinal), _messageCursorWarningShown, _messageHistoryGap, _messageWindowEstimatedBytes);
+            if (window.Bytes > RetainedMessageBytes || _olderMessages.Count + _latestMessages.Count > RetainedMessageRows)
+                window = TailOfMessageWindow(window);
+        }
         _retainedMessageWindows.RemoveAll(slot => slot.Binding == binding);
-        _retainedMessageWindows.Add(new(binding, _olderMessages, _latestMessages, _messageNextCursor,
-            _messageChainState, new(_messageUsedCursors, StringComparer.Ordinal), _messageCursorWarningShown, _messageHistoryGap, bytes));
-        while (_retainedMessageWindows.Count > RetainedMessageBindings
-            || _retainedMessageWindows.Sum(slot => slot.Older.Count + slot.Latest.Count) > RetainedMessageRows
-            || _retainedMessageWindows.Sum(slot => slot.Bytes) > RetainedMessageBytes)
-            _retainedMessageWindows.RemoveAt(0);
+        if (window is not null) _retainedMessageWindows.Add(window);
+        TrimMessageWindows();
+    }
+
+    /// <summary>The newest page alone: older rows dropped, cursor chain not established, no gap. null when even that is too large.</summary>
+    private MessageWindow? TailOfMessageWindow(MessageWindow window)
+    {
+        long bytes = 0;
+        foreach (var message in window.Latest) bytes += _conversationView.EstimateMessageBytes(message);
+        return window.Tail || window.Latest.Count > RetainedMessageRows || bytes > RetainedMessageBytes ? null
+            : window with { Older = new(), Next = null, Chain = MessagePaginationChainState.None,
+                Used = new(StringComparer.Ordinal), Warning = false, Gap = false, Bytes = bytes, Tail = true };
+    }
+
+    /// <summary>
+    /// Keeps the windows of tab sessions and of the three other sessions shown last, within the total size.
+    /// The list is ordered by last use and the window just left is last, so it is the last one to give way.
+    /// </summary>
+    private void TrimMessageWindows()
+    {
+        bool Tab(MessageWindow slot) => _sessionTabs.ContainsKey(slot.Binding.SessionId);
+        var recent = 0;
+        for (var i = _retainedMessageWindows.Count - 1; i >= 0; i--)
+            if (!Tab(_retainedMessageWindows[i]) && ++recent > RetainedRecentWindows) _retainedMessageWindows.RemoveAt(i);
+        while (_retainedMessageWindows.Sum(slot => slot.Bytes) > RetainedTotalBytes)
+        {
+            // Other sessions shrink to their newest page, then go; after them tab sessions shrink, then go.
+            var index = _retainedMessageWindows.FindIndex(slot => !Tab(slot) && !slot.Tail);
+            if (index < 0) index = _retainedMessageWindows.FindIndex(slot => !Tab(slot));
+            if (index < 0) index = Math.Max(0, _retainedMessageWindows.FindIndex(slot => !slot.Tail));
+            if (TailOfMessageWindow(_retainedMessageWindows[index]) is { } tail) _retainedMessageWindows[index] = tail;
+            else _retainedMessageWindows.RemoveAt(index);
+        }
     }
 
     private void UpdateMessageWindowBudget()
@@ -155,6 +208,7 @@ public sealed partial class OpenCodePage
         if (index < 0) return;
         var window = _retainedMessageWindows[index];
         _retainedMessageWindows.RemoveAt(index);
+        _messageWindowPreview = window;
         _olderMessages = window.Older;
         _latestMessages = window.Latest;
         _messageNextCursor = window.Next;
@@ -164,20 +218,27 @@ public sealed partial class OpenCodePage
         _messageHistoryGap = window.Gap;
         _messageWindowEstimatedBytes = window.Bytes;
         _messageHistoryBoundaryKnown = true; // Saved windows have no rollback boundary.
-        // Visual only: no reducer, execution observation, context publication or ACK.
+        // Visual only: no reducer, execution observation, context publication or ACK. The refresh that
+        // follows either joins these rows or replaces them (ApplyRefreshedMessages).
         EnsureConversationImages();
         var visibleHistory = MergeMessageHistory();
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         _conversationView.ApplyMessages(visibleHistory);
-        RecordRetainedSwitchApply(started);
+        ScrollToBottom(animated: false); // A return opens at the newest row, in the frame that shows the rows.
+        RecordRetainedSwitchApply(started, visibleHistory.Count, DescribeKeptWindows(), window.Tail);
         NotifyViewAcknowledgementRendered(visibleHistory, HostAttentionVisible);
         UpdateLoadOlderMessagesUi();
         UpdateEmptyState();
     }
 
+    /// <summary>Counts for the timing record: open tabs, kept windows and their estimated size. No identity.</summary>
+    private OpenCodeSessionOpenKept DescribeKeptWindows()
+        => new(_sessionTabs.Count, _retainedMessageWindows.Count, _retainedMessageWindows.Sum(slot => slot.Bytes));
+
     private void ResetMessageBindingState()
     {
         RevokeMessageRefresh();
+        _messageWindowPreview = null;
         if (!_pageActive || _source is null || _source.IsRevoked)
         {
             _retainedMessageWindows.Clear();
@@ -192,9 +253,20 @@ public sealed partial class OpenCodePage
         _messagesLoadError = null;
     }
 
+    /// <summary>
+    /// Kept rows wait for their refresh before live events are shown over them. If that refresh failed while the
+    /// event stream stayed up, nothing else would ask again (polling is off then), so the session's own events
+    /// do, at most every two seconds, until a refresh answers.
+    /// </summary>
+    private bool KeptRowsNeedRefresh()
+        => _messageWindowPreview is not null && !_isRefreshing && _messagesLoadError is not null
+            && System.Diagnostics.Stopwatch.GetElapsedTime(_messagesLoadFailedAt) >= TimeSpan.FromSeconds(2);
+    private long _messagesLoadFailedAt;
+
     private void SetMessageLoadFailure(MessageRefreshOwner owner)
     {
         if (!OwnsMessageRefresh(owner)) return;
+        _messagesLoadFailedAt = System.Diagnostics.Stopwatch.GetTimestamp();
         _firstMessagesLoading = false;
         _messagesLoadError = "消息加载未完成，本页会自动重试。";
         UpdateEmptyState();

@@ -10,8 +10,8 @@ namespace FluentCode.Pages;
 // composition Visual at a time (never the transcript's children) and short-circuits under reduce-motion.
 public sealed partial class OpenCodePage
 {
-    private int _transcriptRevealGeneration;
-    private bool _transcriptHidden;
+    private bool _transcriptStepPending;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _loadingTextTimer;
 
     partial void QueueTranscriptFirstFrame(Action acceptedFrame, ref bool queued)
     {
@@ -97,52 +97,59 @@ public sealed partial class OpenCodePage
         });
 
     /// <summary>
-    /// Session switch, part 1: hide the transcript host instantly (one Visual; old rows are cleared synchronously by the
-    /// rebind anyway) so the clear/re-bind churn is never seen. Part 2 (<see cref="RevealTranscript"/>) fades it back in.
+    /// Session switch, part 1. The transcript is never hidden: rows kept in memory are drawn in this same turn and
+    /// are simply there, and an emptied transcript has nothing to hide. This only ends a step that is still running
+    /// and notes that the rows of this switch may step in (<see cref="RevealTranscript"/>).
     /// </summary>
     private void BeginTranscriptSwitchMotion()
     {
-        var generation = ++_transcriptRevealGeneration;
         // MessageHost is ScrollView.Content: ScrollPresenter owns its Translation/Scale expressions.
         // Animate the viewport, never reset or animate that scroll-managed content visual.
-        if (!FluentMotion.Enabled) { _transcriptHidden = false; FluentMotion.Settle(MessageScroll); return; }
-        _transcriptHidden = true;
-        FluentMotion.Snap(MessageScroll, 0f);
-        // Never leave the transcript invisible: a failed/slow first load is revealed after 1.2s regardless.
-        var timer = DispatcherQueue.CreateTimer();
-        timer.Interval = TimeSpan.FromMilliseconds(1200);
-        timer.IsRepeating = false;
-        void OnTick(Microsoft.UI.Dispatching.DispatcherQueueTimer sender, object args)
-        {
-            timer.Stop();
-            timer.Tick -= OnTick;
-            if (generation == _transcriptRevealGeneration) RevealTranscript();
-        }
-        timer.Tick += OnTick;
-        timer.Start();
+        FluentMotion.Settle(MessageScroll);
+        _transcriptStepPending = true;
     }
 
     /// <summary>
-    /// Session switch, part 2: once the new window has been applied, wait for its first layout and then rise 8px with a
-    /// 250ms fade. Idempotent; a no-op unless a switch hid the transcript.
+    /// Session switch, part 2: called when the rows of the switch are on screen; only the first call counts.
+    /// Rows that arrived from the server after an empty moment step in by opacity alone, 0.6 to 1 in 83 ms: they
+    /// can be read from their first frame and do not move. Everything else gets no animation
+    /// (<see cref="TranscriptStepsIn"/>).
     /// </summary>
     private void RevealTranscript()
     {
-        if (!_transcriptHidden) return;
-        _transcriptHidden = false;
-        var generation = _transcriptRevealGeneration;
-        var started = false;
-        void Start()
+        if (!_transcriptStepPending) return;
+        _transcriptStepPending = false;
+        if (TranscriptStepsIn(_sessionSwitchPerformance?.OpenKind, _conversationView.Children.Count, FluentMotion.Enabled))
+            FluentMotion.FadeIn(MessageScroll, FluentMotion.Faster, fromOpacity: 0.6f);
+    }
+
+    // The loading text of an empty transcript is held back (MessagesLoadingTextDelay); this shows it when due.
+    // A little later than the delay, because the timer and the stopwatch that decides are different clocks.
+    partial void OnMessagesLoadingStarted()
+    {
+        if (_loadingTextTimer is null)
         {
-            if (started) return;
-            started = true;
-            MessageHost.LayoutUpdated -= OnLayout;
-            if (generation != _transcriptRevealGeneration) return;
-            FluentMotion.SlideFadeIn(MessageScroll, new Vector3(0, 8, 0));
+            _loadingTextTimer = DispatcherQueue.CreateTimer();
+            _loadingTextTimer.IsRepeating = false;
+            _loadingTextTimer.Interval = MessagesLoadingTextDelay + TimeSpan.FromMilliseconds(30);
+            _loadingTextTimer.Tick += LoadingTextTimer_Tick;
         }
-        void OnLayout(object? sender, object args) => Start();
-        MessageHost.LayoutUpdated += OnLayout;
-        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, Start);
+        _loadingTextTimer.Stop();
+        _loadingTextTimer.Start();
+    }
+
+    private void LoadingTextTimer_Tick(Microsoft.UI.Dispatching.DispatcherQueueTimer sender, object args)
+    {
+        sender.Stop();
+        UpdateEmptyState();
+    }
+
+    private void StopLoadingTextTimer()
+    {
+        if (_loadingTextTimer is not { } timer) return;
+        timer.Stop();
+        timer.Tick -= LoadingTextTimer_Tick;
+        _loadingTextTimer = null;
     }
 
     /// <summary>Scroll-to-bottom pill: appears rising 12px with scale 0.9→1 (167ms), leaves sinking 8px (83ms). Only on real changes.</summary>

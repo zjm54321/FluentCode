@@ -996,7 +996,7 @@ namespace FluentCode.Pages
         private readonly OpenCodeConversationView _conversationView = new();
         // Native switch timing/frame scheduling is outside this composer-only host.
         private Task TranscriptFirstFrame => Task.CompletedTask;
-        private void RecordRetainedSwitchApply(long started) { }
+        private void RecordRetainedSwitchApply(long started, int messages, OpenCodeSessionOpenKept kept, bool tail) { }
         private void RecordRestSwitchApply(long started) { }
         private enum ConnectionState { Connected, Failed }
         internal readonly TextBox Composer = new();
@@ -1259,6 +1259,7 @@ namespace FluentCode.Pages.OpenCode
 {
     public sealed class OpenCodeConversationView {
         public void PreserveReadingAnchor(Microsoft.UI.Xaml.Controls.ScrollViewer viewport, Func<bool> ownerCurrent) { }
+        public bool IsFollowingBottom => false;
         public event EventHandler? SubagentSessionRequested;
         public event Action<string>? TerminalRequested;
         internal event EventHandler<NativeUiAssistantRequestedEventArgs>? NativeUiAssistantRequested;

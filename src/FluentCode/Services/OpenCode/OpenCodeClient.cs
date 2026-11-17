@@ -295,7 +295,9 @@ public sealed partial class OpenCodeClient : IDisposable
             }
         }
 
-        using var document = await SendForJsonAsync(HttpMethod.Get, endpoint, parameters, content: null, cancellationToken: cancellationToken).ConfigureAwait(false);
+        // Request-scoped timing for the session-open record: it travels with this response only.
+        var timing = new OpenCodeRequestTiming();
+        using var document = await SendForJsonAsync(HttpMethod.Get, endpoint, parameters, content: null, cancellationToken: cancellationToken, timing: timing).ConfigureAwait(false);
         var response = Deserialize<OpenCodeSessionMessagesResponse>(document, "GET api/session/{sessionID}/message");
         if (response.Data is null)
         {
@@ -309,7 +311,8 @@ public sealed partial class OpenCodeClient : IDisposable
             response.Data[index] = OpenCodeInstructionNoticeProjection.SanitizeForClient(response.Data[index]);
         }
 
-        return response;
+        timing.MarkReady();
+        return response with { Timing = timing };
     }
 
     /// <summary>
@@ -619,7 +622,8 @@ public sealed partial class OpenCodeClient : IDisposable
         string relativePath,
         IReadOnlyList<KeyValuePair<string, string>>? query,
         HttpContent? content,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        OpenCodeRequestTiming? timing = null)
     {
         // 不在异常中暴露动态 sessionID、query、服务器响应字段或内部异常。
         var endpointTemplate = GetEndpointTemplate(relativePath);
@@ -629,7 +633,9 @@ public sealed partial class OpenCodeClient : IDisposable
 
         try
         {
+            timing?.MarkSent();
             using var response = await SendAsync(method, relativePath, query, content, timeoutCts.Token).ConfigureAwait(false);
+            timing?.MarkHeaders();
             if (!response.IsSuccessStatusCode)
             {
                 // 即使截断服务端 message/_tag 也可能泄露回显的凭据；不读取错误体。
@@ -638,6 +644,7 @@ public sealed partial class OpenCodeClient : IDisposable
             }
 
             var bytes = await ReadResponseBodyAsync(response.Content, timeoutCts.Token).ConfigureAwait(false);
+            timing?.MarkBody(bytes.Length);
             return JsonDocument.Parse(bytes);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

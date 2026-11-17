@@ -48,7 +48,10 @@ namespace Microsoft.UI.Xaml.Controls
 
     public class TextBlock : Microsoft.UI.Xaml.FrameworkElement
     {
-        public string Text { get; set; } = string.Empty;
+        private string _text = string.Empty;
+        /// <summary>Every text this block was given, in order.</summary>
+        public List<string> History { get; } = new();
+        public string Text { get => _text; set { _text = value; History.Add(value); } }
         public Microsoft.UI.Xaml.TextWrapping TextWrapping { get; set; }
         public Microsoft.UI.Xaml.TextTrimming TextTrimming { get; set; }
     }
@@ -96,7 +99,9 @@ namespace FluentCode.Pages
     /// <summary>记录每次 ApplyMessages 的应用快照（不渲染）：测试据此断言应用顺序、去重与内容更新。</summary>
     public sealed partial class OpenCodeConversationView
     {
-        public void PreserveReadingAnchor(Microsoft.UI.Xaml.Controls.ScrollView viewport, Func<bool> ownerCurrent) { }
+        internal int Anchors;
+        internal bool IsFollowingBottom { get; set; }
+        public void PreserveReadingAnchor(Microsoft.UI.Xaml.Controls.ScrollView viewport, Func<bool> ownerCurrent) => Anchors++;
         public IReadOnlyList<OpenCodeMessage> Children { get; private set; } = Array.Empty<OpenCodeMessage>();
         public List<IReadOnlyList<OpenCodeMessage>> Applied { get; } = new();
         public bool? TurnActivity { get; private set; }
@@ -158,7 +163,7 @@ namespace FluentCode.Pages
         internal void SeedUnknownAck() => _viewAcknowledgementAttempted.Add(new("endpoint", SessionForTests, 42), new() { Count = 4 });
         private const string SessionForTests = "ses_test";
         private bool IsScrolledToBottom() => false;
-        private void ScrollToBottom(bool animated) { }
+        private void ScrollToBottom(bool animated) => TestBottomScrolls++;
         private readonly TextBlock EmptyStateText = new();
         private void UpdateScrollToBottomButton() { }
         private void RefreshRightPanelMetadata() { } // B2 native slot projection is outside this pagination host.
@@ -274,8 +279,24 @@ namespace FluentCode.Pages
         private void ConfigureAgentSelectorForSession(string sessionId) { }
         private void UpdateWaitingText() { }
         // Fluent motion (OpenCodePage.Motion.cs) is presentation-only; the transcript reveal is inert here.
-        private void BeginTranscriptSwitchMotion() { }
-        private void RevealTranscript() { }
+        // The two calls of OpenCodePage.Motion.cs, recorded: "begin", then once per switch "step" (the short opacity
+        // step) or "shown" (no animation), decided by the production rule TranscriptStepsIn.
+        internal readonly List<string> TestMotion = new();
+        internal bool TestMotionEnabled = true;
+        private bool _testStepPending;
+        private void BeginTranscriptSwitchMotion() { _testStepPending = true; TestMotion.Add("begin"); }
+        private void RevealTranscript()
+        {
+            if (!_testStepPending) return;
+            _testStepPending = false;
+            TestMotion.Add(TranscriptStepsIn(_sessionSwitchPerformance?.OpenKind, _conversationView.Children.Count, TestMotionEnabled) ? "step" : "shown");
+        }
+        // The loading text delay has passed at once unless a test holds it; TestLoadingTextTick stands for the page's timer.
+        internal bool TestHoldLoadingText;
+        partial void OnMessagesLoadingStarted() { if (!TestHoldLoadingText) _messagesLoadingSince -= System.Diagnostics.Stopwatch.Frequency; }
+        internal void TestLoadingTextTick(bool due) { if (due) _messagesLoadingSince -= System.Diagnostics.Stopwatch.Frequency; UpdateEmptyState(); }
+        internal List<string> TestEmptyTexts => EmptyStateText.History;
+        internal int TestBottomScrolls;
         private void UpdateInteractionsSection() { }
         private void RaiseSessionTracked(string sessionId, OpenCodeSessionTrackReason reason) { }
         internal object TestPrepareHomeClick(string id, string directory)
@@ -351,12 +372,39 @@ namespace FluentCode.Pages
 
         internal Task TestLoadOlderAsync() => LoadOlderMessagesAsync();
         internal Task TestLatestAsync() => RefreshMessagesAsync();
-        internal Task TestSwitchAsync(string id, string? directory = null, Action? onBound = null) => SwitchToSessionAsync(id, directory: directory, onBound: onBound);
+        /// <summary>A switch and the older page that follows its first frame (requested without being awaited by the page).</summary>
+        internal async Task TestSwitchAsync(string id, string? directory = null, Action? onBound = null)
+        {
+            await SwitchToSessionAsync(id, directory: directory, onBound: onBound);
+            await TestGrownAsync();
+        }
+        internal async Task TestGrownAsync() { for (var i = 0; i < 2000 && (_isLoadingOlderMessages || _messagePrefetchRunning); i++) await Task.Delay(2); }
+        // The tab strip of this host: empty unless a test turns it on, so only prefetch tests see background reads of tabs.
+        internal bool TestPrefetchTabs;
+        private readonly List<string> _testTabOrder = new();
+        private List<string> SessionTabOrder() => TestPrefetchTabs ? new(_testTabOrder) : new();
+        internal void TestQueuePrefetch() => QueueTabPrefetch();
+        internal bool TestPrefetchBusy => _messagePrefetchRunning;
+        internal string TestKeptIds(string id) => _retainedMessageWindows.Find(slot => slot.Binding.SessionId == id) is { } slot
+            ? string.Join(",", System.Linq.Enumerable.Select(System.Linq.Enumerable.Concat(slot.Older, slot.Latest), message => message.Id)) : "none";
+        internal Task TestSwitchOnlyAsync(string id, string? directory = null) => SwitchToSessionAsync(id, directory: directory);
+        internal int TestAnchors => _conversationView.Anchors;
+        internal void TestFollowBottom(bool following) => _conversationView.IsFollowingBottom = following;
+        internal bool TestHistoryGap => _messageHistoryGap;
         internal Task TestNavigateAsync(string id) => NavigateToSessionAsync(id);
         internal string TestEmptyText => EmptyStateText.Text;
         internal bool TestRefreshQueued => _refreshQueued;
         internal string? TestBindingDirectory => _messageBinding?.Directory;
         internal int TestCachedBindings => _retainedMessageWindows.Count;
+        internal void TestTab(string id, bool open = true)
+        {
+            _testTabOrder.Remove(id);
+            if (open) { _sessionTabs[id] = new(); _testTabOrder.Add(id); } else _sessionTabs.Remove(id);
+        }
+        internal string? TestKeptKind(string id) => _retainedMessageWindows.Find(slot => slot.Binding.SessionId == id) is { } slot ? (slot.Tail ? "tail" : "full") : null;
+        internal bool TestPreview => _messageWindowPreview is not null;
+        /// <summary>Makes the last failed message load three seconds old.</summary>
+        internal void TestAgeLoadFailure() => _messagesLoadFailedAt -= 3 * System.Diagnostics.Stopwatch.Frequency;
         internal long TestCachedBytes => System.Linq.Enumerable.Sum(_retainedMessageWindows, slot => slot.Bytes);
         internal int TestCachedRows => System.Linq.Enumerable.Sum(_retainedMessageWindows, slot => slot.Older.Count + slot.Latest.Count);
         internal void TestRevokeSource() { _source!.Revoke(); ResetMessagePaginationState(); _conversationView.ClearMessages(); }
