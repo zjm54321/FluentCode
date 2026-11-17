@@ -70,6 +70,93 @@ internal static class TableLayoutTests
         require(Layout.Plan([], 742).Length == 0 && Layout.Plan(specs, 0).Length == 4 && Layout.Plan(specs, double.PositiveInfinity).All(width => width.Planned), "No columns, no width and unknown width are all planned without failing");
         require(!Layout.Plan(specs, double.PositiveInfinity)[2].Auto, "Before the first layout the long column is already one that wraps");
 
+        // The width the rule plans for is the one the parent offers, never the table's own. A table in a parent that
+        // sizes to its content (a Row) is as wide as its columns: one that shares sits at its least width, one that is
+        // as wide as its content at the real width of that content. This is the card that showed what happens when
+        // the plan is made from that width, as 1.2611.24 did: its first column is estimated at 63 DIP and is 50 on
+        // screen, and the table went back and forth between two plans until XAML gave up.
+        var steps = Specs(["No", "Step"],
+        [
+            ["A", "Open the box and lay out every part on the table before you begin"],
+            ["B", "Fit the two side panels to the base and tighten the four screws"],
+            ["C", "Slide the shelf in until it clicks, then stand the unit upright"],
+        ]);
+        require(steps[0].Kind == Layout.Kind.Text && steps[0].Natural == 63 && steps[1].Natural > 400, "The card of the alternating table: a text column estimated at 63 DIP beside a long one, got " + steps[0].Natural + " and " + steps[1].Natural);
+        var onScreen = new[] { 50d, steps[1].Natural };
+        static double OwnWidth(Layout.Width[] widths, double[] content) => widths.Select((width, c) => width.Auto ? content[c] : width.Min).Sum() + 2;
+        static string Key(Layout.Width[] widths) => string.Join(" | ", widths.Select(width => !width.Planned ? "left alone" : width.Auto ? "content" : width.Star + "* min " + width.Min));
+        // `reads` is the width a rule plans for, given the table's own width (none before the first layout).
+        (string Plan, double Width)[] Rounds(Func<double?, double> reads)
+        {
+            var rounds = new (string Plan, double Width)[6]; double? own = null;
+            for (var round = 0; round < rounds.Length; round++)
+            {
+                var made = Layout.Plan(steps, Layout.Available(reads(own)));
+                own = OwnWidth(made, onScreen); rounds[round] = (Key(made), own.Value);
+            }
+            return rounds;
+        }
+        var fromOwnWidth = Rounds(own => own ?? double.PositiveInfinity);
+        require(fromOwnWidth[0].Width == 161 && fromOwnWidth[1].Width == 148 && fromOwnWidth[0].Plan != fromOwnWidth[1].Plan
+            && fromOwnWidth[2] == fromOwnWidth[0] && fromOwnWidth[3] == fromOwnWidth[1] && fromOwnWidth[4] == fromOwnWidth[0] && fromOwnWidth[5] == fromOwnWidth[1],
+            "Planned from its own width, the table alternates between 161 and 148 DIP without end: " + string.Join(", ", fromOwnWidth.Select(round => round.Width)));
+        foreach (var offer in new[] { double.PositiveInfinity, 808, 774.4, 446.4, 300, 161, 148, 100, 0 })
+        {
+            var fromOffer = Rounds(_ => offer);
+            require(fromOffer.All(round => round == fromOffer[0]), "Planned from the offer, the table has one plan for an offer of " + offer + ": " + string.Join(", ", fromOffer.Select(round => round.Width)));
+        }
+        // A parent that offers no limit: every text column shares, so the control shows it at its least width (its
+        // floor, or its text when that is less), and the table is as narrow as the rule lets it be.
+        require(double.IsPositiveInfinity(Layout.Available(double.PositiveInfinity)) && Layout.Available(774) == 774 - Layout.Slack && Layout.Available(10) == 0,
+            "The room for the columns is the offer less what the control keeps; no limit stays no limit");
+        var unlimited = Layout.Plan(specs, Layout.Available(double.PositiveInfinity));
+        require(unlimited.Select((width, c) => specs[c].Kind == Layout.Kind.Text ? !width.Auto && width.Min == Math.Min(specs[c].Natural, specs[c].Floor) : width.Auto).All(right => right),
+            "Offered no limit, every text column shares with its floor or its text as the least width, and the others are as wide as their content");
+        require(OwnWidth(unlimited, specs.Select(spec => spec.Natural).ToArray()) == 2 * Layout.Floor + specs[1].Natural + specs[3].Natural + 2,
+            "Offered no limit, the owner's table is two floors and its two content columns wide, not the " + specs.Sum(spec => spec.Natural) + " DIP its text would need on one line");
+
+        // Generated tables against offers. The same table and offer always give the same plan. And when every column's
+        // least width fits, what the control makes of the plan fits too: nothing scrolls sideways that need not.
+        // (Not covered: a wrapping column that holds something wide that cannot wrap has a floor above 96; beside a
+        // text column that keeps its one line it can still be pushed past the table's width.)
+        static double[] Control(Layout.Spec[] columns, Layout.Width[] made, double available)
+        {
+            // src/TableViewHeaderRow.cs:281-357: content columns first (here: their natural width); the sharing ones
+            // split the rest by weight, and one that would get less than its least width gets that and leaves the split.
+            var widths = new double[columns.Length]; var left = available; var sharing = new List<int>();
+            for (var c = 0; c < columns.Length; c++) { if (made[c].Auto) { widths[c] = columns[c].Natural; left -= widths[c]; } else sharing.Add(c); }
+            while (true)
+            {
+                var weight = sharing.Sum(c => made[c].Star); var unit = weight > 0 ? left / weight : 0;
+                var below = sharing.FindIndex(c => unit * made[c].Star < made[c].Min);
+                if (below < 0) { foreach (var c in sharing) widths[c] = unit * made[c].Star; return widths; }
+                var column = sharing[below]; widths[column] = made[column].Min; left -= made[column].Min; sharing.RemoveAt(below);
+            }
+        }
+        var random = new Random(1); int generated = 0, fitting = 0;
+        for (var table = 0; table < 4000; table++)
+        {
+            var columns = Enumerable.Range(0, random.Next(1, 7)).Select(_ => random.Next(4) switch
+            {
+                0 => new Layout.Spec(Layout.Kind.Number, random.Next(50, 201), 0),
+                1 => new Layout.Spec(Layout.Kind.Box, random.Next(50, 201), 0),
+                _ => new Layout.Spec(Layout.Kind.Text, random.Next(50, 901), Layout.Floor),
+            }).ToArray();
+            foreach (var offer in Enumerable.Range(0, 6).Select(_ => random.NextDouble() * 1400).Append(double.PositiveInfinity))
+            {
+                var available = Layout.Available(offer); var made = Layout.Plan(columns, available); generated++;
+                require(made.SequenceEqual(Layout.Plan(columns.ToArray(), Layout.Available(offer))), "The same table and offer give the same plan");
+                require(made.All(width => width.Planned) && made.Select((width, c) => width.Auto || columns[c].Kind != Layout.Kind.Box).All(right => right), "Every column is planned, and a column of components is always as wide as its content");
+                var least = columns.Sum(column => column.Kind == Layout.Kind.Text ? Math.Min(column.Natural, column.Floor) : column.Natural);
+                if (double.IsFinite(available) && least <= available)
+                {
+                    fitting++; var total = Control(columns, made, available).Sum();
+                    require(total <= available + 1e-6, "A table whose least widths fit in " + available + " is planned within it, got " + total + " for " + string.Join(", ", columns));
+                }
+            }
+        }
+        require(generated == 28000 && fitting > 10000, "The generated tables cover offers that fit and offers that do not: " + fitting + " of " + generated);
+
         // The estimate of a line of text.
         require(Layout.TextWidth("外观不变", 14) == 56, "Four Chinese characters at 14 DIP are 56 DIP wide");
         require(Layout.TextWidth("GitLab", 14) is > 30 and < 50, "Latin letters are about half as wide as Chinese characters");
@@ -93,6 +180,11 @@ internal static class TableLayoutTests
             && data.Contains("var loose = !NativeUiTableLayout.Wraps(value);", StringComparison.Ordinal),
             "Content that cannot wrap is measured with rounding room, so a badge in a column of its own width is not cut at 125%");
         require(data.Contains("NativeUiTableLayout.Plan(", StringComparison.Ordinal) && !data.Contains("new GridLength(1, GridUnitType.Star)", StringComparison.Ordinal), "The table renderer plans its widths instead of giving every column an equal share");
+        // The plan is made where the parent measures the table, from what it offers, and only when that has changed.
+        require(data.Contains("if (!_planned || available.Width != _offer) { _offer = available.Width; _planned = true; Plans++; Plan?.Invoke(_offer); }", StringComparison.Ordinal)
+            && data.Contains("var available = NativeUiTableLayout.Available(offer);", StringComparison.Ordinal) && data.Contains("tableHost.Plan = PlanWidths;", StringComparison.Ordinal)
+            && data.Split("PlanWidths").Length == 3 && !data.Contains("table.ActualWidth", StringComparison.Ordinal) && !data.Contains("table.SizeChanged", StringComparison.Ordinal),
+            "The table's widths are planned in its host's measure pass from the offered width; nothing plans them from the table's own width or from a size-changed handler");
         require(theme.Contains("table.RowHeight = double.NaN", StringComparison.Ordinal) && !theme.Contains("table.RowHeight = table.RowMinHeight", StringComparison.Ordinal), "Table rows are not pinned to one line");
         require(data.Contains("column.Width.Equals(assigned[c]) ? specs[c] : specs[c] with { Taken", StringComparison.Ordinal), "A column whose width is not the one the renderer set is treated as resized by the user");
         require(data.Contains("var nextSignature = string.Join(\"\\0\", columns);", StringComparison.Ordinal), "Columns are rebuilt only when their names change, not when the number of rows does");
