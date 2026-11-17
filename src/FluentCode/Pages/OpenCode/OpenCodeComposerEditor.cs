@@ -67,6 +67,8 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
     internal event Action? NativeLayoutReady;
     internal event Action? ReparentCompleted;
     internal Func<bool>? PrepareModelOperation { get; set; }
+    /// <summary>What a session chip pasted here shows (the title, else the short id); null where sessions cannot be opened.</summary>
+    internal Func<string, string?>? SessionLabel { get; set; }
     internal OpenCodeComposerDocument ModelDocument => _model;
     internal OpenCodeComposerDocumentObservation? Observation => _observation;
     internal OpenCodeComposerSelection NativeSelection => _selection;
@@ -394,9 +396,15 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
         {
             text = OpenCodeComposerDocument.Normalize(await content.GetTextAsync());
             if (!Current()) return;
-            if (OpenCodeComposerChips.SingleLink(text) is { } raw && OpenCodeLinkChipParser.Parse(raw) is { } link)
+            var raw = OpenCodeComposerChips.SingleLink(text);
+            var label = raw is null ? null : OpenCodeLinkChipParser.Parse(raw)?.Label;
+            // A pasted session id or session link, alone, is a session chip. Its text is kept and sent as pasted; the
+            // label is what is known now and is not rewritten later, so nothing writes into the box behind the user.
+            if (label is null && OpenCodeComposerChips.SingleSession(text) is { } named && SessionLabel?.Invoke(named.SessionId) is { } title)
+                (raw, label) = (named.Raw, OpenCodeLinkChipParser.Ellipsize(title));
+            if (raw is not null && label is not null)
             {
-                var inline = new OpenCodeComposerInlineToken(Guid.NewGuid(), OpenCodeComposerInlineKind.Link, raw, link.Label);
+                var inline = new OpenCodeComposerInlineToken(Guid.NewGuid(), OpenCodeComposerInlineKind.Link, raw, label);
                 // Prepare/validate before publishing the paste: a bad bitmap is ordinary text in
                 // the original paste transaction, not a second undo step or lost clipboard value.
                 var bitmap = await OpenCodeComposerBitmapCache.GetAsync(this, inline, null);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using FluentCode.Services.OpenCode;
 using Markdig;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
@@ -19,6 +20,23 @@ internal static class OpenCodeMarkdownTextPlan
     {
         var html = Markdown.ToHtml(source, Pipeline);
         return (html, Renderer.SanitizeHtml(html));
+    }
+
+    /// <summary>
+    /// The sanitizer removes every link target, so a link that is shown has none. The session a shown link names is
+    /// recovered from the generated HTML: only when the generated links are the shown links, one for one and with the
+    /// same text, and only through the session grammar (<c>[words](ses_…)</c>, <c>[words](/ses_…)</c>,
+    /// <c>[words](opencode://session/ses_…)</c>). Any other target stays unread. One entry per shown link: the
+    /// session's id, or null.
+    /// </summary>
+    internal static IReadOnlyList<string?> SessionTargets(IReadOnlyList<AngleSharp.Dom.IElement> shown, IReadOnlyList<AngleSharp.Dom.IElement> generated)
+    {
+        var named = new string?[shown.Count];
+        if (shown.Count != generated.Count) return named;
+        for (var i = 0; i < named.Length; i++)
+            if (generated[i].TextContent == shown[i].TextContent)
+                named[i] = OpenCodeSessionLink.SessionId(generated[i].GetAttribute("href"), linkTarget: true);
+        return named;
     }
 }
 

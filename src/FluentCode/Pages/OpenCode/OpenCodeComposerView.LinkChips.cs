@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using FluentCode.Services.OpenCode;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 
@@ -9,13 +10,16 @@ internal sealed partial class OpenCodeComposerView
 {
     private OpenCodeComposerImagePaste? _imagePaste;
     private Guid? _hoverToken;
+    /// <summary>Set by the page that can open sessions. Without it a pasted session id stays text, as before.</summary>
+    internal OpenCodeSessionLinkHost? SessionLinks { get; set; }
     private void OnChipPointerReleased(object sender, PointerRoutedEventArgs args)
     {
         if (_editor is not { } editor || _composing || !IsControlDown()) return;
         if (editor.HitToken(args.GetCurrentPoint(editor).Position) is { Kind: OpenCodeComposerInlineKind.Link } token)
         {
             args.Handled = true;
-            _ = OpenCodeLinkChipView.OpenAsync(token.Value);
+            if (OpenCodeSessionLink.SessionId(token.Value) is { } session) SessionLinks?.Open(session);
+            else _ = OpenCodeLinkChipView.OpenAsync(token.Value);
         }
     }
     private void OnChipPointerMoved(object sender, PointerRoutedEventArgs args)
@@ -27,6 +31,8 @@ internal sealed partial class OpenCodeComposerView
         object? content = token?.Label;
         if (token is { Kind: OpenCodeComposerInlineKind.Link } link && OpenCodeLinkChipParser.Parse(link.Value) is { } chip)
             content = OpenCodeLinkChipView.CreateCard(chip);
+        else if (token is { Kind: OpenCodeComposerInlineKind.Link } named && OpenCodeSessionLink.SessionId(named.Value) is { } session)
+            content = SessionLinks?.Describe(session) ?? session;
         ToolTipService.SetToolTip(editor, content is null ? null : new ToolTip { Content = content });
     }
     private void OnChipPointerExited(object sender, PointerRoutedEventArgs args)

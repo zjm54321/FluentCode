@@ -538,6 +538,7 @@ internal sealed partial class OpenCodeComposerView : StackPanel
             previous.PointerMoved -= OnChipPointerMoved;
             previous.PointerExited -= OnChipPointerExited;
             previous.PrepareModelOperation = null;
+            previous.SessionLabel = null;
             previous.TextCompositionStarted -= OnEditorCompositionStarted;
             previous.TextCompositionEnded -= OnEditorCompositionEnded;
             previous.LostFocus -= OnEditorLostFocus;
@@ -547,6 +548,7 @@ internal sealed partial class OpenCodeComposerView : StackPanel
         _mentionArmed = false;
         _editor = editor;
         editor.PrepareModelOperation = PrepareSubmission;
+        editor.SessionLabel = id => SessionLinks?.Label(id);
         OpenCodeComposerBitmapCache.SiteIcon = (link, dark) => OpenCodeLinkChipView.CreateIcon(link, dark);
         OpenCodeComposerBitmapCache.OnlineEnabled = () => OpenCodeLinkChipView.OnlineEnabled;
         OpenCodeComposerBitmapCache.IconOptions = () => OpenCodeLinkChipView.Monochrome.ToString();

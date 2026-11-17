@@ -27,6 +27,7 @@ internal static partial class Program
             ("always-visible withdraw icon in the queue row", QueueWithdrawControl),
             ("queue header shows link labels, not addresses", QueueHeaderLinks),
             ("a queued row renders finished text: no link waits", QueueRowCompleteText),
+            ("sessions named in a waiting message", WaitingMessageSessions),
             ("a pending bubble renders finished text: no link waits", SteerBubbleCompleteText),
             ("a waiting card click shows its sentence, and copies whole", CardSelectionRows),
             ("touch reveal helper", TouchRevealHelper),
@@ -408,6 +409,54 @@ internal static partial class Program
         page.Publish(await client.GetInboxAsync(Session, CancellationToken.None));
         Check(RenderedMessage(QueueRow(page, Inbox)) is { RenderedAsComplete: true, Text: "改过的https://example.com/c" },
             "a row rebuilt for a changed list is complete text too");
+    }
+
+    // A session named in a waiting message: the row and the pending bubble are given the page's answers about sessions
+    // before they render (their renderer makes the chips), and the header names the session the way its chip does.
+    private static async Task WaitingMessageSessions()
+    {
+        const string known = "ses_e1bc90e51ffe7jwd31wg9OqQ2m", unknown = "ses_0123456789abcdefABCDEFGHIJ", prefix = "排队 1 条 · 下一条：";
+        var asked = new List<string>();
+        var host = new OpenCodeSessionLinkHost(() => null, id => id == known ? "修复登录" : null,
+            id => { asked.Add(id); return Task.FromResult<string?>(null); }, _ => { });
+        foreach (var (text, expected, note) in new[]
+        {
+            ("从" + known + "恢复", "从 修复登录 恢复", "an id the page knows, glued to Chinese"),
+            ("看 opencode://session/" + known + " 谢谢", "看 修复登录 谢谢", "a session link"),
+            ("对比" + known + "和" + unknown, "对比 修复登录 和 ses_0123…EFGHIJ", "a session without a known title reads as its short id"),
+            ("读 `" + known + "`", "读 修复登录", "an inline code span that is exactly one id"),
+            ("读 [这个会话](" + known + ")", "读 这个会话", "a Markdown link to a session reads as its own words"),
+            ("见 /tmp/" + known + ".json", "见 /tmp/" + known + ".json", "a path stays as written"),
+        })
+        {
+            var server = new FakeServer();
+            using var client = server.Client();
+            var page = await DeliveryPage(server, client);
+            page.Queue.SessionLinks = host;
+            server.Inbox.Add(UserItem(Inbox, text, 1000));
+            page.Publish(await client.GetInboxAsync(Session, CancellationToken.None));
+            Check(QueueHeader(page).Text == prefix + expected, note + ": the header shows \"" + QueueHeader(page).Text + "\"");
+            Check(RenderedMessage(QueueRow(page, Inbox)) is { Text: var shown, RenderedSessions: var given } && shown == text && ReferenceEquals(given, host),
+                note + ": the row is given the message as written and the page's session answers");
+        }
+        Check(asked.Count == 0, "a header never asks the server for a title");
+
+        // Without the page's answers (every existing caller in these tests) nothing about a row or the header changes.
+        var plain = new FakeServer();
+        plain.Inbox.Add(UserItem(Inbox, "从" + known + "恢复", 1000));
+        using var plainClient = plain.Client();
+        var without = await DeliveryPage(plain, plainClient);
+        Check(QueueHeader(without).Text == prefix + "从" + known + "恢复" && RenderedMessage(QueueRow(without, Inbox)).RenderedSessions is null,
+            "a queue without session answers shows the id as text, as before");
+
+        // The pending bubble in the conversation takes the conversation's answers.
+        var steer = new FakeServer();
+        using var steerClient = steer.Client();
+        var bubble = await DeliveryPage(steer, steerClient);
+        bubble.Conversation.SessionLinks = host;
+        steer.Inbox.Add(UserItem(Inbox, "从" + known + "恢复", 1000) with { Delivery = "steer" });
+        bubble.Publish(await steerClient.GetInboxAsync(Session, CancellationToken.None));
+        Check(ReferenceEquals(RenderedMessage(bubble.Conversation).RenderedSessions, host), "a pending bubble is given the conversation's session answers before it renders");
     }
 
     // The same message as a pending bubble in the conversation (插入当前回合): finished text there as well.

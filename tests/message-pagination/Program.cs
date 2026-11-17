@@ -162,6 +162,14 @@ internal static partial class Program
         page.TestHomeAction(7, "/remote/worktree", "ses_target", OpenCodeHomeSessionAction.CopyId);
         Check(Windows.ApplicationModel.DataTransfer.Clipboard.Text == "ses_target" && Windows.ApplicationModel.DataTransfer.Clipboard.Writes == copies + 1
             && page.HomeSwitchRequests.Count == 0, "actual Home copy route copies the real target ID without navigation or native selection changes; clipboard boundary doubled");
+        // By name: this file is also compiled against the wave base's Home sources, where the action does not exist.
+        var copyLink = Enum.Parse<OpenCodeHomeSessionAction>("CopyLink");
+        page.TestHomeAction(7, "/remote/worktree", "ses_target", copyLink);
+        Check(Windows.ApplicationModel.DataTransfer.Clipboard.Text == "opencode://session/ses_target" && Windows.ApplicationModel.DataTransfer.Clipboard.Writes == copies + 2
+            && page.HomeSwitchRequests.Count == 0, "the Home copy route copies the session's link for 复制会话链接, again without navigation");
+        page.TestHomeAction(6, "/remote/worktree", "ses_target", copyLink);
+        Check(Windows.ApplicationModel.DataTransfer.Clipboard.Writes == copies + 2, "a stale row copies no link either");
+        copies++;
         page.TestHomeAction(6, "/remote/worktree", "ses_target", OpenCodeHomeSessionAction.CopyId);
         page.TestHomeAction(7, "/remote/worktree", "ses_target", OpenCodeHomeSessionAction.Delete);
         Check(Windows.ApplicationModel.DataTransfer.Clipboard.Writes == copies + 1 && page.HomeSwitchRequests.Count == 0, "stale/unsupported context action cannot copy, navigate, or pretend a server mutation");

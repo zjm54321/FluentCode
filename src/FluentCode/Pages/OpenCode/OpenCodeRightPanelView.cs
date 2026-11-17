@@ -20,6 +20,12 @@ internal sealed class OpenCodeRightPanelView
     public FrameworkElement Directory { get; }
     public Button Footer { get; }
     public Button CopyButton { get; }
+    /// <summary>Beside the id row: copies the session's link (opencode://session/…). The row itself still copies the id it shows.</summary>
+    public Button LinkButton { get; } = new()
+    {
+        Content = new FontIcon { Glyph = "\uE71B", FontSize = 12 }, Padding = new Thickness(8, 4, 8, 4),
+        VerticalAlignment = VerticalAlignment.Stretch, IsEnabled = false,
+    };
     private readonly TextBlock _title = new() { FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _id = new() { TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap, FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _directory = new() { IsTextSelectionEnabled = true, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
@@ -44,6 +50,9 @@ internal sealed class OpenCodeRightPanelView
         Grid.SetColumn((FrameworkElement)((Grid)CopyButton.Content).Children[1], 1);
         AutomationProperties.SetAutomationId(CopyButton, "OpenCodeRightPanelCopySessionId");
         AutomationProperties.SetName(CopyButton, "复制会话 ID");
+        AutomationProperties.SetAutomationId(LinkButton, "OpenCodeRightPanelCopySessionLink");
+        AutomationProperties.SetName(LinkButton, "复制会话链接");
+        ToolTipService.SetToolTip(LinkButton, "复制会话链接");
         AutomationProperties.SetName(_directory, "工作目录（只读）");
         // Hierarchy: title (Subtitle ramp) → session ID (quiet monospace copy row) → cwd (label + readable path).
         _title.Style = OpenCodeInteractionUi.TryStyle(OpenCodeInteractionUi.SubtitleStyleKey);
@@ -53,7 +62,13 @@ internal sealed class OpenCodeRightPanelView
         // Native inset copy row: monospace ID and a copy glyph, with the full value in its tooltip.
         CopyButton.Padding = new Thickness(8, 4, 8, 4);
         // The containing card supplies padding; only the separate To Do viewport scrolls.
-        Header = new StackPanel { Spacing = 8, Children = { _title, CopyButton } };
+        var copyRow = new Grid
+        {
+            ColumnSpacing = 4, Children = { CopyButton, LinkButton },
+            ColumnDefinitions = { new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }, new ColumnDefinition { Width = GridLength.Auto } },
+        };
+        Grid.SetColumn(LinkButton, 1);
+        Header = new StackPanel { Spacing = 8, Children = { _title, copyRow } };
         // Read-only directory in a quiet inset box: folder glyph + one-line path (full path in the tooltip; selectable).
         var folder = new FontIcon { Glyph = "\uE8B7", FontSize = 14, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
         var directoryRow = new Grid
@@ -110,6 +125,7 @@ internal sealed class OpenCodeRightPanelView
         Directory.Visibility = string.IsNullOrEmpty(_directory.Text) ? Visibility.Collapsed : Visibility.Visible;
         ToolTipService.SetToolTip(CopyButton, session is null ? null : "复制会话 ID");
         CopyButton.IsEnabled = session is not null;
+        LinkButton.IsEnabled = OpenCodeSessionLink.IsId(session?.SessionId);
     }
 
     internal string DirectoryText => _directory.Text;

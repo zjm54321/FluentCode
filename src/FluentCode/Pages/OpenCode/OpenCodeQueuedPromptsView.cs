@@ -64,6 +64,8 @@ internal sealed class OpenCodeQueuedPromptsView : Grid
     internal event EventHandler<string>? WithdrawRequested;
     internal event EventHandler<OpenCodePendingDeliveryRequest>? DeliveryChangeRequested;
     internal event EventHandler? BusyChanged;
+    /// <summary>The page's answers about sessions named in a queued message: its row shows them as session chips, the header as their labels.</summary>
+    internal OpenCodeSessionLinkHost? SessionLinks { get; set; }
     internal void RequestWithdraw(string id) { if (!_withdrawBusy) WithdrawRequested?.Invoke(this, id); }
     internal void RequestDeliveryChange(OpenCodePendingDeliveryRequest request) => DeliveryChangeRequested?.Invoke(this, request);
     internal static bool IsSteerUser(OpenCodeInboxItem item)
@@ -159,9 +161,11 @@ internal sealed class OpenCodeQueuedPromptsView : Grid
         }
         _hasItems = rows.Count > 0;
         if (firstItems) _expander.IsExpanded = rows.Count == 1;
-        // One line of plain text. A link reads as the short label its chip shows in the row below, never as the address.
+        // One line of plain text. A link reads as the short label its chip shows in the row below, never as the address;
+        // a session named there reads as what its chip shows, too.
         _header.Text = rows.Count == 0 ? string.Empty
-            : "排队 " + rows.Count + " 条 · 下一条：" + OpenCodeLinkChipParser.PreviewText(rows[0].Text);
+            : "排队 " + rows.Count + " 条 · 下一条：" + OpenCodeLinkChipParser.PreviewText(rows[0].Text,
+                SessionLinks is { } links ? id => OpenCodeLinkChipParser.Ellipsize(links.Label(id)) : null);
         ToolTipService.SetToolTip(_expander, "当前回合结束后发送");
         Visibility = rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -241,7 +245,7 @@ internal sealed class OpenCodeQueuedPromptsView : Grid
         // What the row shows and names: the message, or a card click's sentence. rawText stays the full message for copying.
         var shownText = NativeUiCardSelectionText.Sentence(rawText);
         // A queued prompt is finished text: a link at its very end is a chip at once, like every other link in it.
-        var presenter = new OpenCodeRichTextPresenter { AttachmentCounts = OpenCodeUserAttachments.Counts(files), TextIsComplete = true };
+        var presenter = new OpenCodeRichTextPresenter { AttachmentCounts = OpenCodeUserAttachments.Counts(files), TextIsComplete = true, SessionLinks = SessionLinks };
         presenter.Render(files.Count == 0 ? text : shownText, OpenCodeRichTextStyle.Body);
         var attachments = new OpenCodeUserAttachmentsView();
         attachments.Update(files, !string.IsNullOrEmpty(rawText));

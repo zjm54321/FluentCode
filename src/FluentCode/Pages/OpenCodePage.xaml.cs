@@ -221,6 +221,7 @@ public sealed partial class OpenCodePage : Page
         InitializeComposerToolbar();
         InitializeWslQuickAccess();
         InitializeAgentTree();
+        InitializeSessionLinks();
 
         UpdateConnectionStatus();
         UpdateComposerButtons();
@@ -4266,6 +4267,7 @@ public sealed partial class OpenCodePage : Page
 
     private async Task TryDrainNavigationQueueAsync()
     {
+        OpenHeldSessionLink();
         if (!_pageActive || !SourceReady)
         {
             return;

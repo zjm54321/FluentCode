@@ -32,7 +32,7 @@ $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerNative
 $sources += Get-Item "$repo/tests/opencode-composer/NativeGeometry.cs"
 $sources += Get-Item "$repo/tests/opencode-composer/DocumentModel.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeWorkingFamily.cs"
-foreach ($name in @('OpenCodeComposerCharTriggers.cs', 'OpenCodeAgentMentionScope.cs', 'OpenCodeComposerComposition.cs', 'OpenCodeComposerContracts.cs', 'OpenCodeComposerController.cs', 'OpenCodeComposerController.Continuation.cs', 'OpenCodeComposerController.Slots.cs', 'OpenCodeComposerController.Chips.cs', 'OpenCodeLinkChipParser.cs', 'OpenCodeFaviconCache.cs', 'OpenCodeComposerEditorSync.cs', 'OpenCodeComposerViewLifetime.cs', 'OpenCodeComposerAttachmentLoader.cs', 'OpenCodeComposerInputPolicy.cs', 'OpenCodeComposerSplash.cs', 'OpenCodeSessionControlCoordinator.cs')) {
+foreach ($name in @('OpenCodeComposerCharTriggers.cs', 'OpenCodeAgentMentionScope.cs', 'OpenCodeComposerComposition.cs', 'OpenCodeComposerContracts.cs', 'OpenCodeComposerController.cs', 'OpenCodeComposerController.Continuation.cs', 'OpenCodeComposerController.Slots.cs', 'OpenCodeComposerController.Chips.cs', 'OpenCodeLinkChipParser.cs', 'OpenCodeSessionLinkHost.cs', 'OpenCodeFaviconCache.cs', 'OpenCodeComposerEditorSync.cs', 'OpenCodeComposerViewLifetime.cs', 'OpenCodeComposerAttachmentLoader.cs', 'OpenCodeComposerInputPolicy.cs', 'OpenCodeComposerSplash.cs', 'OpenCodeSessionControlCoordinator.cs')) {
     $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/$name"
 }
 foreach ($name in @('OpenCodeInteractionGate.cs', 'OpenCodePageSource.cs', 'OpenCodeExecutionProjection.cs', 'NotificationInteractions.cs', 'NotificationArgumentCodec.cs', 'NotificationActivationInfo.cs', 'NotificationSource.cs')) {
@@ -40,7 +40,7 @@ foreach ($name in @('OpenCodeInteractionGate.cs', 'OpenCodePageSource.cs', 'Open
 }
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeSideQuestion.cs"
 $sources += Get-Item "$repo/src/FluentCode/Services/LinkChips/OpenCodeLinkStatusService.cs"
-foreach ($name in @('Program.cs', 'SyncProtocol.cs', 'ImeComposition.cs', 'BuiltinFoundation.cs', 'ContinuationAdapter.cs', 'DraftSlots.cs', 'Splash.cs', 'PresentationResources.cs', 'SideQuestions.cs', 'CharTriggers.cs', 'LinkChips.cs', 'LinkStatus.cs')) {
+foreach ($name in @('Program.cs', 'SyncProtocol.cs', 'ImeComposition.cs', 'BuiltinFoundation.cs', 'ContinuationAdapter.cs', 'DraftSlots.cs', 'Splash.cs', 'PresentationResources.cs', 'SideQuestions.cs', 'CharTriggers.cs', 'LinkChips.cs', 'LinkStatus.cs', 'SessionLinks.cs', 'SessionChips.cs', 'SessionChipInput.cs', 'SessionLinkWindows.cs')) {
     $sources += Get-Item (Join-Path "$repo/tests/opencode-composer" $name)
 }
 $arguments += $sources | ForEach-Object { '"' + $_.FullName + '"' }

@@ -32,7 +32,7 @@ public sealed partial class OpenCodePage
 
     private bool CanRequestHomeSessionAction(long revision, OpenCodeHomeSession session, OpenCodeHomeSessionAction action)
         => HomeSessionActionTargetCurrent(revision, session.Project, session.Info.Id)
-        && (action == OpenCodeHomeSessionAction.CopyId
+        && (action is OpenCodeHomeSessionAction.CopyId or OpenCodeHomeSessionAction.CopyLink
             || action is OpenCodeHomeSessionAction.Delete or OpenCodeHomeSessionAction.Rename or OpenCodeHomeSessionAction.Archive
             && _homeActionOwner is null && _homeDialog is null && !HasPendingNativeAction());
 
@@ -56,7 +56,7 @@ public sealed partial class OpenCodePage
 
     private async Task RunHomeSessionActionAsync(long revision, OpenCodeHomeSession session, OpenCodeHomeSessionAction action)
     {
-        if (action == OpenCodeHomeSessionAction.CopyId)
+        if (action is OpenCodeHomeSessionAction.CopyId or OpenCodeHomeSessionAction.CopyLink)
         {
             CopyHomeSessionId(revision, session.Project, session.Info.Id, action);
             return;

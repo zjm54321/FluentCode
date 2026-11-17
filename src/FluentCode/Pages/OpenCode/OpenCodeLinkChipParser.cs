@@ -525,6 +525,9 @@ internal static class OpenCodeLinkChipParser
     private static readonly Regex MarkdownLink = new(@"\[(?<text>[^\[\]\n]{0,500})\]\((?<url>https?://[^\s()<>]+(?:\([^\s()<>]*\)[^\s()<>]*)*)(?:\s+""[^""\n]*"")?\)",
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
+    /// <summary>Any Markdown link, whatever it points at: what the target is, is for the caller to read.</summary>
+    private static readonly Regex MarkdownTarget = new(@"\[(?<text>[^\[\]\n]{0,500})\]\((?<target>[^\s()<>]{1,2048})\)", RegexOptions.CultureInvariant);
+
     private static bool LooksLikeUrl(string text)
         => text.Contains("://", StringComparison.Ordinal) || Regex.IsMatch(text, @"^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(/\S*)?$", RegexOptions.IgnoreCase);
 
@@ -536,21 +539,44 @@ internal static class OpenCodeLinkChipParser
     /// itself shows as a chip. Same links as the rendered message: Markdown link targets count, code is skipped.
     /// A chip stands apart from the words around it by its outline; as text, the label gets a space on a side where
     /// a word touches it.
+    /// With <paramref name="sessionLabel"/>, a session the message names (and shows as a session chip) reads as the
+    /// label that function gives for its id: outside code, or as the whole of an inline code span. A Markdown link to
+    /// a session reads as its own words, like its chip.
     /// </summary>
-    internal static string PreviewText(string? text)
+    internal static string PreviewText(string? text, Func<string, string>? sessionLabel = null)
     {
         var source = RewriteMarkdownLinks(text);
-        var links = Find(source, markdown: true);
-        if (links.Count == 0) return source;
+        var labels = Find(source, markdown: true).Select(link => (link.Start, link.End, Label: Parse(link.Url)!.Label)).ToList();
+        if (sessionLabel is not null)
+        {
+            var code = CodeRanges(source);
+            foreach (Match link in MarkdownTarget.Matches(source))
+            {
+                if (link.Index > 0 && source[link.Index - 1] == '!' || code.Any(range => link.Index >= range.Start && link.Index < range.End)
+                    || FluentCode.Services.OpenCode.OpenCodeSessionLink.SessionId(link.Groups["target"].Value, linkTarget: true) is not { } linked) continue;
+                var words = link.Groups["text"].Value.Trim();
+                labels.Add((link.Index, link.Index + link.Length, words.Length == 0
+                    || FluentCode.Services.OpenCode.OpenCodeSessionLink.SessionId(words, linkTarget: true) is not null ? sessionLabel(linked) : Ellipsize(words)));
+            }
+            foreach (var named in FluentCode.Services.OpenCode.OpenCodeSessionLink.Find(source))
+                if (!code.Any(range => named.Start < range.End && range.Start < named.End)
+                    && !labels.Any(label => named.Start < label.End && label.Start < named.End))
+                    labels.Add((named.Start, named.End, sessionLabel(named.SessionId)));
+            foreach (var (start, end) in code)
+                if (source[start] == '`' && source[end - 1] == '`' && source.IndexOf('\n', start, end - start) < 0
+                    && FluentCode.Services.OpenCode.OpenCodeSessionLink.SessionId(source[start..end].Trim('`')) is { } id)
+                    labels.Add((start, end, sessionLabel(id)));
+        }
+        if (labels.Count == 0) return source;
         var preview = new StringBuilder(source.Length);
         var at = 0;
-        foreach (var link in links)
+        foreach (var (start, end, label) in labels.OrderBy(label => label.Start))
         {
-            preview.Append(source, at, link.Start - at);
-            if (link.Start > 0 && IsWordChar(source[link.Start - 1])) preview.Append(' ');
-            preview.Append(Parse(link.Url)!.Label);
-            if (link.End < source.Length && IsWordChar(source[link.End])) preview.Append(' ');
-            at = link.End;
+            preview.Append(source, at, start - at);
+            if (start > 0 && IsWordChar(source[start - 1])) preview.Append(' ');
+            preview.Append(label);
+            if (end < source.Length && IsWordChar(source[end])) preview.Append(' ');
+            at = end;
         }
         return preview.Append(source, at, source.Length - at).ToString();
     }
@@ -612,6 +638,16 @@ internal static class OpenCodeComposerChips
         if (string.IsNullOrEmpty(trimmed)) return null;
         var found = OpenCodeLinkChipParser.Find(trimmed);
         return found.Count == 1 && found[0].Start == 0 && found[0].Length == trimmed.Length ? trimmed : null;
+    }
+
+    /// <summary>
+    /// Clipboard text that is exactly one session id or one session link (surrounding whitespace allowed) → that text
+    /// and the session it names; else null. Text typed into the input box is never read this way.
+    /// </summary>
+    internal static (string Raw, string SessionId)? SingleSession(string? clipboard)
+    {
+        var trimmed = clipboard?.Trim();
+        return !string.IsNullOrEmpty(trimmed) && FluentCode.Services.OpenCode.OpenCodeSessionLink.SessionId(trimmed) is { } session ? (trimmed, session) : null;
     }
 
     /// <summary>

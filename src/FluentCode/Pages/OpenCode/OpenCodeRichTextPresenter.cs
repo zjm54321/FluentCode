@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Services.Appearance;
+using FluentCode.Services.OpenCode;
 using FluentCode.Services.Rendering;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
@@ -118,8 +119,20 @@ public sealed class OpenCodeRichTextPresenter
     internal (int Images, int Pdfs) AttachmentCounts { get; set; }
     private (int Images, int Pdfs) _lastAttachmentCounts;
 
+    /// <summary>
+    /// Set by the conversation and the queue for a user's message and an assistant's text: a session named there, by
+    /// its id or by an opencode://session/… link, becomes a session chip. Left null (tool output, reasoning, previews,
+    /// cards), such text renders as it always did.
+    /// </summary>
+    internal OpenCodeSessionLinkHost? SessionLinks { get; set; }
+
     [ThreadStatic] private static ChipContext? _chips;
-    private sealed record ChipContext(bool Dark, int PendingTailStart, int Images, int Pdfs);
+    private sealed record ChipContext(bool Dark, int PendingTailStart, int Images, int Pdfs,
+        OpenCodeSessionLinkHost? Sessions = null, string? PendingSession = null)
+    {
+        /// <summary>Markdown links of this render whose target names a session: the link element and the session's id.</summary>
+        internal readonly Dictionary<IElement, string> NamedSessions = new();
+    }
     internal long FullRenderCount { get; private set; }
     internal long IncrementalRenderCount => 0; // Coalescing preserves the full parser/sanitizer contract.
     internal long CoalescedRenderCount { get; private set; }
@@ -252,11 +265,14 @@ public sealed class OpenCodeRichTextPresenter
             // A link at the very end of text that may still be streaming stays text until the source is idle.
             // Text the host declared complete has no such link: all its chips form in this render.
             var pendingTail = _nativeUiSandbox ? null : OpenCodeLinkChipParser.PendingTail(source, TextIsComplete, _settledSource);
-            if (pendingTail is not null) ScheduleChipSettle(source, style);
+            // The same for a session named at the very end: one more character could make it a path or a longer word.
+            var pendingSession = _nativeUiSandbox || SessionLinks is null ? null
+                : OpenCodeSessionLinkHost.PendingTail(source, TextIsComplete, _settledSource);
+            if (pendingTail is not null || pendingSession is not null) ScheduleChipSettle(source, style);
             else _chipSettleTimer?.Stop();
             _chips = _nativeUiSandbox ? null : new ChipContext(_root.ActualTheme == ElementTheme.Dark
                 || _root.ActualTheme == ElementTheme.Default && Application.Current.RequestedTheme == ApplicationTheme.Dark,
-                pendingTail is null ? 0 : 1, AttachmentCounts.Images, AttachmentCounts.Pdfs);
+                pendingTail is null ? 0 : 1, AttachmentCounts.Images, AttachmentCounts.Pdfs, SessionLinks, pendingSession);
             _pendingTailUrl = pendingTail?.Url;
             foreach (var segment in OpenCodeMarkdownImagePlan.Build(source))
             {
@@ -425,9 +441,11 @@ public sealed class OpenCodeRichTextPresenter
         var generated = parser.ParseDocument(generatedHtml);
         var originals = generated.QuerySelectorAll("pre");
         var index = 0;
+        var links = _chips?.Sessions is null ? null : new List<IElement>();
         void BindCodeLanguage(INode node, int depth)
         {
             if (depth > MaximumDepth) return;
+            if (node is IElement { LocalName: "a" } link) links?.Add(link);
             if (node is IElement pre && pre.LocalName == "pre")
             {
                 if (index < originals.Length && originals[index].TextContent == pre.TextContent)
@@ -446,6 +464,14 @@ public sealed class OpenCodeRichTextPresenter
             foreach (var child in node.ChildNodes) BindCodeLanguage(child, depth + 1);
         }
         foreach (var node in nodes) BindCodeLanguage(node, 0);
+        // The sanitizer removes every link target too. A target that names a session is recovered the same way, and
+        // only that: no other target is read, and nothing of a target is ever rendered or opened.
+        if (links is { Count: > 0 })
+        {
+            var named = OpenCodeMarkdownTextPlan.SessionTargets(links, generated.QuerySelectorAll("a").ToList());
+            for (var i = 0; i < links.Count; i++)
+                if (named[i] is { } session) _chips!.NamedSessions[links[i]] = session;
+        }
 
         var blocks = new List<UIElement>();
         AppendBlocks(blocks, nodes, style, 0);
@@ -899,6 +925,8 @@ public sealed class OpenCodeRichTextPresenter
     /// <summary>
     /// Plain text with http(s) links and file-backed "[Image N]" tokens as inline chips. Never inside code; a URL that
     /// may still be streaming stays text. The underlying message text (copy, "复制整段") is untouched.
+    /// Where the host asked for it, a session named in the text is a chip as well, under the same two rules, and never
+    /// where a link chip already stands.
     /// </summary>
     private static void AppendTextWithChips(InlineCollection target, string text, bool inCode)
     {
@@ -915,6 +943,13 @@ public sealed class OpenCodeRichTextPresenter
             if (OpenCodeLinkChipParser.Parse(link.Url) is not { } chip) continue;
             pieces.Add((link.Start, link.Length, () => OpenCodeLinkChipView.CreateTranscriptChip(chip, context.Dark)));
         }
+        if (context.Sessions is { } sessions)
+            foreach (var named in OpenCodeSessionLink.Find(text))
+            {
+                if (named.End == text.Length && named.SessionId == context.PendingSession) continue;
+                if (pieces.Any(p => named.Start < p.Start + p.Length && p.Start < named.End)) continue;
+                pieces.Add((named.Start, named.Length, () => OpenCodeLinkChipView.CreateSessionChip(named.SessionId, sessions, context.Dark)));
+            }
         foreach (var token in OpenCodeComposerChips.AttachmentTokens(text, context.Images, context.Pdfs))
         {
             if (pieces.Any(p => token.Start < p.Start + p.Length && p.Start < token.Start + token.Length)) continue;
@@ -964,8 +999,23 @@ public sealed class OpenCodeRichTextPresenter
             case "u":
                 AddSpan(target, new Underline(), element, depth, inCode);
                 break;
+            case "a" when !inCode && _chips is { Sessions: { } host } rendering && rendering.NamedSessions.TryGetValue(element, out var linked):
+            {
+                // [words](ses_…) or [words](opencode://session/ses_…): the link's own words on a session chip. Words
+                // that are themselves the id or the link say no more than the chip's own label does.
+                var words = NormalizeInlineText(element.TextContent ?? string.Empty).Trim();
+                target.Add(new InlineUIContainer { Child = OpenCodeLinkChipView.CreateSessionChip(linked, host, rendering.Dark,
+                    words.Length == 0 || OpenCodeSessionLink.SessionId(words, linkTarget: true) is not null ? null : words) });
+                break;
+            }
             case "code":
             {
+                // A span that holds one session id or one session link and nothing else is a reference, not code.
+                if (!inCode && _chips is { Sessions: { } named } chips && OpenCodeSessionLink.SessionId(element.TextContent) is { } session)
+                {
+                    target.Add(new InlineUIContainer { Child = OpenCodeLinkChipView.CreateSessionChip(session, named, chips.Dark) });
+                    break;
+                }
                 var span = new Span { FontFamily = MonospaceFont, FontSize = 12 };
                 AppendInlines(span.Inlines, element.ChildNodes, depth + 1, inCode: true);
                 if (span.Inlines.Count > 0)

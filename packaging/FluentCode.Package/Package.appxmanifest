@@ -34,6 +34,11 @@
             </com:ExeServer>
           </com:ComServer>
         </com:Extension>
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="opencode">
+            <uap:DisplayName>OpenCode 会话链接</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
       </Extensions>
     </Application>
   </Applications>

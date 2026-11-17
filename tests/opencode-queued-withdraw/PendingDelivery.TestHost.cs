@@ -112,6 +112,7 @@ namespace FluentCode.Pages.OpenCode
     public sealed partial class OpenCodeConversationView : StackPanel
     {
         private void InvalidateIdleViewport() { }
+        internal OpenCodeSessionLinkHost? SessionLinks { get; set; }
         internal bool ContainsRenderedMessage(string id) => _renderedUserMessageIds.Contains(id);
         internal IReadOnlyList<string> PendingIds => _steerOrder.Where(id => ReferenceEquals(_steerRows[id].Element.Parent, this)).ToArray();
         internal void Delivered(string id) { _renderedUserMessageIds.Add(id); ReconcileSteerRows(); }
@@ -129,6 +130,7 @@ namespace FluentCode.Pages.OpenCode
         internal FrameworkElement Element { get; } = new TextBlock();
         internal (int Images, int Pdfs) AttachmentCounts { get; set; }
         internal bool TextIsComplete { get; set; }
+        internal OpenCodeSessionLinkHost? SessionLinks { get; set; }
         // Like the real presenter, the menu lands on the rendered text itself.
         internal object? TextContextFlyout { get => Element.ContextFlyout; set => Element.ContextFlyout = value; }
         // Records what the real presenter reads when it renders: the text, and whether its host declared it complete.
@@ -137,6 +139,7 @@ namespace FluentCode.Pages.OpenCode
             var block = (TextBlock)Element;
             block.Text = text ?? string.Empty;
             block.RenderedAsComplete = TextIsComplete;
+            block.RenderedSessions = SessionLinks;
         }
     }
     internal sealed class OpenCodeUserAttachmentsView : IDisposable
@@ -309,6 +312,8 @@ namespace Microsoft.UI.Xaml.Controls
         public int MaxLines { get; set; }
         // Host-only: set by the presenter double on each render (null = this text never came from a presenter).
         internal bool? RenderedAsComplete;
+        // Host-only: what the presenter double was given to answer about sessions when it rendered (null = no session chips).
+        internal object? RenderedSessions;
     }
     public sealed class FontIcon : FrameworkElement { public string Glyph { get; set; } = ""; public double FontSize { get; set; } }
     public class Button : ContentControl

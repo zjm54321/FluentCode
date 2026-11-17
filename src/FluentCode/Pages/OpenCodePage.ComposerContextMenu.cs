@@ -35,7 +35,7 @@ public sealed partial class OpenCodePage
             var link = _composerView?.LinkAtCaret();
             var chip = link is null ? null : OpenCodeLinkChipParser.Parse(link.Url);
             var view = _composerView;
-            var linkItems = link is null || chip is null || view is null ? Array.Empty<OpenCodeContextCommand?>() : new OpenCodeContextCommand?[]
+            var linkItems = ComposerSessionItems(link, view) ?? (link is null || chip is null || view is null ? Array.Empty<OpenCodeContextCommand?>() : new OpenCodeContextCommand?[]
             {
                 new("打开链接", "\uE8A7", () => { var opening = OpenCodeLinkChipView.OpenAsync(link.Url); }) { Accelerator = "Ctrl+单击" },
                 new("复制链接", "\uE71B", () => { OpenCodeLinkChipView.Copy(link.Url); Motion.ActionFeedback.Announce(Composer, "已复制链接"); }),
@@ -43,7 +43,7 @@ public sealed partial class OpenCodePage
                 new("转回文字", "\uE8E9", () => view.ConvertLinkToText(link)) { Enabled = !Composer.IsReadOnly && !_isComposing },
                 new("删除", "\uE74D", () => view.DeleteLink(link)) { Enabled = !Composer.IsReadOnly && !_isComposing },
                 null,
-            };
+            });
             return linkItems.Concat(new OpenCodeContextCommand?[]
             {
                 new("剪切", "\uE8C6", Composer.CutSelectionToClipboard) { Row = true, Accelerator = "Ctrl+X", Enabled = state.Cut },
