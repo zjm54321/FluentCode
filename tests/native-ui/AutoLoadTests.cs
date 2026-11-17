@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Media that loads by itself (1.2611.25): the rule, the switch and how it is stored. WinUI-free, like the rest of
+// Media that loads by itself (1.2611.26): the rule, the switch and how it is stored. WinUI-free, like the rest of
 // this runner: the renderer's side is checked as source rules, the same way MediaAndMapChromeTests does it.
 using System;
 using System.IO;
@@ -59,7 +59,7 @@ internal static class AutoLoadTests
         }
         // Off never starts anything by itself, whatever the kind and address.
         Check(table.All(row => NativeUiAutoLoad.Decide(false, row.Kind, row.Address) != Auto), "Switch off: no component loads by itself");
-        // The picture loader itself refuses credentials too; before 1.2611.25 only audio, video and galleries did.
+        // The picture loader itself refuses credentials too; before 1.2611.26 only audio, video and galleries did.
         Check(NativeUiMediaPolicy.Https("https://media.example/a.png") && !NativeUiMediaPolicy.Https("https://name:word@media.example/a.png"), "Media policy refuses credentials in an address");
 
         // ---------------------------------------------------------------- the switch and its storage

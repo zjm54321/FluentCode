@@ -19,7 +19,7 @@ public sealed record NativeUiMapSettings
 
     /// <summary>
     /// Off by default: pictures, audio, video and maps in a card load by themselves. On: each waits for its
-    /// own button, as before 1.2611.25. It is stored as the exception and left out of the file while off, so a
+    /// own button, as before 1.2611.26. It is stored as the exception and left out of the file while off, so a
     /// settings file from an earlier version reads as "load by itself", and a file this version writes with
     /// the default is still accepted by an earlier version, which refuses fields it does not know.
     /// </summary>
