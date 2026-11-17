@@ -59,21 +59,21 @@ internal static partial class OpenCodeLinkChipView
 
     internal static FrameworkElement CreateStateIcon(OpenCodeLinkState state, OpenCodeLinkKind kind, bool dark, double size = 14)
     {
-        Brush fill = Monochrome
-            ? ThemeBrush("TextFillColorPrimaryBrush", dark ? Windows.UI.Color.FromArgb(255, 255, 255, 255) : Windows.UI.Color.FromArgb(0xE4, 0, 0, 0))
-            : new SolidColorBrush(StateColor(state, dark));
+        Brush fill = Monochrome ? NeutralIconBrush(dark) : new SolidColorBrush(StateColor(state, dark));
         var shape = new Microsoft.UI.Xaml.Shapes.Path { Fill = fill, Stretch = Stretch.Uniform, Width = size, Height = size };
         shape.Data = (Geometry)Microsoft.UI.Xaml.Markup.XamlBindingHelper.ConvertValue(typeof(Geometry), StateMark(state, kind));
         return shape;
     }
 
-    static partial void AttachStatus(Button button, Viewbox icon, OpenCodeLinkChip chip, bool dark)
+    static partial void AttachStatus(Button button, Viewbox icon, OpenCodeLinkChip chip, ChipLook look)
     {
         if (!OpenCodeLinkStatusService.IsEligible(chip)) return;
         void Apply(OpenCodeLinkStatus status)
         {
-            // Same 14 px box inside the same Viewbox: the chip and the line it sits in keep their size.
-            icon.Child = CreateStateIcon(status.State, chip.Kind, dark);
+            // Same 14 px box inside the same Viewbox: the chip and the line it sits in keep their size. The chip paints
+            // the glyph again when its theme changes (FollowTheme), so it is kept as a recipe for either theme.
+            look.StateIcon = dark => CreateStateIcon(status.State, chip.Kind, dark);
+            icon.Child = look.StateIcon(look.Dark);
             AutomationProperties.SetName(button, chip.AccessibleNameWith(status.Spoken));
         }
         if (OpenCodeLinkStatusService.Shared.TryGetCached(chip, IssueStatusEnabled, out var cached))
@@ -121,12 +121,16 @@ internal static partial class OpenCodeLinkChipView
             slot.Children.Add(text);
             slot.Visibility = Visibility.Visible;
         }
+        // Before the card is shown it is in no tree and only the application's theme is known, which need not be the
+        // window's: this first fill gives the card its size and is painted again below before anyone sees it.
         if (OpenCodeLinkStatusService.Shared.TryGetCached(chip, IssueStatusEnabled, out var cached) && cached is not null)
             Fill(cached, Application.Current.RequestedTheme == ApplicationTheme.Dark);
-        // The card's content loads each time it is shown: refresh from the cache (theme-correct) or ask once.
+        // The card's content loads each time it is shown: paint what is known for the card's own theme at once, then
+        // refresh from the cache or ask once.
         panel.Loaded += async (_, _) =>
         {
             var dark = panel.ActualTheme == ElementTheme.Dark;
+            if (OpenCodeLinkStatusService.Shared.TryGetCached(chip, IssueStatusEnabled, out var known) && known is not null) Fill(known, dark);
             try
             {
                 if (await OpenCodeLinkStatusService.Shared.GetAsync(chip, IssueStatusEnabled) is { } status) Fill(status, dark);

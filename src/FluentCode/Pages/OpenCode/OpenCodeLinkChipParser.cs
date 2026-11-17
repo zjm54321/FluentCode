@@ -568,6 +568,14 @@ internal static class OpenCodeLinkChipParser
         => onlineEnabled && chip.Site == OpenCodeLinkSite.Generic && chip.Uri.Scheme == "https"
             && !IsPrivateHost(chip.Host) && !chip.IsConfusable;
 
+    /// <summary>
+    /// The colour (ARGB) of a chip icon that has no colour of its own, for a chip painted for the dark or the light theme;
+    /// null in high contrast, where the system's text colour applies to every element alike. The two values are
+    /// TextFillColorPrimary of the two themes. They are fixed here instead of being looked up: a lookup from code answers
+    /// for the application's theme, which stays what it was when the process started, while the window follows Windows.
+    /// </summary>
+    internal static uint? NeutralIconArgb(bool dark, bool highContrast) => highContrast ? null : dark ? 0xFFFFFFFF : 0xE4000000;
+
     /// <summary>Per-origin cache key ("https://host[:port]"); credentials, path and query never leave this method.</summary>
     internal static string FaviconOrigin(OpenCodeLinkChip chip)
         => "https://" + chip.Host + (chip.Uri.IsDefaultPort ? "" : ":" + chip.Uri.Port.ToString(CultureInfo.InvariantCulture));

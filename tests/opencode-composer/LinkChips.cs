@@ -217,6 +217,30 @@ internal static partial class Program
         var chipView = Src("OpenCodeLinkChipView.cs");
         Check(chipView.Contains("Uri.UriSchemeHttps") && chipView.Contains("Launcher.LaunchUriAsync") && chipView.Contains("AutomationProperties.SetName")
             && chipView.Contains("HighContrast"), "click opens http/https only; Narrator name; HC");
+        // A chip's icon takes its colour from the flag the chip is painted for, never from the application's theme: the
+        // window follows Windows while the application's theme stays what it was when the process started.
+        Check(OpenCodeLinkChipParser.NeutralIconArgb(dark: true, highContrast: false) == 0xFFFFFFFF
+            && OpenCodeLinkChipParser.NeutralIconArgb(dark: false, highContrast: false) == 0xE4000000,
+            "an icon without its own colour is white on a dark chip and near black on a light one (TextFillColorPrimary of each theme)");
+        Check(OpenCodeLinkChipParser.NeutralIconArgb(true, true) is null && OpenCodeLinkChipParser.NeutralIconArgb(false, true) is null,
+            "in high contrast the icon takes the system's text colour");
+        var chipSources = chipView + Src("OpenCodeLinkChipView.Status.cs");
+        // Lookups from the application's resources: system colours are the same for every element; anything else is not.
+        var lookedUp = System.Text.RegularExpressions.Regex.Matches(chipSources, "ThemeBrush\\(\"(\\w+)\"").Select(match => match.Groups[1].Value).ToArray();
+        var neutral = System.Text.RegularExpressions.Regex.Match(chipSources, @"private static Brush NeutralIconBrush\(bool dark\)[^;]*;").Value;
+        Check(lookedUp.Count(key => !key.StartsWith("SystemColor", StringComparison.Ordinal)) == 1
+            && neutral.Contains("OpenCodeLinkChipParser.NeutralIconArgb(dark, HighContrast) is { } argb") && neutral.Contains("ThemeBrush(\"TextFillColorPrimaryBrush\""),
+            "the only theme colour a chip looks up from the application is the icon's text colour, and only in high contrast: " + string.Join(", ", lookedUp));
+        Check(chipSources.Contains(": NeutralIconBrush(dark);") && chipSources.Contains("Monochrome ? NeutralIconBrush(dark) :")
+            && System.Text.RegularExpressions.Regex.Matches(chipSources, @"\bNeutralIconBrush\(").Count == 3,
+            "the site icon and the monochrome state icon both take the neutral colour from the chip's flag");
+        Check(System.Text.RegularExpressions.Regex.Matches(chipSources, @"\bFollowTheme\((button|chip), ").Count == 2
+            && chipSources.Contains("chip.Loaded += (_, _) => Sync();") && chipSources.Contains("chip.ActualThemeChanged += (_, _) => Sync();")
+            && chipSources.Contains("icon.Child = look.StateIcon?.Invoke(forDark) ?? CreateIcon(chip, forDark);"),
+            "a conversation chip and an attachment chip paint themselves again when their own theme is not the one they were built for");
+        Check(System.Text.RegularExpressions.Regex.Matches(chipSources, @"Application\.Current\.RequestedTheme").Count == 1
+            && chipSources.Contains("if (OpenCodeLinkStatusService.Shared.TryGetCached(chip, IssueStatusEnabled, out var known) && known is not null) Fill(known, dark);"),
+            "the application's theme is used once, for a hover card not yet shown, and the card paints for its own theme when it loads");
         var fav = Src("OpenCodeFaviconCache.cs");
         Check(fav.Contains("ConnectCallback") && fav.Contains("IsPrivateAddress"), "favicon fetch refuses private addresses after DNS");
         await LinkStatus();
