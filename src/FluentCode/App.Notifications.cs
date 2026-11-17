@@ -162,6 +162,7 @@ public partial class App
                 service.InteractionProcessed -= OnOpenCodeInteraction;
                 await service.DisposeAsync().ConfigureAwait(false);
             }
+            await FlushSessionOpenLogAsync().ConfigureAwait(false); // Bounded; never blocks the window's thread.
         }
     }
 }

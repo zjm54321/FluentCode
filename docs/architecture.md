@@ -87,6 +87,28 @@ FluentCode 严格遵循最小权限与隔离存储原则：
   - 写入方式与 `opencode-model-recents.json` 相同：先写同目录临时文件，再原子替换。
   - 在当前服务器的标签恢复之前，不会写入该服务器的记录，因此连接失败的启动不会用空标签栏覆盖已保存的列表。恢复标签的过程如果出错，本次运行不再写入该服务器的记录；退出时保存之后不再写入。只有服务端明确回答会话不存在（HTTP 404）、已归档或是子会话时，才会从列表中移除，并且只有在当前连接已经成功返回过会话列表之后才认可这样的回答（之前的 404 视为没有回答，列表到达后再问一次）。不在已加载列表页里的标签会话按 ID 读入会话目录，刷新时仍按 ID 重读，但不计入要读取的页数（`Pages/OpenCode/OpenCodeSessionCatalogDepth.cs`）。规则见 `Services/OpenCode/OpenCodeSavedTabs.cs`，由 `tests/opencode-tabs` 覆盖。
 
+- 同一目录下的 `logs\` 子目录（两个文件都只在本机，不上传）：
+
+  | 文件 | 内容 | 大小 |
+  |---|---|---|
+  | `logs\crash.log` | 未处理异常的类型、HRESULT 和调用栈 | 只追加，不自动清理 |
+  | `logs\session-open.log` | 打开会话的计时记录：每个事件一行，只有次数、字节数和毫秒数 | 最多 256 KiB；写满时丢弃较早的一半 |
+
+- `logs\session-open.log`（`Services/OpenCode/OpenCodeSessionOpenLog.cs`，正式版也写）用来回答“打开一个会话到底慢在哪一步”。每行以 UTC 时间和 `v=<版本号>` 开头，后面是事件名和固定顺序的 `键=值`：
+
+  | 事件 | 含义 | 字段 |
+  |---|---|---|
+  | `open` | 一次打开会话，到第一帧显示出消息为止 | `kind`（`cold` 从服务端取，`warm`/`tail` 从内存取）、`tag`、`tabs`（标签数）、`kept` 和 `kept_mib`（内存里保留的会话窗口数和估算大小）、`msgs`、`apply_ms`、`frame_ms`（从点击到第一帧）；`cold` 另有下面的请求字段 |
+  | `reconcile` | 从内存显示之后的那次服务端核对 | `result`（`connected` 接上了，`replaced` 接不上、整段替换）、`tag`、请求字段、`apply_ms` |
+  | `grow` / `older` | 第一帧之后补取的更早一页 / 向上滚动取的更早一页 | `tag`、请求字段、`apply_ms` |
+  | `prefetch` / `bg-refresh` | 为没有显示的标签预取 / 后台刷新保留的窗口 | `tag`、请求字段 |
+  | `refresh-summary` | 当前会话的普通刷新，每分钟最多一行 | `count`、`mean_bytes`、`mean_ms`、`max_ms`（从发出请求到显示完成） |
+
+  请求字段：`msgs`（消息条数）、`bytes`（响应体字节数）、`headers_ms`（发出请求到收到响应头）、`body_ms`（读完响应体）、`parse_ms`（解析 JSON）、`queue_ms`（响应就绪到界面线程接手）、`accept_ms`（界面线程接收，不含显示）。
+  - 文件里没有会话 ID、标题、目录、主机、网址、模型名和任何消息文字。`tag` 是这个会话在本次运行中第几个被打开（`s1`、`s2`……），只用来区分同一个会话的多次打开；重启后重新编号。
+  - 写入不占用界面线程：事件先进内存队列，后台线程最多每秒写一次；写入失败直接忽略；退出时最多等 200 毫秒把队列写完。
+  - 格式、大小上限和“不含内容”由 `tests/message-pagination/SessionOpenLogTests.cs` 覆盖。
+
 ### 3.2 凭据操作系统级加密（DPAPI）
 - **加密机制**：
   敏感信息（Basic 认证密码、API 令牌、私钥）经由 Windows DPAPI（`DataProtectionScope.CurrentUser`）进行当前用户范围的操作系统加密，保存在本地。

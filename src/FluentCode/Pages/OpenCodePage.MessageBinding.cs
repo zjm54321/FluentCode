@@ -169,11 +169,15 @@ public sealed partial class OpenCodePage
         var visibleHistory = MergeMessageHistory();
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         _conversationView.ApplyMessages(visibleHistory);
-        RecordRetainedSwitchApply(started);
+        RecordRetainedSwitchApply(started, visibleHistory.Count, DescribeKeptWindows());
         NotifyViewAcknowledgementRendered(visibleHistory, HostAttentionVisible);
         UpdateLoadOlderMessagesUi();
         UpdateEmptyState();
     }
+
+    /// <summary>Counts for the timing record: open tabs, kept windows and their estimated size. No identity.</summary>
+    private OpenCodeSessionOpenKept DescribeKeptWindows()
+        => new(_sessionTabs.Count, _retainedMessageWindows.Count, _retainedMessageWindows.Sum(slot => slot.Bytes));
 
     private void ResetMessageBindingState()
     {

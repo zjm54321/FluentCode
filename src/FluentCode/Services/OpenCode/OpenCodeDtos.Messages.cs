@@ -36,6 +36,61 @@ public sealed record OpenCodeSessionMessagesResponse
     /// <summary>分页游标。</summary>
     [JsonPropertyName("cursor")]
     public OpenCodeCursor? Cursor { get; init; }
+
+    /// <summary>How long this one request took (never part of the wire format); null for a response not read by the client.</summary>
+    [JsonIgnore]
+    public OpenCodeRequestTiming? Timing { get; init; }
+}
+
+/// <summary>
+/// Timing of one request, owned by that request alone: it travels with its response, so concurrent requests
+/// never share state. Numbers only; nothing here identifies the endpoint, the session or the content.
+/// </summary>
+public sealed class OpenCodeRequestTiming
+{
+    private long _phase;
+
+    /// <summary><see cref="System.Diagnostics.Stopwatch"/> timestamp taken when the request was sent.</summary>
+    public long StartedTimestamp { get; private set; }
+
+    /// <summary>Timestamp at which the typed response was ready for its caller; 0 until then.</summary>
+    public long ReadyTimestamp { get; private set; }
+
+    /// <summary>Response body size in bytes.</summary>
+    public long Bytes { get; private set; }
+
+    /// <summary>Request sent until the response headers arrived.</summary>
+    public double HeadersMs { get; private set; }
+
+    /// <summary>Headers until the whole body was read.</summary>
+    public double BodyMs { get; private set; }
+
+    /// <summary>JSON parsing, typed deserialization and client-side sanitizing.</summary>
+    public double ParseMs { get; private set; }
+
+    internal void MarkSent() => StartedTimestamp = _phase = System.Diagnostics.Stopwatch.GetTimestamp();
+
+    internal void MarkHeaders() => HeadersMs = NextPhase();
+
+    internal void MarkBody(long bytes)
+    {
+        Bytes = bytes;
+        BodyMs = NextPhase();
+    }
+
+    internal void MarkReady()
+    {
+        ParseMs = NextPhase();
+        ReadyTimestamp = _phase;
+    }
+
+    private double NextPhase()
+    {
+        var now = System.Diagnostics.Stopwatch.GetTimestamp();
+        var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(_phase, now).TotalMilliseconds;
+        _phase = now;
+        return elapsed;
+    }
 }
 
 /// <summary>

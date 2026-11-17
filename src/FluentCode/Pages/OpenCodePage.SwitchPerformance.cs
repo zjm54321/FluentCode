@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Threading.Tasks;
+using FluentCode.Services.OpenCode;
 
 namespace FluentCode.Pages;
 
@@ -19,6 +20,13 @@ public sealed partial class OpenCodePage
         internal required long UnchangedApplies;
         internal double PreludeMs = -1, RetainedMs = -1, RestMs = -1, FirstFrameMs = -1;
         internal bool FrameQueued;
+        // The release timing record (session-open.log): what this switch showed first, and what that cost.
+        internal OpenCodeSessionOpenKind? OpenKind;
+        internal string? OpenSessionId;
+        internal OpenCodeSessionOpenKept OpenKept;
+        internal OpenCodeSessionOpenRequest? OpenRequest;
+        internal int OpenMessages;
+        internal double OpenApplyMs;
     }
 
     private SessionSwitchPerformance? _sessionSwitchPerformance;
@@ -65,10 +73,40 @@ public sealed partial class OpenCodePage
         WriteSessionSwitchPerformance(sample, "prelude");
     }
 
-    private void RecordRetainedSwitchApply(long started)
+    private void RecordRetainedSwitchApply(long started, int messages, OpenCodeSessionOpenKept kept)
     {
-        if (_sessionSwitchPerformance is { } sample && IsCurrentSwitchPerformance(sample))
-            sample.RetainedMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        if (_sessionSwitchPerformance is not { } sample || !IsCurrentSwitchPerformance(sample)) return;
+        sample.RetainedMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        if (sample.OpenKind is not null || sample.FrameQueued) return;
+        sample.OpenKind = OpenCodeSessionOpenKind.Warm;
+        sample.OpenSessionId = _selectedSessionId;
+        sample.OpenKept = kept;
+        sample.OpenMessages = messages;
+        sample.OpenApplyMs = sample.RetainedMs;
+    }
+
+    /// <summary>
+    /// An accepted refresh of the selected session, for the timing record: the one that fills a cold open becomes
+    /// that open's line (written at its first frame); a later ordinary one only feeds the per-minute summary.
+    /// </summary>
+    private void RecordMessageRefreshTiming(string sessionId, bool initial, OpenCodeRequestTiming? timing, int messages,
+        long takenTimestamp, double applyMs, OpenCodeSessionOpenKept kept)
+    {
+        var now = Stopwatch.GetTimestamp();
+        if (_sessionSwitchPerformance is { OpenKind: null, FrameQueued: false } sample && IsCurrentSwitchPerformance(sample))
+        {
+            var acceptMs = Math.Max(0, Stopwatch.GetElapsedTime(takenTimestamp, now).TotalMilliseconds - applyMs);
+            sample.OpenKind = OpenCodeSessionOpenKind.Cold;
+            sample.OpenSessionId = sessionId;
+            sample.OpenKept = kept;
+            sample.OpenMessages = messages;
+            sample.OpenRequest = OpenCodeSessionOpenRequest.From(timing, messages, takenTimestamp, acceptMs);
+            sample.OpenApplyMs = applyMs;
+            return;
+        }
+        if (!initial && timing is { StartedTimestamp: not 0 })
+            OpenCodeSessionOpenLog.Shared.NoteRefresh(timing.Bytes,
+                Stopwatch.GetElapsedTime(timing.StartedTimestamp, now).TotalMilliseconds);
     }
 
     private void RecordRestSwitchApply(long started)
@@ -89,6 +127,9 @@ public sealed partial class OpenCodePage
                 _conversationView.EndSessionSwitchLayout();
                 sample.FirstFrameMs = Stopwatch.GetElapsedTime(sample.Started).TotalMilliseconds;
                 WriteSessionSwitchPerformance(sample, "first-frame");
+                if (sample.OpenKind is { } kind)
+                    OpenCodeSessionOpenLog.Shared.WriteOpen(kind, sample.OpenSessionId, sample.OpenKept, sample.OpenRequest,
+                        sample.OpenMessages, sample.OpenApplyMs, sample.FirstFrameMs);
             }
             sample.Frame.TrySetResult(true);
         }

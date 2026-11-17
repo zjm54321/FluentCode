@@ -1088,6 +1088,7 @@ public sealed partial class OpenCodePage : Page
             }
 
             SetConnectionState(ConnectionState.Connected);
+            var takenTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
 
             // 阅读位置：以“追加前”的实时位置判定是否跟随（尊重用户在本次 await 期间的上翻）；
             // initial（会话首次完整加载）与 forceFollow（用户主动发送）显式定位底部；
@@ -1104,6 +1105,8 @@ public sealed partial class OpenCodePage : Page
             _messagesResponseEmpty = response.Data is { Count: 0 } && orderedMessages.Count == 0;
             _messageWindowAccepted = true;
             _messagesLoadError = null;
+            RecordMessageRefreshTiming(sessionId, initial, response.Timing, orderedMessages.Count, takenTimestamp,
+                _messageRefreshApplyMs, DescribeKeptWindows());
             RevealTranscript();
             QueueSessionSwitchFirstFrame();
             RetainHistoryChildEvidence(sessionId, MergeMessageHistory());

@@ -353,6 +353,9 @@ internal static partial class Program
                 ("Home actual root action consumer, confirmation/current/source guards and metadata-only refresh", HomeRootActions),
                 ("blank to session restores one finite centered content column", BlankToSessionColumn),
                 ("touch turn navigator: touch-sized rows, placement, 1:1 hit testing, virtualisation, edge auto-scroll, cancel", TouchTurnNavigatorGeometry),
+                ("session-open record: line formats, invariant culture, one refresh summary per minute", SessionOpenLogFormats),
+                ("session-open record: off-thread coalesced file, 256 KiB cap, privacy markers, swallowed I/O failures", SessionOpenLogFile),
+                ("session-open record: cold, warm, older-page and ordinary-refresh hooks of the real page", SessionOpenLogPageHooks),
             })
             {
                 var before = _assertions;

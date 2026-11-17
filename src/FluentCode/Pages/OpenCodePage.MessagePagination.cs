@@ -245,6 +245,9 @@ public sealed partial class OpenCodePage
     /// </summary>
     private bool _messageHistoryGap;
 
+    /// <summary>How long the view took to apply the last refreshed window (timing record only).</summary>
+    private double _messageRefreshApplyMs;
+
     /// <summary>cursor.next 的分类：仅 Missing 表示正常结束；Invalid 表示存在但不可用。</summary>
     private enum MessageCursorKind
     {
@@ -387,6 +390,7 @@ public sealed partial class OpenCodePage
         EnsureConversationImages();
         var applyStarted = System.Diagnostics.Stopwatch.GetTimestamp();
         if (!_conversationView.TryApplyRefreshedMessages(acceptedHistory)) _conversationView.ApplyMessages(acceptedHistory);
+        _messageRefreshApplyMs = System.Diagnostics.Stopwatch.GetElapsedTime(applyStarted).TotalMilliseconds;
         RecordRestSwitchApply(applyStarted);
         RefreshConversationSessionActivity();
 
@@ -785,6 +789,7 @@ public sealed partial class OpenCodePage
 
             SetConnectionState(ConnectionState.Connected);
 
+            var takenTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
             var data = response.Data ?? new List<OpenCodeMessage>();
             var nextKind = ClassifyMessageCursor(response.Cursor?.Next, out var next);
 
@@ -795,10 +800,16 @@ public sealed partial class OpenCodePage
 
             // 新条目按 id 去重后前置到旧历史块；至少一条新增才重排视图（保持阅读位置）。
             // 无论链是否仍当前都合并（不丢弃已到达的已加载内容）；空 data 无条目可合并。
+            double? applyMs = null;
             if (data.Count > 0 && PrependOlderMessages(OrderMessages(data)) > 0)
             {
+                var applyStarted = System.Diagnostics.Stopwatch.GetTimestamp();
                 ApplyOlderPageAndPreserveScroll();
+                applyMs = System.Diagnostics.Stopwatch.GetElapsedTime(applyStarted).TotalMilliseconds;
             }
+            OpenCodeSessionOpenLog.Shared.WritePage(OpenCodeSessionPageKind.Older, sessionId,
+                OpenCodeSessionOpenRequest.From(response.Timing, data.Count, takenTimestamp, Math.Max(0,
+                    System.Diagnostics.Stopwatch.GetElapsedTime(takenTimestamp).TotalMilliseconds - (applyMs ?? 0))), applyMs);
 
             if (!chainCurrent)
             {
