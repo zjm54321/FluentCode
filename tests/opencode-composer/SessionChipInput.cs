@@ -85,12 +85,54 @@ internal static partial class Program
         var menu = Src("Pages/OpenCodePage.ComposerContextMenu.cs");
         var menus = Src("Pages/OpenCodePage.SessionLinkMenus.cs");
         Check(menu.Contains("var linkItems = ComposerSessionItems(link, view) ?? (link is null || chip is null || view is null ?")
-            && Regex.Matches(menus, "new\\(\"([^\"]+)\"").Select(match => match.Groups[1].Value).SequenceEqual(new[] { "打开会话", "复制会话链接", "复制会话 ID", "转回文字", "删除" })
+            && Regex.Matches(menus[menus.IndexOf("ComposerSessionItems(", StringComparison.Ordinal)..], "new\\(\"([^\"]+)\"").Select(match => match.Groups[1].Value)
+                .SequenceEqual(new[] { "打开会话", "复制会话链接", "复制会话 ID", "转回文字", "删除" })
             && menus.Contains("if (link is null || view is null || OpenCodeSessionLink.SessionId(link.Url) is not { } session) return null;")
             && menus.Contains("() => _sessionLinks?.Open(session)) { Accelerator = \"Ctrl+单击\" }")
             && menus.Contains("OpenCodeLinkChipView.Copy(OpenCodeSessionLink.Write(session) ?? session);") && menus.Contains("OpenCodeLinkChipView.Copy(session);"),
             "the menu of a session chip in the input box: open, copy link, copy id, back to text, delete");
         Check(menus.Contains("if (_composerView is { } view) view.SessionLinks = _sessionLinks;") && !menus.Contains("SwitchToSessionAsync") && !Regex.IsMatch(menus, @"client\.\w+\(")
             && !menus.Contains("_sessionItems"), "the menus open and copy through what exists; they switch nothing and ask nothing by themselves");
+    }
+
+    /// <summary>Every place that copies a session's id also copies its link, and names the link first.</summary>
+    private static void SessionLinkCopies()
+    {
+        var repo = Environment.GetEnvironmentVariable("FC_SPLASH_REPO")!;
+        string Src(string relative) => File.ReadAllText(Path.Combine(repo, "src/FluentCode", relative));
+        Check(OpenCodeSessionLink.Write(SesA) == "opencode://session/" + SesA && OpenCodeSessionLink.Read(OpenCodeSessionLink.Write(SesA), out var back) == OpenCodeSessionLinkKind.Session
+            && back == SesA && OpenCodeSessionLink.Write("ses target") is null && OpenCodeSessionLink.Write(null) is null,
+            "the copied link is opencode://session/<id>, reads back as the same session, and is not written for anything that is not an id");
+
+        // ---- Home: the row's menu
+        var home = Src("Pages/OpenCode/OpenCodeHomeView.cs");
+        var menu = home[home.IndexOf("return new OpenCodeContextCommand?[]", home.IndexOf("private FlyoutBase CreateSessionMenu(", StringComparison.Ordinal), StringComparison.Ordinal)..];
+        menu = menu[..menu.IndexOf("};", StringComparison.Ordinal)];
+        var entries = Regex.Matches(menu, @"Command\(OpenCodeHomeSessionAction\.(\w+), ""([^""]+)""[^\n]*").Select(match => match.Groups[2].Value + (match.Value.Contains("Row = true") ? " (row)" : "")).ToArray();
+        Check(entries.SequenceEqual(new[] { "复制会话链接", "重命名 (row)", "复制 ID (row)", "删除 (row)", "归档此会话" }),
+            "Home row menu: 复制会话链接 leads the list, 复制 ID stays in the bottom row: " + string.Join(" / ", entries));
+        var homePage = Src("Pages/OpenCodePage.Home.cs") + Src("Pages/OpenCodePage.HomeActions.cs");
+        Check(homePage.Contains("var link = action == OpenCodeHomeSessionAction.CopyLink ? OpenCodeSessionLink.Write(sessionId) : null;")
+            && homePage.Contains("data.SetText(link ?? sessionId!);") && homePage.Contains("link is null ? \"已复制会话 ID\" : \"已复制会话链接\"")
+            && Regex.Matches(homePage, @"action is OpenCodeHomeSessionAction\.CopyId or OpenCodeHomeSessionAction\.CopyLink").Count == 2,
+            "both Home copies take the same route and the same checks; neither waits for a busy session");
+
+        // ---- the right panel: the id row and the link button beside it
+        var panel = Src("Pages/OpenCode/OpenCodeRightPanelView.cs");
+        Check(panel.Contains("AutomationProperties.SetAutomationId(CopyButton, \"OpenCodeRightPanelCopySessionId\");") && panel.Contains("AutomationProperties.SetName(CopyButton, \"复制会话 ID\");")
+            && panel.Contains("AutomationProperties.SetAutomationId(LinkButton, \"OpenCodeRightPanelCopySessionLink\");") && panel.Contains("AutomationProperties.SetName(LinkButton, \"复制会话链接\");")
+            && panel.Contains("ToolTipService.SetToolTip(LinkButton, \"复制会话链接\");") && panel.Contains("LinkButton.IsEnabled = OpenCodeSessionLink.IsId(session?.SessionId);")
+            && panel.Contains("Children = { CopyButton, LinkButton },") && panel.Contains("Grid.SetColumn(LinkButton, 1);"),
+            "the id row keeps its name, id and place; the link button stands beside it and is off without a session");
+        var menus = Src("Pages/OpenCodePage.SessionLinkMenus.cs");
+        var wired = menus[..menus.IndexOf("ComposerSessionItems(", StringComparison.Ordinal)];
+        Check(Regex.Matches(wired, "new\\(\"([^\"]+)\"").Select(match => match.Groups[1].Value).SequenceEqual(new[] { "复制会话链接", "复制会话 ID" })
+            && wired.Contains("panel.LinkButton.Click += OnRightPanelLinkClick;") && wired.Contains("new(\"复制会话 ID\", \"\\uE8C8\", CopyRightPanelSessionId),")
+            && wired.Contains("|| _sessionMissing || _rightPanelMetadata is not { } view || OpenCodeSessionLink.Write(owner.SessionId) is not { } link) return;")
+            && wired.Contains("if (_rightPanelDisplayedOwner is not { } owner || !IsCurrentInsightsBinding(owner) || _homeActive || _newSessionDraftActive"),
+            "right panel: right-click on the id row offers the link first, then the id; the link is copied under the conditions the id is");
+        var metadata = Src("Pages/OpenCodePage.RightPanelMetadata.cs");
+        Check(metadata.Contains("data.SetText(owner.SessionId);") && metadata.Contains("\"已复制会话 ID\"") && !metadata.Contains("SessionLink"),
+            "a click on the id row copies the id it shows, as before");
     }
 }

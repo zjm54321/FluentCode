@@ -5,7 +5,7 @@ using FluentCode.Services.OpenCode;
 
 namespace FluentCode.Pages.OpenCode;
 
-public enum OpenCodeHomeSessionAction { Delete, Archive, Rename, CopyId }
+public enum OpenCodeHomeSessionAction { Delete, Archive, Rename, CopyId, CopyLink }
 
 internal static class OpenCodeHomeClick
 {

@@ -1014,7 +1014,7 @@ public sealed class OpenCodeHomeView : UserControl
         ToolTipService.SetToolTip(item, row.Session.Project.Directory + Environment.NewLine + row.Session.Info.Id);
     }
 
-    // Shared context-menu shape: list 归档此会话; bottom row 重命名 · 复制 ID · 删除 (short cell labels).
+    // Shared context-menu shape: list 复制会话链接 · 归档此会话; bottom row 重命名 · 复制 ID · 删除 (short cell labels).
     internal void ShowRenameSuccess(string id)
     {
         var row = _sessions.Items.OfType<ListViewItem>().FirstOrDefault(item => item.Tag is OpenCodeHomeSessionRow session && session.Session.Info.Id == id);
@@ -1052,6 +1052,7 @@ public sealed class OpenCodeHomeView : UserControl
             }
             return new OpenCodeContextCommand?[]
             {
+                Command(OpenCodeHomeSessionAction.CopyLink, "复制会话链接", "\uE71B"),
                 Command(OpenCodeHomeSessionAction.Rename, "重命名", "\uE8AC") with { Row = true, Accelerator = "F2" },
                 Command(OpenCodeHomeSessionAction.CopyId, "复制 ID", "\uE8C8") with { Row = true },
                 Command(OpenCodeHomeSessionAction.Delete, "删除", "\uE74D") with { Row = true, Accelerator = "Del", Critical = true },

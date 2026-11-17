@@ -1,14 +1,45 @@
+using System;
 using FluentCode.Pages.OpenCode;
 using FluentCode.Services.OpenCode;
+using Microsoft.UI.Xaml;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace FluentCode.Pages;
 
-/// <summary>Session chips in the input box, and the menus that name a session.</summary>
+/// <summary>Session chips in the input box, and the places that copy a session's link beside its id.</summary>
 public sealed partial class OpenCodePage
 {
     private void InitializeSessionLinkMenus()
     {
         if (_composerView is { } view) view.SessionLinks = _sessionLinks;
+        if (_rightPanelMetadata is not { } panel) return;
+        panel.LinkButton.Click += OnRightPanelLinkClick;
+        // Right-click on the id row: the link first, then the id the row copies on a click.
+        panel.CopyButton.ContextFlyout = OpenCodeContextMenu.Create(_ => new OpenCodeContextCommand?[]
+        {
+            new("复制会话链接", "\uE71B", CopyRightPanelSessionLink),
+            new("复制会话 ID", "\uE8C8", CopyRightPanelSessionId),
+        });
+    }
+
+    private void OnRightPanelLinkClick(object sender, RoutedEventArgs args) => CopyRightPanelSessionLink();
+
+    /// <summary>The link of the session the right panel shows, under the same conditions as copying its id.</summary>
+    private void CopyRightPanelSessionLink()
+    {
+        if (_rightPanelDisplayedOwner is not { } owner || !IsCurrentInsightsBinding(owner) || _homeActive || _newSessionDraftActive
+            || _sessionMissing || _rightPanelMetadata is not { } view || OpenCodeSessionLink.Write(owner.SessionId) is not { } link) return;
+        try
+        {
+            var data = new DataPackage();
+            data.SetText(link);
+            Clipboard.SetContent(data);
+            Motion.ActionFeedback.Success(view.LinkButton, "已复制会话链接");
+        }
+        catch (Exception)
+        {
+            Motion.ActionFeedback.Failure(view.LinkButton, "复制失败，请重试");
+        }
     }
 
     /// <summary>

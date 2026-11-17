@@ -424,11 +424,12 @@ public sealed partial class OpenCodePage
 
     private void CopyHomeSessionId(long revision, OpenCodeHomeProjectKey project, string? sessionId, OpenCodeHomeSessionAction action)
     {
-        if (action != OpenCodeHomeSessionAction.CopyId || !HomeSessionActionTargetCurrent(revision, project, sessionId)) return;
+        var link = action == OpenCodeHomeSessionAction.CopyLink ? OpenCodeSessionLink.Write(sessionId) : null;
+        if (action != OpenCodeHomeSessionAction.CopyId && link is null || !HomeSessionActionTargetCurrent(revision, project, sessionId)) return;
         try
         {
-            var data = new DataPackage(); data.SetText(sessionId!); Clipboard.SetContent(data);
-            Motion.ActionFeedback.Announce(_homeView, "已复制会话 ID");
+            var data = new DataPackage(); data.SetText(link ?? sessionId!); Clipboard.SetContent(data);
+            Motion.ActionFeedback.Announce(_homeView, link is null ? "已复制会话 ID" : "已复制会话链接");
         }
         catch (Exception)
         {
