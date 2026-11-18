@@ -222,8 +222,8 @@ License: Apache-2.0
 
 Microsoft.Extensions.DependencyInjection, Microsoft.Extensions.DependencyInjection.Abstractions,
 Microsoft.Extensions.Logging, Microsoft.Extensions.Logging.Abstractions, Microsoft.Extensions.Options,
-Microsoft.Extensions.Primitives 5.0.0
-https://github.com/dotnet/runtime (commit cf258a14b70ad9069470a108f13765e0e5988f51)
+Microsoft.Extensions.Primitives 10.0.15
+https://github.com/dotnet/runtime
 (c) Microsoft Corporation. All rights reserved.
 
 The MIT License (MIT)

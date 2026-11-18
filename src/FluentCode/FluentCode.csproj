@@ -62,6 +62,8 @@
     <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.2.251219" />
     <PackageReference Include="DevWinUI" Version="10.9.1" />
     <PackageReference Include="Uno.Toolkit.WinUI" Version="11.0.1" />
+    <!-- Not called by the app. The Uno packages ask for Microsoft.Extensions.* 5.0.0 (2020, out of support); this one reference raises all six to the line of the runtime the app ships (docs/dependencies.md). -->
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.15" />
     <PackageReference Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
     <ProjectReference Include="..\ThirdParty\WindowsTerminalControl\src\WindowsTerminalControl.WinUI\WindowsTerminalControl.WinUI.csproj" />
   </ItemGroup>
