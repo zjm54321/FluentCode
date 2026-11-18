@@ -12,12 +12,14 @@
 //   browser   OpenCodeBrowserOverlay with no page bound: the toolbar as the constructor builds it, every command
 //             enabled, the address field empty. No WebView2 is created.
 //   tile      the >_ quick-access tile of the same inventory (its running dot), alone on the page background.
+//   dots      NOT a view of the product: an experiment of this probe. The same 6- and 8-DIP dot built six ways (see Dots),
+//             to learn which construction changes the pixels of a rounded dot.
 // What is not the product's: the size given to the card (w, h below), the page around it, and the states: a pointer
 // state is set with VisualStateManager.GoToState (no pointer is moved), and where the product also changes a row when
 // the pointer enters it (the side list shows × instead of the status dot), the row's own flag and paint method are
 // used, as its PointerEntered handler does. Keyboard focus is never moved, so focus rectangles are not covered.
 //
-// The job file (*.elements, one scene per line):  name surface=terminal|browser|tile [w=760] [h=320] [list=0|1]
+// The job file (*.elements, one scene per line):  name surface=terminal|browser|tile|dots [w=760] [h=320] [list=0|1]
 //   [over=target] [press=target] [inside=target] [disable=target,target]
 // over, press: the control's visual state PointerOver or Pressed, plus what "inside" does. inside: only what the product
 // itself keeps when the pointer enters (see PointerInside), for a control whose pointer state cannot be set from outside.
@@ -63,6 +65,7 @@ internal static class ElementProbe
                 "terminal" => Terminal(width, height, Option("list", "")),
                 "browser" => Browser(width, height),
                 "tile" => Tile(),
+                "dots" => Dots(),
                 _ => throw new ArgumentException("unknown surface in: " + line),
             };
             host.Children.Add(root);
@@ -147,6 +150,39 @@ internal static class ElementProbe
         var inventory = Inventory();
         var tile = (FrameworkElement)inventory.GetType().GetProperty("Button", Any)!.GetValue(inventory)!;
         return (new Border { Padding = new Thickness(12), HorizontalAlignment = HorizontalAlignment.Left, Child = tile }, tile);
+    }
+
+    /// <summary>
+    /// An experiment, not a product view: one dot per construction, the same size, radius (half the size, as a local
+    /// value) and fill, each at a whole-pixel position at every scale from 100 % to 200 %. Border = the dot the product
+    /// drew by hand; Grid = the element the stock InfoBadge template is made of, bare; GridChild = that Grid with one
+    /// collapsed child, as in the stock template (which has two); BorderChild = a Border with a collapsed child; Badge =
+    /// a stock InfoBadge with the radius pinned, as the product builds its dots; BadgeAuto = one with the stock radius.
+    /// </summary>
+    private static (FrameworkElement Root, FrameworkElement Frame) Dots()
+    {
+        var canvas = new Canvas { Width = 520, Height = 60 };
+        var index = 0;
+        foreach (var size in new[] { 6d, 8d })
+        {
+            SolidColorBrush Fill() => new(Windows.UI.Color.FromArgb(255, 0x0F, 0x7B, 0x0F));
+            var radius = new CornerRadius(size / 2);
+            foreach (var dot in new FrameworkElement[]
+            {
+                new Border { Name = "Border" + size, CornerRadius = radius, Background = Fill() },
+                new Grid { Name = "Grid" + size, CornerRadius = radius, Background = Fill() },
+                new Grid { Name = "GridChild" + size, CornerRadius = radius, Background = Fill(), Children = { new TextBlock { Visibility = Visibility.Collapsed } } },
+                new Border { Name = "BorderChild" + size, CornerRadius = radius, Background = Fill(), Child = new TextBlock { Visibility = Visibility.Collapsed } },
+                new InfoBadge { Name = "Badge" + size, CornerRadius = radius, Background = Fill() },
+                new InfoBadge { Name = "BadgeAuto" + size, Background = Fill() },
+            })
+            {
+                dot.Width = dot.Height = size;
+                Canvas.SetLeft(dot, 20 + 40 * index++); Canvas.SetTop(dot, 20);
+                canvas.Children.Add(dot);
+            }
+        }
+        return (new Border { Padding = new Thickness(12), HorizontalAlignment = HorizontalAlignment.Left, Child = canvas }, canvas);
     }
 
     // ---- the product, by reflection ---------------------------------------------------------------------------------
