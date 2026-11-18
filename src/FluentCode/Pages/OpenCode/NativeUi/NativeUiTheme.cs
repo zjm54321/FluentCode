@@ -39,8 +39,6 @@ internal static class NativeUiTheme
     private const double SmallRadius = 4;
     private const string Xmlns = " xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"";
     private static readonly HashSet<string> WideTypes = new(StringComparer.Ordinal) { "Table", "Chart", "Carousel", "Map", "Grid", "Image", "ImageGallery", "Video" };
-    private static readonly string[] LightPalette = { "", "#FF038387", "#FFCA5010", "#FF8764B8", "#FFC239B3", "#FF8A8A8A" };
-    private static readonly string[] DarkPalette = { "", "#FF00B7C3", "#FFF7894A", "#FFB4A0FF", "#FFEE8BDD", "#FF9D9D9D" };
     private static readonly Dictionary<string, Style?> TextStyles = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> AliasXaml = new(StringComparer.Ordinal);
     private static readonly ConditionalWeakTable<NativeUiElement, object> SurfaceCards = new();
@@ -140,10 +138,12 @@ internal static class NativeUiTheme
 
     // ---------------------------------------------------------------- typography
 
+    // The accent is not a text or background colour on a card: it marks what is selected and the one main button.
+    // "info" is therefore neutral (NativeUiTokens); the status colours are Windows' own and never follow the accent.
     private static string Foreground(string token) => token switch
     {
         "muted" => "TextFillColorSecondaryBrush", "faint" => "TextFillColorTertiaryBrush", "success" => "SystemFillColorSuccessBrush",
-        "warning" => "SystemFillColorCautionBrush", "danger" => "SystemFillColorCriticalBrush", "info" => "AccentTextFillColorPrimaryBrush",
+        "warning" => "SystemFillColorCautionBrush", "danger" => "SystemFillColorCriticalBrush", "info" => NativeUiTokens.InfoText,
         "purple" => Palette ? "NativeUiPurpleBrush" : "AccentTextFillColorPrimaryBrush", "pink" => Palette ? "NativeUiPinkBrush" : "AccentTextFillColorPrimaryBrush",
         "chart1" or "chart2" or "chart3" or "chart4" or "chart5" or "chart6" => Palette ? "NativeUiChart" + token[5] + "Brush" : "AccentTextFillColorPrimaryBrush",
         "canvas" => "TextOnAccentFillColorPrimaryBrush",
@@ -156,7 +156,7 @@ internal static class NativeUiTheme
     {
         "surface" => "SolidBackgroundFillColorQuarternaryBrush",
         "success" => "SystemFillColorSuccessBackgroundBrush", "warning" => "SystemFillColorCautionBackgroundBrush", "danger" => "SystemFillColorCriticalBackgroundBrush",
-        "info" => Palette ? "NativeUiAccentTintBrush" : "SystemFillColorAttentionBackgroundBrush",
+        "info" => NativeUiTokens.InfoFill,
         "purple" => Palette ? "NativeUiPurpleTintBrush" : "ControlAltFillColorTertiaryBrush", "pink" => Palette ? "NativeUiPinkTintBrush" : "ControlAltFillColorTertiaryBrush",
         "chart1" or "chart2" or "chart3" or "chart4" or "chart5" or "chart6" => Palette ? "NativeUiChart" + color[5] + "Brush" : "AccentFillColorDefaultBrush",
         "ink" => "TextFillColorPrimaryBrush", "canvas" => "SolidBackgroundFillColorBaseBrush", "border" => "DividerStrokeColorDefaultBrush",
@@ -175,9 +175,15 @@ internal static class NativeUiTheme
         // Preserve the catalog's bounded SVG/Box hex colour props; no model XAML or CSS is loaded.
         if (Hex(token, out var hex)) return new SolidColorBrush(hex);
         var resource = token == "divider" ? "DividerStrokeColorDefaultBrush" : background || token == "surface" ? Background(token) : Foreground(token);
-        return OpenCodeThemedXaml.Load<Border>("Border", "RequestedTheme=\"" + theme + "\" Background=\"{ThemeResource " + resource + "}\"")?.Background
-            ?? new SolidColorBrush(Microsoft.UI.Colors.Gray);
+        return Role(resource, theme);
     }
+    /// <summary>
+    /// The brush of a stock theme resource, for the roles of <see cref="NativeUiTokens"/>. A role is chosen by the
+    /// renderer and never by a card: no colour token an author can write reaches the accent through here.
+    /// </summary>
+    internal static Brush Role(string resource, ElementTheme theme = ElementTheme.Default)
+        => OpenCodeThemedXaml.Load<Border>("Border", "RequestedTheme=\"" + theme + "\" Background=\"{ThemeResource " + resource + "}\"")?.Background
+            ?? new SolidColorBrush(Microsoft.UI.Colors.Gray);
     private static Style? TextStyle(string target, string basedOn, string foreground, double size = 0, double line = 0, string? weight = null)
     {
         var key = target + ":" + basedOn + ":" + foreground + ":" + size.ToString(CultureInfo.InvariantCulture) + ":" + line.ToString(CultureInfo.InvariantCulture) + ":" + weight;
@@ -290,13 +296,14 @@ internal static class NativeUiTheme
     // C06: the tone a badge hands to the shared adapter. The adapter speaks an app-level enum only
     // (CONTRACT-F §2), so the tone vocabulary stays in one place: BadgeTone() normalizes anything it does not
     // know to "muted" first, and the two categorical tones keep their own adapter members instead of collapsing
-    // into a status colour.
+    // into a status colour. An "info" badge is neutral like every other "info" on a card: the adapter's Attention
+    // tone is the system accent, and a red accent would make "info" look like "danger".
     internal static CommunityTextBadgeTone BadgeAdapterTone(string color) => BadgeTone(color) switch
     {
         "success" => CommunityTextBadgeTone.Success,
         "warning" => CommunityTextBadgeTone.Caution,
         "danger" => CommunityTextBadgeTone.Critical,
-        "info" => CommunityTextBadgeTone.Attention,
+        "info" => CommunityTextBadgeTone.Neutral,
         "purple" => CommunityTextBadgeTone.Purple,
         "pink" => CommunityTextBadgeTone.Pink,
         _ => CommunityTextBadgeTone.Neutral,
@@ -447,33 +454,26 @@ internal static class NativeUiTheme
         new Setter(Control.HorizontalContentAlignmentProperty, numeric ? HorizontalAlignment.Right : HorizontalAlignment.Left),
     } };
 
-    /// <summary>Series colour c1…c6 (0-based index, wraps). c1 follows the system accent.</summary>
-    internal static Windows.UI.Color ChartColor(int index, ElementTheme theme)
-    {
-        var slot = ((index % 6) + 6) % 6; var light = theme == ElementTheme.Light;
-        if (slot == 0)
-            return Application.Current.Resources.TryGetValue(Color("@accent", light), out var accent) && accent is Windows.UI.Color color ? color : Parse(light ? "#FF005FB8" : "#FF60CDFF");
-        return Parse((light ? LightPalette : DarkPalette)[slot]);
-    }
+    /// <summary>Series colour c1…c6 (0-based index, wraps). The palette is fixed: no series follows the system accent.</summary>
+    internal static Windows.UI.Color ChartColor(int index, ElementTheme theme) => Parse(NativeUiTokens.Chart(index, theme == ElementTheme.Light));
     private static Windows.UI.Color Parse(string hex) => Windows.UI.Color.FromArgb(
         byte.Parse(hex.AsSpan(1, 2), NumberStyles.HexNumber), byte.Parse(hex.AsSpan(3, 2), NumberStyles.HexNumber),
         byte.Parse(hex.AsSpan(5, 2), NumberStyles.HexNumber), byte.Parse(hex.AsSpan(7, 2), NumberStyles.HexNumber));
-    /// <summary>App-level theme brushes: NativeUiAccentTintBrush, NativeUi{Purple,Pink}[Tint]Brush, NativeUiChart1…6Brush.</summary>
+    /// <summary>App-level theme brushes: NativeUiSelectionTintBrush, NativeUi{Purple,Pink}[Tint]Brush, NativeUiChart1…6Brush.</summary>
     private static bool RegisterPalette()
     {
         try
         {
             string Brushes(bool light)
             {
-                var palette = light ? LightPalette : DarkPalette; var accent = Color("@accent", light);
-                var body = "<SolidColorBrush x:Key=\"NativeUiAccentTintBrush\" Color=\"{ThemeResource " + accent + "}\" Opacity=\"0.12\" />"
-                    + "<SolidColorBrush x:Key=\"NativeUiSelectionTintBrush\" Color=\"{ThemeResource " + accent + "}\" Opacity=\"0.07\" />"
-                    + "<SolidColorBrush x:Key=\"NativeUiChart1Brush\" Color=\"{ThemeResource " + accent + "}\" />";
-                for (var i = 1; i < 6; i++) body += "<SolidColorBrush x:Key=\"NativeUiChart" + (i + 1) + "Brush\" Color=\"" + palette[i] + "\" />";
-                return body + "<SolidColorBrush x:Key=\"NativeUiPurpleBrush\" Color=\"" + palette[3] + "\" /><SolidColorBrush x:Key=\"NativeUiPurpleTintBrush\" Color=\"" + palette[3] + "\" Opacity=\"0.14\" />"
-                    + "<SolidColorBrush x:Key=\"NativeUiPinkBrush\" Color=\"" + palette[4] + "\" /><SolidColorBrush x:Key=\"NativeUiPinkTintBrush\" Color=\"" + palette[4] + "\" Opacity=\"0.14\" />";
+                // The selection wash is the only one of these that follows the accent.
+                var body = "<SolidColorBrush x:Key=\"NativeUiSelectionTintBrush\" Color=\"{ThemeResource " + Color("@accent", light) + "}\" Opacity=\"0.07\" />";
+                for (var i = 0; i < NativeUiTokens.ChartSlots; i++) body += "<SolidColorBrush x:Key=\"NativeUiChart" + (i + 1) + "Brush\" Color=\"" + NativeUiTokens.Chart(i, light) + "\" />";
+                var (purple, pink) = (NativeUiTokens.Chart(3, light), NativeUiTokens.Chart(4, light));
+                return body + "<SolidColorBrush x:Key=\"NativeUiPurpleBrush\" Color=\"" + purple + "\" /><SolidColorBrush x:Key=\"NativeUiPurpleTintBrush\" Color=\"" + purple + "\" Opacity=\"0.14\" />"
+                    + "<SolidColorBrush x:Key=\"NativeUiPinkBrush\" Color=\"" + pink + "\" /><SolidColorBrush x:Key=\"NativeUiPinkTintBrush\" Color=\"" + pink + "\" Opacity=\"0.14\" />";
             }
-            var contrast = "<SolidColorBrush x:Key=\"NativeUiAccentTintBrush\" Color=\"{ThemeResource SystemColorWindowColor}\" /><SolidColorBrush x:Key=\"NativeUiSelectionTintBrush\" Color=\"{ThemeResource SystemColorWindowColor}\" />";
+            var contrast = "<SolidColorBrush x:Key=\"NativeUiSelectionTintBrush\" Color=\"{ThemeResource SystemColorWindowColor}\" />";
             for (var i = 1; i <= 6; i++) contrast += "<SolidColorBrush x:Key=\"NativeUiChart" + i + "Brush\" Color=\"{ThemeResource " + (i == 1 ? "SystemColorHighlightColor" : "SystemColorWindowTextColor") + "}\" />";
             contrast += "<SolidColorBrush x:Key=\"NativeUiPurpleBrush\" Color=\"{ThemeResource SystemColorWindowTextColor}\" /><SolidColorBrush x:Key=\"NativeUiPurpleTintBrush\" Color=\"{ThemeResource SystemColorWindowColor}\" />"
                 + "<SolidColorBrush x:Key=\"NativeUiPinkBrush\" Color=\"{ThemeResource SystemColorWindowTextColor}\" /><SolidColorBrush x:Key=\"NativeUiPinkTintBrush\" Color=\"{ThemeResource SystemColorWindowColor}\" />";
@@ -512,7 +512,7 @@ internal static class NativeUiTheme
         var selected = radio.IsChecked == true;
         // The inset of a tile is NativeUiRadioTile's: Padding on a RadioButton moves the text only, not the circle.
         radio.CornerRadius = new CornerRadius(SmallRadius); radio.BorderThickness = new Thickness(1);
-        radio.Style = OpenCodeThemedXaml.BrushStyle("RadioButton", ("BorderBrush", selected ? "AccentFillColorDefaultBrush" : "CardStrokeColorDefaultBrush"),
+        radio.Style = OpenCodeThemedXaml.BrushStyle("RadioButton", ("BorderBrush", selected ? NativeUiTokens.SelectedStroke : "CardStrokeColorDefaultBrush"),
             ("Background", selected && Palette ? "NativeUiSelectionTintBrush" : "SubtleFillColorTransparentBrush"));
     }
     internal static void Checkbox(TextBlock text, bool checkedValue, NativeUiElement node)

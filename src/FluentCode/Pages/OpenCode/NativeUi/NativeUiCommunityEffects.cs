@@ -124,12 +124,14 @@ internal static class NativeUiCommunityEffects
         }
 
         /// <summary>
-        /// The six named tones the hand-rolled burst cycled through, in its order and as the card's theme paints them,
-        /// so the burst matches the status and category colours around it. A tone whose brush cannot be read is left
-        /// out; with none left the library falls back to its own colours.
+        /// The six tones the hand-rolled burst cycled through, in its order and as the card's theme paints them,
+        /// so the burst matches the status and category colours around it. The first is the fixed blue of the
+        /// first chart series: the info tone, which stood here before, is neutral grey on a card now, and a burst
+        /// keeps six colours whatever the accent is. A tone whose brush cannot be read is left out; with none left
+        /// the library falls back to its own colours.
         /// </summary>
         private List<Windows.UI.Color> Palette()
-            => new[] { "info", "success", "warning", "purple", "pink", "danger" }
+            => new[] { "chart1", "success", "warning", "purple", "pink", "danger" }
                 .Select(tone => NativeUiTheme.Brush(tone, theme: _band.ActualTheme)).OfType<SolidColorBrush>().Select(brush => brush.Color).ToList();
 
         private void OnCompleted(object? sender, EventArgs args) => End();

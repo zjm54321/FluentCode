@@ -262,22 +262,23 @@ internal static class NativeUiCoreTests
                 .SequenceEqual(new[] { "private static readonly Dictionary<string, DataTemplate?> TitleTemplates = new(StringComparer.Ordinal);" }),
             "The adapter's only static state is the template cache, which holds templates, not controls");
 
-        // ---- D-10: the info badge follows the accent, like the other info elements on a card ----
+        // ---- D-10: the adapter's attention tone follows the accent. A card no longer asks for that tone: on a card
+        // "info" is neutral (the colour-role checks at the end of this method). The tone stays for other callers. ----
         var darkTones = Between(badgeAdapter, "private const string DarkTones =", "private const string LightTones =");
         var lightTones = Between(badgeAdapter, "private const string LightTones =", "private const string ToneResources =");
         var toneResources = Between(badgeAdapter, "private const string ToneResources =", "</ResourceDictionary.ThemeDictionaries></ResourceDictionary>\";");
         Check(darkTones.Contains("x:Key=\\\"IssueLabelBlueBackgroundBrush\\\" Color=\\\"{ThemeResource SystemAccentColorLight2}\\\" Opacity=\\\"0.12\\\"")
             && lightTones.Contains("x:Key=\\\"IssueLabelBlueBackgroundBrush\\\" Color=\\\"{ThemeResource SystemAccentColorDark1}\\\" Opacity=\\\"0.12\\\"")
             && theme.Contains("\"@accent\" => light ? \"SystemAccentColorDark1\" : \"SystemAccentColorLight2\",")
-            && theme.Contains("x:Key=\\\"NativeUiAccentTintBrush\\\" Color=\\\"{ThemeResource \" + accent + \"}\\\" Opacity=\\\"0.12\\\""),
-            "The info badge fill is the accent at 12%, the same colour and strength as the card's accent tint");
+            && !theme.Contains("NativeUiAccentTintBrush", StringComparison.Ordinal),
+            "The attention badge fill is the accent at 12%, in the two accent shades the card theme names; the card's own accent tint went with the accent-coloured info");
         Check(darkTones.Contains("x:Key=\\\"IssueLabelBlueForegroundBrush\\\" Color=\\\"{ThemeResource SystemAccentColorLight3}\\\" />")
             && lightTones.Contains("x:Key=\\\"IssueLabelBlueForegroundBrush\\\" Color=\\\"{ThemeResource SystemAccentColorDark2}\\\" />")
             && theme.Contains("\"@accentText\" => light ? \"SystemAccentColorDark2\" : \"SystemAccentColorLight3\","),
-            "The info badge text is the accent text colour the card's info text uses");
+            "The attention badge text is the accent text colour, in the shades the card theme names for a primary button's text");
         Check(darkTones.Contains("x:Key=\\\"IssueLabelBlueBorderBrush\\\" Color=\\\"{ThemeResource SystemAccentColorLight2}\\\" Opacity=\\\"0.4\\\"")
             && lightTones.Contains("x:Key=\\\"IssueLabelBlueBorderBrush\\\" Color=\\\"{ThemeResource SystemAccentColorDark1}\\\" Opacity=\\\"0.4\\\""),
-            "The info badge outline is the accent at 40%");
+            "The attention badge outline is the accent at 40%");
         Check(toneResources.Contains("<ResourceDictionary x:Key=\\\"Default\\\">\" + DarkTones") && toneResources.Contains("<ResourceDictionary x:Key=\\\"Light\\\">\" + LightTones")
             && toneResources.Contains("<ResourceDictionary x:Key=\\\"HighContrast\\\" />"),
             "The tone overrides exist for dark and light only; high contrast keeps the library's window and window-text colours");
@@ -288,7 +289,7 @@ internal static class NativeUiCoreTests
             "Each badge gets its own tone overrides when it is created, before its tone is applied, and they are never shared between badges");
         // Executed with the default Windows accent ramp: the text must stay readable on the tinted fill over a card.
         Check(BadgeContrast(0x99EBFF, Over(0x4CC2FF, 0.12, 0x2C2C2C)) >= 4.5 && BadgeContrast(0x003E92, Over(0x0067C0, 0.12, 0xFFFFFF)) >= 4.5,
-            "With the default accent, info badge text on its tint over the card surface clears 4.5:1 in dark and light");
+            "With the default accent, attention badge text on its tint over the card surface clears 4.5:1 in dark and light");
 
         // ---- D-13: status tones get the same soft outline as the category tones; their text keeps full strength ----
         var statusRings = Between(badgeAdapter, "private const string StatusRings =", "private const string DarkTones =");
@@ -381,10 +382,10 @@ internal static class NativeUiCoreTests
 
         var toneMap = Between(theme, "internal static CommunityTextBadgeTone BadgeAdapterTone(string color) => BadgeTone(color) switch", "};");
         Check(toneMap.Contains("\"success\" => CommunityTextBadgeTone.Success") && toneMap.Contains("\"warning\" => CommunityTextBadgeTone.Caution")
-            && toneMap.Contains("\"danger\" => CommunityTextBadgeTone.Critical") && toneMap.Contains("\"info\" => CommunityTextBadgeTone.Attention")
+            && toneMap.Contains("\"danger\" => CommunityTextBadgeTone.Critical") && toneMap.Contains("\"info\" => CommunityTextBadgeTone.Neutral")
             && toneMap.Contains("\"purple\" => CommunityTextBadgeTone.Purple") && toneMap.Contains("\"pink\" => CommunityTextBadgeTone.Pink")
-            && toneMap.Contains("_ => CommunityTextBadgeTone.Neutral"),
-            "All seven Native UI badge tones map onto the adapter: muted/unknown Neutral, info Attention, success, warning Caution, danger Critical, purple, pink");
+            && toneMap.Contains("_ => CommunityTextBadgeTone.Neutral") && !toneMap.Contains("Attention", StringComparison.Ordinal),
+            "The seven Native UI badge tones map onto the adapter: muted/unknown and info Neutral, success, warning Caution, danger Critical, purple, pink; none is the accent");
         Check(theme.Contains("private static string BadgeTone(string color) => color is \"info\" or \"success\" or \"warning\" or \"danger\" or \"purple\" or \"pink\" ? color : \"muted\";"),
             "Unknown badge colours still normalize to muted before the adapter sees them");
         Check(renderer.Contains("var key = path + \"#\" + node.StatementId + \":\" + node.TypeName; _seen.Add(key);"),
@@ -393,6 +394,41 @@ internal static class NativeUiCoreTests
             "The streaming placeholder host is reused across updates instead of being rebuilt");
         Check(theme.Contains("Fit(bar, wide: false); return bar;"),
             "The notice keeps the compact 480px fit, so the error card cannot widen past a normal card");
+
+        // ---- Colour roles (NativeUiTokens): the accent marks what is selected and the one main action, nothing else ----
+        Check(NativeUiTokens.InfoText == "TextFillColorSecondaryBrush" && NativeUiTokens.InfoFill == "SystemFillColorNeutralBackgroundBrush"
+            && NativeUiTokens.QuoteBar == "TextFillColorTertiaryBrush" && NativeUiTokens.SelectedStroke == "AccentFillColorDefaultBrush",
+            "The roles are stock resources: info is secondary text on the neutral background, the quote bar is tertiary text, the border of a selected tile is the accent fill");
+        Check(theme.Contains("\"info\" => NativeUiTokens.InfoText,") && theme.Contains("\"info\" => NativeUiTokens.InfoFill,") && Occurrences(theme, "\"info\" =>") == 3,
+            "Text and background read \"info\" from the neutral roles, and the badge map is the theme's only other reading of it");
+        var contentCases = Source(NativeUiFolder + "/NativeUiRenderer.Content.cs");
+        Check(theme.Contains("internal static Brush Role(string resource, ElementTheme theme = ElementTheme.Default)")
+            && components.Contains("private Brush RoleBrush(string resource) => NativeUiTheme.Role(resource, _root.ActualTheme);")
+            && contentCases.Contains("quote.BorderBrush = RoleBrush(NativeUiTokens.QuoteBar);")
+            && theme.Contains("(\"BorderBrush\", selected ? NativeUiTokens.SelectedStroke : \"CardStrokeColorDefaultBrush\")"),
+            "The quote bar and the border of a selected radio tile are painted by role, in the card's theme");
+        var paintedInfo = Folder(NativeUiFolder).Where(file => File.ReadAllText(file).Contains("Brush(\"info\"", StringComparison.Ordinal)).Select(Path.GetFileName).ToArray();
+        Check(paintedInfo.Length == 0, "No file of the card renderer paints a part of its own with the colour token \"info\": " + string.Join(",", paintedInfo));
+
+        // The chart palette is fixed and executed here: the first series is blue whatever the accent is.
+        static int Rgb(string colour) => int.Parse(colour.AsSpan(3), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        var chartLight = Enumerable.Range(0, NativeUiTokens.ChartSlots).Select(slot => NativeUiTokens.Chart(slot, light: true)).ToArray();
+        var chartDark = Enumerable.Range(0, NativeUiTokens.ChartSlots).Select(slot => NativeUiTokens.Chart(slot, light: false)).ToArray();
+        Check(NativeUiTokens.ChartSlots == 6 && chartLight.Concat(chartDark).All(colour => Regex.IsMatch(colour, "^#FF[0-9A-F]{6}$"))
+            && chartLight.Distinct().Count() == 6 && chartDark.Distinct().Count() == 6,
+            "The chart palette is six opaque colours for each theme, all different: " + string.Join(" ", chartLight) + " / " + string.Join(" ", chartDark));
+        Check(chartLight[0] == "#FF0F6CBD" && chartDark[0] == "#FF479EF5", "The first series is the fixed blue in both themes");
+        Check(NativeUiTokens.Chart(6, light: true) == chartLight[0] && NativeUiTokens.Chart(13, light: false) == chartDark[1] && NativeUiTokens.Chart(-1, light: false) == chartDark[5],
+            "A seventh series starts the palette again, and an index below zero wraps instead of failing");
+        Check(chartLight.All(colour => BadgeContrast(Rgb(colour), 0xFFFFFF) >= 3) && chartDark.All(colour => BadgeContrast(Rgb(colour), 0x2C2C2C) >= 3),
+            "Every series colour is at least 3:1 against the card's fill in its theme (light #FFFFFF, dark #2C2C2C)");
+        Check(theme.Contains("internal static Windows.UI.Color ChartColor(int index, ElementTheme theme) => Parse(NativeUiTokens.Chart(index, theme == ElementTheme.Light));")
+            && theme.Contains("Color=\\\"\" + NativeUiTokens.Chart(i, light) + \"\\\" />\";")
+            && !theme.Contains("LightPalette", StringComparison.Ordinal) && !theme.Contains("DarkPalette", StringComparison.Ordinal),
+            "Chart series and the brushes of chart1 to chart6 read the one fixed palette; the theme keeps no second copy");
+        var accentBrushes = Between(theme, "string Brushes(bool light)", "var contrast =");
+        Check(Occurrences(accentBrushes, "Color(\"@accent\", light)") == 1 && accentBrushes.Contains("x:Key=\\\"NativeUiSelectionTintBrush\\\" Color=\\\"{ThemeResource \" + Color(\"@accent\", light) + \"}\\\" Opacity=\\\"0.07\\\""),
+            "Of the card's own brushes only the selection wash follows the accent, at 7%");
 
         Console.WriteLine($"PASS native-ui core: airspace lease contract, InfoBar error card, monospace font route and card geometry; {checks} checks");
     }
