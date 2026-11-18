@@ -33,6 +33,7 @@
 //
 // CardProbe.exe --out directory --cards list.txt [--theme light|dark] [--scale 125] [--width 808] [--error-paths]
 //               [--display-timeout seconds] [--popover-content] [--table-quiet milliseconds] [--passive]
+//               [--px-sweep]   no card: whether a length of whole device pixels survives layout at this scale (PxSweep.cs)
 // list.txt: one .oui file per line. Per card: name-theme-scale.png and one DATA line in probe-theme-scale.log (the
 // numbers and the faults a picture would show; see Describe). --error-paths: see ErrorPaths. --popover-content: see
 // LayOutPopovers. --passive: the probe never asks for a layout pass itself, so an error in one reaches the
@@ -264,6 +265,12 @@ internal sealed class ProbeWindow
             Native.GetWindowRect(_hwnd, out var rect);
             Log($"scale={_root.XamlRoot.RasterizationScale} dpi={Native.GetDpiForWindow(_hwnd)} theme={_root.RequestedTheme} width={_width} window=({rect.Left},{rect.Top})-({rect.Right},{rect.Bottom}) product={ProbeApp.Product.GetName().Version} cards={_cards.Length} mode={(_island is null ? "window" : "island")} display-timeout={_displayTimeout} idle={Native.IdleSeconds():F0}");
             var viewType = ProbeApp.Product.GetType("FluentCode.Pages.OpenCode.OpenCodeNativeUiPartView", true)!;
+            if (Program.Arguments.Contains("--px-sweep"))
+            {
+                _scroll.Visibility = Visibility.Collapsed;
+                PxSweep.Run(_root, Log); // See PxSweep.cs.
+                Log("DONE"); Native.ShowWindow(_hwnd, Native.SwHide); Environment.Exit(0);
+            }
             if (Program.Arguments.Contains("--focus-jump"))
             {
                 await FocusJump();
