@@ -331,6 +331,7 @@ public sealed partial class OpenCodePage
     // Called with what the Send/Stop button was just drawn from: the page's own picture of the selected session.
     partial void ObserveRollbackRun(bool working)
     {
+        ObserveRevertBarRun(working); // The bar's 恢复 is refused while the session runs.
         if (_rollbackStopLeave is not { } leave) return;
         if (leave.SessionId != _selectedSessionId || leave.Generation != _sessionGeneration) _rollbackStopLeave = null;
         else if (working) leave.SawRun = true;
@@ -503,6 +504,7 @@ public sealed partial class OpenCodePage
     /// <summary>UI seam: the notice with its one button (Pages/OpenCodePage.TranscriptMenu.cs).</summary>
     partial void ShowRollbackUnknownNotice(string title, string message, Func<Task> reread);
     partial void ObserveRollbackRun(bool working);
+    partial void ObserveRevertBarRun(bool working);
     partial void DismissRollbackUnknownNotice();
     /// <summary>The stage the server reported for an accepted 撤回 (its file list), or null after 恢复.</summary>
     partial void OnRollbackStageObserved(SessionControlRevert? stage);

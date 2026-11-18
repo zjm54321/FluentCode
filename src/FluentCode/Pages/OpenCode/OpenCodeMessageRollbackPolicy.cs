@@ -56,6 +56,55 @@ internal static class OpenCodeMessageRollbackPolicy
     }
 }
 
+/// <summary>One file the staged revert changed back. <paramref name="Change"/> says what was done to it.</summary>
+internal sealed record OpenCodeRevertBarFile(string Change, string Path, string Counts);
+
+/// <summary>
+/// What the staged-revert bar shows, at the cut of the conversation. Pure (no WinUI), so a runner can prove every
+/// sentence. <paramref name="FilesLabel"/> is the part that opens the list in place; null when no file was changed
+/// back or the file list is not known. Nothing here ever says that files were changed back unless the server's
+/// own list names them.
+/// </summary>
+internal sealed record OpenCodeRevertBarModel(string Summary, string? FilesLabel, IReadOnlyList<OpenCodeRevertBarFile> Files,
+    int FilesNotListed, string Note, bool CanRestore, string? RestoreHint)
+{
+    /// <summary>The whole bar as one sentence for a screen reader.</summary>
+    internal string AccessibleName => Summary + (FilesLabel is null ? "" : "，" + FilesLabel) + "。" + Note;
+}
+
+internal static class OpenCodeRevertBarPresentation
+{
+    /// <summary>Rows listed in place; a stage that changed more files names how many more there are.</summary>
+    internal const int MaxFiles = 100;
+
+    /// <param name="withdrawnUserMessages">Messages the user sent himself, from the staged boundary on.</param>
+    /// <param name="stage">The stage as the server reported it; null while that is not known for this boundary.</param>
+    /// <param name="running">The session runs: 恢复 is refused until it is stopped.</param>
+    internal static OpenCodeRevertBarModel Describe(int withdrawnUserMessages, SessionControlRevert? stage, bool running)
+    {
+        var summary = withdrawnUserMessages > 0 ? "已撤回 " + withdrawnUserMessages + " 条消息" : OpenCodeRollbackCopy.BarNoCount;
+        // No snapshot (the directory is not a git work tree): the server restored nothing, and the bar says so.
+        if (stage is { HasSnapshot: false }) summary += " · " + OpenCodeRollbackCopy.BarNoSnapshot;
+        var files = new List<OpenCodeRevertBarFile>();
+        if (stage is { HasSnapshot: true } && !stage.Files.IsDefaultOrEmpty)
+            foreach (var file in stage.Files)
+            {
+                if (files.Count == MaxFiles) break;
+                files.Add(new(file.Status switch
+                {
+                    "added" => OpenCodeRollbackCopy.BarFilePutBack,   // The undo brought back a file that had been deleted.
+                    "deleted" => OpenCodeRollbackCopy.BarFileRemoved, // The undo removed a file that had been created.
+                    _ => OpenCodeRollbackCopy.BarFileChangedBack,
+                }, file.Path, "+" + file.Additions + " \u2212" + file.Deletions));
+            }
+        int changed = stage is { HasSnapshot: true } ? stage.FileCount : 0;
+        return new(summary, changed > 0 ? "改回了 " + changed + " 个文件" : null, files, Math.Max(0, changed - files.Count),
+            OpenCodeRollbackCopy.BarNote, !running, running ? OpenCodeRollbackCopy.MenuRedoRunning : null);
+    }
+
+    internal static string NotListed(int count) => "还有 " + count + " 个文件没有列出";
+}
+
 /// <summary>
 /// Every sentence 撤回 / 恢复 shows, in one class. This half has no dependency on the coordinator; the notices for
 /// an act that did not happen are in OpenCodeRollbackCopy.Notices.cs.
@@ -70,6 +119,15 @@ internal static partial class OpenCodeRollbackCopy
     internal const string MenuRedoTooltip = "已撤回的消息全部回到会话里，改回的文件也恢复（/redo）";
     internal const string MenuRedoRunning = "先停止运行";
     internal const string MenuActionPending = "另一操作进行中";
+
+    internal const string BarNoCount = "已撤回这之后的内容";
+    internal const string BarNoSnapshot = "这个目录没有文件快照，文件没有改回";
+    internal const string BarNote = "发送下一条消息后，就不能再恢复了。";
+    internal const string BarRestore = "恢复";
+    internal const string BarRestoreTooltip = "已撤回的消息全部回到会话里，改回的文件也恢复（/redo）";
+    internal const string BarFilePutBack = "已放回";
+    internal const string BarFileChangedBack = "已改回";
+    internal const string BarFileRemoved = "已删除";
 
     internal const string DoneUndoWithText = "已撤回，文字已放回输入框";
     internal const string DoneUndo = "已撤回";

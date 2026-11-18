@@ -339,6 +339,7 @@ internal static partial class Program
                 ("rolled-off window preserved and updated in place", RolledOffWindowPreservedAndUpdated),
                 ("refresh/continuation completion orders consistent", RefreshOlderOrdersConsistent),
                 ("exhausted/stopped chains not revived by polling", StopStatesNotRevivedByPolling),
+                ("staged boundary older than the loaded rows: read back to it, bounded, no loop", RevertBoundarySeek),
                 ("external tail revert marks real context estimate stale; renderer unchanged", TailRevertContextEstimate),
                 ("ordered forward windows and older pagination remain complete", ForwardContinuityControls),
                 ("backward/deleted/reordered/disjoint windows remain uncertain", UncertainWindowControls),
@@ -744,6 +745,85 @@ internal static partial class Program
         page.TestEndSend(13, true); backend.State = "malformed"; await page.TestLatestAsync();
         Check(page.TestAppliedCount == 0 && page.TestNeedsState && page.ExecutionPublications == 0, "failed authoritative state read cannot mean empty stage or publish stale history");
         await ReviewHistoryRegressions();
+    }
+
+    // r29-u. 撤回 can go back to any message, so the staged boundary may be older than the rows a refresh loads. The
+    // transcript shows nothing until the boundary row is loaded; older pages are read, one at a time, until it is.
+    private static async Task RevertBoundarySeek()
+    {
+        // 1,000 messages, pages of 100 below the first one: cursor "cN" answers N-99..N.
+        static HttpResponseMessage Older(string cursor)
+        {
+            var top = int.Parse(cursor[1..], System.Globalization.CultureInfo.InvariantCulture);
+            return Page(top - 99, top, top == 100 ? null : "c" + (top - 100));
+        }
+        {
+            var backend = new Backend { State = StateResponse("msg_150") };
+            backend.OnRequest(cursor => Task.FromResult(cursor.Length == 0 ? Page(901, 1000, "c900") : Older(cursor)));
+            using var client = backend.CreateClient(); var page = new OpenCodePage(); page.TestActivate(Session, client);
+            page.TestUnreadSelection();
+            await page.TestLatestAsync();
+            Check(page.TestBoundarySeek is not null, "a boundary that is not in the loaded rows starts the read back");
+            await page.TestBoundarySeek!;
+            // 901..1000, then c900, c800, ... c200 (which holds msg_150): 8 older pages, and not one more.
+            Check(backend.Queries.Count == 9 && backend.Queries.Skip(1).Select(query => QueryValue(query, "cursor")).SequenceEqual(
+                    new[] { "c900", "c800", "c700", "c600", "c500", "c400", "c300", "c200" }),
+                "far boundary: one older page per 100 messages, stopping at the page that holds it: " + backend.Queries.Count);
+            Check(SameIds(Ids(page), 101, 149) && page.TestNextCursor == "c100" && !page.TestBoundarySeekStopped,
+                "the conversation is shown up to the boundary; nothing older than needed was read");
+            Check(page.TestEmptyText.Length == 0, "with the rows on screen there is no empty-state text: [" + page.TestEmptyText + "]");
+            var queries = backend.Queries.Count;
+            await page.TestLatestAsync();
+            Check(backend.Queries.Count == queries + 1 && QueryValue(backend.Queries[^1], "cursor") is null, "a loaded boundary is not looked for again: the poll is the only request");
+        }
+        {
+            // One page that cannot be read ends the search: the error is shown once and polling does not start it again.
+            var backend = new Backend { State = StateResponse("msg_150") };
+            backend.OnRequest(cursor => Task.FromResult(cursor.Length == 0 ? Page(901, 1000, "c900") : cursor == "c700" ? Error(HttpStatusCode.InternalServerError) : Older(cursor)));
+            using var client = backend.CreateClient(); var page = new OpenCodePage(); page.TestActivate(Session, client);
+            page.TestUnreadSelection();
+            await page.TestLatestAsync(); await page.TestBoundarySeek!;
+            Check(backend.Queries.Count == 4 && page.TestBoundarySeekStopped && page.TestLastApplied().Count == 0 && page.TestNextCursor == "c700",
+                "the search stops at the page that failed: " + backend.Queries.Count);
+            var notices = page.Notices.Count;
+            for (var i = 0; i < 3; i++) await page.TestLatestAsync();
+            Check(backend.Queries.Count == 7 && backend.Queries.Skip(4).All(query => QueryValue(query, "cursor") is null) && page.Notices.Count == notices
+                && !page.TestEmptyText.Contains("正在读取", StringComparison.Ordinal),
+                "polling does not start it again: no loop, no repeated error, and the text no longer says it is reading");
+            // An explicit refresh starts over, and now the page answers.
+            backend.OnRequest(cursor => Task.FromResult(cursor.Length == 0 ? Page(901, 1000, "c900") : Older(cursor)));
+            await page.TestExplicitRefreshAsync(); await page.TestBoundarySeek!;
+            Check(SameIds(Ids(page), 101, 149) && !page.TestBoundarySeekStopped && page.TestNextCursor == "c100"
+                && backend.Queries.Skip(8).Select(query => QueryValue(query, "cursor")).SequenceEqual(new[] { "c700", "c600", "c500", "c400", "c300", "c200" }),
+                "an explicit refresh reads back again, from the page that had failed, and reaches the boundary");
+        }
+        {
+            // The session (or the staged boundary) changes while a page is on its way: the search ends there.
+            var backend = new Backend { State = StateResponse("msg_150") };
+            var held = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+            backend.OnRequest(cursor => cursor.Length == 0 ? Task.FromResult(Page(901, 1000, "c900")) : cursor == "c800" ? held.Task : Task.FromResult(Older(cursor)));
+            using var client = backend.CreateClient(); var page = new OpenCodePage(); page.TestActivate(Session, client);
+            page.TestUnreadSelection();
+            await page.TestLatestAsync();
+            for (var i = 0; i < 2000 && backend.Queries.Count < 3; i++) await Task.Delay(2);
+            Check(backend.Queries.Count == 3 && !page.TestBoundarySeek!.IsCompleted, "the search is waiting for its second older page");
+            Check(page.TestEmptyText == "正在读取更早的消息…", "while it reads and nothing can be shown yet, the empty conversation says so: [" + page.TestEmptyText + "]");
+            page.TestUnreadSelection(); // What a session switch does to the history: reset, new epoch.
+            held.SetResult(Older("c800")); await page.TestBoundarySeek!;
+            Check(backend.Queries.Count == 3 && !page.TestBoundarySeekStopped, "after the change no further page is read, and it is not counted as a failure");
+        }
+        {
+            // The boundary is in no page (deleted meanwhile): the history is read to its end once, then nothing more.
+            var backend = new Backend { State = StateResponse("msg_gone") };
+            backend.OnRequest(cursor => Task.FromResult(cursor.Length == 0 ? Page(201, 300, "c200") : Older(cursor)));
+            using var client = backend.CreateClient(); var page = new OpenCodePage(); page.TestActivate(Session, client);
+            page.TestUnreadSelection();
+            await page.TestLatestAsync(); await page.TestBoundarySeek!;
+            var queries = backend.Queries.Count;
+            await page.TestLatestAsync();
+            Check(queries == 3 && backend.Queries.Count == 4 && page.TestNextCursor is null && page.TestLastApplied().Count == 0,
+                "a boundary that no page holds: read to the end of the history once, then no more older reads: " + queries);
+        }
     }
 
     private static string StateResponse(string? boundary = null) => "{\"data\":{\"id\":\"ses_test\",\"projectID\":\"p\",\"cost\":0,\"tokens\":{},\"time\":{\"created\":1,\"updated\":3},\"location\":{\"directory\":\"/synthetic\"}"

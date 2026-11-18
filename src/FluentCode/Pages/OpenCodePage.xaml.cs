@@ -3947,6 +3947,7 @@ public sealed partial class OpenCodePage : Page
         {
             text = _messagesLoadError ?? (_firstMessagesLoading ? MessagesLoadingText()
                 : _messagesResponseEmpty ? "该会话暂无消息。"
+                : IsSeekingRevertBoundary ? "正在读取更早的消息…"
                 : "暂无可显示的消息");
         }
 

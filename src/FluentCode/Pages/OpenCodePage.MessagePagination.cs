@@ -143,6 +143,7 @@ public sealed partial class OpenCodePage
         _messageRevertBoundary = boundary;
         _messageHistoryBoundaryKnown = true;
         _messageHistoryNeedsState = false;
+        OnRevertStageRead(state.Revert);
         OnRightPanelSessionMetadata(state);
         OnContextSessionMetadata(state.Model is { } model ? new OpenCodeModelRef
         {
@@ -151,6 +152,10 @@ public sealed partial class OpenCodePage
         return read;
     }
 
+    /// <summary>The stage the server reports for this session (its file list), or null: read with the boundary.</summary>
+    partial void OnRevertStageRead(SessionControlRevert? stage);
+    /// <summary>The staged revert as the page shows it may have changed: the boundary, or the rows loaded around it.</summary>
+    partial void OnStagedRevertChanged();
     partial void CaptureContextMetadataVersion(ref long version);
     partial void OnRightPanelSessionMetadata(SessionControlState state);
     partial void OnContextSessionMetadata(OpenCodeModelRef? model, string directory, long version);
@@ -199,6 +204,53 @@ public sealed partial class OpenCodePage
         var index = ordered.FindIndex(message => message.Id == boundary);
         // A missing boundary in a partial window cannot establish which side its rows are on.
         return index < 0 ? new() : ordered.GetRange(0, index);
+    }
+
+    // r29-u. 撤回 can go back to any message, so a staged boundary may be older than the rows a refresh loads.
+    // ProjectMessageHistory shows nothing until the boundary row is loaded; older pages are therefore read, one at a
+    // time, until it is. The search ends when the row is loaded, when the history ends, when the session, the page or
+    // the staged boundary changes, and after ONE page that did not advance the chain (its error is on screen; an
+    // explicit refresh or a new boundary starts again). It never loops on a failure.
+    private Task? _revertBoundarySeek;
+    private bool _revertBoundarySeeking;
+    private bool _revertBoundarySeekStopped;
+
+    private bool IsRevertBoundaryMissing()
+        => _messageHistoryBoundaryKnown && !_messageHistoryNeedsState && _messageRevertBoundary is { } boundary
+            && !_latestMessages.Exists(message => message.Id == boundary) && !_olderMessages.Exists(message => message.Id == boundary);
+
+    /// <summary>Older pages are being read to reach the staged boundary; the empty transcript says so.</summary>
+    private bool IsSeekingRevertBoundary => _revertBoundarySeeking && IsRevertBoundaryMissing();
+
+    private void SeekRevertBoundaryIfNeeded()
+    {
+        if (_revertBoundarySeek is { IsCompleted: false } || _revertBoundarySeekStopped || !IsRevertBoundaryMissing()
+            || !CanAutoLoadOlderMessages()) return;
+        _revertBoundarySeek = SeekRevertBoundaryAsync();
+    }
+
+    private async Task SeekRevertBoundaryAsync()
+    {
+        var (page, session, epoch, boundary) = (_pageGeneration, _sessionGeneration, _messageHistoryEpoch, _messageRevertBoundary);
+        bool Current() => _pageActive && page == _pageGeneration && session == _sessionGeneration
+            && epoch == _messageHistoryEpoch && boundary == _messageRevertBoundary;
+        _revertBoundarySeeking = true;
+        UpdateEmptyState(); // "正在读取更早的消息…" while nothing can be shown yet.
+        try
+        {
+            while (Current() && IsRevertBoundaryMissing() && _messageNextCursor is { } cursor)
+            {
+                if (!CanAutoLoadOlderMessages()) return; // Another read or a send is under way; the next refresh looks again.
+                await LoadOlderMessagesAsync();
+                if (!Current()) return;
+                if (cursor == _messageNextCursor) { _revertBoundarySeekStopped = true; return; }
+            }
+        }
+        finally
+        {
+            _revertBoundarySeeking = false;
+            UpdateEmptyState();
+        }
     }
 
     private void RetainHistoryChildEvidence(string sessionId, List<OpenCodeMessage> ordered)
@@ -349,6 +401,7 @@ public sealed partial class OpenCodePage
         ResetMessagePaginationCore();
         UpdateLoadOlderMessagesUi();
         OnMessageHistoryReset();
+        OnStagedRevertChanged();
     }
 
     /// <summary>
@@ -383,6 +436,7 @@ public sealed partial class OpenCodePage
         _latestMessages.Clear();
         _messageHistoryGap = false;
         _olderMessagesLastObservedOffset = double.NaN;
+        _revertBoundarySeekStopped = false;
     }
 
     partial void OnEventMessageHistoryReset();
@@ -454,6 +508,7 @@ public sealed partial class OpenCodePage
             }
 
             OnContextMessagesAccepted(acceptedHistory);
+            OnStagedRevertChanged();
             return;
         }
 
@@ -469,6 +524,9 @@ public sealed partial class OpenCodePage
             RestartMessagePagination(nextCursor);
         }
         OnContextMessagesAccepted(acceptedHistory);
+        if (explicitRefresh) _revertBoundarySeekStopped = false;
+        SeekRevertBoundaryIfNeeded();
+        OnStagedRevertChanged();
     }
 
     /// <summary>
@@ -856,6 +914,7 @@ public sealed partial class OpenCodePage
                 _isLoadingOlderMessages = false;
                 UpdateLoadOlderMessagesUi();
                 OnContextMessagesAccepted(ProjectMessageHistory(MergeMessageHistory()));
+                OnStagedRevertChanged();
             }
         }
     }

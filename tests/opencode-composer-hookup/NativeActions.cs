@@ -592,6 +592,36 @@ internal static class NativeTests
             Check(f.Page.RetainedSettlement is null && f.Page.Messages.Count == 0, "the page settles only a 撤回 / 恢复 it finds retained");
         }
         await UnknownWhileAway();
+        RevertBarModel();
+    }
+
+    // R8 and addition A: what the staged-revert bar says. Pure model; the control only draws it.
+    private static void RevertBarModel()
+    {
+        static SessionControlRevert Stage(bool snapshot, params SessionControlRevertFile[] files)
+            => new("msg_newer", null, snapshot, files.Length, new string('A', 64)) { Files = System.Collections.Immutable.ImmutableArray.Create(files) };
+        var plain = OpenCodeRevertBarPresentation.Describe(2, Stage(true), running: false);
+        Check(plain is { Summary: "已撤回 2 条消息", FilesLabel: null, Note: "发送下一条消息后，就不能再恢复了。", CanRestore: true, RestoreHint: null }
+            && plain.Files.Count == 0 && plain.AccessibleName == "已撤回 2 条消息。发送下一条消息后，就不能再恢复了。",
+            "a snapshot that changed no file: the count and the note, nothing about files: " + plain.Summary);
+        var files = OpenCodeRevertBarPresentation.Describe(1, Stage(true, new("src/a.cs", "modified", 3, 1), new("docs/new.md", "deleted", 0, 12), new("old.txt", "added", 7, 0)), running: false);
+        Check(files.Summary == "已撤回 1 条消息" && files.FilesLabel == "改回了 3 个文件" && files.FilesNotListed == 0
+            && files.Files.SequenceEqual(new OpenCodeRevertBarFile[] { new("已改回", "src/a.cs", "+3 \u22121"), new("已删除", "docs/new.md", "+0 \u221212"), new("已放回", "old.txt", "+7 \u22120") })
+            && files.AccessibleName == "已撤回 1 条消息，改回了 3 个文件。发送下一条消息后，就不能再恢复了。",
+            "files changed back: how many, and for each what was done, its path and its +/-");
+        // Addition A: a directory without a snapshot (not a git work tree). The server restored nothing; the bar must say so.
+        var none = OpenCodeRevertBarPresentation.Describe(3, Stage(false), running: false);
+        Check(none.Summary == "已撤回 3 条消息 · 这个目录没有文件快照，文件没有改回" && none.FilesLabel is null && none.Files.Count == 0
+            && !none.AccessibleName.Contains("改回了", StringComparison.Ordinal), "no snapshot: never says files were changed back: " + none.Summary);
+        // The stage is not known yet for this boundary (only the boundary was read): no claim about files either way.
+        var unknown = OpenCodeRevertBarPresentation.Describe(1, null, running: false);
+        Check(unknown is { Summary: "已撤回 1 条消息", FilesLabel: null } && !unknown.Summary.Contains("快照", StringComparison.Ordinal), "stage not read yet: the count only");
+        Check(OpenCodeRevertBarPresentation.Describe(0, Stage(true), false).Summary == "已撤回这之后的内容", "no message of his among the withdrawn rows: no invented count");
+        var running = OpenCodeRevertBarPresentation.Describe(1, Stage(true), running: true);
+        Check(running is { CanRestore: false, RestoreHint: "先停止运行" }, "恢复 is refused while the session runs, and the button says what to do first");
+        var many = OpenCodeRevertBarPresentation.Describe(1, Stage(true, Enumerable.Range(0, 130).Select(i => new SessionControlRevertFile("f" + i, "modified", 1, 1)).ToArray()), false);
+        Check(many.FilesLabel == "改回了 130 个文件" && many.Files.Count == 100 && many.FilesNotListed == 30
+            && OpenCodeRevertBarPresentation.NotListed(many.FilesNotListed) == "还有 30 个文件没有列出", "a long list is capped and says how many are not listed");
     }
 
     // Orchestrator ruling 1: a request that was sent is not aborted when the page moves on; nothing is said on the

@@ -14,6 +14,7 @@ public sealed partial class OpenCodePage
     {
         _conversationView.RollbackContext = TranscriptRollbackContext;
         _conversationView.RollbackRequested += (_, request) => RequestTranscriptRollback(request.Undo, request.MessageId);
+        InitializeRevertBar();
     }
 
     private OpenCodeRollbackContext? TranscriptRollbackContext()
