@@ -206,8 +206,8 @@ internal static class NativeUiCoreTests
 
         // ---- Geometry and identity this lane must not move ----
         Check(theme.Contains("internal const double CompactWidth = 480;") && theme.Contains("internal const double WideWidth = 808;")
-            && theme.Contains("internal const double MaximumWidth = 640;") && theme.Contains("internal const double WrapCellWidth = 144;"),
-            "Card sizing is unchanged: 480 compact, 808 wide, 640 maximum, 144 wrap cell");
+            && theme.Contains("internal const double MaximumWidth = 640;"),
+            "Card sizing is unchanged: 480 compact, 808 wide, 640 maximum");
         // ---- C06: one badge implementation — the shared pill adapter, with or without an icon ----
         var badgeAdapter = Source("src/FluentCode/Controls/CommunityTextBadge.cs");
         var badgeCase = Between(renderer, "case \"Badge\":", "case \"Divider\":");

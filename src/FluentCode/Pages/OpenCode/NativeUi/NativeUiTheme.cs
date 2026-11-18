@@ -32,7 +32,6 @@ internal static class NativeUiTheme
     internal const double CompactWidth = 480;
     /// <summary>Tables, charts, carousels and multi-column rows use the full transcript column.</summary>
     internal const double WideWidth = 808;
-    internal const double WrapCellWidth = 144;
     internal const string PlaceholderTag = "native-ui-placeholder";
     // Mapsui draws through Skia, which does not apply XAML's CJK font fallback.
     internal const string MapLabelFont = "Microsoft YaHei UI";
@@ -237,7 +236,9 @@ internal static class NativeUiTheme
 
     // ---------------------------------------------------------------- containers
 
-    internal static void Card(Border border, StackPanel content, NativeUiElement node)
+    /// <summary>Whether this Card is the card's own frame (and not a Card inside it).</summary>
+    internal static bool Framed(NativeUiElement node) => SurfaceCards.TryGetValue(node, out _);
+    internal static void Card(Border border, NativeUiElement node)
     {
         if (SurfaceCards.TryGetValue(node, out _)) Frame(border, Gap(Prop(node, "padding"), 4));
         else
@@ -249,41 +250,9 @@ internal static class NativeUiTheme
             border.CornerRadius = new CornerRadius(SmallRadius);
             border.Padding = new Thickness(Gap(Prop(node, "padding")));
         }
-        content.Spacing = Gap(Prop(node, "gap"));
     }
     internal static void Divider(Border divider)
     { divider.Style = OpenCodeThemedXaml.BrushStyle("Border", ("Background", "DividerStrokeColorDefaultBrush")); divider.Height = Number("CardBorderThemeThickness", 1); }
-    internal static void Column(StackPanel panel, NativeUiElement node)
-    {
-        panel.Spacing = Gap(Prop(node, "gap"));
-        foreach (var child in panel.Children.OfType<FrameworkElement>()) child.HorizontalAlignment = String(node, "align") switch
-        { "start" => HorizontalAlignment.Left, "center" => HorizontalAlignment.Center, "end" => HorizontalAlignment.Right, _ => HorizontalAlignment.Stretch };
-    }
-    internal static void Row(Grid panel, NativeUiElement node)
-    {
-        panel.ColumnSpacing = panel.RowSpacing = Gap(Prop(node, "gap"), 2);
-        var count = panel.Children.Count;
-        // Buttons keep their natural width unless they are block (OIU Row is a flex row). Wrapped cells are at least as
-        // wide as the widest child, so a long label wraps to the next line instead of being clipped by an equal column.
-        var cell = WrapCellWidth;
-        if (Flag(node, "wrap") && panel.ActualWidth > 0)
-            foreach (var child in panel.Children) { child.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity)); cell = Math.Max(cell, child.DesiredSize.Width + panel.ColumnSpacing); }
-        var columns = Flag(node, "wrap") && panel.ActualWidth > 0 ? Math.Max(1, Math.Min(count, (int)((panel.ActualWidth + panel.ColumnSpacing) / cell))) : Math.Max(1, count);
-        panel.ColumnDefinitions.Clear(); panel.RowDefinitions.Clear();
-        var block = panel.Children.OfType<Button>().Any(button => button.HorizontalAlignment == HorizontalAlignment.Stretch);
-        var justify = String(node, "justify");
-        panel.HorizontalAlignment = block || Flag(node, "wrap") || justify == "between" ? HorizontalAlignment.Stretch : justify switch { "center" => HorizontalAlignment.Center, "end" => HorizontalAlignment.Right, _ => HorizontalAlignment.Left };
-        for (var i = 0; i < columns; i++) panel.ColumnDefinitions.Add(new ColumnDefinition { Width = block || Flag(node, "wrap") || justify == "between" && i == 0 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
-        for (var i = 0; i < (count + columns - 1) / columns; i++) panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        for (var i = 0; i < count; i++)
-        {
-            if (panel.Children[i] is FrameworkElement child)
-            {
-                Grid.SetColumn(child, i % columns); Grid.SetRow(child, i / columns);
-                child.VerticalAlignment = String(node, "align") switch { "start" => VerticalAlignment.Top, "end" => VerticalAlignment.Bottom, "stretch" => VerticalAlignment.Stretch, _ => VerticalAlignment.Center };
-            }
-        }
-    }
 
     // ---------------------------------------------------------------- badge & button
 

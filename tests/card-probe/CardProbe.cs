@@ -905,7 +905,7 @@ internal sealed class ProbeWindow
                 var over = box.IsEmpty ? 0 : Math.Max(Math.Max(frame.X - box.X, frame.Y - box.Y), Math.Max(box.Right - frame.Right, box.Bottom - frame.Bottom));
                 if (over > 1) Flag("past-parent", over, kid, parent);
             }
-            if (node is StackPanel || node.GetType().Name is "NativeUiFlexPanel" or "NativeUiFlex")
+            if (node is StackPanel || node.GetType().Name is "NativeUiFlex")
                 for (var a = 0; a < kids.Length; a++) for (var b = a + 1; b < kids.Length; b++)
                 {
                     var one = In(kids[a], card); one.Intersect(In(kids[b], card));

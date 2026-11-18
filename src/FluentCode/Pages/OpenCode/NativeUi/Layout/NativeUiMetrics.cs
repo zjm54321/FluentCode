@@ -8,10 +8,10 @@ namespace FluentCode.Pages.OpenCode;
 // and their tests compile without a XAML tree. Every number is in DIP (device-independent pixels): the layout
 // code alone converts to device pixels.
 //
-// PROVISIONAL (2026-11-18). The shape of this interface is not settled: it is decided after the first container
-// has really been laid out through it. Until then only the Form reads it, and nothing outside the layout code
-// should implement or call it. Two things hold whatever shape it takes: every value is in DIP, and every size
-// names the outer box of the element (its border and padding included, its margin not).
+// PROVISIONAL (2026-11-18). The shape of this interface is not settled. The stacks (Card, Col, Form), the Row and the
+// Box read it; nothing outside the layout code should implement or call it yet. Two things hold whatever shape it
+// takes: every value is in DIP, and every size names the outer box of the element (its border and padding
+// included, its margin not).
 
 /// <summary>Where a vertical stack sits, for the gap between two of its blocks.</summary>
 internal enum NativeUiTier
@@ -51,14 +51,16 @@ internal interface INativeUiMetrics
     int RowGap { get; }
     /// <summary>Gap between the cells of a Grid, in both directions, without an author's gap.</summary>
     int GridGap { get; }
-    /// <summary>Gap between the fields of a Form before the pair rule of <see cref="Gap"/> is in use.</summary>
-    int FormGap { get; }
     /// <summary>Gap between the items of a Carousel without an author's gap.</summary>
     int CarouselGap { get; }
     /// <summary>Padding of the card's own frame, each side.</summary>
     int CardPadding { get; }
     /// <summary>Padding of a Card inside the card, each side, without an author's padding.</summary>
     int NestedPadding { get; }
+    /// <summary>The narrowest a block of text becomes in a Row before the Row wraps instead.</summary>
+    int RowTextMin { get; }
+    /// <summary>The narrowest a field (text box, select, date) becomes in a Row before the Row wraps instead.</summary>
+    int RowFieldMin { get; }
     /// <summary>The sizes the look fixes for one leaf; <see cref="NativeUiLeafSize.Measured"/> where it fixes none.</summary>
     NativeUiLeafSize Leaf(NativeUiElement node);
 }
@@ -73,7 +75,8 @@ internal static class NativeUiMetrics
 }
 
 /// <summary>
-/// The numbers cards have in 1.2611.26: 12 between any two blocks, 8 in a Row, the three button heights. With these
+/// The numbers cards have in 1.2611.26: 12 between any two blocks, 8 in a Row, the three button heights, and the
+/// two floors of a Row (48 for text, 120 for a field). With these
 /// a change of the layout code changes the arrangement only.
 /// </summary>
 internal sealed class NativeUiDefaultMetrics : INativeUiMetrics
@@ -81,10 +84,11 @@ internal sealed class NativeUiDefaultMetrics : INativeUiMetrics
     public int Gap(NativeUiElement previous, NativeUiElement next, NativeUiTier tier, bool nextIsLast) => 12;
     public int RowGap => 8;
     public int GridGap => 12;
-    public int FormGap => 12;
     public int CarouselGap => 12;
     public int CardPadding => 16;
     public int NestedPadding => 12;
+    public int RowTextMin => 48;
+    public int RowFieldMin => 120;
     public NativeUiLeafSize Leaf(NativeUiElement node) => node.TypeName switch
     {
         // Buttons: sm 32, md 40, lg 48 high; an IconButton is a square of that height. Width from the label.

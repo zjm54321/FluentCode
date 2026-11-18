@@ -13,45 +13,72 @@ namespace FluentCode.Pages.OpenCode;
 // uses when the card gives none come from NativeUiMetrics.Current (Layout/NativeUiMetrics.cs).
 internal sealed partial class NativeUiRenderer
 {
-    // Spacers and flex Boxes take the Row's free space (OIU `flex: N 1 0%`), in proportion to flex.
-    private static void ApplySpacers(Grid row)
+    // Where the stack being applied sits, for the gap between two of its blocks. Children are created inside their
+    // parent's Apply, so the value a container sets is the one its children read.
+    private NativeUiTier _tier;
+    private UIElement[] Blocks(NativeUiElement node, string key, int depth, NativeUiTier tier)
     {
-        foreach (var child in row.Children.OfType<FrameworkElement>())
-        {
-            // Text fields fill the rest of a Row like OIU's width:100% inputs, instead of shrinking to their placeholder.
-            var flex = Equals(child.Tag, "native-ui-spacer") || child is TextBox or ComboBox or CalendarDatePicker ? 1 : child.Tag is NativeUiElement node ? Math.Min(N(node, "flex"), 1000) : 0;
-            if (flex <= 0) continue;
-            var column = Grid.GetColumn(child);
-            if (column < row.ColumnDefinitions.Count) row.ColumnDefinitions[column].Width = new(flex, GridUnitType.Star);
-            row.HorizontalAlignment = HorizontalAlignment.Stretch;
-        }
+        var outer = _tier; _tier = tier;
+        try { return Children(P(node, "children"), key + "/children", depth + 1).Cast<UIElement>().ToArray(); }
+        finally { _tier = outer; }
+    }
+    // The models of a stack's children, in the order Children() yields their elements.
+    private static void Models(object? value, List<NativeUiElement> models)
+    {
+        if (value is NativeUiElement element) models.Add(element);
+        else if (value is IReadOnlyList<object?> list) foreach (var item in list) Models(item, models);
+        else if (value is not null) models.Add(new("Text", new Dictionary<string, object?>()));
+    }
+    private static bool HasGap(NativeUiElement node) => P(node, "gap") is int or double and not double.NaN;
+    // A stack whose card gave no gap asks the look for the distance between each two neighbours.
+    private static Func<int, int, double> PairGap(NativeUiElement node, NativeUiTier tier, bool closesCard = false)
+    {
+        var models = new List<NativeUiElement>(); Models(P(node, "children"), models); var metrics = NativeUiMetrics.Current;
+        return (previous, next) => next < models.Count ? metrics.Gap(models[previous], models[next], tier, closesCard && next == models.Count - 1) : 0;
     }
     private Visual? CreateContainer(string type, string key, int depth)
     {
         switch (type)
         {
             case "Card":
-                var cardPanel = new StackPanel(); var card = new Border { Child = cardPanel }; var cardVisual = new Visual(card);
-                cardVisual.Apply = node => { Sync(cardPanel, Children(NativeUiTheme.Prop(node, "children"), key + "/children", depth + 1).Cast<UIElement>().ToArray()); NativeUiTheme.Card(card, cardPanel, node); };
+                var cardPanel = new NativeUiFlex(); var card = new Border { Child = cardPanel }; var cardVisual = new Visual(card);
+                cardVisual.Apply = node =>
+                {
+                    // The card's own frame, or a Card inside it.
+                    var framed = NativeUiTheme.Framed(node); var tier = framed ? NativeUiTier.Card : NativeUiTier.Nested;
+                    Sync(cardPanel, Blocks(node, key, depth, tier)); NativeUiTheme.Card(card, node);
+                    cardPanel.Column(NativeUiTheme.Gap(P(node, "gap")), "", pairGap: HasGap(node) ? null : PairGap(node, tier, closesCard: framed));
+                };
                 return cardVisual;
             case "Col":
-                var col = new StackPanel(); var colVisual = new Visual(col);
-                colVisual.Apply = node => { Sync(col, Children(NativeUiTheme.Prop(node, "children"), key + "/children", depth + 1).Cast<UIElement>().ToArray()); NativeUiTheme.Column(col, node); };
+                var col = new NativeUiFlex(); var colVisual = new Visual(col);
+                colVisual.Apply = node =>
+                {
+                    Sync(col, Blocks(node, key, depth, _tier));
+                    // A child fills the column's width unless the column aligns it.
+                    foreach (var child in col.Children.OfType<FrameworkElement>()) child.HorizontalAlignment = S(node, "align") switch { "start" => HorizontalAlignment.Left, "center" => HorizontalAlignment.Center, "end" => HorizontalAlignment.Right, _ => HorizontalAlignment.Stretch };
+                    col.Column(NativeUiTheme.Gap(P(node, "gap")), S(node, "align"), pairGap: HasGap(node) ? null : PairGap(node, _tier));
+                };
                 return colVisual;
             case "Row":
-                var row = new Grid(); var rowVisual = new Visual(row);
-                row.SizeChanged += (_, _) => { if (!rowVisual.Disposed) { NativeUiTheme.Row(row, rowVisual.Model); ApplySpacers(row); } };
-                rowVisual.Apply = node => { Sync(row, Children(NativeUiTheme.Prop(node, "children"), key + "/children", depth + 1).Cast<UIElement>().ToArray()); NativeUiTheme.Row(row, node); ApplySpacers(row); };
+                var row = new NativeUiFlex(); var rowVisual = new Visual(row);
+                rowVisual.Apply = node =>
+                {
+                    Sync(row, Blocks(node, key, depth, _tier));
+                    row.Row(HasGap(node) ? NativeUiTheme.Gap(P(node, "gap")) : NativeUiMetrics.Current.RowGap, S(node, "align"), S(node, "justify"), B(node, "wrap"));
+                };
                 return rowVisual;
             case "Box":
-                var panel = new NativeUiFlexPanel(); var border = new Border { Child = panel }; var boxHost = new NativeUiBoxHost { Children = { border } }; var box = new Visual(boxHost);
+                var panel = new NativeUiFlex(); var border = new Border { Child = panel }; var boxHost = new NativeUiBoxHost { Children = { border } }; var box = new Visual(boxHost);
                 // CSS clamps an oversized radius ("full" = 1000) to a pill; WinUI draws a distorted outline, so clamp to half the short side.
                 var radius = 0d; void FitRadius() => border.CornerRadius = new(NativeUiStyleMath.FitRadius(radius, border.ActualWidth, border.ActualHeight));
                 border.SizeChanged += (_, _) => { if (!box.Disposed) FitRadius(); };
                 box.Apply = node =>
                 {
-                    Sync(panel, Children(P(node, "children"), key + "/children", depth + 1).Cast<UIElement>().ToArray());
-                    panel.Model = node; panel.InvalidateMeasure();
+                    Sync(panel, Blocks(node, key, depth, NativeUiTier.Nested));
+                    // Upstream: a Box is a column unless it says row; its children are as tall as a row's line.
+                    if (S(node, "direction") == "row") panel.Row(NativeUiTheme.Gap(P(node, "gap")), S(node, "align"), S(node, "justify"), B(node, "wrap"), stretch: true);
+                    else panel.Column(NativeUiTheme.Gap(P(node, "gap")), S(node, "align"), S(node, "justify"));
                     border.Padding = new(NativeUiTheme.Gap(P(node, "padding"), 0)); radius = NativeUiComponentTheme.Radius(P(node, "radius")).TopLeft; FitRadius();
                     border.Background = S(node, "background").Length > 0 ? ComponentBrush(S(node, "background"), true) : null;
                     // Raw colours do not follow the app theme; text on them switches to the legible ramp (OIU onColor).
@@ -72,11 +99,11 @@ internal sealed partial class NativeUiRenderer
                     for (var i = 0; i < grid.Children.Count; i++) { Grid.SetRow((FrameworkElement)grid.Children[i], i / columns); Grid.SetColumn((FrameworkElement)grid.Children[i], i % columns); if (grid.Children[i] is Button button) button.HorizontalAlignment = HorizontalAlignment.Stretch; }
                 }
                 grid.SizeChanged += (_, _) => { if (!gridVisual.Disposed) Layout(); };
-                gridVisual.Apply = node => { Sync(grid, Children(P(node, "children"), key + "/children", depth + 1).Cast<UIElement>().ToArray()); Layout(); }; return gridVisual;
+                gridVisual.Apply = node => { Sync(grid, Blocks(node, key, depth, NativeUiTier.Nested)); Layout(); }; return gridVisual;
             case "Form":
-                var form = new StackPanel { Spacing = NativeUiMetrics.Current.FormGap }; var formVisual = new Visual(form);
-                formVisual.Apply = node => Sync(form, Children(P(node, "children"), key + "/children", depth + 1).Cast<UIElement>().ToArray()); return formVisual;
-            case "Spacer": return new(new Border { MinWidth = 0, HorizontalAlignment = HorizontalAlignment.Stretch, Tag = "native-ui-spacer" });
+                var form = new NativeUiFlex(); var formVisual = new Visual(form);
+                formVisual.Apply = node => { Sync(form, Blocks(node, key, depth, NativeUiTier.Form)); form.Column(0, "", pairGap: PairGap(node, NativeUiTier.Form)); }; return formVisual;
+            case "Spacer": return new(new Border { MinWidth = 0, HorizontalAlignment = HorizontalAlignment.Stretch, Tag = NativeUiFlex.SpacerTag });
             case "Carousel":
                 // Comes to rest on item edges through the scroller's own snap points; NativeUiCarouselSnap says why the gap sits in
                 // the items' margins. The type is Optional on purpose. With a mandatory type the platform replaces every ChangeView

@@ -28,14 +28,14 @@ internal static class LayoutEngineTests
         var theme = Source("NativeUiTheme.cs"); var containers = Source("NativeUiRenderer.Containers.cs");
         // The theme turns a gap in units of 4 into DIP and uses 3 units when the card gives none; a Row uses 2.
         Check(theme.Contains("internal static double Gap(object? value, double fallback = 3) => 4 * Math.Clamp(", StringComparison.Ordinal)
-            && theme.Contains("panel.ColumnSpacing = panel.RowSpacing = Gap(Prop(node, \"gap\"), 2);", StringComparison.Ordinal),
-            "The theme's own defaults are still 3 units for a stack or grid and 2 units for a Row");
+            && containers.Contains("HasGap(node) ? NativeUiTheme.Gap(P(node, \"gap\")) : NativeUiMetrics.Current.RowGap", StringComparison.Ordinal),
+            "A gap the card gives is in units of 4; a Row without one asks the look");
         var pairs = new[] { Node("Title"), Node("Text"), Node("Label"), Node("Input"), Node("Button"), Node("Table"), Node("Caption") };
         Check(pairs.All(previous => pairs.All(next => Enum.GetValues<NativeUiTier>().All(tier =>
                 metrics.Gap(previous, next, tier, false) == 12 && metrics.Gap(previous, next, tier, true) == 12))),
             "Default gap between two blocks of a stack: 12 for every pair, at every level, as the flat spacing of 1.2611.26");
-        Check(metrics.RowGap == 8 && metrics.GridGap == 12 && metrics.FormGap == 12 && metrics.CarouselGap == 12,
-            "Default gaps: Row 8, Grid 12, Form 12, Carousel 12");
+        Check(metrics.RowGap == 8 && metrics.GridGap == 12 && metrics.CarouselGap == 12 && metrics.RowTextMin == 48 && metrics.RowFieldMin == 120,
+            "Default gaps: Row 8, Grid 12, Carousel 12; in a Row a text shrinks to 48 and a field to 120 before the Row wraps");
         Check(theme.Contains("private static void Frame(Border border, double padding = 16)", StringComparison.Ordinal)
             && theme.Contains("border.Padding = new Thickness(Gap(Prop(node, \"padding\")));", StringComparison.Ordinal)
             && metrics.CardPadding == 16 && metrics.NestedPadding == 12,
@@ -48,8 +48,21 @@ internal static class LayoutEngineTests
             "Default IconButton: a square of the button height");
         Check(new[] { "Text", "Input", "Select", "Table", "Chart", "Image", "Checkbox", "Svg" }.All(type => metrics.Leaf(Node(type)) == NativeUiLeafSize.Measured),
             "Every other leaf is measured: the default fixes no size the control did not have");
-        Check(containers.Contains("new StackPanel { Spacing = NativeUiMetrics.Current.FormGap }", StringComparison.Ordinal),
-            "The Form reads its gap through the seam");
+        // ---------------------------------------------------------------- one panel for the stacks, the Row and the Box
+        var flex = Source("Layout/NativeUiFlex.cs");
+        Check(Regex.Matches(containers, "new NativeUiFlex\\(\\)").Count == 5 && !containers.Contains("SizeChanged += (_, _) => { if (!rowVisual", StringComparison.Ordinal)
+            && !File.Exists(Path.Combine(folder, "NativeUiFlexPanel.cs")) && !theme.Contains("internal static void Row(", StringComparison.Ordinal) && !theme.Contains("internal static void Column(", StringComparison.Ordinal),
+            "Card, Col, Row, Box and Form are laid out by NativeUiFlex; the Row's size handler, the theme's Row and Column and the Box-only panel are gone");
+        Check(containers.Contains("pairGap: HasGap(node) ? null : PairGap(node, tier, closesCard: framed)", StringComparison.Ordinal)
+            && containers.Contains("pairGap: HasGap(node) ? null : PairGap(node, _tier)", StringComparison.Ordinal)
+            && containers.Contains("pairGap: PairGap(node, NativeUiTier.Form)", StringComparison.Ordinal)
+            && containers.Contains("metrics.Gap(models[previous], models[next], tier, closesCard && next == models.Count - 1)", StringComparison.Ordinal),
+            "A Card or Col without its own gap, and every Form, asks the look for the gap between each two neighbours");
+        Check(flex.Contains("floor = metrics.RowFieldMin;", StringComparison.Ordinal) && flex.Contains("floor = metrics.RowTextMin;", StringComparison.Ordinal)
+            && !Regex.IsMatch(flex, @"floor = [1-9]"), "The floors of a Row come from the look; the panel holds none of its own");
+        Check(!flex.Contains("SizeChanged", StringComparison.Ordinal) && !flex.Contains("Environment.", StringComparison.Ordinal)
+            && flex.Contains("wrap = need > availableSize.Width + 1;", StringComparison.Ordinal) && flex.Contains("element.Margin.Left + element.Margin.Right", StringComparison.Ordinal),
+            "The panel decides in its measure pass whether a Row wraps, margins counted; one path, no switch, no size handler");
 
         // ---------------------------------------------------------------- the split of the renderer
         var owned = new[] { "Card", "Col", "Row", "Box", "Grid", "Form", "Spacer", "Carousel" };

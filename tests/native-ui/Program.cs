@@ -255,18 +255,6 @@ internal static class Program
             Require(NativeUiStyleMath.TryHex("#abc", out var ha, out var hr, out var hg, out var hb) && (ha, hr, hg, hb) == (255, 0xaa, 0xbb, 0xcc)
                 && NativeUiStyleMath.TryHex("#80102030", out ha, out hr, out _, out _) && ha == 0x80 && hr == 0x10 && !NativeUiStyleMath.TryHex("#ggg", out _, out _, out _, out _), "Hex colours: #rgb, #rrggbb, #aarrggbb");
             Require(NativeUiStyleMath.Percent("62%") == .62 && NativeUiStyleMath.Percent("140%") == 1 && NativeUiStyleMath.Percent("100%") == 1 && NativeUiStyleMath.Percent("62") is null && NativeUiStyleMath.Percent("") is null, "Box percentage lengths");
-            var shares = NativeUiStyleMath.FlexShares(300, new[] { 1d, 0d, 2d });
-            Require(shares[0] == 100 && shares[1] == 0 && shares[2] == 200 && NativeUiStyleMath.FlexShares(-5, new[] { 1d })[0] == 0, "Box flex shares free space in proportion (basis 0)");
-            // Arranging a Box that is as wide as its content: its flex children were measured without a limit, and none
-            // gets less than it reported then (42 and 146 in 188 stay 42 and 146, not 94 and 94).
-            var own = NativeUiStyleMath.FlexShares(188, new[] { 1d, 1d }, new[] { 42d, 146d });
-            var roomy = NativeUiStyleMath.FlexShares(392, new[] { 1d, 1d }, new[] { 42d, 146d });
-            var mixed = NativeUiStyleMath.FlexShares(300, new[] { 1d, 0d, 1d, 2d }, new[] { 30d, 999d, 120d, 40d });
-            var tight = NativeUiStyleMath.FlexShares(100, new[] { 1d, 1d }, new[] { 42d, 146d });
-            Require(own[0] == 42 && own[1] == 146 && roomy[0] == 196 && roomy[1] == 196 && tight[0] == 42 && tight[1] == 146
-                && mixed[0] == 60 && mixed[1] == 0 && mixed[2] == 120 && mixed[3] == 120
-                && NativeUiStyleMath.FlexShares(300, new[] { 1d, 2d }, new[] { 100.005, 200.005 }).SequenceEqual(NativeUiStyleMath.FlexShares(300, new[] { 1d, 2d })),
-                "Box flex shares never go below the size a child was measured at; with room for every child they are the plain shares");
             var upstreamIcons = new HashSet<string>(StringComparer.Ordinal);
             foreach (var file in Directory.GetFiles(Path.Combine(fixtures, "upstream"), "*.oui"))
             {
@@ -291,13 +279,13 @@ internal static class Program
             Require(tileSource.Contains("new NativeUiPressableButton { Content = tileContent }") && !themeSource.Contains("TileTemplate")
                 && !themeSource.Contains("foreach (var button in panel.Children.OfType<Button>()) button.HorizontalAlignment = HorizontalAlignment.Stretch;")
                 && themeSource.Contains("node.TypeName == \"IconButton\" ? \"outline\" : \"solid\""), "Pressable paints its tile; Row buttons keep natural width unless block; IconButton defaults to outline");
-            var flexSource = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/NativeUi/NativeUiFlexPanel.cs"));
-            Require(flexSource.Contains("internal sealed partial class NativeUiBoxHost : Panel") && flexSource.Contains("NativeUiStyleMath.FlexShares(")
-                && flexSource.Contains("!cell.FixedCross ? lineCross"), "Box percent lengths resolve against the parent and sized Boxes do not stretch");
+            var flexSource = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/NativeUi/Layout/NativeUiBoxHost.cs"));
+            Require(flexSource.Contains("internal sealed partial class NativeUiBoxHost : Panel") && flexSource.Contains("Sized(\"width\") ? Math.Min(finalSize.Width, DesiredSize.Width) : finalSize.Width"),
+                "Box percent lengths resolve against the parent and sized Boxes do not stretch");
             // Layout cycles: nothing measures a child while arranging. A child measured again with the size it was
             // given can report another size (XAML offers one pixel less at 125%, 150% and 175% for four sizes in ten),
             // which sends its panel back to measure, without end.
-            foreach (var file in Directory.GetFiles(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/NativeUi"), "*.cs"))
+            foreach (var file in Directory.GetFiles(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/NativeUi"), "*.cs", SearchOption.AllDirectories))
             {
                 var text = File.ReadAllText(file);
                 for (var at = text.IndexOf(" ArrangeOverride(", StringComparison.Ordinal); at >= 0; at = text.IndexOf(" ArrangeOverride(", at + 1, StringComparison.Ordinal))
@@ -307,12 +295,9 @@ internal static class Program
                     Require(!text[open..close].Contains(".Measure(", StringComparison.Ordinal), Path.GetFileName(file) + ": ArrangeOverride measures a child");
                 }
             }
-            Require(flexSource.Contains("var lines = Lines(finalSize, measuring: false);") && flexSource.Contains("if (measuring) child.Measure(")
-                && flexSource.Split(".Measure(").Length == 3 && flexSource.Contains("measuring || _shared ? NativeUiStyleMath.FlexShares(free, flex) : NativeUiStyleMath.FlexShares(free, flex, children.Select(Main).ToArray())"),
-                "The Box panel measures its children in MeasureOverride only, and arranges flex children no smaller than they were measured");
             var containersSource = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/NativeUi/NativeUiRenderer.Containers.cs"));
             Require(containersSource.Contains("new Visual(boxHost)") && containersSource.Contains("border.RequestedTheme = NativeUiTheme.ContrastTheme(")
-                && containersSource.Contains("new(flex, GridUnitType.Star)"), "Box hosts percent lengths, follows raw-colour contrast, and flex Boxes share a Row");
+                && File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/NativeUi/Layout/NativeUiFlex.cs")).Contains("else if (flex > 0) { grow = flex; shrink = 1; basis = 0; }"), "Box hosts percent lengths, follows raw-colour contrast, and flex Boxes share a Row");
             Require(controlsSource.Contains("tile.RequestedTheme = NativeUiTheme.ContrastTheme("), "Pressable follows raw-colour contrast");
             Require(themeSource.Contains("\"ink\" => \"TextFillColorPrimaryBrush\", \"canvas\" => \"SolidBackgroundFillColorBaseBrush\"")
                 && themeSource.Contains("=> Palette ? \"NativeUiChart\" + color[5] + \"Brush\" : \"AccentFillColorDefaultBrush\"")

@@ -229,7 +229,7 @@ internal sealed partial class NativeUiRenderer
                 var body = new StackPanel { Spacing = 4, Children = { choose, NativeUiComponentTheme.Text(S(marker, "category") + " · WGS-84 " + lat.ToString("0.#####", System.Globalization.CultureInfo.InvariantCulture) + ", " + lng.ToString("0.#####", System.Globalization.CultureInfo.InvariantCulture), true) } };
                 var open = new HyperlinkButton { Content = "在浏览器中查看地点", NavigateUri = null };
                 open.Click += async (_, _) => await OpenAsync(FormattableString.Invariant($"https://www.openstreetmap.org/?mlat={lat}&mlon={lng}#map=15/{lat}/{lng}")); body.Children.Add(open);
-                var border = new Border { Child = body }; NativeUiTheme.Card(border, body, new("Card", new Dictionary<string, object?> { ["variant"] = selected == label ? "soft" : "outline", ["padding"] = 3d })); cards.Add(border);
+                var border = new Border { Child = body }; NativeUiTheme.Card(border, new("Card", new Dictionary<string, object?> { ["variant"] = selected == label ? "soft" : "outline", ["padding"] = 3d })); body.Spacing = NativeUiTheme.Gap(null); cards.Add(border);
             }
             Sync(locations, cards); Features(); if (control is not null) control.Height = Math.Clamp(N(node, "height", 320), 180, 640);
             // A map that failed is not tried again by itself: the button retries.
