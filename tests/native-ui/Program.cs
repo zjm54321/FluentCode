@@ -168,6 +168,7 @@ internal static class Program
             NativeUiEffectsTests.Run(repo, Require);
             ContractGapTests.Run(repo, Require);
             TableLayoutTests.Run(repo, Require);
+            LayoutEngineTests.Run(repo, Require);
             await MediaAndMapChromeTests.Run(repo, Require);
             await AutoLoadTests.Run(repo, Require);
             foreach (var source in new[] { "http://example.org/a.mp4", "file:///a.mp4", "https://user:secret@example.org/a.mp4", "javascript:alert(1)" }) Require(!NativeUiMediaPolicy.Https(source), "Media disallows non-HTTPS and credential URLs");
@@ -309,8 +310,9 @@ internal static class Program
             Require(flexSource.Contains("var lines = Lines(finalSize, measuring: false);") && flexSource.Contains("if (measuring) child.Measure(")
                 && flexSource.Split(".Measure(").Length == 3 && flexSource.Contains("measuring || _shared ? NativeUiStyleMath.FlexShares(free, flex) : NativeUiStyleMath.FlexShares(free, flex, children.Select(Main).ToArray())"),
                 "The Box panel measures its children in MeasureOverride only, and arranges flex children no smaller than they were measured");
-            Require(confirmationSource.Contains("new Visual(boxHost)") && confirmationSource.Contains("border.RequestedTheme = NativeUiTheme.ContrastTheme(")
-                && confirmationSource.Contains("new(flex, GridUnitType.Star)"), "Box hosts percent lengths, follows raw-colour contrast, and flex Boxes share a Row");
+            var containersSource = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/NativeUi/NativeUiRenderer.Containers.cs"));
+            Require(containersSource.Contains("new Visual(boxHost)") && containersSource.Contains("border.RequestedTheme = NativeUiTheme.ContrastTheme(")
+                && containersSource.Contains("new(flex, GridUnitType.Star)"), "Box hosts percent lengths, follows raw-colour contrast, and flex Boxes share a Row");
             Require(controlsSource.Contains("tile.RequestedTheme = NativeUiTheme.ContrastTheme("), "Pressable follows raw-colour contrast");
             Require(themeSource.Contains("\"ink\" => \"TextFillColorPrimaryBrush\", \"canvas\" => \"SolidBackgroundFillColorBaseBrush\"")
                 && themeSource.Contains("=> Palette ? \"NativeUiChart\" + color[5] + \"Brush\" : \"AccentFillColorDefaultBrush\"")

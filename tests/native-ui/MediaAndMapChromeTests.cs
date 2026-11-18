@@ -389,8 +389,8 @@ internal static class MediaAndMapChromeTests
         Check(problems.Count == 0, "For every item width, gap, length and view width: each press moves, stays on the track, stops on an item edge or at an end, "
             + "takes no more presses than there are items, and every item is shown" + (problems.Count == 0 ? "" : " -- " + string.Join("; ", problems.Take(4)) + $" ({problems.Count} in all)"));
 
-        var componentsSource = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/NativeUi/NativeUiRenderer.Components.cs"));
-        var carouselSource = componentsSource[componentsSource.IndexOf("case \"Carousel\":", StringComparison.Ordinal)..componentsSource.IndexOf("case \"Popover\":", StringComparison.Ordinal)];
+        var containersSource = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/NativeUi/NativeUiRenderer.Containers.cs"));
+        var carouselSource = containersSource[containersSource.IndexOf("case \"Carousel\":", StringComparison.Ordinal)..containersSource.IndexOf("default: return null;", StringComparison.Ordinal)];
         Check(carouselSource.Contains("HorizontalSnapPointsType = SnapPointsType.Optional") && carouselSource.Contains("SnapPointsAlignment.Near")
             && carouselSource.Contains("new ScrollViewer { Content = track") && carouselSource.Contains("new StackPanel { Orientation = Orientation.Horizontal }"),
             "The carousel snaps with the stock ScrollViewer and StackPanel; the type is optional because a mandatory type pulls the next button's ChangeView back from the far end");

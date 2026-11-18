@@ -18,6 +18,8 @@ $production += (Join-Path $repo 'src/FluentCode/Models/NativeUiMapSettings.cs')
 $production += (Join-Path $repo 'src/FluentCode/Services/Configuration/ConfigurationJson.cs')
 # WinUI-free renderer rules (colour contrast, % lengths, flex shares, icon glyphs) are unit-checked directly.
 $production += (Join-Path $repo 'src/FluentCode/Pages/OpenCode/NativeUi/NativeUiStyleMath.cs')
+# The numbers the card layout reads (gaps, paddings, fixed control sizes): WinUI-free, checked against the theme's.
+$production += (Join-Path $repo 'src/FluentCode/Pages/OpenCode/NativeUi/Layout/NativeUiMetrics.cs')
 $catalog = Join-Path $repo 'src/FluentCode/Services/NativeUi/catalog.json'
 # The locked map libraries target .NET 9; .NET 10 unifies their framework references.
 $arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', '/nowarn:CS1701', ('/out:"' + $assembly + '"'), ('/resource:"' + $catalog + '",FluentCode.NativeUi.catalog.json'))

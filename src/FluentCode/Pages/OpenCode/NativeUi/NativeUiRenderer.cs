@@ -111,21 +111,10 @@ internal sealed partial class NativeUiRenderer : IDisposable
     }
     private Visual Create(string type, string key, int depth)
     {
+        // Containers (Card, Col, Row, Box, Grid, Form, Spacer, Carousel) are in NativeUiRenderer.Containers.cs.
+        if (CreateContainer(type, key, depth) is { } container) return container;
         switch (type)
         {
-            case "Card":
-                var cardPanel = new StackPanel(); var card = new Border { Child = cardPanel }; var cardVisual = new Visual(card);
-                cardVisual.Apply = node => { Sync(cardPanel, Children(NativeUiTheme.Prop(node, "children"), key + "/children", depth + 1).Cast<UIElement>().ToArray()); NativeUiTheme.Card(card, cardPanel, node); };
-                return cardVisual;
-            case "Col":
-                var col = new StackPanel(); var colVisual = new Visual(col);
-                colVisual.Apply = node => { Sync(col, Children(NativeUiTheme.Prop(node, "children"), key + "/children", depth + 1).Cast<UIElement>().ToArray()); NativeUiTheme.Column(col, node); };
-                return colVisual;
-            case "Row":
-                var row = new Grid(); var rowVisual = new Visual(row);
-                row.SizeChanged += (_, _) => { if (!rowVisual.Disposed) { NativeUiTheme.Row(row, rowVisual.Model); ApplySpacers(row); } };
-                rowVisual.Apply = node => { Sync(row, Children(NativeUiTheme.Prop(node, "children"), key + "/children", depth + 1).Cast<UIElement>().ToArray()); NativeUiTheme.Row(row, node); ApplySpacers(row); };
-                return rowVisual;
             case "Title": case "Caption":
                 var title = new TextBlock(); var titleVisual = new Visual(title);
                 titleVisual.Apply = node => { title.Text = NativeUiTheme.String(node, "text"); NativeUiTheme.Text(title, node); };
