@@ -96,9 +96,10 @@ internal static class LayoutEngineTests
             "Grid columns for every width from 1 to 2000: at least one, never past the Grid's width, and with a least width no column below it unless it is the only one");
         var gridPanel = Source("Layout/NativeUiGridPanel.cs");
         Check(containers.Contains("var grid = new NativeUiGridPanel();", StringComparison.Ordinal) && !containers.Contains("grid.SizeChanged", StringComparison.Ordinal) && !containers.Contains("ColumnDefinitions", StringComparison.Ordinal)
-            && gridPanel.Contains("NativeUiStyleMath.GridTracks(width, Columns, MinChildWidth, Gap)", StringComparison.Ordinal) && !gridPanel.Contains("SizeChanged", StringComparison.Ordinal)
+            && gridPanel.Contains("NativeUiStyleMath.GridTracks(width, Columns, MinChildWidth, Gap)", StringComparison.Ordinal)
+            && gridPanel.Split("GridTracks(").Length == 2 && gridPanel.Contains("var count = _count; var track = Math.Max(0, (finalSize.Width - (count - 1) * Gap) / count);", StringComparison.Ordinal) && !gridPanel.Contains("SizeChanged", StringComparison.Ordinal)
             && containers.Contains("grid.Gap = HasGap(node) ? NativeUiTheme.Gap(P(node, \"gap\")) : NativeUiMetrics.Current.GridGap;", StringComparison.Ordinal),
-            "The Grid is a panel that finds its columns while it measures; its size handler is gone and its default gap comes from the look");
+            "The Grid is a panel that finds its columns while it measures, once, and arranges in those; its size handler is gone and its default gap comes from the look");
 
         // ---------------------------------------------------------------- the split of the renderer
         var owned = new[] { "Card", "Col", "Row", "Box", "Grid", "Form", "Spacer", "Carousel" };

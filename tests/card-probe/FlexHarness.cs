@@ -95,6 +95,38 @@ internal static partial class FlexHarness
         }
     }
 
+    // The product's Grid panel, measured just under the width at which two columns fit and arranged two device
+    // pixels wider (XAML can offer a panel less in measure than it gives it in arrange). The columns must be the ones
+    // the rows were measured for: every cell inside the panel, none on another, the panel as tall as its rows.
+    private static void Grids(Panel root, Canvas canvas, Action<string> log, double scale)
+    {
+        var type = ProbeApp.Product.GetType("FluentCode.Pages.OpenCode.NativeUiGridPanel");
+        if (type is null) { log("GRID this product build has no NativeUiGridPanel"); return; }
+        const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+        // Two columns of at least 260 with a gap of 24 need 544.
+        var edge = Math.Round(544 * scale);
+        foreach (var (name, measureAt, arrangeAt) in new[] { ("measured under the threshold, arranged over it", (edge - 1) / scale, (edge + 1) / scale), ("measured over, arranged under", (edge + 1) / scale, (edge - 1) / scale), ("both over", (edge + 1) / scale, (edge + 1) / scale), ("both under", (edge - 1) / scale, (edge - 1) / scale) })
+        {
+            var grid = (Panel)Activator.CreateInstance(type, true)!;
+            type.GetProperty("Columns", any)!.SetValue(grid, 2); type.GetProperty("MinChildWidth", any)!.SetValue(grid, 260d); type.GetProperty("Gap", any)!.SetValue(grid, 24d);
+            var cells = new List<Leaf>(); for (var index = 0; index < 4; index++) { var leaf = new Leaf(); cells.Add(leaf); grid.Children.Add(leaf); }
+            var squeeze = new Squeeze { MeasureAt = measureAt, ArrangeAt = arrangeAt }; squeeze.Children.Add(grid);
+            canvas.Children.Add(squeeze); root.UpdateLayout();
+            var boxes = cells.Select(cell => { var at = cell.TransformToVisual(grid).TransformPoint(new Point(0, 0)); return new Rect(at.X, at.Y, cell.ActualWidth, cell.ActualHeight); }).ToList();
+            var columns = boxes.Select(box => Math.Round(box.X)).Distinct().Count(); var rows = boxes.Select(box => Math.Round(box.Y)).Distinct().Count();
+            // What a cell needs at the width it got (the Leaf's own rule).
+            var cut = boxes.Count(box => box.Height < 20 * Math.Ceiling(300 / Math.Max(1, Math.Min(300, box.Width))) - 0.5);
+            // One device pixel of tolerance: XAML rounds each cell's edges to whole pixels, and two columns rounded up can
+            // pass the panel's own rounded edge by one (seen at 150 %).
+            var outside = boxes.Count(box => box.Bottom > grid.ActualHeight + 0.5 || box.Right > grid.ActualWidth + 1.05 / scale);
+            var edgeOver = boxes.Max(box => box.Right) - grid.ActualWidth;
+            var over = 0; for (var a = 0; a < boxes.Count; a++) for (var b = a + 1; b < boxes.Count; b++) { var both = boxes[a]; both.Intersect(boxes[b]); if (!both.IsEmpty && both.Width > 0.5 && both.Height > 0.5) over++; }
+            var empty = grid.ActualHeight - boxes.Max(box => box.Bottom);
+            var good = cut == 0 && outside == 0 && over == 0 && Math.Abs(empty) <= 0.5;
+            log(string.Create(CultureInfo.InvariantCulture, $"GRID {name}: measured at {measureAt:0.##}, arranged at {arrangeAt:0.##}: {columns} columns, {rows} rows, cells {string.Join(' ', boxes.Select(box => FormattableString.Invariant($"{box.Width:0.#}x{box.Height:0.#}")))}, panel {grid.ActualWidth:0.#}x{grid.ActualHeight:0.#} | cells cut {cut}, outside the panel {outside}, on another {over}, empty below the last row {empty:0.#}, last column past the panel's edge by {Math.Max(0, edgeOver):0.##} | {(good ? "consistent" : "INCONSISTENT")}"));
+            canvas.Children.Remove(squeeze); root.UpdateLayout();
+        }
+    }
     private static Panel Container(bool flex, bool row)
     {
         if (!flex) return new StackPanel { Orientation = row ? Orientation.Horizontal : Orientation.Vertical };
@@ -153,6 +185,7 @@ internal static partial class FlexHarness
                 log(string.Create(CultureInfo.InvariantCulture, $"SQUEEZE {(flex ? "flex" : kind)} {name}: measured at {measureAt:0.##}, arranged at {arrangeAt:0.##}: {Show(got)} | measured and arranged at {arrangeAt:0.##}: {Show(truth)} | {(Math.Abs(got.Below - got.Text) > 1 ? "LINE BELOW NOT UNDER THE TEXT (" + (got.Below < got.Text ? "overlaps it" : "gap") + ")" : "line below sits under the text")}"));
             }
         Rows(root, canvas, log, words);
+        Grids(root, canvas, log, scale);
         root.Children.Remove(canvas);
     }
 }

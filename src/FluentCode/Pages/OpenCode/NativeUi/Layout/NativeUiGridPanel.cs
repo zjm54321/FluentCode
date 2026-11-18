@@ -14,7 +14,9 @@ internal sealed partial class NativeUiGridPanel : Panel
     internal int Columns { get; set; } = 2;
     internal double MinChildWidth { get; set; }
     internal double Gap { get; set; }
+    // What the last measure found: the heights of the rows, and the number of columns they were grouped by.
     private double[] _rows = [];
+    private int _count = 1;
 
     private (int Count, double Track) Tracks(double width)
     {
@@ -34,14 +36,17 @@ internal sealed partial class NativeUiGridPanel : Panel
             Children[index].Measure(new Size(track, double.PositiveInfinity));
             rows[index / count] = Math.Max(rows[index / count], Children[index].DesiredSize.Height);
         }
-        _rows = rows; var height = Gap * Math.Max(0, rows.Length - 1);
+        _rows = rows; _count = count; var height = Gap * Math.Max(0, rows.Length - 1);
         foreach (var row in rows) height += row;
         return new Size(double.IsFinite(availableSize.Width) ? availableSize.Width : count * track + Gap * (count - 1), height);
     }
-    // Places the cells at the heights they reported in measure; nothing is measured here.
+    // Places the cells in the columns and at the heights the measure found; nothing is measured or counted again here.
+    // XAML can give a panel a few device pixels more than it offered in measure (docs/testing.md, -PxSweep), and
+    // a parent may arrange it at another width altogether: a count worked out again from this width could differ
+    // from the one the rows were grouped by. Only the columns' width follows the width given.
     protected override Size ArrangeOverride(Size finalSize)
     {
-        var (count, track) = NativeUiStyleMath.GridTracks(finalSize.Width, Columns, MinChildWidth, Gap); var top = 0d;
+        var count = _count; var track = Math.Max(0, (finalSize.Width - (count - 1) * Gap) / count); var top = 0d;
         for (var index = 0; index < Children.Count; index++)
         {
             var row = index / count; var height = row < _rows.Length ? _rows[row] : Children[index].DesiredSize.Height;
