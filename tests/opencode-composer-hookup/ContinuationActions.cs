@@ -90,14 +90,10 @@ internal static class ContinuationTests
             && OpenCodeContinuationPresentation.Describe(origin with { ObservedStage = null }, snapshotOnly, false, basis).StageView == OpenCodeContinuationStageView.Unknown
             && OpenCodeContinuationPresentation.Describe(origin, null, false, basis) is { HasStagedRevert: false, RestoredFileCount: 0, StageView: OpenCodeContinuationStageView.AsShown },
             "moved / not shown / unknown / gone are told apart");
-        // Same fact as the redo prompt: it asks exactly when the send does, for the same stage.
+        // The send asks exactly when the staged undo put files back (恢复 itself asks nothing any more).
         foreach (var stage in new[] { snapshotOnly, snapshotOnly with { FileCount = 1 }, snapshotOnly with { HasSnapshot = false } })
-        {
-            var redo = new OpenCodeRollbackPreviewPresentation(OpenCodeRollbackKind.Redo, null, stage.FileCount, false, false, true, basis);
-            Check(OpenCodeRollbackConfirmationState.RequiresPrompt(redo) == SessionControlContinuationRule.RestoredFiles(stage)
-                && SessionControlContinuationRule.SendsWithoutAsking(origin, stage, ComposerSubmissionKind.Prompt) != SessionControlContinuationRule.RestoredFiles(stage),
-                "redo and send ask about files for the same stages");
-        }
+            Check(SessionControlContinuationRule.SendsWithoutAsking(origin, stage, ComposerSubmissionKind.Prompt) != SessionControlContinuationRule.RestoredFiles(stage),
+                "send asks about files exactly for the stages that restored some");
 
         // One completion, first wins; closing never confirms.
         var closed = new OpenCodeContinuationConfirmationState(new(false, 1, basis));
@@ -335,7 +331,7 @@ internal static class ContinuationTests
             using var f = new NativeTests.Fixture();
             using var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test");
             Task action;
-            if (kind == "native") { await f.Page.StageNative(OpenCodeComposerClientActionKind.Undo, "undo"); action = f.Page.RunNative(); }
+            if (kind == "native") { await f.Page.StageNative(OpenCodeComposerClientActionKind.ChooseModel, "models"); action = f.Page.RunNative(); }
             else { f.Page.SetWorking(); action = f.Page.StopDirect(); }
             f.Page.ObserveText("withheld while gate pending"); lease.Dispose(); await action;
             Check(f.Http.Posts == 0, "native/actual Stop checks published unflushed input at final guard");
@@ -385,22 +381,26 @@ internal static class ContinuationTests
         }
         foreach (var originLost in new[] { false, true })
         {
+            // r29-u: a stage whose reply is lost. The session state settles it wherever the page is by then;
+            // only the page that still shows that session changes what it shows.
             using var f = new NativeTests.Fixture(); var response = Program.Signal<HttpResponseMessage>();
+            f.Page.ApplyHistory(new() { new() { Id = "msg_newer", Type = "user", Text = "newer text" } });
             f.Mutation = _ => response.Task;
             await f.Page.StageNative(OpenCodeComposerClientActionKind.Undo, "undo"); var action = f.Page.RunNative();
             var epoch = f.Page.Epoch;
             if (originLost) { f.Page.Switch("ses_other"); epoch = f.Page.Epoch; }
+            f.Stage = "{\"messageID\":\"msg_newer\"}";
             response.SetException(new HttpRequestException("synthetic lost rollback response")); await action;
-            Check(f.Http.Posts == 1 && (originLost ? f.Page.Epoch == epoch : f.Page.Epoch > epoch && f.Page.HistoryNeedsState),
-                "uncertain started rollback invalidates only its live origin and requires boundary reconciliation");
+            Check(f.Http.Posts == 1 && (originLost ? f.Page.Epoch == epoch && f.Page.Messages.Count == 0 : f.Page.Epoch > epoch && f.Page.Boundary == "msg_newer"),
+                "a lost reply is settled by the state read; a page that moved on shows nothing of it");
             using var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test");
-            Check(lease.GetSessionControlProtection() is not null, "uncertain rollback keeps exact protection; no retry/unlock");
+            Check(lease.GetSessionControlProtection() is null && lease.CanSubmitComposer(), "no protection is left, whether or not the page still shows that session");
         }
         using (var f = new NativeTests.Fixture())
         {
+            // Nothing to undo: nothing is sent and the history on screen is not invalidated.
             await f.Page.StageNative(OpenCodeComposerClientActionKind.Undo, "undo"); var epoch = f.Page.Epoch;
-            OpenCodeRollbackConfirmationDialog.Next = p => Task.FromResult(new OpenCodeRollbackConfirmationResult(OpenCodeRollbackOutcome.Cancelled, p, false));
-            await f.Page.RunNative(); Check(f.Http.Posts == 0 && f.Page.Epoch == epoch, "cancelled/not-started rollback does not invalidate history");
+            await f.Page.RunNative(); Check(f.Http.Posts == 0 && f.Page.Epoch == epoch, "a rollback that did not start does not invalidate history");
         }
     }
 }

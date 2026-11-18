@@ -462,8 +462,8 @@ internal sealed class OpenCodeComposerCommandMenuSession
         OpenCodeComposerClientActionKind.ChooseSession => "回到主页切换会话",
         OpenCodeComposerClientActionKind.ChooseAgent => "切换智能体",
         OpenCodeComposerClientActionKind.ChooseModel => "切换本会话的模型",
-        OpenCodeComposerClientActionKind.Undo => "撤回上一条消息，放回输入框",
-        OpenCodeComposerClientActionKind.Redo => "恢复刚撤回的消息",
+        OpenCodeComposerClientActionKind.Undo => "撤回上一条消息，文件一起改回；运行中会先停止",
+        OpenCodeComposerClientActionKind.Redo => "恢复全部已撤回的消息",
         OpenCodeComposerClientActionKind.EditDraft => "在全屏编辑器中编辑草稿",
         OpenCodeComposerClientActionKind.SideQuestion => "顺带问一句，不写入会话记录", // = OpenCodeSideQuestionPolicy.Description
         _ => "本机操作",
@@ -498,7 +498,6 @@ internal sealed class OpenCodeComposerCommandMenuSession
         {
             OpenCodeComposerClientActionKind.NewSession or OpenCodeComposerClientActionKind.ChooseSession
                 or OpenCodeComposerClientActionKind.ChooseAgent => "需要先清空输入框、已选命令和附件",
-            OpenCodeComposerClientActionKind.Undo => "需要输入框、已选命令和附件都为空",
             _ => "当前不可用",
         };
     }

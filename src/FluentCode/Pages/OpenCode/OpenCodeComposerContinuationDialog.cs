@@ -29,13 +29,13 @@ internal static class OpenCodeComposerContinuationDialog
         if (owner is null || dispatcher is null) return state.FailOwner();
         if (cancellation.IsCancellationRequested) { state.MarkStale(); return state.Finish(); }
 
-        // Same measures as the undo prompt, so the two steps of one journey look like one family.
+        // The measures of the app's other small confirmations (delete session).
         var body = new StackPanel { Spacing = 12, MinWidth = 320, MaxWidth = 480 };
         var summary = OpenCodeInteractionUi.StyledText(state.Summary, OpenCodeInteractionUi.BodyStyleKey);
         AutomationProperties.SetAutomationId(summary, "OpenCodeContinuationSummary");
         body.Children.Add(summary);
         foreach (var caution in state.Cautions())
-            body.Children.Add(OpenCodeRollbackConfirmationDialog.CautionLine(caution,
+            body.Children.Add(OpenCodeDialogCaution.Line(caution,
                 caution == state.CommandNote ? "OpenCodeContinuationCommandNote" : "OpenCodeContinuationStageNote"));
 
         var dialog = new ContentDialog

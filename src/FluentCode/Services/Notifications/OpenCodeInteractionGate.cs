@@ -220,6 +220,22 @@ public sealed class OpenCodeInteractionGate
             _sessionControl = null;
         }
 
+        /// <summary>
+        /// A 撤回 / 恢复 whose reply was lost leaves its protection here until the session's state has been read:
+        /// the session's <c>revert</c> field says whether it happened, so one successful read answers it. Call under
+        /// this lease after that read. Clears exactly that operation and only those two kinds; every other retained
+        /// unknown (send, stop, model, plugin, continuation) is left as it is.
+        /// </summary>
+        public void ResolveRevertUnknown(Guid operationId)
+        {
+            if (_mutation is not null || _agentSwitch is not null || _composerSubmission is not null || _sessionControl is not null)
+                throw new InvalidOperationException("Mutation in progress.");
+            if (operationId == Guid.Empty || State.ControlUnknown is not { } protection || protection.OperationId != operationId
+                || protection.Kind is not (SessionControlKind.StageRevert or SessionControlKind.ClearRevert))
+                throw new InvalidOperationException("No unresolved revert to settle.");
+            State.ControlUnknown = null;
+        }
+
         /// <summary>Explicit local acknowledgement of exactly one plugin operation. Not success/retry proof.</summary>
         public bool TryAcknowledgePluginMutation(Guid operationId, SessionControlKind kind, string targetFingerprint)
         {

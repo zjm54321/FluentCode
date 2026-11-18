@@ -43,6 +43,17 @@ internal static class NativeTests
         internal string? Model, Stage;
         internal string Agent = "old_agent";
         internal bool Running;
+        // r29-u: Busy = the server runs the session (stage/clear answer 409 until a wait has answered);
+        // WakeAfterWait = something starts it again right after the wait; Queued = user prompts waiting in the inbox.
+        internal bool Busy, WakeAfterWait;
+        internal int Queued;
+        internal int Mark;
+        internal IEnumerable<string> Since => Http.Calls.Skip(Mark);
+        internal int Reads(string suffix) => Since.Count(call => call.StartsWith("GET ", StringComparison.Ordinal) && call.EndsWith(suffix, StringComparison.Ordinal));
+        // DrainView first: text an earlier 撤回 wrote into the input box is rendered before the next gesture, as on screen.
+        internal async Task Undo(string draft = "") { Page.DrainView(); await Page.StageNative(OpenCodeComposerClientActionKind.Undo, "undo", draft); Mark = Http.Calls.Count; await Page.RunNative(); }
+        internal async Task Redo(string draft = "") { Page.DrainView(); await Page.StageNative(OpenCodeComposerClientActionKind.Redo, "redo", draft); Mark = Http.Calls.Count; await Page.RunNative(); }
+        internal Task MenuUndo(string messageId) { Mark = Http.Calls.Count; return Page.RunMenuUndo(messageId); }
         internal string? LastMutationBody;
         internal string? LastMutationPath;
         internal readonly List<string> MutationPaths = new();
@@ -58,7 +69,6 @@ internal static class NativeTests
             Client = Create(); Source = new("native-" + Guid.NewGuid(), 7, Create); Page = new(Source, Client);
             OpenCodeModelPickerDialog.Next = p => Task.FromResult(new OpenCodeModelPickerResult(OpenCodeModelPickerOutcome.Cancelled, null, p));
             OpenCodeVariantPickerDialog.Next = p => Task.FromResult(new OpenCodeModelPickerResult(OpenCodeModelPickerOutcome.Cancelled, null, p));
-            OpenCodeRollbackConfirmationDialog.Next = p => Task.FromResult(new OpenCodeRollbackConfirmationResult(OpenCodeRollbackOutcome.Confirmed, p, false));
             OpenCodeDraftEditorDialog.Next = (_, _) => Task.FromResult(new OpenCodeDraftEditorResult(OpenCodeDraftEditorOutcome.Cancelled, null));
             OpenCodeComposerContinuationDialog.Next = p => Task.FromResult(new OpenCodeContinuationResult(OpenCodeContinuationOutcome.Cancelled, p));
         }
@@ -72,6 +82,10 @@ internal static class NativeTests
                 LastMutationBody = Http.Body;
                 LastMutationPath = path; MutationPaths.Add(path);
                 if (Mutation is not null) return Mutation(r);
+                if (path.EndsWith("/wait")) { Busy = WakeAfterWait; return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent)); }
+                if (Busy && (path.EndsWith("/revert/stage") || path.EndsWith("/revert")))
+                    return Task.FromResult(new HttpResponseMessage((HttpStatusCode)409) { Content = new StringContent(
+                        "{\"_tag\":\"SessionBusyError\",\"message\":\"Session is busy\",\"sessionID\":\"ses_test\"}", System.Text.Encoding.UTF8, "application/json") });
                 if (path.EndsWith("/revert/stage")) { using var body = JsonDocument.Parse(Http.Body!); Stage = "{\"messageID\":" + body.RootElement.GetProperty("messageID").GetRawText() + "}"; return Task.FromResult(Program.Json("{\"data\":" + Stage + "}")); }
                 if (path.EndsWith("/revert")) Stage = null;
                 if (path.EndsWith("/model")) { using var body = JsonDocument.Parse(Http.Body!); Model = body.RootElement.GetProperty("model").GetRawText(); }
@@ -90,6 +104,8 @@ internal static class NativeTests
                 "/api/agent" => "{\"location\":{\"directory\":\"/synthetic\"},\"data\":[{\"id\":\"next_agent\",\"name\":\"Next\",\"mode\":\"primary\",\"hidden\":false,\"request\":{},\"permissions\":{}}]}",
                 "/api/session/ses_test" => "{\"data\":{\"id\":\"ses_test\",\"agent\":\"" + Agent + "\",\"projectID\":\"p\",\"cost\":0,\"tokens\":{},\"time\":{\"created\":1,\"updated\":3},\"location\":{\"directory\":\"/synthetic\"}" + (Model is null ? "" : ",\"model\":" + Model) + (Stage is null ? "" : ",\"revert\":" + Stage) + "}}",
                 _ when path.EndsWith("/message") => History,
+                _ when path.EndsWith("/inbox") && Queued > 0 => "{\"data\":[" + string.Join(",", Enumerable.Range(0, Queued).Select(i =>
+                    "{\"id\":\"inb_q" + i + "\",\"sessionID\":\"ses_test\",\"type\":\"user\",\"payload\":{\"text\":\"queued\"}}")) + "]}",
                 _ when path.EndsWith("/inbox") || path.EndsWith("/permission") || path.EndsWith("/form") => "{\"data\":[]}",
                 _ => throw new Exception("Unexpected offline route " + path),
             };
@@ -280,245 +296,278 @@ internal static class NativeTests
             Check(f.Page.Snapshot.Text == "keep native combo draft" && f.Page.Working == 0, "native ComboBox preserves draft and never starts a send");
         }
     }
-    // r20-U: what the one prompt says and confirms (WinUI-free state; the dialog only renders it).
-    private static void RollbackPromptModel()
-    {
-        object text = new(), files = new();
-        var plain = new OpenCodeRollbackPreviewPresentation(OpenCodeRollbackKind.Undo, "newer text", 0,
-            false, false, true, text) { FilesIdentity = files };
-        var state = new OpenCodeRollbackConfirmationState(plain);
-        Check(OpenCodeRollbackConfirmationState.RequiresPrompt(plain) && state.CanConfirm && state.ConfirmIsDefault
-            && state.Cautions().Count == 0 && state.OffersFileRestoration && !state.RestoreFiles,
-            "plain undo: one light prompt, nothing to warn about, files off by default");
-        // The prompt must not promise more than the server keeps: the next message makes a staged undo final.
-        Check(state.Summary.Contains("发送下一条消息之前", StringComparison.Ordinal) && state.Summary.Contains("恢复撤回", StringComparison.Ordinal),
-            "the undo sentence says until when it can be taken back");
-        Check(ReferenceEquals(state.Confirm().ConfirmedIdentity, text), "unticked undo confirms the text-only preview");
-        state.SetRestoreFiles(true);
-        Check(state.RestoreFiles && ReferenceEquals(state.Confirm().ConfirmedIdentity, files)
-            && ReferenceEquals(state.Confirm().Preview, plain), "ticked undo confirms the with-files preview of the same prompt");
-        var noFiles = new OpenCodeRollbackConfirmationState(plain with { FilesIdentity = null });
-        noFiles.SetRestoreFiles(true);
-        Check(!noFiles.OffersFileRestoration && !noFiles.RestoreFiles && ReferenceEquals(noFiles.Confirm().ConfirmedIdentity, text),
-            "file restoration cannot be chosen when its preview was not prepared");
-        Check(OpenCodeRollbackConfirmationState.ConfirmWithoutPrompt(plain).Outcome == OpenCodeRollbackOutcome.Cancelled,
-            "undo is never confirmed without its prompt");
-        var references = new OpenCodeRollbackConfirmationState(plain with { TargetHasNonTextReferences = true });
-        Check(references.CanConfirm && !references.ConfirmIsDefault && references.Cautions().Single() == references.TextOnlyNote
-            && references.TextOnlyNote!.Contains("只有文字"), "non-text references are told in the same prompt, without a second tick");
-        var unknownReferences = new OpenCodeRollbackConfirmationState(plain with { ReferencesIncomplete = true });
-        Check(unknownReferences.TextOnlyNote is { } unknownNote && unknownNote != references.TextOnlyNote && unknownNote.Contains("只有文字"),
-            "unknown references are stated as unknown, not as absent");
-        var draft = new OpenCodeRollbackConfirmationState(plain with { DraftEmpty = false });
-        Check(draft.BlockingReason is not null && !draft.CanConfirm && !draft.ConfirmIsDefault
-            && draft.Confirm() is { Outcome: OpenCodeRollbackOutcome.Cancelled, ConfirmedIdentity: null }, "a non-empty draft still blocks undo");
-        var redo = plain with { Kind = OpenCodeRollbackKind.Redo, TargetText = null, FilesIdentity = null };
-        var direct = OpenCodeRollbackConfirmationState.ConfirmWithoutPrompt(redo);
-        Check(!OpenCodeRollbackConfirmationState.RequiresPrompt(redo) && direct.Outcome == OpenCodeRollbackOutcome.Confirmed && !direct.RestoreFiles
-            && ReferenceEquals(direct.Preview, redo) && ReferenceEquals(direct.ConfirmedIdentity, text),
-            "plain redo needs no prompt and confirms exactly the preview just read");
-        var redoFiles = redo with { PriorStageFileCount = 2 };
-        var risky = new OpenCodeRollbackConfirmationState(redoFiles);
-        Check(OpenCodeRollbackConfirmationState.RequiresPrompt(redoFiles) && !risky.ConfirmIsDefault && risky.Cautions().Single() == risky.FileEffectNote
-            && risky.FileEffectNote!.Contains("2 个文件")
-            && OpenCodeRollbackConfirmationState.ConfirmWithoutPrompt(redoFiles).Outcome == OpenCodeRollbackOutcome.Cancelled,
-            "redo that changes files back still asks once and says how many");
-        var further = new OpenCodeRollbackConfirmationState(plain with { PriorStageFileCount = 1 });
-        Check(further.CanConfirm && !further.ConfirmIsDefault && further.Cautions().Single() == further.FileEffectNote
-            && further.FileEffectNote != risky.FileEffectNote && further.FileEffectNote!.Contains("不管是否勾选“" + OpenCodeRollbackConfirmationState.RestoreFilesLabel + "”"),
-            "a further undo after one that restored files says those files are rewritten whether or not the box is ticked");
-    }
-    // r20-U: one undo asks once. On 9ef16e2 ticking "同时恢复文件" re-opened the same dialog (dialogs=2).
-    private static async Task SingleRollbackPrompt()
-    {
-        using var f = new Fixture();
-        var opens = 0;
-        OpenCodeRollbackPreviewPresentation? shown = null;
-        OpenCodeRollbackConfirmationDialog.Next = p =>
-        {
-            opens++; shown = p;
-            return Task.FromResult(new OpenCodeRollbackConfirmationResult(OpenCodeRollbackOutcome.Confirmed, p, true));
-        };
-        await f.Page.StageNative(OpenCodeComposerClientActionKind.Undo, "undo"); await f.Page.RunNative();
-        Check(opens == 1, $"undo with file restoration asks exactly once (dialogs={opens})");
-        Check(shown!.Identity is SessionControlPreview { Request.Files: false } textOnly
-            && shown!.FilesIdentity is SessionControlPreview { Request.Files: true } withFiles
-            && textOnly.Target?.Id == "msg_newer" && withFiles.Target?.Fingerprint == textOnly.Target?.Fingerprint
-            && withFiles.State.Fingerprint == textOnly.State.Fingerprint && withFiles.Fingerprint != textOnly.Fingerprint,
-            "both choices of the one prompt were read beforehand for the same target, each with its own fingerprint");
-        Check(f.Http.Posts == 1 && f.LastMutationBody == "{\"messageID\":\"msg_newer\",\"files\":true}",
-            "the with-files choice confirmed in that one dialog is the one executed");
-        Check(f.Page.Snapshot.Text == "newer text" && f.Page.Messages.Count == 0,
-            "a successful undo shows its result in the input box, with no notice: " + string.Join(";", f.Page.Messages));
-    }
-    private static Task<OpenCodeRollbackConfirmationResult> Confirm(OpenCodeRollbackPreviewPresentation p, bool files = false)
-        => Task.FromResult(new OpenCodeRollbackConfirmationResult(OpenCodeRollbackOutcome.Confirmed, p, files));
-    // What the installed kernel leaves staged: every undo in a git project carries a snapshot; the file list is
-    // filled only when that undo restored files, and only those entries are rewritten by a redo or a further undo.
-    private const string SnapshotOnlyStage = "{\"messageID\":\"msg_newer\",\"snapshot\":\"snap\",\"files\":[]}";
+    // r29-u. 撤回 / 恢复 on the page: no dialog, the message the user sent himself, text added to the draft.
     private const string FileStage = "{\"messageID\":\"msg_newer\",\"snapshot\":\"snap\",\"files\":["
         + "{\"file\":\"a.txt\",\"patch\":\"\",\"additions\":1,\"deletions\":0,\"status\":\"modified\"}]}";
-    // r20-U: the plain cases are as light as they can responsibly be, and say nothing afterwards.
-    private static async Task PlainRollbackPrompts()
+    private static OpenCodeMessage Row(string id, string type, string? text = null) => new() { Id = "msg_" + id, Type = type, Text = text };
+    private static OpenCodeMessage UserRow(string id) => Row(id, "user", id + " text");
+    // A row the app sent in the user's name: every text part is marked synthetic, so it is drawn as a notice.
+    private static OpenCodeMessage MachineRow(string id) => new()
     {
+        Id = "msg_" + id, Type = "user", Text = BackgroundNotice,
+        Content = new() { new() { Type = "text", Text = BackgroundNotice, Synthetic = true } },
+    };
+    private const string BackgroundNotice = "User requested that active blocking work be moved to the background.\n\nBackgrounded work:\n- subagent: Background work"
+        + "\n\nThe backgrounded work is still unfinished. Move on to other work if you can. If there is nothing else useful to do, finish your response. Do not wait, sleep, poll, or report the backgrounded work as complete until a later completion notification is added to the conversation.";
+    private static OpenCodeMessage[] Usual => new[] { UserRow("older"), Row("a1", "assistant"), UserRow("newer"), Row("a2", "assistant"), Row("idle", "idle") };
+    private static async Task<bool> Unprotected(Fixture f)
+    {
+        using var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test");
+        return lease.GetSessionControlProtection() is null && lease.CanControlSession() && lease.CanSubmitComposer();
+    }
+    private static string Notices(Fixture f) => string.Join(";", f.Page.Messages);
+    private static HttpResponseMessage Refusal(int status, string tag, string extra = "")
+        => new((HttpStatusCode)status) { Content = new StringContent("{\"_tag\":\"" + tag + "\",\"message\":\"not echoed\",\"sessionID\":\"ses_test\"" + extra + "}", System.Text.Encoding.UTF8, "application/json") };
+
+    private static async Task UndoTargets()
+    {
+        Check(OpenCodeMessageRollbackPolicy.IsRegularUserMessage(UserRow("a")) && !OpenCodeMessageRollbackPolicy.IsRegularUserMessage(Row("a", "assistant", "x"))
+            && !OpenCodeMessageRollbackPolicy.IsRegularUserMessage(new OpenCodeMessage { Id = "msg_i", Type = "user", Text = "SLIM_INTERNAL_INITIATOR run" })
+            && !OpenCodeMessageRollbackPolicy.IsRegularUserMessage(new OpenCodeMessage { Type = "user", Text = "no id" })
+            && !OpenCodeMessageRollbackPolicy.IsRegularUserMessage(MachineRow("n")) && !OpenCodeMessageRollbackPolicy.IsRegularUserMessage(null),
+            "only a message the user sent himself is a target: not an assistant row, not an internal initiator, not the 转入后台 notice, not a row without an id");
         using (var f = new Fixture())
         {
-            var opens = 0;
-            OpenCodeRollbackConfirmationDialog.Next = p => { opens++; return Confirm(p); };
-            await f.Page.StageNative(OpenCodeComposerClientActionKind.Undo, "undo"); await f.Page.RunNative();
-            Check(opens == 1 && f.Http.Posts == 1 && f.LastMutationBody == "{\"messageID\":\"msg_newer\",\"files\":false}"
-                && f.Page.Snapshot.Text == "newer text" && f.Page.Messages.Count == 0,
-                $"plain undo: one prompt, files left alone, text back in the input box, no notice (dialogs={opens}, notices={string.Join(";", f.Page.Messages)})");
+            // /undo with a draft: the newest message the user sent goes; its text is added after one blank line.
+            f.Page.ApplyHistory(Usual.ToList());
+            int epoch = (int)f.Page.Epoch, refreshes = f.Page.Refreshes;
+            await f.Undo("my draft");
+            Check(f.Http.Posts == 1 && f.LastMutationPath == "/api/session/ses_test/revert/stage" && f.LastMutationBody == "{\"messageID\":\"msg_newer\"}",
+                "one request, the message only, files left to the server: " + f.LastMutationBody + " posts=" + f.Http.Posts);
+            Check(f.Since.SequenceEqual(new[] { "GET /api/session/ses_test/inbox", "POST /api/session/ses_test/revert/stage" }),
+                "no history, permission, question, activity or state read: one queue read, one stage: " + string.Join(" ", f.Since));
+            Check(f.Page.Snapshot.Text == "my draft\n\nnewer text" && f.Page.Messages.Count == 0,
+                "text in the input box does not refuse 撤回; the withdrawn text follows it: [" + f.Page.Snapshot.Text + "] " + Notices(f));
+            Check(f.Page.Epoch == epoch + 1 && f.Page.Boundary == "msg_newer" && f.Page.AckInvalidations == 1 && !f.Page.HistoryNeedsState && f.Page.Refreshes == refreshes + 1,
+                "the accepted boundary is shown at once and the messages are read again");
+            Check(await Unprotected(f), "nothing stays protected");
+            // The refresh brings the same rows; they are cut at the boundary. A second /undo steps one message back.
+            f.Page.ApplyHistory(Usual.ToList());
+            Check(f.Page.VisibleIds.SequenceEqual(new[] { "msg_older", "msg_a1" }), "staged tail is not shown");
+            await f.Undo("second draft");
+            Check(f.Http.Posts == 2 && f.LastMutationBody == "{\"messageID\":\"msg_older\"}" && f.Page.Boundary == "msg_older"
+                && f.Page.Snapshot.Text == "second draft\n\nolder text" && f.Page.Messages.Count == 0,
+                "a second /undo steps back without a 恢复 between: " + f.LastMutationBody + " [" + f.Page.Snapshot.Text.Replace("\n", "|") + "] posts=" + f.Http.Posts + " " + Notices(f) + " " + string.Join(" ", f.Since));
         }
         using (var f = new Fixture())
         {
-            f.Stage = "{\"messageID\":\"msg_newer\"}";
-            var opens = 0;
-            OpenCodeRollbackConfirmationDialog.Next = p => { opens++; return Confirm(p); };
-            await f.Page.StageNative(OpenCodeComposerClientActionKind.Redo, "redo"); await f.Page.RunNative();
-            Check(opens == 0 && f.Http.Posts == 1 && f.LastMutationPath == "/api/session/ses_test/revert" && f.Stage is null
-                && f.Page.Messages.Count == 0,
-                $"plain redo: no prompt and no notice (dialogs={opens}, notices={string.Join(";", f.Page.Messages)})");
+            // /undo skips rows the app sent in the user's name, however new they are.
+            f.Page.ApplyHistory(new() { UserRow("older"), Row("a1", "assistant"), UserRow("newer"), MachineRow("notice"),
+                new() { Id = "msg_init", Type = "user", Text = "SLIM_INTERNAL_INITIATOR continue" }, Row("idle", "idle") });
+            await f.Undo();
+            Check(f.LastMutationBody == "{\"messageID\":\"msg_newer\"}" && f.Page.Snapshot.Text == "newer text",
+                "/undo takes the newest message the user sent himself, not a machine row: " + f.LastMutationBody);
         }
         using (var f = new Fixture())
         {
-            f.Stage = SnapshotOnlyStage;
-            var opens = 0;
-            OpenCodeRollbackConfirmationDialog.Next = p => { opens++; return Confirm(p); };
-            await f.Page.StageNative(OpenCodeComposerClientActionKind.Redo, "redo"); await f.Page.RunNative();
-            Check(opens == 0 && f.Http.Posts == 1 && f.Stage is null && f.Page.Messages.Count == 0,
-                $"redo of an undo that kept a snapshot but changed no file is still plain (dialogs={opens}, notices={string.Join(";", f.Page.Messages)})");
+            // The menu of any of his bubbles: that message, not the newest one.
+            f.Page.ApplyHistory(Usual.ToList());
+            await f.MenuUndo("msg_older");
+            Check(f.Http.Posts == 1 && f.LastMutationBody == "{\"messageID\":\"msg_older\"}" && f.Page.Boundary == "msg_older"
+                && f.Page.Snapshot.Text == "older text" && f.Page.Messages.Count == 0, "an older message is a target: " + f.LastMutationBody + " " + Notices(f));
         }
         using (var f = new Fixture())
         {
-            f.Stage = FileStage;
-            var opens = 0; OpenCodeRollbackPreviewPresentation? shown = null;
-            OpenCodeRollbackConfirmationDialog.Next = p => { opens++; shown = p; return Confirm(p); };
-            await f.Page.StageNative(OpenCodeComposerClientActionKind.Redo, "redo"); await f.Page.RunNative();
-            Check(opens == 1 && shown is { Kind: OpenCodeRollbackKind.Redo, PriorStageFileCount: 1, FilesIdentity: null }
-                && f.Http.Posts == 1 && f.Stage is null && f.Page.Messages.Count == 0,
-                $"redo after an undo that changed files asks once (dialogs={opens}, notices={string.Join(";", f.Page.Messages)})");
+            // His last message is on an older page: /undo reads back for it, one page at a time, and stops when found.
+            f.Page.ApplyHistory(new() { MachineRow("n1"), Row("a9", "assistant"), Row("idle", "idle") }, "cursor-1");
+            f.History = "{\"data\":[{\"id\":\"msg_a5\",\"type\":\"assistant\",\"time\":{\"created\":2}},{\"id\":\"msg_far\",\"type\":\"user\",\"time\":{\"created\":1},\"text\":\"far text\"}],\"cursor\":{\"next\":\"cursor-2\"}}";
+            await f.Undo();
+            Check(f.Reads("/message") == 1 && f.LastMutationBody == "{\"messageID\":\"msg_far\"}" && f.Page.Snapshot.Text == "far text",
+                "one older page was enough; the search stopped there: reads=" + f.Reads("/message") + " " + f.LastMutationBody + " " + Notices(f));
         }
         using (var f = new Fixture())
         {
-            // A further undo while the staged one restored a file: still one prompt, now with the file caution.
-            f.Stage = FileStage;
-            var opens = 0; OpenCodeRollbackPreviewPresentation? shown = null;
-            OpenCodeRollbackConfirmationDialog.Next = p => { opens++; shown = p; return Confirm(p); };
-            await f.Page.StageNative(OpenCodeComposerClientActionKind.Undo, "undo"); await f.Page.RunNative();
-            Check(opens == 1 && shown is { Kind: OpenCodeRollbackKind.Undo, PriorStageFileCount: 1, FilesIdentity: not null }
-                && new OpenCodeRollbackConfirmationState(shown!) is { FileEffectNote: not null, ConfirmIsDefault: false }
-                && f.Http.Posts == 1 && f.LastMutationBody == "{\"messageID\":\"msg_older\",\"files\":false}"
-                && f.Page.Snapshot.Text == "older text" && f.Page.Messages.Count == 0,
-                $"a further undo after one that restored files: one prompt with the file caution (dialogs={opens}, body={f.LastMutationBody}, text={f.Page.Snapshot.Text}, notices={string.Join(";", f.Page.Messages)})");
+            f.Page.ApplyHistory(new() { MachineRow("n1"), Row("idle", "idle") }, "cursor-1");
+            f.OnGet = path => { if (path.EndsWith("/message")) throw new HttpRequestException("synthetic older page failure"); };
+            await f.Undo();
+            Check(f.Http.Posts == 0 && f.Reads("/message") == 1 && f.Page.Messages.Last().StartsWith("没有撤回没能读到更早的消息", StringComparison.Ordinal),
+                "one older page that cannot be read ends the search: no loop, nothing sent: " + Notices(f));
         }
         using (var f = new Fixture())
         {
-            f.History = f.History.Replace("\"text\":\"newer text\"", "\"text\":\"newer text\",\"agents\":[{\"name\":\"agent\"}]");
-            var opens = 0; OpenCodeRollbackPreviewPresentation? shown = null;
-            OpenCodeRollbackConfirmationDialog.Next = p => { opens++; shown = p; return Confirm(p); };
-            await f.Page.StageNative(OpenCodeComposerClientActionKind.Undo, "undo"); await f.Page.RunNative();
-            Check(opens == 1 && shown is { TargetHasNonTextReferences: true }
-                && new OpenCodeRollbackConfirmationState(shown!).TextOnlyNote is not null
-                && f.Http.Posts == 1 && f.Page.Snapshot.Text == "newer text" && f.Page.Messages.Count == 0,
-                $"a message with references: the same single prompt says only text comes back (dialogs={opens}, notices={string.Join(";", f.Page.Messages)})");
+            f.Page.ApplyHistory(new() { MachineRow("n1"), Row("a1", "assistant"), Row("idle", "idle") });
+            await f.Undo();
+            Check(f.Http.Posts == 0 && !f.Since.Any() && f.Page.Messages.Single() == "没有撤回这个会话里没有可以撤回的消息。",
+                "a whole history without a message of his: said so, nothing sent: " + Notices(f));
+        }
+        using (var f = new Fixture())
+        {
+            await f.Undo();
+            Check(f.Http.Posts == 0 && f.Page.Messages.Single() == "没有撤回消息还没有读完，请稍后再试。", "history not read yet is not called empty: " + Notices(f));
         }
     }
-    // r20-U: a notice appears only when the rollback did not happen or its outcome is unknown; it never implies success.
-    private static async Task RollbackOutcomeNotices()
+
+    private static async Task UndoWhileRunning()
     {
-        using (var f = new Fixture())
+        using (var f = new Fixture { Busy = true })
         {
-            f.Mutation = _ => Task.FromResult(new HttpResponseMessage((HttpStatusCode)409)
-            {
-                Content = new StringContent("{\"_tag\":\"SessionBusyError\",\"message\":\"not echoed\",\"sessionID\":\"ses_test\"}",
-                    System.Text.Encoding.UTF8, "application/json"),
-            });
-            await f.Page.StageNative(OpenCodeComposerClientActionKind.Undo, "undo"); await f.Page.RunNative();
-            Check(f.Http.Posts == 1 && f.Page.Messages.Count == 1 && f.Page.Messages[0].StartsWith("服务器拒绝了撤回", StringComparison.Ordinal)
-                && !f.Page.Messages[0].Contains("not echoed") && f.Page.Snapshot.Text.Length == 0,
-                "a refusal is one plain notice: no retry, no server text, no draft write: " + string.Join(";", f.Page.Messages));
-            using var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test");
-            Check(lease.GetSessionControlProtection() is null, "a verified refusal releases its protection");
+            f.Page.ApplyHistory(Usual.ToList()); f.Page.SetWorking();
+            await f.Undo();
+            Check(f.MutationPaths.SequenceEqual(new[] { "/api/session/ses_test/interrupt", "/api/experimental/session/ses_test/wait", "/api/session/ses_test/revert/stage" })
+                && f.Page.Boundary == "msg_newer" && f.Page.Snapshot.Text == "newer text" && f.Page.Messages.Count == 0 && await Unprotected(f),
+                "running: interrupt, wait, stage: " + string.Join(" ", f.MutationPaths) + " " + Notices(f));
         }
-        using (var f = new Fixture())
+        using (var f = new Fixture { Busy = true })
         {
-            f.Mutation = _ => Task.FromException<HttpResponseMessage>(new HttpRequestException("synthetic lost rollback response"));
-            await f.Page.StageNative(OpenCodeComposerClientActionKind.Undo, "undo"); await f.Page.RunNative();
-            Check(f.Http.Posts == 1 && f.Page.Messages.Count == 1 && f.Page.Messages[0].StartsWith("撤回结果未知", StringComparison.Ordinal)
-                && f.Page.Messages[0].Contains("不会自动重试") && f.Page.Snapshot.Text.Length == 0,
-                "an unknown outcome is said as unknown: one notice, no retry, nothing written back: " + string.Join(";", f.Page.Messages));
-            using var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test");
-            Check(lease.GetSessionControlProtection() is not null, "an unknown outcome keeps its protection");
+            // The page shows no run, the server has one. /undo stops it (its description says so) and goes on.
+            f.Page.ApplyHistory(Usual.ToList());
+            await f.Undo();
+            Check(f.MutationPaths.Select(path => path[(path.LastIndexOf('/') + 1)..]).SequenceEqual(new[] { "stage", "interrupt", "wait", "stage" })
+                && f.Page.Boundary == "msg_newer" && f.Page.Messages.Count == 0, "/undo on a run the page had not seen: " + string.Join(" ", f.MutationPaths));
         }
-        using (var f = new Fixture())
+        using (var f = new Fixture { Busy = true })
         {
-            OpenCodeRollbackConfirmationDialog.Next = p =>
-            {
-                f.Stage = "{\"messageID\":\"msg_newer\"}"; // Another client moved the undo point while the prompt was open.
-                return Confirm(p);
-            };
-            await f.Page.StageNative(OpenCodeComposerClientActionKind.Undo, "undo"); await f.Page.RunNative();
-            Check(f.Http.Posts == 0 && f.Page.Messages.Count == 1 && f.Page.Messages[0].StartsWith("没有撤回", StringComparison.Ordinal)
-                && f.Page.Snapshot.Text.Length == 0,
-                "a session that changed while the prompt was open is not rolled back to another target: " + string.Join(";", f.Page.Messages));
+            // The menu said 撤回, not 停止运行并撤回: it does not stop a run its label did not announce.
+            f.Page.ApplyHistory(Usual.ToList());
+            await f.MenuUndo("msg_newer");
+            Check(f.Http.Posts == 1 && f.Busy && f.Page.Boundary is null && f.Page.Snapshot.Text.Length == 0
+                && f.Page.Messages.Single() == "没有撤回会话正在运行。再点一次会先停止运行。" && await Unprotected(f),
+                "menu on a run the page had not seen: refused plainly, nothing stopped: " + Notices(f));
         }
-        using (var f = new Fixture())
+        using (var f = new Fixture { Busy = true, WakeAfterWait = true })
         {
-            // A confirmation that carries a copy of the prompt, not the instance that was shown.
-            OpenCodeRollbackConfirmationDialog.Next = p => Confirm(p with { FilesIdentity = p.Identity }, files: true);
-            await f.Page.StageNative(OpenCodeComposerClientActionKind.Undo, "undo"); await f.Page.RunNative();
-            Check(f.Http.Posts == 0 && f.Page.Snapshot.Text.Length == 0, "a confirmation that is not for the exact prompt shown is never executed");
+            f.Page.ApplyHistory(Usual.ToList()); f.Page.SetWorking();
+            await f.Undo();
+            Check(f.MutationPaths.Count == 3 && f.Page.Boundary is null && f.Page.Snapshot.Text.Length == 0
+                && f.Page.Messages.Single() == "没有撤回运行已经停止，但会话又开始运行了。请再试一次。" && await Unprotected(f),
+                "409 after the wait: reported as busy, says the run was stopped, no loop: " + string.Join(" ", f.MutationPaths) + " " + Notices(f));
         }
-        using (var f = new Fixture())
+        using (var f = new Fixture { Busy = true })
         {
-            // A choice the prompt never offered: 恢复 has no with-files preview, so there is nothing to execute.
-            f.Stage = FileStage;
-            OpenCodeRollbackConfirmationDialog.Next = p => Confirm(p, files: true);
-            await f.Page.StageNative(OpenCodeComposerClientActionKind.Redo, "redo"); await f.Page.RunNative();
-            Check(f.Http.Posts == 0 && f.Stage is not null && f.Page.Messages.Count == 1
-                && f.Page.Messages[0].StartsWith("没有恢复", StringComparison.Ordinal),
-                "a choice without a prepared preview is refused, never mapped onto another preview: " + string.Join(";", f.Page.Messages));
+            f.Page.ApplyHistory(Usual.ToList()); f.Page.SetWorking();
+            f.Mutation = request => Task.FromResult(request.RequestUri!.AbsolutePath.EndsWith("/wait")
+                ? new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("Not Found") }
+                : Program.Json("{\"interrupted\":true}"));
+            await f.Undo();
+            Check(f.MutationPaths.Count == 2 && f.Page.Messages.Single() == "没有撤回运行已经停止，但这个服务器不支持等待它结束。请再点一次撤回。" && await Unprotected(f),
+                "a server without the wait route: ends after the stop, one wait, no stage: " + string.Join(" ", f.MutationPaths) + " " + Notices(f));
         }
-        using (var f = new Fixture())
+        using (var f = new Fixture { Queued = 2, Busy = true })
         {
-            var opens = 0; var stateReads = 0;
-            OpenCodeRollbackConfirmationDialog.Next = p => { opens++; return Confirm(p); };
-            await f.Page.StageNative(OpenCodeComposerClientActionKind.Undo, "undo");
-            // Each preview reads the session state twice (first and last). The undo point moves right before the
-            // with-files preview starts, so both previews are internally consistent and disagree with each other.
-            f.OnGet = path => { if (path == "/api/session/ses_test" && ++stateReads == 3) f.Stage = "{\"messageID\":\"msg_newer\"}"; };
-            await f.Page.RunNative();
-            Check(stateReads == 4 && opens == 0 && f.Http.Posts == 0 && f.Page.Messages.Count == 1
-                && f.Page.Messages[0].StartsWith("没有撤回", StringComparison.Ordinal),
-                $"two previews that disagree are never offered in one prompt (reads={stateReads}, dialogs={opens}, notices={string.Join(";", f.Page.Messages)})");
+            f.Page.ApplyHistory(Usual.ToList()); f.Page.SetWorking();
+            await f.Undo();
+            Check(f.Http.Posts == 0 && f.Busy && f.Page.Messages.Single() == "没有撤回还有 2 条消息在排队。先在队列里撤回或发出它们，再来撤回。" && await Unprotected(f),
+                "queued prompts refuse 撤回 before anything is stopped: " + Notices(f));
+        }
+        using (var f = new Fixture { Stage = "{\"messageID\":\"msg_newer\"}" })
+        {
+            // 恢复 never stops a run: refused on the page, no request.
+            f.Page.AcceptHistory("msg_newer"); f.Page.SetWorking();
+            await f.Redo();
+            Check(f.Http.Posts == 0 && f.Stage is not null && f.Page.Messages.Single() == "没有恢复会话正在运行。先停止运行，再恢复。",
+                "恢复 while running: " + Notices(f));
         }
     }
+
+    private static async Task RollbackOutcomes()
+    {
+        foreach (var (status, tag, extra, notice) in new[] {
+            (404, "MessageNotFoundError", ",\"messageID\":\"msg_newer\"", "没有撤回这条消息已不存在。"),
+            (404, "SessionNotFoundError", "", "没有撤回找不到这个会话。"),
+            (409, "SessionBusyError", "", "没有撤回会话正在运行。再点一次会先停止运行。") })
+        {
+            using var f = new Fixture(); f.Page.ApplyHistory(Usual.ToList()); var refreshes = f.Page.Refreshes;
+            f.Mutation = _ => Task.FromResult(Refusal(status, tag, extra));
+            await f.MenuUndo("msg_newer");
+            Check(f.Http.Posts == 1 && f.Page.Messages.Single() == notice && !Notices(f).Contains("not echoed") && f.Page.Snapshot.Text.Length == 0
+                && f.Page.Boundary is null && await Unprotected(f), tag + ": one plain notice, no state read needed, nothing locked: " + Notices(f));
+            Check(f.Page.Refreshes - refreshes == (tag == "MessageNotFoundError" ? 1 : 0), "a message that is gone makes the page read the messages again");
+        }
+        foreach (bool staged in new[] { true, false })
+        {
+            // The reply is lost. The request is not sent again: the session state says whether it happened.
+            using var f = new Fixture(); f.Page.ApplyHistory(Usual.ToList());
+            f.Mutation = _ => { if (staged) f.Stage = FileStage; return Task.FromException<HttpResponseMessage>(new HttpRequestException("synthetic lost reply")); };
+            await f.Undo("draft");
+            Check(f.Http.Posts == 1 && f.Reads("/api/session/ses_test") == 1, "one stage, one state read: " + string.Join(" ", f.Since));
+            if (staged)
+                Check(f.Page.Boundary == "msg_newer" && f.Page.Snapshot.Text == "draft\n\nnewer text" && f.Page.Messages.Count == 0
+                    && f.Page.ObservedStage is { FileCount: 1 }, "it had happened: shown as done, text put back, no notice: " + Notices(f));
+            else
+                Check(f.Page.Boundary is null && f.Page.Snapshot.Text == "draft" && f.Page.Messages.Single() == "没有撤回连接中断，会话没有变化。",
+                    "it had not happened: said so, the draft is as it was: " + Notices(f));
+            Check(await Unprotected(f), "no lock either way");
+        }
+        using (var f = new Fixture())
+        {
+            f.Page.ApplyHistory(Usual.ToList());
+            f.Mutation = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError) { Content = new StringContent("{\"_tag\":\"UnknownError\",\"message\":\"not echoed\"}") });
+            await f.MenuUndo("msg_newer");
+            Check(f.Page.Messages.Single() == "没有撤回服务器改回文件时出错。消息没有撤回，但部分文件可能已经改动，请检查工作区。" && await Unprotected(f),
+                "500 from the snapshot never says nothing changed: " + Notices(f));
+        }
+        foreach (bool staged in new[] { true, false })
+        {
+            // Reply lost and the state unreadable: unknown, with one button that reads again.
+            using var f = new Fixture(); f.Page.ApplyHistory(Usual.ToList()); bool offline = false;
+            f.OnGet = _ => { if (offline) throw new HttpRequestException("synthetic offline"); };
+            f.Mutation = _ => { offline = true; if (staged) f.Stage = "{\"messageID\":\"msg_newer\"}"; return Task.FromException<HttpResponseMessage>(new HttpRequestException("synthetic lost reply")); };
+            await f.Undo();
+            Check(f.Page.Messages.Single() == "撤回结果未知没有收到回复，也没能读到会话状态。" && f.Page.Reread is not null && f.Page.HistoryNeedsState
+                && f.Page.Snapshot.Text.Length == 0 && !await Unprotected(f), "unknown: said as unknown, with the button; protected meanwhile: " + Notices(f));
+            var reread = f.Page.Reread!; f.Page.Reread = null; f.Page.Messages.Clear();
+            reread(); await f.Page.RereadTask!;
+            Check(f.Http.Posts == 1 && f.Page.Messages.Single().StartsWith("撤回结果未知", StringComparison.Ordinal) && f.Page.Reread is not null && !await Unprotected(f),
+                "reading again while offline: still unknown, the button is offered again, nothing was sent: " + Notices(f));
+            offline = false; reread = f.Page.Reread!; f.Page.Messages.Clear(); f.Mutation = null;
+            reread(); await f.Page.RereadTask!;
+            Check(f.Http.Posts == 1 && f.Page.UnknownDismissals == 1 && await Unprotected(f), "one read that answers settles it and frees the session; the stage was sent once in all");
+            if (staged)
+                Check(f.Page.Boundary == "msg_newer" && f.Page.Messages.Single() == "已撤回，文字没有放回输入框newer text",
+                    "it had happened: the boundary is shown and the text is given in a notice (the act is long over): " + Notices(f));
+            else
+                Check(f.Page.Boundary is null && f.Page.Messages.Single() == "没有撤回连接中断，会话没有变化。", "it had not happened: " + Notices(f));
+        }
+        using (var f = new Fixture())
+        {
+            // Typing while the request is under way does not cancel 撤回; the text is then shown, not written.
+            f.Page.ApplyHistory(Usual.ToList());
+            f.Mutation = _ => { f.Stage = "{\"messageID\":\"msg_newer\"}"; f.Page.DrainView(); f.Page.Text("typed meanwhile"); return Task.FromResult(Program.Json("{\"data\":" + f.Stage + "}")); };
+            await f.Undo();
+            Check(f.Http.Posts == 1 && f.Page.Boundary == "msg_newer" && f.Page.Snapshot.Text == "typed meanwhile"
+                && f.Page.Messages.Single() == "已撤回，文字没有放回输入框newer text" && await Unprotected(f),
+                "a draft that changed under the act is kept; the withdrawn text stays in view: " + Notices(f));
+        }
+        using (var f = new Fixture())
+        {
+            var withFile = new OpenCodeMessage { Id = "msg_file", Type = "user", Text = "see file",
+                Files = JsonDocument.Parse("[{\"mime\":\"text/plain\",\"filename\":\"a.txt\",\"url\":\"file:///a.txt\"}]").RootElement };
+            f.Page.ApplyHistory(new() { withFile, Row("idle", "idle") });
+            await f.Undo();
+            Check(f.Page.Snapshot.Text == "see file" && f.Page.Snapshot.Attachments.Count == 0
+                && f.Page.Messages.Single() == "已撤回附件没有放回输入框，需要重新添加。", "text only comes back; attachments are named once: " + Notices(f));
+        }
+        using (var f = new Fixture { Stage = FileStage })
+        {
+            // 恢复: one DELETE, everything back, the input box untouched, no question even when files change back.
+            f.Page.AcceptHistory("msg_newer");
+            await f.Redo("keep");
+            Check(f.Http.Posts == 1 && f.LastMutationPath == "/api/session/ses_test/revert" && f.Stage is null && f.Page.Boundary is null
+                && f.Page.Snapshot.Text == "keep" && f.Page.Messages.Count == 0 && f.Page.ObservedStage is null && await Unprotected(f),
+                "恢复 clears the whole stage without a prompt and without a draft write: " + Notices(f));
+        }
+        using (var f = new Fixture())
+        {
+            await f.Redo();
+            Check(f.Http.Posts == 0 && f.Page.Messages.Single() == "没有恢复当前没有已撤回的消息。", "恢复 with nothing staged: " + Notices(f));
+        }
+        using (var f = new Fixture())
+        {
+            // Another kind's unknown is not this lane's to settle: 撤回 is refused and says why.
+            f.Page.ApplyHistory(Usual.ToList());
+            using (var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test"))
+            { var id = Guid.NewGuid(); lease.BeginSessionControl(id, SessionControlKind.SwitchModel, new string('A', 64)); lease.CompleteSessionControl(id, NotificationInteractionStatus.OutcomeUnknown); }
+            await f.MenuUndo("msg_newer");
+            Check(f.Http.Posts == 0 && !f.Since.Any() && f.Page.Messages.Single() == "暂时无法撤回这个会话还有一个操作的结果没有确认，暂时不能撤回。",
+                "an unresolved operation of another kind still blocks 撤回: " + Notices(f));
+        }
+    }
+
     private static async Task RestorationAndOwnership()
     {
-        RollbackPromptModel();
-        await SingleRollbackPrompt();
-        await PlainRollbackPrompts();
-        await RollbackOutcomeNotices();
-        foreach (var lateEdit in new[] { false, true })
-        {
-            using var f = new Fixture();
-            if (lateEdit) f.Mutation = _ => { f.Stage = "{\"messageID\":\"msg_newer\"}"; f.Page.DrainView(); f.Page.Text("newer typing"); return Task.FromResult(Program.Json("{\"data\":" + f.Stage + "}")); };
-            var epoch = f.Page.Epoch;
-            await f.Page.StageNative(OpenCodeComposerClientActionKind.Undo, "undo"); await f.Page.RunNative();
-            Check(f.Http.Posts == 1 && f.LastMutationBody == "{\"messageID\":\"msg_newer\",\"files\":false}", "fresh nearest user and explicit default files false");
-            Check(f.Page.Epoch == epoch + 1 && f.Page.Boundary == "msg_newer" && f.Page.AckInvalidations == 1, "accepted undo changes same-session history epoch/ACK baseline");
-            Check(f.Page.Snapshot.Text == (lateEdit ? "newer typing" : "newer text"), "original-ticket restoration or newer draft preservation");
-            if (lateEdit) Check(f.Page.Messages.Any(m => m.Contains("newer text")), "later edit displays text candidate");
-            using var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test");
-            Check(lease.GetSessionControlProtection() is null, "accepted settlement survives later draft edit");
-        }
-        using (var f = new Fixture())
-        {
-            f.Stage = "{\"messageID\":\"msg_newer\"}";
-            await f.Page.StageNative(OpenCodeComposerClientActionKind.Redo, "redo", "keep"); await f.Page.RunNative();
-            Check(f.Http.Posts == 1 && f.Stage is null && f.Page.Snapshot.Text == "keep", "redo clears entire stage without draft write");
-        }
+        await UndoTargets();
+        await UndoWhileRunning();
+        await RollbackOutcomes();
         foreach (var scenario in new[] { "current", "edited", "binding-aba", "source-generation" })
         {
             using var f = new Fixture();
@@ -674,7 +723,21 @@ namespace FluentCode.Pages
         internal void DrainDispatcher() { while (DispatcherQueue.Queue.TryDequeue(out var callback)) callback(); }
         internal Func<bool> CaptureReadCheck() { var r = CaptureMessageHistoryRead(_client!, _selectedSessionId!); return () => IsCurrentMessageHistoryRead(r); }
         internal void AcceptHistory(string? boundary) => ResetAcceptedHistoryProjection(boundary);
-        internal void ApplyHistory(List<OpenCodeMessage> rows) => ApplyRefreshedMessages(rows, null, true);
+        internal void ApplyHistory(List<OpenCodeMessage> rows, string? next = null) => ApplyRefreshedMessages(rows, next, true);
+        // r29-u: the transcript menu's gesture on one of the user's bubbles.
+        internal Task RunMenuUndo(string messageId)
+        {
+            var ticket = Controller.TryTakeRollbackAction(Snapshot.Token, undo: true);
+            return ticket is null ? Task.CompletedTask : RunClientActionAsync(ticket, rollbackMessageId: messageId);
+        }
+        // UI seams of the "结果未知" notice and of the staged-revert bar: recorded, not drawn.
+        internal Action? Reread;
+        internal Task? RereadTask => _rollbackReread;
+        internal int UnknownDismissals;
+        internal SessionControlRevert? ObservedStage;
+        partial void ShowRollbackUnknownNotice(string title, string message, Action reread) { Messages.Add(title + message); Reread = reread; }
+        partial void DismissRollbackUnknownNotice() => UnknownDismissals++;
+        partial void OnRollbackStageObserved(SessionControlRevert? stage) => ObservedStage = stage;
         private void InvalidateViewAcknowledgement() => AckInvalidations++;
         private void CancelSessionOperations() => _sessionCts?.Cancel();
         private void UpdateEmptyState() { }
@@ -836,11 +899,6 @@ namespace FluentCode.Pages.OpenCode
     {
         internal static Func<OpenCodeModelPickerPresentation, Task<OpenCodeModelPickerResult>> Next = null!;
         internal static Task<OpenCodeModelPickerResult> ShowAsync(XamlRoot root, OpenCodeModelPickerPresentation p, FrameworkElement? anchor = null) => Next(p);
-    }
-    internal static class OpenCodeRollbackConfirmationDialog
-    {
-        internal static Func<OpenCodeRollbackPreviewPresentation, Task<OpenCodeRollbackConfirmationResult>> Next = null!;
-        internal static Task<OpenCodeRollbackConfirmationResult> ShowAsync(XamlRoot root, OpenCodeRollbackPreviewPresentation p) => Next(p);
     }
     internal sealed class OpenCodeDraftEditorDialog
     {

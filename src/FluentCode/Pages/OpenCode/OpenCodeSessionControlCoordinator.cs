@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Services.Notifications;
@@ -11,8 +12,8 @@ namespace FluentCode.Pages.OpenCode;
 
 public sealed record SessionControlOrigin(OpenCodePageSource Source, long Revision, string SessionId, long OwnerGeneration)
 {
-    /// <summary>Carry forward known unresolved children even if rollback removed their launch rows.
-    /// The Page owner must supply its retained immutable execution evidence at invocation.</summary>
+    /// <summary>The Page's retained evidence of unresolved background children. No session control reads it any
+    /// more: the server has no such rule for 撤回 / 恢复, so neither has the client. Kept for the callers that set it.</summary>
     public ImmutableArray<string> PreviouslyKnownUnresolvedChildSessionIds { get; init; } = ImmutableArray<string>.Empty;
     public bool LocalSubmissionInProgress { get; init; }
     public bool ApplyingSendSelection { get; init; }
@@ -26,42 +27,78 @@ public sealed record SessionControlObservedStage(string? MessageId);
 /// <summary>Caller-owned exact authoritative draft token/fingerprint, including command/files/IME state.
 /// Empty must mean empty text, command AND files. It is not permission to borrow a newer editor token.</summary>
 public sealed record SessionControlDraft(string Fingerprint, bool Empty);
-public sealed record SessionControlRequest(SessionControlKind Kind, SessionControlModelRef? Model = null, bool Files = false,
+public sealed record SessionControlRequest(SessionControlKind Kind, SessionControlModelRef? Model = null,
     string? Directory = null, string? ExpectedTitle = null, string? NewTitle = null);
-public enum SessionControlStatus { Ready, Accepted, Blocked, OriginLost, ConfirmationRequired, InsufficientHistory,
-    NothingToUndo, NoStage, OutcomeUnknown, DefinitivelyRejected }
+public enum SessionControlStatus { Ready, Accepted, Blocked, OriginLost, ConfirmationRequired, NoStage, OutcomeUnknown, DefinitivelyRejected }
 
 /// <summary>One-use preview; display all warnings before calling ConfirmAsync. No lease survives its creation.</summary>
 public sealed class SessionControlPreview
 {
     internal int Consumed;
     internal SessionControlPreview(SessionControlOrigin origin, SessionControlRequest request, SessionControlDraft draft,
-        SessionControlState state, SessionControlModels? catalog, SessionControlDefaultModel? inherited,
-        SessionControlHistoryMessage? target, string fingerprint)
-    { Origin = origin; Request = request; Draft = draft; State = state; Catalog = catalog; Inherited = inherited; Target = target; Fingerprint = fingerprint; }
+        SessionControlState state, SessionControlModels? catalog, SessionControlDefaultModel? inherited, string fingerprint)
+    { Origin = origin; Request = request; Draft = draft; State = state; Catalog = catalog; Inherited = inherited; Fingerprint = fingerprint; }
     public SessionControlOrigin Origin { get; }
     public SessionControlRequest Request { get; }
     public SessionControlDraft Draft { get; }
     public SessionControlState State { get; }
     public SessionControlModels? Catalog { get; }
     public SessionControlDefaultModel? Inherited { get; }
-    public SessionControlHistoryMessage? Target { get; }
     public string Fingerprint { get; }
     public bool ExplicitModelUnavailable => State.Model is { } model && Catalog is { } catalog && !catalog.Models.Any(m => m.Offers(model));
-    public bool RequiresTextOnlyConsent => Target?.HasNonTextReferences == true;
-    public bool PriorStageMayHaveFileEffects => State.Revert?.MayHaveFileEffects == true;
-    public string Warning => Request.Kind == SessionControlKind.SwitchModel
-        ? "Applies to subsequent provider turns, including when the current turn is running."
-        : "Best-effort rollback; no cross-client CAS. Snapshots may overwrite current edits, exclude external effects, or be unavailable. "
-          + "Moving a stage can restore its prior files even with files:false. Redo clears the entire stage and may wake queued execution. "
-          + "Restoration is text-only; file/agent/skill references are not restored or fetched.";
+    public string Warning => "Applies to subsequent provider turns, including when the current turn is running.";
 }
 public sealed record SessionControlPreviewResult(SessionControlStatus Status, SessionControlPreview? Preview);
-public sealed record SessionControlRestoration(SessionControlOrigin Origin, string MessageId, string Text,
-    bool HadNonTextReferences, string ExpectedDraftFingerprint, string AcceptedStageFingerprint);
 public sealed record SessionControlResult(Guid OperationId, SessionControlStatus Status, bool MutationStarted,
-    bool AcceptanceKnown, bool ProtectionRetained, SessionControlState? Observed, SessionControlRestoration? Restoration,
-    SessionControlErrorKind? Error = null);
+    bool AcceptanceKnown, bool ProtectionRetained, SessionControlState? Observed, SessionControlErrorKind? Error = null);
+
+/// <summary>撤回 (<see cref="SessionControlKind.StageRevert"/>, with the message to go back to) or 恢复
+/// (<see cref="SessionControlKind.ClearRevert"/>).</summary>
+/// <param name="StopFirst">The session is running as far as the Page knows: interrupt and wait for idle before the stage.</param>
+/// <param name="StopIfBusy">When the server says "busy" to a stage that was sent without a stop, stop and stage once
+/// more (the TUI's <c>/undo</c> always stops; a message menu only stops a run its label announced).</param>
+public sealed record SessionRevertRequest(SessionControlKind Kind, string? MessageId = null, bool StopFirst = false, bool StopIfBusy = false);
+public enum SessionRevertStatus { Done, NotDone, Unknown, OriginLost }
+/// <summary>Why a 撤回 / 恢复 did not happen. Every value is a row of the notice table; none of them leaves a lock.</summary>
+public enum SessionRevertCause
+{
+    None,
+    /// <summary>Another kind of operation on this session has an unresolved outcome (a send, a stop, a model switch).</summary>
+    Protected,
+    /// <summary>User prompts wait in the inbox. The next send would delete them and a 恢复 would start them.</summary>
+    Queued,
+    /// <summary>The server said the session runs.</summary>
+    Busy,
+    SessionNotFound, MessageNotFound, Unauthorized,
+    /// <summary>The server refused the interrupt. No revert request was sent.</summary>
+    StopFailed,
+    /// <summary>The interrupt was not answered, so the run may or may not have stopped. No revert request was sent.</summary>
+    StopUnanswered,
+    /// <summary>Interrupted, but not idle within the bound.</summary>
+    NotIdleInTime,
+    /// <summary>Interrupted, but this server has no wait route.</summary>
+    WaitUnsupported,
+    /// <summary>Interrupted, but the wait was not answered.</summary>
+    WaitFailed,
+    /// <summary>The reply did not come in time; the state read afterwards shows it did not happen (yet).</summary>
+    Timeout,
+    /// <summary>The connection failed; the state read afterwards (or the fact that nothing was sent) shows it did not happen.</summary>
+    Transport,
+    /// <summary>HTTP 5xx: the server failed while it restored files. Messages unchanged; files may be partly changed.</summary>
+    ServerError,
+    /// <summary>Any other refusal or unreadable reply; <see cref="SessionRevertResult.HttpStatus"/> has the status when there was one.</summary>
+    Rejected,
+}
+/// <summary>What a later state read needs to answer an outcome that is still unknown.</summary>
+public sealed record SessionRevertPending(SessionControlOrigin Origin, SessionRevertRequest Request, Guid OperationId,
+    SessionRevertCause Cause, int? HttpStatus, bool Stopped);
+/// <param name="Stage">The stage the session has now, when known: the new one after a done 撤回, null after a done 恢复.</param>
+/// <param name="StateKnown">The session's revert field was read or returned by this act, so <paramref name="Stage"/> is the truth.</param>
+/// <param name="Stopped">This act interrupted a run (the server said so), whatever happened afterwards.</param>
+/// <param name="Queued">How many user prompts waited, for <see cref="SessionRevertCause.Queued"/>.</param>
+/// <param name="Pending">Set only for <see cref="SessionRevertStatus.Unknown"/>: pass it to <c>ResolveRevertAsync</c>.</param>
+public sealed record SessionRevertResult(Guid OperationId, SessionRevertStatus Status, SessionRevertCause Cause,
+    SessionControlRevert? Stage, bool StateKnown, bool Stopped, int? HttpStatus = null, int Queued = 0, SessionRevertPending? Pending = null);
 
 public sealed record SessionControlContinuationConsent(SessionControlOrigin Origin, string StageFingerprint, string DraftFingerprint);
 public sealed record SessionControlContinuationPreparation(SessionControlStatus Status, SessionControlState? State,
@@ -103,13 +140,13 @@ public sealed class SessionControlContinuationPermit
 
 /// <summary>Single-shot headless session controls. All writers must use the shared lease.
 /// Pure owner predicates read immutable captured fields, never XAML/App/current mutable page state.
-/// Start authority includes the captured draft ticket for undo/continuation, even during awaited preflight.
+/// Start authority includes the captured draft ticket for a model switch or a continuation, even during awaited
+/// preflight. 撤回 / 恢复 (RevertAsync) start on the operation owner alone: the input box is never a reason to refuse.
 /// Operation ownership includes the full source/selection/local-operation lifetime but survives draft edits;
 /// known backend settlement must not depend on whether the original restoration ticket is still usable.
 /// Fresh GET + local lease is not a server CAS or cross-client atomic transaction.</summary>
 public sealed class OpenCodeSessionControlCoordinator
 {
-    public const int HistoryPageSize = 100, HistoryPageBudget = 4, PendingBudget = 256;
     private readonly OpenCodeInteractionGate _gate;
     public OpenCodeSessionControlCoordinator(OpenCodeInteractionGate gate) => _gate = gate ?? throw new ArgumentNullException(nameof(gate));
 
@@ -117,6 +154,7 @@ public sealed class OpenCodeSessionControlCoordinator
         SessionControlDraft draft, Func<SessionControlOrigin, bool> isCurrent, CancellationToken ct = default)
     {
         Validate(origin, request, draft, isCurrent);
+        RejectRevert(request);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, origin.Source.RevocationToken);
         try
         {
@@ -163,6 +201,7 @@ public sealed class OpenCodeSessionControlCoordinator
     {
         if (operationId == Guid.Empty) throw new ArgumentException("Empty operation ID.", nameof(operationId));
         Validate(origin, request, draft, canStart);
+        RejectRevert(request);
         ArgumentNullException.ThrowIfNull(ownsOperation);
         bool StartAuthority(SessionControlOrigin candidate) => ownsOperation(candidate) && canStart(candidate);
         bool rootAction = request.Kind is SessionControlKind.DeleteRoot or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot;
@@ -175,8 +214,8 @@ public sealed class OpenCodeSessionControlCoordinator
         OpenCodeInteractionGate.Lease? lease = null;
         bool started = false, accepted = false;
         SessionControlResult Result(SessionControlStatus status, SessionControlState? observed = null,
-            SessionControlRestoration? restoration = null, SessionControlErrorKind? error = null)
-            => new(operationId, status, started, accepted, lease?.GetSessionControlProtection() is not null, observed, restoration, error);
+            SessionControlErrorKind? error = null)
+            => new(operationId, status, started, accepted, lease?.GetSessionControlProtection() is not null, observed, error);
         try
         {
             lease = await _gate.EnterAsync(origin.Source.Identity, origin.SessionId, linked.Token).ConfigureAwait(false);
@@ -194,16 +233,10 @@ public sealed class OpenCodeSessionControlCoordinator
                 started = true;
                 send();
             });
-            SessionControlRevert? acceptedStage = null;
             switch (request.Kind)
             {
                 case SessionControlKind.SwitchModel:
                     await client.SwitchModelGuardedAsync(origin.SessionId, request.Model!, Start, linked.Token).ConfigureAwait(false); break;
-                case SessionControlKind.StageRevert:
-                    acceptedStage = await client.StageRevertGuardedAsync(origin.SessionId, fresh.Preview.Target!.Id,
-                        request.Files, Start, linked.Token).ConfigureAwait(false); break;
-                case SessionControlKind.ClearRevert:
-                    await client.ClearRevertGuardedAsync(origin.SessionId, Start, linked.Token).ConfigureAwait(false); break;
                 case SessionControlKind.DeleteRoot:
                     await client.DeleteSessionGuardedAsync(origin.SessionId, Start, mutationLifetime.Token).ConfigureAwait(false); break;
                 case SessionControlKind.RenameRoot:
@@ -220,10 +253,7 @@ public sealed class OpenCodeSessionControlCoordinator
             SessionControlState? observed = null;
             try { if (request.Kind != SessionControlKind.DeleteRoot) observed = await Read(origin, ownsOperation, linked.Token, () => client.GetSessionControlStateAsync(origin.SessionId, linked.Token)).ConfigureAwait(false); }
             catch (Exception e) when (ReadFailure(e) || e is Lost) { /* Accepted remains accepted; display refresh is separate. */ }
-            SessionControlRestoration? restoration = null;
-            if (acceptedStage is not null && observed?.Revert?.Fingerprint == acceptedStage.Fingerprint && fresh.Preview.Target is { } target)
-                restoration = new(origin, target.Id, target.Text!, target.HasNonTextReferences, draft.Fingerprint, acceptedStage.Fingerprint);
-            return Result(SessionControlStatus.Accepted, observed, restoration);
+            return Result(SessionControlStatus.Accepted, observed);
         }
         catch (OpenCodeSessionControlException error) when (started)
         {
@@ -236,6 +266,214 @@ public sealed class OpenCodeSessionControlCoordinator
         catch (Lost) { return Result(SessionControlStatus.OriginLost); }
         catch (Exception e) when (ReadFailure(e)) { return Result(SessionControlStatus.Blocked); }
         finally { lease?.Dispose(); }
+    }
+
+    /// <summary>How long the state read that settles a missing reply may take. It is not tied to the Page's token.</summary>
+    public static readonly TimeSpan SettlementReadBound = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// 撤回 / 恢复, as the TUI does them: the server needs a message id and a session that is not running, and that
+    /// is all that is checked. One lease is held from the first read to the settlement, and one protection covers
+    /// the stop and the stage. No request that may have reached the server is sent a second time: a missing, late or
+    /// unreadable reply is answered by reading the session's <c>revert</c> field, and the protection is released as
+    /// soon as that read has answered. <paramref name="owns"/> is the Page's operation owner (source, session, tab);
+    /// it gates every start but not the settlement of the gate.
+    /// </summary>
+    public async Task<SessionRevertResult> RevertAsync(SessionControlOrigin origin, SessionRevertRequest request,
+        Guid operationId, Func<SessionControlOrigin, bool> owns, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(origin); ArgumentNullException.ThrowIfNull(request); ArgumentNullException.ThrowIfNull(owns);
+        bool stage = request.Kind == SessionControlKind.StageRevert;
+        if (operationId == Guid.Empty || !stage && request.Kind != SessionControlKind.ClearRevert
+            || stage != (request.MessageId is not null)
+            || stage && (!request.MessageId!.StartsWith("msg_", StringComparison.Ordinal) || !NotificationArgumentCodec.IsValidRequestId(request.MessageId))
+            || !origin.SessionId.StartsWith("ses", StringComparison.Ordinal) || !NotificationArgumentCodec.IsValidRequestId(origin.SessionId))
+            throw new ArgumentException("Invalid revert request.");
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, origin.Source.RevocationToken);
+        // Leaving the tab retires starting and publishing. It does not abort a request that was already sent: an
+        // aborted stage could still land on the server after the state was read.
+        var sentLifetime = origin.Source.RevocationToken;
+        OpenCodeInteractionGate.Lease? lease = null;
+        bool begun = false, stopped = false;
+        SessionRevertResult NotDone(SessionRevertCause cause, int? http = null, int queued = 0, SessionControlState? read = null)
+            => new(operationId, SessionRevertStatus.NotDone, cause, read?.Revert, read is not null, stopped, http, queued);
+        // A known answer settles the gate whoever owns the Page by now; only an unanswered one keeps the protection.
+        void Settle(NotificationInteractionStatus status)
+        {
+            if (!begun) return;
+            begun = false;
+            lease!.CompleteSessionControl(operationId, status);
+        }
+        try
+        {
+            lease = await _gate.EnterAsync(origin.Source.Identity, origin.SessionId, linked.Token).ConfigureAwait(false);
+            using var client = CreateClient(origin, owns, linked.Token);
+            if (lease.GetSessionControlProtection() is { Kind: SessionControlKind.StageRevert or SessionControlKind.ClearRevert } earlier)
+            {
+                // An earlier 撤回 / 恢复 whose outcome nobody could read. Whatever it did is in the session's state now.
+                if (await ReadStateForSettlementAsync(origin, client).ConfigureAwait(false) is null) return NotDone(SessionRevertCause.Transport);
+                lease.ResolveRevertUnknown(earlier.OperationId);
+            }
+            if (!lease.CanControlSession()) return NotDone(SessionRevertCause.Protected);
+            bool Start(Action send) => Fence(origin, owns, linked.Token, () =>
+            {
+                if (!begun)
+                {
+                    if (!lease.CanControlSession()) throw new InvalidOperationException("Session control protected.");
+                    lease.BeginSessionControl(operationId, request.Kind,
+                        SessionControlJson.Hash(new { origin.SessionId, kind = request.Kind.ToString(), request.MessageId }));
+                    begun = true;
+                }
+                send();
+            });
+            if (stage)
+            {
+                // The one preflight read. Prompts that wait in the queue are deleted by the send that makes this
+                // revert final, and started by a 恢复; neither may happen without a word, so the act is refused
+                // here, before anything is stopped.
+                int queued;
+                try
+                {
+                    var inbox = await Read(origin, owns, linked.Token, () => client.GetInboxAsync(origin.SessionId, linked.Token)).ConfigureAwait(false);
+                    queued = inbox.Count(item => item?.Type == OpenCodeInboxItemTypes.User);
+                }
+                catch (OpenCodeApiException e) when (e.StatusCode == 404) { return NotDone(SessionRevertCause.SessionNotFound); }
+                catch (Exception e) when (e is OpenCodeException or System.Net.Http.HttpRequestException) { return NotDone(SessionRevertCause.Transport); }
+                if (queued != 0) return NotDone(SessionRevertCause.Queued, queued: queued);
+            }
+
+            // Interrupt, then wait until the server runs nothing. Neither is a revert: when one of them fails, no
+            // revert request has been sent, so the protection is released and the notice says what happened to the run.
+            async Task<SessionRevertResult?> StopAsync()
+            {
+                bool asked = false;
+                try { stopped |= await client.InterruptGuardedAsync(origin.SessionId, send => Start(() => { asked = true; send(); }), sentLifetime).ConfigureAwait(false); }
+                catch (OperationCanceledException) when (!asked) { throw new Lost(); }
+                catch (OpenCodeSessionControlException e) when (e.VerifiedPreEffect)
+                {
+                    Settle(NotificationInteractionStatus.Failed);
+                    return NotDone(e.Kind switch
+                    {
+                        SessionControlErrorKind.SessionNotFound => SessionRevertCause.SessionNotFound,
+                        SessionControlErrorKind.Unauthorized => SessionRevertCause.Unauthorized,
+                        _ => SessionRevertCause.StopFailed,
+                    }, e.StatusCode);
+                }
+                catch (Exception e) when (e is OpenCodeException or System.Net.Http.HttpRequestException or OperationCanceledException)
+                {
+                    Settle(NotificationInteractionStatus.Failed);
+                    return NotDone(SessionRevertCause.StopUnanswered, (e as OpenCodeSessionControlException)?.StatusCode);
+                }
+                var wait = await Read(origin, owns, linked.Token, () => client.WaitForIdleAsync(origin.SessionId, linked.Token)).ConfigureAwait(false);
+                if (wait == SessionWaitOutcome.Idle) return null;
+                Settle(NotificationInteractionStatus.Failed);
+                return NotDone(wait switch
+                {
+                    SessionWaitOutcome.TimedOut => SessionRevertCause.NotIdleInTime,
+                    SessionWaitOutcome.Unsupported => SessionRevertCause.WaitUnsupported,
+                    SessionWaitOutcome.SessionNotFound => SessionRevertCause.SessionNotFound,
+                    _ => SessionRevertCause.WaitFailed,
+                });
+            }
+
+            bool afterStop = false;
+            if (stage && request.StopFirst)
+            {
+                if (await StopAsync().ConfigureAwait(false) is { } failed) return failed;
+                afterStop = true;
+            }
+            while (true)
+            {
+                bool sent = false;
+                bool Send(Action send) => Start(() => { sent = true; send(); });
+                SessionRevertCause cause; int? http = null;
+                try
+                {
+                    SessionControlRevert? accepted = null;
+                    if (stage) accepted = await client.StageRevertGuardedAsync(origin.SessionId, request.MessageId!, Send, sentLifetime).ConfigureAwait(false);
+                    else await client.ClearRevertGuardedAsync(origin.SessionId, Send, sentLifetime).ConfigureAwait(false);
+                    Settle(NotificationInteractionStatus.Succeeded);
+                    return new(operationId, SessionRevertStatus.Done, SessionRevertCause.None, accepted, true, stopped);
+                }
+                catch (OperationCanceledException) when (!sent) { throw new Lost(); }
+                catch (OpenCodeSessionControlException e) when (e.VerifiedPreEffect)
+                {
+                    // The server looked and refused before it changed anything: a plain answer, never an unknown.
+                    if (e.Kind == SessionControlErrorKind.SessionBusy && stage && !afterStop && request.StopIfBusy)
+                    {
+                        if (await StopAsync().ConfigureAwait(false) is { } failed) return failed;
+                        afterStop = true;
+                        continue; // The refused stage did not happen, so this is not a second send of it.
+                    }
+                    Settle(NotificationInteractionStatus.Failed);
+                    return NotDone(e.Kind switch
+                    {
+                        SessionControlErrorKind.SessionBusy => SessionRevertCause.Busy,
+                        SessionControlErrorKind.SessionNotFound => SessionRevertCause.SessionNotFound,
+                        SessionControlErrorKind.MessageNotFound => SessionRevertCause.MessageNotFound,
+                        SessionControlErrorKind.Unauthorized => SessionRevertCause.Unauthorized,
+                        _ => SessionRevertCause.Rejected,
+                    }, e.StatusCode);
+                }
+                catch (OpenCodeTimeoutException) { cause = SessionRevertCause.Timeout; }
+                catch (OpenCodeSessionControlException e) { cause = e.StatusCode >= 500 ? SessionRevertCause.ServerError : SessionRevertCause.Rejected; http = e.StatusCode; }
+                catch (OpenCodeProtocolException) { cause = SessionRevertCause.Rejected; }
+                catch (Exception e) when (e is OpenCodeException or System.Net.Http.HttpRequestException or OperationCanceledException or JsonException)
+                { cause = SessionRevertCause.Transport; }
+
+                // The request may have reached the server and its reply is missing, late or unreadable. It is never
+                // sent again. The session's own state says whether it happened.
+                var state = await ReadStateForSettlementAsync(origin, client).ConfigureAwait(false);
+                if (state is null)
+                    return new(operationId, SessionRevertStatus.Unknown, cause, null, false, stopped, http,
+                        Pending: new(origin, request, operationId, cause, http, stopped)); // The protection stays until a read answers.
+                bool happened = Happened(request, state);
+                Settle(happened ? NotificationInteractionStatus.Succeeded : NotificationInteractionStatus.Failed);
+                return happened ? new(operationId, SessionRevertStatus.Done, SessionRevertCause.None, state.Revert, true, stopped)
+                    : NotDone(cause, http, read: state);
+            }
+        }
+        catch (Lost) { Settle(NotificationInteractionStatus.Failed); return new(operationId, SessionRevertStatus.OriginLost, SessionRevertCause.None, null, false, stopped); }
+        catch (OperationCanceledException) { Settle(NotificationInteractionStatus.Failed); return new(operationId, SessionRevertStatus.OriginLost, SessionRevertCause.None, null, false, stopped); }
+        finally { lease?.Dispose(); }
+    }
+
+    /// <summary>The action behind "结果未知 · 重新读取": one read of the session state, no request that changes anything.
+    /// When the read answers, the outcome is known and the protection of that act is released.</summary>
+    public async Task<SessionRevertResult> ResolveRevertAsync(SessionRevertPending pending,
+        Func<SessionControlOrigin, bool> owns, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(pending); ArgumentNullException.ThrowIfNull(owns);
+        var origin = pending.Origin;
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, origin.Source.RevocationToken);
+        try
+        {
+            using var lease = await _gate.EnterAsync(origin.Source.Identity, origin.SessionId, linked.Token).ConfigureAwait(false);
+            using var client = CreateClient(origin, owns, linked.Token);
+            var state = await ReadStateForSettlementAsync(origin, client).ConfigureAwait(false);
+            if (state is null)
+                return new(pending.OperationId, SessionRevertStatus.Unknown, pending.Cause, null, false, pending.Stopped, pending.HttpStatus, Pending: pending);
+            if (lease.GetSessionControlProtection() is { Kind: SessionControlKind.StageRevert or SessionControlKind.ClearRevert } protection
+                && protection.OperationId == pending.OperationId)
+                lease.ResolveRevertUnknown(protection.OperationId);
+            return Happened(pending.Request, state)
+                ? new(pending.OperationId, SessionRevertStatus.Done, SessionRevertCause.None, state.Revert, true, pending.Stopped)
+                : new(pending.OperationId, SessionRevertStatus.NotDone, pending.Cause, state.Revert, true, pending.Stopped, pending.HttpStatus);
+        }
+        catch (Exception e) when (e is Lost or OperationCanceledException)
+        { return new(pending.OperationId, SessionRevertStatus.OriginLost, SessionRevertCause.None, null, false, pending.Stopped); }
+    }
+
+    /// <summary>A stage happened when the session is staged at exactly that message; a clear when no stage is left.</summary>
+    private static bool Happened(SessionRevertRequest request, SessionControlState state)
+        => request.Kind == SessionControlKind.StageRevert ? state.Revert?.MessageId == request.MessageId : state.Revert is null;
+
+    private static async Task<SessionControlState?> ReadStateForSettlementAsync(SessionControlOrigin origin, OpenCodeClient client)
+    {
+        using var bound = new CancellationTokenSource(SettlementReadBound);
+        try { return await client.GetSessionControlStateAsync(origin.SessionId, bound.Token).ConfigureAwait(false); }
+        catch (Exception e) when (e is OperationCanceledException or OpenCodeException or System.Net.Http.HttpRequestException
+            or InvalidOperationException or ObjectDisposedException) { return null; }
     }
 
     /// <summary>No lease reacquisition and no prompt/commit POST. canStart checks full origin and exact draft
@@ -315,9 +553,8 @@ public sealed class OpenCodeSessionControlCoordinator
         if (rootAction)
         {
             if (!RootMatches(state)) return new(SessionControlStatus.ConfirmationRequired, null);
-            // Installed V2 remove interrupts and awaits execution itself; update has no idle/history
-            // precondition. Full delivered history is needed for rollback, not root management.
-            return new(SessionControlStatus.Ready, new(origin, request, draft, state, null, null, null,
+            // Installed V2 remove interrupts and awaits execution itself; update has no idle/history precondition.
+            return new(SessionControlStatus.Ready, new(origin, request, draft, state, null, null,
                 SessionControlJson.Hash(new { state.SessionId, state.Directory, state.Title, state.ParentId, request, draft })));
         }
         SessionControlModels? catalog = null; SessionControlDefaultModel? inherited = null;
@@ -337,76 +574,16 @@ public sealed class OpenCodeSessionControlCoordinator
             var selectionFingerprint = SessionControlJson.Hash(new { state.SessionId, state.Directory,
                 state.Model, request, draft, selected = catalog.Models.Single(m => m.Offers(request.Model)).Fingerprint,
                 inherited = inherited?.Model?.Fingerprint });
-            return new(SessionControlStatus.Ready, new(origin, request, draft, state, catalog, inherited, null, selectionFingerprint));
+            return new(SessionControlStatus.Ready, new(origin, request, draft, state, catalog, inherited, selectionFingerprint));
         }
-        else if (request.Kind == SessionControlKind.StageRevert && !draft.Empty) return new(SessionControlStatus.Blocked, null);
-        else if (request.Kind == SessionControlKind.ClearRevert && state.Revert is null) return new(SessionControlStatus.NoStage, null);
-        else if (request.Kind == SessionControlKind.RevertContinuation) return new(SessionControlStatus.Blocked, null);
+        // 撤回 / 恢复 have their own entry (RevertAsync); a continuation uses the already-held-lease seam.
+        return new(SessionControlStatus.Blocked, null);
+    }
 
-        async Task<(List<SessionControlHistoryMessage> Messages, bool Complete)> HistoryAsync()
-        {
-            var messages = new List<SessionControlHistoryMessage>();
-            var cursors = new HashSet<string>(StringComparer.Ordinal);
-            string? cursor = null;
-            // A continuation cursor gates the next history page; those reads remain serial.
-            for (int pageIndex = 0; pageIndex < HistoryPageBudget; pageIndex++)
-            {
-                var page = await Get(() => client.GetSessionControlHistoryPageAsync(origin.SessionId, cursor, HistoryPageSize, ct)).ConfigureAwait(false);
-                messages.AddRange(page.Messages);
-                if (page.Next is null) return (messages, true);
-                if (page.Messages.IsEmpty || !cursors.Add(page.Next)) break;
-                cursor = page.Next;
-            }
-            return (messages, false);
-        }
-        // All reads share the captured origin/lease; Read fences initiation AND settlement.
-        // State/directory and selectable-model validation above gate this read-only batch.
-        var historyRead = HistoryAsync();
-        var permissionsRead = Get(() => client.GetPendingPermissionsAsync(origin.SessionId, ct));
-        var formsRead = Get(() => client.GetPendingFormsAsync(origin.SessionId, ct));
-        var inboxRead = Get(() => client.GetInboxAsync(origin.SessionId, ct));
-        var activeRead = Get(() => client.GetActiveSessionsAsync(ct));
-        await Task.WhenAll(historyRead, permissionsRead, formsRead, inboxRead, activeRead).ConfigureAwait(false);
-        var (descending, complete) = await historyRead.ConfigureAwait(false);
-        var permissions = await permissionsRead.ConfigureAwait(false);
-        var forms = await formsRead.ConfigureAwait(false);
-        var inbox = await inboxRead.ConfigureAwait(false);
-        var active = await activeRead.ConfigureAwait(false);
-        if (!Fence(origin, current, ct, () => { })) throw new Lost();
-        if (!complete || descending.Any(m => !m.ReferencesComplete)
-            || descending.Select(m => m.Id).Distinct(StringComparer.Ordinal).Count() != descending.Count)
-            return new(SessionControlStatus.InsufficientHistory, null);
-        descending.Reverse(); // The ONLY order conversion: server desc -> authoritative chronological order.
-        var history = descending.ToImmutableArray();
-        int boundary = history.Length;
-        if (state.Revert is { } staged)
-        {
-            boundary = descending.FindIndex(m => m.Id == staged.MessageId);
-            if (boundary < 0) return new(SessionControlStatus.InsufficientHistory, null);
-        }
-        SessionControlHistoryMessage? target = null;
-        if (request.Kind == SessionControlKind.StageRevert)
-        {
-            for (var i = boundary - 1; i >= 0; i--) if (history[i].Type == "user") { target = history[i]; break; }
-            if (target is null) return new(SessionControlStatus.NothingToUndo, null);
-        }
-
-        if (permissions.Count > PendingBudget || forms.Count > PendingBudget || inbox.Count > PendingBudget
-            || inbox.Any(i => i.SessionId != origin.SessionId) || active.Data is null) return new(SessionControlStatus.Blocked, null);
-        active.Data.TryGetValue(origin.SessionId, out var drain);
-        var execution = OpenCodeExecutionProjection.Evaluate(new(origin.SessionId,
-            new(origin.SessionId, true, true, true, history.Select(m => m.Execution).ToImmutableArray()),
-            drain is null || drain.Type == "running", drain?.Type == "running", true, permissions.Count != 0 || forms.Count != 0,
-            true, inbox.Count != 0, origin.LocalSubmissionInProgress, false, origin.PreviouslyKnownUnresolvedChildSessionIds));
-        if (!execution.CanSwitchAgent) return new(SessionControlStatus.Blocked, null);
-        // Reads aren't atomic. Detect changes noticed during this preflight, but never claim cross-client CAS.
-        var last = await Get(() => client.GetSessionControlStateAsync(origin.SessionId, ct)).ConfigureAwait(false);
-        if (last.Fingerprint != state.Fingerprint) return new(SessionControlStatus.ConfirmationRequired, null);
-        var fingerprint = SessionControlJson.Hash(new { state.Fingerprint, request, draft,
-            target = target?.Fingerprint, history = history.Select(m => m.Fingerprint).ToArray(),
-            selected = catalog?.Models.Single(m => m.Offers(request.Model!)).Fingerprint,
-            inherited = inherited?.Model?.Fingerprint });
-        return new(SessionControlStatus.Ready, new(origin, request, draft, state, catalog, inherited, target, fingerprint));
+    private static void RejectRevert(SessionControlRequest request)
+    {
+        if (request.Kind is SessionControlKind.StageRevert or SessionControlKind.ClearRevert)
+            throw new ArgumentException("Use RevertAsync for a staged revert.", nameof(request));
     }
 
     private static void Validate(SessionControlOrigin origin, SessionControlRequest request, SessionControlDraft draft,

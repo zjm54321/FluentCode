@@ -211,7 +211,7 @@ internal static partial class Program
             Check(!f.Core.OwnsClientAction(ticket!), "explicit completion closes only local action owner: " + kind);
         }
         foreach (var kind in new[] { OpenCodeComposerClientActionKind.NewSession, OpenCodeComposerClientActionKind.ChooseSession,
-            OpenCodeComposerClientActionKind.ChooseAgent, OpenCodeComposerClientActionKind.Undo })
+            OpenCodeComposerClientActionKind.ChooseAgent })
         {
             using var f = new Fixture(); f.Text("extra arguments"); await Open(f);
             Check(!f.Core.Snapshot.ClientActions.Single(a => a.Kind == kind).CanStage
@@ -220,6 +220,15 @@ internal static partial class Program
             f.Text("");
             Check(f.Core.Snapshot.ClientActions.Single(a => a.Kind == kind).CanStage && f.Handler.Gets == 1,
                 "availability recomputed from live draft, not cached identity: " + kind);
+        }
+        using (var f = new Fixture())
+        {
+            // r29-u: 撤回 never depends on the input box. Text, a selected command or an attachment do not refuse it.
+            f.Text("extra arguments"); await Open(f);
+            Check(f.Core.Snapshot.ClientActions.Single(a => a.Kind == OpenCodeComposerClientActionKind.Undo).CanStage,
+                "/undo can be staged with text in the input box");
+            Check(f.Core.TrySelectCommand(f.Core.Snapshot.Token, f.Core.Snapshot.CatalogHandle!, NativeId(OpenCodeComposerClientActionKind.Undo))
+                && f.Core.Snapshot.ClientIntent?.Kind == OpenCodeComposerClientActionKind.Undo, "and is selected like any other client command");
         }
         foreach (var kind in new[] { OpenCodeComposerClientActionKind.ChooseModel, OpenCodeComposerClientActionKind.Redo })
         {
@@ -256,6 +265,38 @@ internal static partial class Program
             Check(f.Core.TryApplyClientText(ticket, "again") is null, "undo restoration is single-use");
             f.Switch("ses_other");
             Check(!f.Core.Snapshot.IsActive && f.Core.Snapshot.Text == "restored user text", "restored text remains bound to originating session");
+        }
+        // r29-u: the withdrawn text goes after what is typed, one blank line between; the draft is not rewritten.
+        foreach (var (draft, expected) in new[] {
+            ("typed first", "typed first\n\nwithdrawn"), ("typed first\n", "typed first\n\nwithdrawn"),
+            ("typed first\n\n", "typed first\n\nwithdrawn"), ("  ", "  \n\nwithdrawn") })
+        {
+            using var f = new Fixture(); f.Text(draft);
+            var ticket = f.Core.TryTakeRollbackAction(f.Core.Snapshot.Token, undo: true)!;
+            var ack = f.Core.TryApplyClientText(ticket, "withdrawn");
+            Check(ack is not null && f.Core.Snapshot.Text == expected && f.Handler.Posts == 0,
+                "withdrawn text is appended after one blank line: [" + f.Core.Snapshot.Text.Replace("\n", "\\n") + "]");
+        }
+        using (var f = new Fixture())
+        {
+            f.Text("kept"); var ticket = f.Core.TryTakeRollbackAction(f.Core.Snapshot.Token, undo: true)!;
+            Check(f.Core.TryApplyClientText(ticket, "") is not null && f.Core.Snapshot.Text == "kept", "a withdrawn message without text leaves the draft as it is");
+        }
+        using (var f = new Fixture())
+        {
+            await f.File(); f.Text("with a file");
+            var files = f.Core.Snapshot.Attachments.ToArray();
+            var ticket = f.Core.TryTakeRollbackAction(f.Core.Snapshot.Token, undo: true)!;
+            Check(f.Core.TryApplyClientText(ticket, "withdrawn") is not null && f.Core.Snapshot.Text == "with a file\n\nwithdrawn"
+                && f.Core.Snapshot.Attachments.SequenceEqual(files), "attachments already in the draft stay");
+        }
+        using (var f = new Fixture())
+        {
+            await f.Command("arguments");
+            var ticket = f.Core.TryTakeRollbackAction(f.Core.Snapshot.Token, undo: true);
+            Check(ticket is not null && f.Core.TryApplyClientText(ticket!, "withdrawn") is null
+                && f.Core.Snapshot.Text == "arguments" && f.Core.Snapshot.SelectedCommand == "review",
+                "a selected command does not refuse 撤回, but a withdrawn prompt is never appended to its arguments");
         }
         foreach (var kind in new[] { OpenCodeComposerClientActionKind.EditDraft, OpenCodeComposerClientActionKind.Undo })
         foreach (var change in new[] { "edit-back", "files-back", "discard", "session-ABA", "source-generation", "view-ABA", "revoke", "complete" })

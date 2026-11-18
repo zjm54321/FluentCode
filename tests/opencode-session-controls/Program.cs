@@ -16,7 +16,9 @@ internal static class Program
     private static int _checks;
     private static readonly SessionControlDraft Empty = new("captured-empty-draft-token", true);
     private static readonly SessionControlRequest ModelRequest = new(SessionControlKind.SwitchModel, new("alias", "provider", "fast"));
-    private static readonly SessionControlRequest Undo = new(SessionControlKind.StageRevert);
+    private static SessionRevertRequest Undo(string messageId = "msg_a", bool stopFirst = false, bool stopIfBusy = false)
+        => new(SessionControlKind.StageRevert, messageId, stopFirst, stopIfBusy);
+    private static readonly SessionRevertRequest Redo = new(SessionControlKind.ClearRevert);
     private static bool Current(SessionControlOrigin origin) => !origin.Source.IsRevoked;
     private static void Check(bool value, string label) { _checks++; if (!value) throw new Exception("FAIL " + label); }
     private static async Task<T> Throws<T>(Func<Task> action, string label) where T : Exception
@@ -28,7 +30,8 @@ internal static class Program
     public static async Task Main()
     {
         await Wire(); Console.WriteLine("PASS group 1: strict wire, model alias/variant/default/null, typed errors, guarded zero HTTP.");
-        await Controls(); Console.WriteLine("PASS group 2: authoritative history, preview/confirmation/source, acceptance vs refresh, fail-closed protection.");
+        await Controls(); Console.WriteLine("PASS group 2: model preview/confirmation/source, acceptance vs refresh, fail-closed protection.");
+        await Revert(); Console.WriteLine("PASS group 2b: 撤回/恢复 by message id: no history read, stop-wait-stage, queue refusal, every reply settled by one state read, no retained lock.");
         await GateAndContinuation(); Console.WriteLine("PASS group 3: exact lease and paired continuation, existing request isolation, one prompt/zero explicit commit.");
         await ContinuationWithoutAsking(); Console.WriteLine("PASS group 3b: a prompt after a files-free undo the page was showing is permitted unasked; every other stage, kind or observation still asks or is refused.");
         await Background(); Console.WriteLine("PASS group 4: session background wire, rejection/unknown gate and guarded origin.");
@@ -260,21 +263,29 @@ internal static class Program
         Check(server.LastBody == "{\"model\":{\"id\":\"alias\",\"providerID\":\"provider\"}}", "base omits variant; not modelID");
         await client.SwitchModelGuardedAsync("ses_control", new("alias", "provider", "fast"), Start);
         Check(server.LastBody.Contains("\"variant\":\"fast\"", StringComparison.Ordinal), "explicit variant ID");
-        var stage = await client.StageRevertGuardedAsync("ses_control", "msg_a", false, Start);
-        Check(stage.MessageId == "msg_a" && server.LastBody == "{\"messageID\":\"msg_a\",\"files\":false}", "definite false stage body");
+        var stage = await client.StageRevertGuardedAsync("ses_control", "msg_a", Start);
+        Check(stage.MessageId == "msg_a" && server.LastBody == "{\"messageID\":\"msg_a\"}", "stage body names the message and leaves files out: " + server.LastBody);
+        Check(!stage.HasSnapshot && stage.Files.IsEmpty && stage.FileCount == 0, "a stage without a snapshot put no file back");
+        server.OnMutation = _ => Task.FromResult(Server.Json(200, "{\"data\":" + FileStage + "}"));
+        stage = await client.StageRevertGuardedAsync("ses_control", "msg_a", Start);
+        Check(stage.HasSnapshot && stage.FileCount == 1 && stage.Files.Single() == new SessionControlRevertFile("a.txt", "modified", 1, 0),
+            "the files the server put back are kept as path, status, additions and deletions; the patch is not kept");
+        server.OnMutation = _ => Task.FromResult(Server.Json(200, "{\"data\":" + FileStage.Replace("modified", "renamed") + "}"));
+        await Throws<OpenCodeProtocolException>(() => client.StageRevertGuardedAsync("ses_control", "msg_a", Start), "unknown file status");
+        server.OnMutation = null;
         await client.ClearRevertGuardedAsync("ses_control", Start);
         Check(server.Requests.Last().Method == "DELETE" && server.LastBody == "", "whole-stage DELETE has no body");
 
         foreach (var item in new[] {
             (409, "SessionBusyError", SessionControlErrorKind.SessionBusy, true),
             (404, "SessionNotFoundError", SessionControlErrorKind.SessionNotFound, true),
-            (404, "MessageNotFoundError", SessionControlErrorKind.MessageNotFound, false),
+            (404, "MessageNotFoundError", SessionControlErrorKind.MessageNotFound, true),
             (400, "InvalidRequestError", SessionControlErrorKind.InvalidRequest, false),
-            (401, "UnauthorizedError", SessionControlErrorKind.Unauthorized, false),
+            (401, "UnauthorizedError", SessionControlErrorKind.Unauthorized, true),
             (404, "OtherError", SessionControlErrorKind.Unclassified, false) })
         {
             server.OnMutation = _ => Task.FromResult(Server.Json(item.Item1, Error(item.Item2)));
-            var error = await Throws<OpenCodeSessionControlException>(() => client.StageRevertGuardedAsync("ses_control", "msg_a", false, Start), item.Item2);
+            var error = await Throws<OpenCodeSessionControlException>(() => client.StageRevertGuardedAsync("ses_control", "msg_a", Start), item.Item2);
             Check(error.Kind == item.Item3 && error.VerifiedPreEffect == item.Item4 && !error.ToString().Contains("PRIVATE"), "typed exact sanitized error " + item.Item2);
         }
         server.OnMutation = _ => Task.FromResult(Server.Json(409, Error("SessionBusyError")));
@@ -286,18 +297,48 @@ internal static class Program
         Check(!(await Throws<OpenCodeSessionControlException>(() => client.ClearRevertGuardedAsync("ses_control", Start), "malformed documented error")).VerifiedPreEffect,
             "extra fields cannot masquerade as a verified pre-effect rejection");
         server.OnMutation = _ => Task.FromResult(Server.Json(200, "{\"data\":{\"messageID\":\"msg_other\"}}"));
-        await Throws<OpenCodeProtocolException>(() => client.StageRevertGuardedAsync("ses_control", "msg_a", false, Start), "malformed/mismatched accepted body");
+        await Throws<OpenCodeProtocolException>(() => client.StageRevertGuardedAsync("ses_control", "msg_a", Start), "malformed/mismatched accepted body");
+        server.OnMutation = _ => Task.FromResult(Server.Json(404, Error("MessageNotFoundError").Replace("msg_a", "msg_other")));
+        Check(!(await Throws<OpenCodeSessionControlException>(() => client.StageRevertGuardedAsync("ses_control", "msg_a", Start), "another message's 404")).VerifiedPreEffect,
+            "a MessageNotFound that names another message is not this request's refusal");
+        server.OnMutation = _ => Task.FromResult(Server.Json(404, Error("MessageNotFoundError")));
+        Check(!(await Throws<OpenCodeSessionControlException>(() => client.ClearRevertGuardedAsync("ses_control", Start), "clear has no message")).VerifiedPreEffect,
+            "MessageNotFound is a plain refusal only for a stage");
         server.OnMutation = _ => Task.FromResult(Server.Json(200, "{}"));
         await Throws<OpenCodeProtocolException>(() => client.ClearRevertGuardedAsync("ses_control", Start), "clear requires 204");
-        server.History = "{\"data\":[],\"cursor\":{}}";
-        Check((await client.GetSessionControlHistoryPageAsync("ses_control")).Next is null, "optional absent cursor ends chain");
-        await ReviewHistoryCaseSafety();
+        // The wait route answers 204 when nothing runs. It is experimental: a server without it is not a missing session.
+        server.OnMutation = null; int mutations = server.Mutations;
+        Check(await client.WaitForIdleAsync("ses_control") == SessionWaitOutcome.Idle
+            && server.Requests.Last() is { Method: "POST", Path: "/api/experimental/session/ses_control/wait", Query: "" } && server.LastBody == "",
+            "wait is a bodyless POST to the experimental route");
+        Check(server.Mutations == mutations + 1, "the fake counts the wait as a non-GET request");
+        foreach (var (status, body, expected) in new[] {
+            (404, Error("SessionNotFoundError"), SessionWaitOutcome.SessionNotFound),
+            (404, "Not Found", SessionWaitOutcome.Unsupported),
+            (404, "{\"error\":\"no such route\"}", SessionWaitOutcome.Unsupported),
+            (404, Error("SessionNotFoundError").Replace("ses_control", "ses_other"), SessionWaitOutcome.Unsupported),
+            (405, "", SessionWaitOutcome.Unsupported), (501, "", SessionWaitOutcome.Unsupported),
+            (503, "{\"_tag\":\"ServiceUnavailableError\",\"message\":\"x\"}", SessionWaitOutcome.Failed),
+            (200, "{}", SessionWaitOutcome.Failed) })
+        {
+            server.OnMutation = _ => Task.FromResult(Server.Json(status, body));
+            var outcome = await client.WaitForIdleAsync("ses_control");
+            Check(outcome == expected, "wait " + status + " " + body + " -> " + outcome);
+        }
+        server.OnMutation = _ => throw new HttpRequestException("PRIVATE transport");
+        Check(await client.WaitForIdleAsync("ses_control") == SessionWaitOutcome.Failed, "wait transport failure is a failure, not an exception");
+        using (var cancelled = new CancellationTokenSource())
+        {
+            server.OnMutation = async _ => { cancelled.Cancel(); await Task.Delay(Timeout.Infinite, cancelled.Token); return Server.Json(204, ""); };
+            await Throws<OperationCanceledException>(() => client.WaitForIdleAsync("ses_control", cancelled.Token), "the caller's cancellation is not a timeout");
+        }
+        server.OnMutation = null;
     }
 
     private static async Task<SessionControlPreview> Preview(Server server, OpenCodeSessionControlCoordinator coordinator,
         SessionControlOrigin origin, SessionControlRequest? request = null)
     {
-        var result = await coordinator.PreviewAsync(origin, request ?? Undo, Empty, Current);
+        var result = await coordinator.PreviewAsync(origin, request ?? ModelRequest, Empty, Current);
         Check(result.Status == SessionControlStatus.Ready && result.Preview is not null, "ready preview " + result.Status);
         Check(server.Mutations == 0, "preview never mutates");
         return result.Preview!;
@@ -305,75 +346,13 @@ internal static class Program
 
     private static async Task Controls()
     {
+        // 撤回 / 恢复 no longer go through a preview: the two-step API refuses them outright.
         using (var server = new Server())
         {
-            var gate = new OpenCodeInteractionGate(); var coordinator = new OpenCodeSessionControlCoordinator(gate); var origin = server.Origin();
-            var preview = await Preview(server, coordinator, origin);
-            Check(preview.Target?.Id == "msg_a" && preview.Target.Text == "newer", "server order, not lexical ID fallback");
-            using (var free = await gate.EnterAsync(origin.Source.Identity, origin.SessionId)) Check(free.CanControlSession(), "no lease/protection held over dialog");
-            var result = await coordinator.ConfirmAsync(preview, Guid.NewGuid(), Empty, Current, Current);
-            Check(result.Status == SessionControlStatus.Accepted && result.AcceptanceKnown && !result.ProtectionRetained, "stage accepted exact settlement");
-            Check(result.Restoration?.Text == "newer" && result.Restoration.ExpectedDraftFingerprint == Empty.Fingerprint, "restoration candidate bound to original empty draft");
-            Check((await coordinator.ConfirmAsync(preview, Guid.NewGuid(), Empty, Current, Current)).Status == SessionControlStatus.ConfirmationRequired && server.Mutations == 1, "one-use preview no replay");
-        }
-        using (var server = new Server { Stage = "{\"messageID\":\"msg_a\",\"snapshot\":\"old-snapshot\"}" })
-        {
-            var coordinator = new OpenCodeSessionControlCoordinator(new()); var origin = server.Origin();
-            var preview = await Preview(server, coordinator, origin);
-            Check(preview.Target?.Id == "msg_z" && preview.RequiresTextOnlyConsent && preview.PriorStageMayHaveFileEffects, "exact latest user before stage; file/agent/skill and prior-stage risks");
-            Check(preview.Target!.HasFiles && preview.Target.HasAgents && preview.Target.HasSkills && !preview.Request.Files, "minimal reference projection/default files off");
-            Check(!server.Requests.Any(r => r.Host != "control.invalid"), "reference URI never fetched");
-            server.Stage = "{\"messageID\":\"msg_z\"}";
-            Check((await coordinator.ConfirmAsync(preview, Guid.NewGuid(), Empty, Current, Current)).Status == SessionControlStatus.ConfirmationRequired && server.Mutations == 0, "changed stage requires new confirmation, never retarget");
-        }
-        using (var server = new Server())
-        {
-            // r20-U: the page prepares both undo previews before its one prompt. They are two authorisations for
-            // one target; whichever is confirmed runs with its own files choice, and the other cannot run afterwards.
-            var coordinator = new OpenCodeSessionControlCoordinator(new()); var origin = server.Origin();
-            var textOnly = await Preview(server, coordinator, origin);
-            var withFiles = await Preview(server, coordinator, origin, new(SessionControlKind.StageRevert, Files: true));
-            Check(textOnly.Target?.Id == "msg_a" && withFiles.Target?.Fingerprint == textOnly.Target.Fingerprint
-                && withFiles.State.Fingerprint == textOnly.State.Fingerprint && withFiles.Fingerprint != textOnly.Fingerprint
-                && !textOnly.Request.Files && withFiles.Request.Files, "two previews of one target differ only in the files choice");
-            var chosen = await coordinator.ConfirmAsync(withFiles, Guid.NewGuid(), Empty, Current, Current);
-            Check(chosen.Status == SessionControlStatus.Accepted && server.Mutations == 1
-                && server.LastBody == "{\"messageID\":\"msg_a\",\"files\":true}", "the confirmed preview executes its own files choice: " + chosen.Status + " " + server.LastBody);
-            var other = await coordinator.ConfirmAsync(textOnly, Guid.NewGuid(), Empty, Current, Current);
-            Check(other.Status == SessionControlStatus.ConfirmationRequired && !other.MutationStarted && server.Mutations == 1,
-                "the preview that was not chosen cannot run afterwards: " + other.Status);
-        }
-        using (var server = new Server())
-        {
-            // An accepted undo writes the message back into the input box, so text already there stops it at the
-            // first read: no preview to show, with or without files, and redo (which leaves the box alone) is not affected.
-            var coordinator = new OpenCodeSessionControlCoordinator(new()); var origin = server.Origin(); var typed = new SessionControlDraft("typed-draft-token", false);
-            foreach (var files in new[] { false, true })
-            {
-                var blocked = await coordinator.PreviewAsync(origin, new(SessionControlKind.StageRevert, Files: files), typed, Current);
-                Check(blocked.Status == SessionControlStatus.Blocked && blocked.Preview is null && server.Mutations == 0 && server.HistoryReads == 0,
-                    "a non-empty draft blocks undo before any prompt (files=" + files + "): " + blocked.Status);
-            }
-            server.Stage = "{\"messageID\":\"msg_a\"}";
-            Check((await coordinator.PreviewAsync(origin, new(SessionControlKind.ClearRevert), typed, Current)).Status == SessionControlStatus.Ready,
-                "redo does not depend on an empty draft");
-        }
-        foreach (var history in new[] {
-            "{\"data\":[],\"cursor\":{\"next\":\"more\"}}",
-            Server.Page(Server.User("msg_a", 2, "x"), "loop"),
-            Server.Page(Server.User("msg_a", 2, "x") + "," + Server.User("msg_a", 2, "x")),
-            Server.Page(Server.User("msg_a", 2, "x").Replace("\"text\":\"x\"", "\"text\":\"x\",\"files\":null")),
-            Server.Page(Server.User("msg_a", 2, "x").Replace("\"text\":\"x\"", "\"text\":\"x\",\"futureAttachments\":[]")) })
-        {
-            using var server = new Server { History = history }; var coordinator = new OpenCodeSessionControlCoordinator(new());
-            Check((await coordinator.PreviewAsync(server.Origin(), Undo, Empty, Current)).Status == SessionControlStatus.InsufficientHistory && server.Mutations == 0, "incomplete/cycle/duplicate/unknown references insufficient");
-        }
-        using (var server = new Server { Stage = "{\"messageID\":\"msg_missing\"}" })
-            Check((await new OpenCodeSessionControlCoordinator(new()).PreviewAsync(server.Origin(), Undo, Empty, Current)).Status == SessionControlStatus.InsufficientHistory, "missing boundary no fallback");
-        using (var server = new Server { CursorBudget = true })
-        {
-            Check((await new OpenCodeSessionControlCoordinator(new()).PreviewAsync(server.Origin(), Undo, Empty, Current)).Status == SessionControlStatus.InsufficientHistory, "budget exhaustion insufficient");
-            Check(server.HistoryReads == 4, "bounded four pages");
+            var coordinator = new OpenCodeSessionControlCoordinator(new());
+            foreach (var kind in new[] { SessionControlKind.StageRevert, SessionControlKind.ClearRevert })
+                await Throws<ArgumentException>(() => coordinator.PreviewAsync(server.Origin(), new(kind), Empty, Current), "revert kinds have one entry: RevertAsync");
+            Check(server.Requests.Count == 0, "refused before any request");
         }
         using (var server = new Server { Model = "{\"id\":\"gone\",\"providerID\":\"old\"}" })
         {
@@ -392,24 +371,32 @@ internal static class Program
             var preview = await Preview(server, coordinator, origin);
             Check((await coordinator.ConfirmAsync(preview, Guid.NewGuid(), new("later-typing", false), Current, Current)).Status == SessionControlStatus.ConfirmationRequired && server.Mutations == 0, "later typing never uses fresh token");
         }
-        foreach (bool busy in new[] { false, true })
+        foreach (bool documented in new[] { false, true })
         {
+            // A model switch keeps the fail-closed rule: only a documented pre-effect rejection releases its slot.
             using var server = new Server(); var gate = new OpenCodeInteractionGate(); var coordinator = new OpenCodeSessionControlCoordinator(gate); var origin = server.Origin();
             var preview = await Preview(server, coordinator, origin);
-            server.OnMutation = _ => Task.FromResult(Server.Json(busy ? 409 : 400, Error(busy ? "SessionBusyError" : "InvalidRequestError")));
+            server.OnMutation = _ => Task.FromResult(Server.Json(documented ? 400 : 409, Error(documented ? "InvalidRequestError" : "SessionBusyError")));
             var result = await coordinator.ConfirmAsync(preview, Guid.NewGuid(), Empty, Current, Current);
-            Check(result.Status == (busy ? SessionControlStatus.DefinitivelyRejected : SessionControlStatus.OutcomeUnknown) && result.ProtectionRetained == !busy, "only verified rejection clears exact slot");
+            Check(result.Status == (documented ? SessionControlStatus.DefinitivelyRejected : SessionControlStatus.OutcomeUnknown) && result.ProtectionRetained == !documented, "only verified rejection clears exact slot");
             using var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId);
-            Check(lease.CanControlSession() == busy && lease.CanSubmit("frm_next", NotificationNavigationKind.Form), "unknown control is not blanket Form protection");
+            Check(lease.CanControlSession() == documented && lease.CanSubmit("frm_next", NotificationNavigationKind.Form), "unknown control is not blanket Form protection");
         }
         using (var server = new Server())
         {
             var gate = new OpenCodeInteractionGate(); var coordinator = new OpenCodeSessionControlCoordinator(gate); var origin = server.Origin();
             var preview = await Preview(server, coordinator, origin);
             server.OnMutation = _ => Task.FromResult(Server.Json(200, "{\"data\":{}}"));
-            Check((await coordinator.ConfirmAsync(preview, Guid.NewGuid(), Empty, Current, Current)).ProtectionRetained, "malformed accepted stage keeps protection");
+            Check((await coordinator.ConfirmAsync(preview, Guid.NewGuid(), Empty, Current, Current)).ProtectionRetained, "malformed accepted model switch keeps protection");
             int before = server.Requests.Count;
-            Check((await coordinator.PreviewAsync(origin, Undo, Empty, Current)).Status == SessionControlStatus.Blocked && server.Requests.Count == before, "no retry or read-reconcile unlock");
+            Check((await coordinator.PreviewAsync(origin, ModelRequest, Empty, Current)).Status == SessionControlStatus.Blocked && server.Requests.Count == before,
+                "a model switch of unknown outcome is not retried and not unlocked by a read");
+            // r29-u: that retained unknown is not a revert's, so 撤回 is refused before any request and leaves it alone.
+            var undo = await coordinator.RevertAsync(origin, Undo(), Guid.NewGuid(), Current);
+            using var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId);
+            Check(undo.Status == SessionRevertStatus.NotDone && undo.Cause == SessionRevertCause.Protected && server.Requests.Count == before
+                && lease.GetSessionControlProtection()?.Kind == SessionControlKind.SwitchModel,
+                "another kind's unknown still blocks 撤回: " + undo.Status + " " + undo.Cause);
         }
         using (var server = new Server())
         {
@@ -423,29 +410,364 @@ internal static class Program
             using var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId);
             Check(!lease.CanSubmitComposer() && !lease.CanSwitchAgent(), "same endpoint/session protection survives source disposal");
         }
-        using (var server = new Server { HasInbox = true, Stage = "{\"messageID\":\"msg_a\"}" })
-        {
-            var result = await new OpenCodeSessionControlCoordinator(new()).PreviewAsync(server.Origin(), new(SessionControlKind.ClearRevert), Empty, Current);
-            Check(result.Status == SessionControlStatus.Blocked && server.Mutations == 0, "redo requires no known inbox; never auto cancel/interrupt");
-        }
         using (var server = new Server())
         {
-            var origin = server.Origin() with { PreviouslyKnownUnresolvedChildSessionIds = System.Collections.Immutable.ImmutableArray.Create("ses_child") };
-            Check((await new OpenCodeSessionControlCoordinator(new()).PreviewAsync(origin, Undo, Empty, Current)).Status == SessionControlStatus.Blocked,
-                "retained unresolved child survives absent launch row after rollback");
-            origin = server.Origin() with { LocalSubmissionInProgress = true };
+            var origin = server.Origin() with { LocalSubmissionInProgress = true };
             Check((await new OpenCodeSessionControlCoordinator(new()).PreviewAsync(origin, ModelRequest, Empty, Current)).Status == SessionControlStatus.Blocked,
                 "known local submission blocks native model control");
         }
-        using (var server = new Server { Stage = "{\"messageID\":\"msg_a\"}" })
+    }
+
+    // r29-u. 撤回 / 恢复 as the TUI does them. The coordinator is given a message id; it reads no history.
+    private static string Calls(Server server, int from = 0) => string.Join(" ", server.Requests.Skip(from).Select(r => r.Method
+        + r.Path.Replace("/api/experimental/session/ses_control", "").Replace("/api/session/ses_control", "")));
+    private static int Count(Server server, string suffix) => server.Requests.Count(r => r.Method != "GET" && r.Path.EndsWith(suffix, StringComparison.Ordinal));
+    private static async Task<bool> Free(OpenCodeInteractionGate gate, SessionControlOrigin origin)
+    {
+        using var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId);
+        return lease.GetSessionControlProtection() is null && lease.CanControlSession() && lease.CanSubmitComposer();
+    }
+    private static (OpenCodeInteractionGate Gate, OpenCodeSessionControlCoordinator Coordinator, SessionControlOrigin Origin) Rig(Server server)
+    {
+        var gate = new OpenCodeInteractionGate();
+        return (gate, new(gate), server.Origin());
+    }
+
+    private static async Task Revert()
+    {
+        // 1. A session of any length: the newest message and an old one cost the same two requests.
+        using (var server = new Server { CursorBudget = true }) // GET message would page for ever; it is never asked.
         {
-            var coordinator = new OpenCodeSessionControlCoordinator(new()); var origin = server.Origin();
-            var redo = await Preview(server, coordinator, origin, new(SessionControlKind.ClearRevert));
-            var result = await coordinator.ConfirmAsync(redo, Guid.NewGuid(), Empty, Current, Current);
-            Check(result.AcceptanceKnown && result.Restoration is null && server.Requests.Last(r => r.Method != "GET").Method == "DELETE",
-                "redo clears entire captured stage and never supplies draft replacement");
+            var (gate, coordinator, origin) = Rig(server);
+            var newest = await coordinator.RevertAsync(origin, Undo("msg_m1000"), Guid.NewGuid(), Current);
+            Check(newest.Status == SessionRevertStatus.Done && newest.Stage?.MessageId == "msg_m1000" && newest.StateKnown && !newest.Stopped
+                && Calls(server) == "GET/inbox POST/revert/stage" && server.LastBody == "{\"messageID\":\"msg_m1000\"}",
+                "1,000-message session, newest message: " + newest.Status + " " + newest.Cause + " [" + Calls(server) + "]");
+            int before = server.Requests.Count;
+            var older = await coordinator.RevertAsync(origin, Undo("msg_m0003"), Guid.NewGuid(), Current);
+            Check(older.Status == SessionRevertStatus.Done && older.Stage?.MessageId == "msg_m0003"
+                && Calls(server, before) == "GET/inbox POST/revert/stage" && server.HistoryReads == 0,
+                "an older message is staged over the first stage with no clear between and no history read: [" + Calls(server, before) + "]");
+            Check(await Free(gate, origin), "an accepted 撤回 leaves no protection");
+            before = server.Requests.Count;
+            var redo = await coordinator.RevertAsync(origin, Redo, Guid.NewGuid(), Current);
+            Check(redo.Status == SessionRevertStatus.Done && redo.Stage is null && redo.StateKnown && server.Stage is null
+                && Calls(server, before) == "DELETE/revert" && server.LastBody == "" && await Free(gate, origin),
+                "恢复 is one bodyless DELETE: [" + Calls(server, before) + "]");
         }
-        await ReviewSettlementOwnership();
+
+        // 2. What used to refuse and is no business of the server's: a background child that never reported, a
+        // send the page believes is under way, a pending permission or question. None of them is even read.
+        using (var server = new Server())
+        {
+            var (_, coordinator, _) = Rig(server);
+            var origin = server.Origin() with
+            {
+                PreviouslyKnownUnresolvedChildSessionIds = System.Collections.Immutable.ImmutableArray.Create("ses_child"),
+                LocalSubmissionInProgress = true,
+            };
+            var result = await coordinator.RevertAsync(origin, Undo(), Guid.NewGuid(), Current);
+            Check(result.Status == SessionRevertStatus.Done && Calls(server) == "GET/inbox POST/revert/stage"
+                && !server.Requests.Any(r => r.Path.EndsWith("/permission") || r.Path.EndsWith("/form") || r.Path.EndsWith("/active") || r.Path.EndsWith("/message")),
+                "an unresolved background child does not block 撤回 and nothing but the queue is read: " + result.Status + " [" + Calls(server) + "]");
+        }
+        using (var server = new Server { InboxJson = "{\"data\":[{\"id\":\"inb_report\",\"sessionID\":\"ses_control\",\"type\":\"synthetic\",\"payload\":{\"text\":\"child report\"}}]}" })
+        {
+            var (_, coordinator, origin) = Rig(server);
+            Check((await coordinator.RevertAsync(origin, Undo(), Guid.NewGuid(), Current)).Status == SessionRevertStatus.Done,
+                "a waiting report that is not the user's prompt is no reason to refuse");
+        }
+
+        // 3. A running session: stop it, wait until the server runs nothing, then stage.
+        using (var server = new Server { Running = true })
+        {
+            var (gate, coordinator, origin) = Rig(server);
+            var result = await coordinator.RevertAsync(origin, Undo(stopFirst: true), Guid.NewGuid(), Current);
+            Check(result.Status == SessionRevertStatus.Done && result.Stopped && result.Stage?.MessageId == "msg_a"
+                && Calls(server) == "GET/inbox POST/interrupt POST/wait POST/revert/stage" && await Free(gate, origin),
+                "running: interrupt, wait, stage, in that order and once each: " + result.Status + " " + result.Cause + " [" + Calls(server) + "]");
+            Check(server.Requests[1].Query == "", "the interrupt does not ask the server to resume queued work");
+        }
+        using (var server = new Server { Running = true })
+        {
+            // The page believed the session idle. The server's 409 is a refusal before any change, so the stop
+            // follows and the stage is sent once more; the refused request is not a second send of an accepted one.
+            var (gate, coordinator, origin) = Rig(server);
+            var result = await coordinator.RevertAsync(origin, Undo(stopIfBusy: true), Guid.NewGuid(), Current);
+            Check(result.Status == SessionRevertStatus.Done && result.Stopped
+                && Calls(server) == "GET/inbox POST/revert/stage POST/interrupt POST/wait POST/revert/stage" && await Free(gate, origin),
+                "busy found by the server: stop, wait, stage: [" + Calls(server) + "]");
+        }
+        using (var server = new Server { Running = true })
+        {
+            var (gate, coordinator, origin) = Rig(server);
+            var result = await coordinator.RevertAsync(origin, Undo(), Guid.NewGuid(), Current);
+            Check(result.Status == SessionRevertStatus.NotDone && result.Cause == SessionRevertCause.Busy && !result.Stopped && result.HttpStatus == 409
+                && Calls(server) == "GET/inbox POST/revert/stage" && server.Running && await Free(gate, origin),
+                "without leave to stop, a busy session is a plain refusal and nothing is interrupted");
+        }
+        using (var server = new Server { Running = true, WakeAfterWait = true })
+        {
+            // Something started the session again between the wait and the stage.
+            var (gate, coordinator, origin) = Rig(server);
+            var result = await coordinator.RevertAsync(origin, Undo(stopFirst: true, stopIfBusy: true), Guid.NewGuid(), Current);
+            Check(result.Status == SessionRevertStatus.NotDone && result.Cause == SessionRevertCause.Busy && result.Stopped
+                && Calls(server) == "GET/inbox POST/interrupt POST/wait POST/revert/stage" && server.Stage is null && await Free(gate, origin),
+                "409 after the wait is reported as busy, says the run was stopped, and does not loop: " + result.Cause + " [" + Calls(server) + "]");
+        }
+        using (var server = new Server { Running = true, IgnoreInterrupt = true, Timeout = TimeSpan.FromMilliseconds(400) })
+        {
+            var (gate, coordinator, origin) = Rig(server);
+            var result = await coordinator.RevertAsync(origin, Undo(stopFirst: true), Guid.NewGuid(), Current).WaitAsync(TimeSpan.FromSeconds(20));
+            Check(result.Status == SessionRevertStatus.NotDone && result.Cause == SessionRevertCause.NotIdleInTime && result.Stopped
+                && Calls(server) == "GET/inbox POST/interrupt POST/wait" && await Free(gate, origin),
+                "the wait is bounded; when it runs out nothing is staged and nothing stays locked: " + result.Cause + " [" + Calls(server) + "]");
+        }
+        foreach (var (reply, cause) in new[] {
+            (Server.Json(404, "Not Found"), SessionRevertCause.WaitUnsupported),
+            (Server.Json(404, Error("SessionNotFoundError")), SessionRevertCause.SessionNotFound),
+            (Server.Json(503, "{\"_tag\":\"ServiceUnavailableError\",\"message\":\"x\"}"), SessionRevertCause.WaitFailed) })
+        {
+            using var server = new Server { Running = true }; var (gate, coordinator, origin) = Rig(server);
+            server.OnRoute = request => request.RequestUri!.AbsolutePath.EndsWith("/wait") ? Task.FromResult(reply) : null;
+            var result = await coordinator.RevertAsync(origin, Undo(stopFirst: true, stopIfBusy: true), Guid.NewGuid(), Current);
+            Check(result.Status == SessionRevertStatus.NotDone && result.Cause == cause && result.Stopped
+                && Calls(server) == "GET/inbox POST/interrupt POST/wait" && await Free(gate, origin),
+                "a wait that cannot be had ends the act after the stop, with one wait and no stage: " + result.Cause + " [" + Calls(server) + "]");
+        }
+        foreach (var (lost, cause) in new[] { (false, SessionRevertCause.SessionNotFound), (true, SessionRevertCause.StopUnanswered) })
+        {
+            using var server = new Server { Running = true }; var (gate, coordinator, origin) = Rig(server);
+            server.OnRoute = request => !request.RequestUri!.AbsolutePath.EndsWith("/interrupt") ? null
+                : lost ? Task.FromException<HttpResponseMessage>(new HttpRequestException("PRIVATE")) : Task.FromResult(Server.Json(404, Error("SessionNotFoundError")));
+            var result = await coordinator.RevertAsync(origin, Undo(stopFirst: true), Guid.NewGuid(), Current);
+            Check(result.Status == SessionRevertStatus.NotDone && result.Cause == cause && !result.Stopped
+                && Calls(server) == "GET/inbox POST/interrupt" && await Free(gate, origin),
+                "a stop that failed or was not answered sends no revert and leaves no lock: " + result.Cause + " [" + Calls(server) + "]");
+        }
+
+        // 4. Prompts waiting in the queue: refused before anything is stopped, with their number.
+        using (var server = new Server { Running = true, InboxUsers = 2 })
+        {
+            var (gate, coordinator, origin) = Rig(server);
+            var result = await coordinator.RevertAsync(origin, Undo(stopFirst: true, stopIfBusy: true), Guid.NewGuid(), Current);
+            Check(result.Status == SessionRevertStatus.NotDone && result.Cause == SessionRevertCause.Queued && result.Queued == 2 && !result.Stopped
+                && Calls(server) == "GET/inbox" && server.Running && await Free(gate, origin),
+                "queued prompts refuse 撤回 before the interrupt: " + result.Cause + " " + result.Queued + " [" + Calls(server) + "]");
+            server.Stage = PlainStage; int before = server.Requests.Count;
+            var redo = await coordinator.RevertAsync(origin, Redo, Guid.NewGuid(), Current);
+            Check(redo.Status == SessionRevertStatus.NotDone && redo.Cause == SessionRevertCause.Busy && !redo.Stopped
+                && Calls(server, before) == "DELETE/revert" && server.Stage == PlainStage && server.Running && await Free(gate, origin),
+                "恢复 while running is the server's refusal; it never interrupts: [" + Calls(server, before) + "]");
+        }
+        foreach (bool transport in new[] { false, true })
+        {
+            using var server = new Server { Running = true }; var (gate, coordinator, origin) = Rig(server);
+            server.OnRoute = request => !request.RequestUri!.AbsolutePath.EndsWith("/inbox") ? null
+                : transport ? Task.FromException<HttpResponseMessage>(new HttpRequestException("PRIVATE")) : Task.FromResult(Server.Json(500, "{}"));
+            var result = await coordinator.RevertAsync(origin, Undo(stopFirst: true), Guid.NewGuid(), Current);
+            Check(result.Status == SessionRevertStatus.NotDone && result.Cause == SessionRevertCause.Transport && !result.Stopped
+                && Calls(server) == "GET/inbox" && await Free(gate, origin),
+                "the queue could not be read: nothing is stopped, nothing is sent: " + result.Cause + " [" + Calls(server) + "]");
+        }
+
+        // 5. Plain refusals: the server looked and said no. No state read is needed and nothing stays locked.
+        foreach (var (status, tag, cause) in new[] {
+            (404, "MessageNotFoundError", SessionRevertCause.MessageNotFound),
+            (404, "SessionNotFoundError", SessionRevertCause.SessionNotFound),
+            (401, "UnauthorizedError", SessionRevertCause.Unauthorized) })
+        {
+            using var server = new Server(); var (gate, coordinator, origin) = Rig(server);
+            server.OnMutation = _ => Task.FromResult(Server.Json(status, Error(tag)));
+            var result = await coordinator.RevertAsync(origin, Undo(), Guid.NewGuid(), Current);
+            Check(result.Status == SessionRevertStatus.NotDone && result.Cause == cause && result.HttpStatus == status
+                && Calls(server) == "GET/inbox POST/revert/stage" && await Free(gate, origin),
+                tag + " is a refusal, never an unknown: " + result.Status + " " + result.Cause + " [" + Calls(server) + "]");
+        }
+
+        // 6. A reply that is missing, late or unreadable. The request is not sent again; the session's own state
+        // says whether it happened, in both directions, and the protection is released by that answer.
+        foreach (var (name, staged, reply, cause) in new (string, bool, Func<Task<HttpResponseMessage>>, SessionRevertCause)[]
+        {
+            ("connection lost", true, () => Task.FromException<HttpResponseMessage>(new HttpRequestException("PRIVATE")), SessionRevertCause.Transport),
+            ("connection lost", false, () => Task.FromException<HttpResponseMessage>(new HttpRequestException("PRIVATE")), SessionRevertCause.Transport),
+            ("unreadable 200", true, () => Task.FromResult(Server.Json(200, "{\"data\":{}}")), SessionRevertCause.Rejected),
+            ("unreadable 200", false, () => Task.FromResult(Server.Json(200, "not json")), SessionRevertCause.Rejected),
+            ("500 from the snapshot", false, () => Task.FromResult(Server.Json(500, "{\"_tag\":\"UnknownError\",\"message\":\"PRIVATE\"}")), SessionRevertCause.ServerError),
+            ("500 after it staged", true, () => Task.FromResult(Server.Json(500, "<html>")), SessionRevertCause.ServerError),
+            ("undocumented 400", false, () => Task.FromResult(Server.Json(400, Error("InvalidRequestError"))), SessionRevertCause.Rejected),
+        })
+        {
+            using var server = new Server(); var (gate, coordinator, origin) = Rig(server);
+            server.OnMutation = _ => { if (staged) server.Stage = PlainStage; return reply(); };
+            var result = await coordinator.RevertAsync(origin, Undo(), Guid.NewGuid(), Current);
+            Check(Calls(server) == "GET/inbox POST/revert/stage GET" && Count(server, "/revert/stage") == 1, name + ": one stage, then one state read: [" + Calls(server) + "]");
+            Check(result.StateKnown && result.Pending is null && (staged
+                    ? result.Status == SessionRevertStatus.Done && result.Stage?.MessageId == "msg_a"
+                    : result.Status == SessionRevertStatus.NotDone && result.Cause == cause && result.Stage is null),
+                name + (staged ? ", staged on the server: reported done" : ", not staged: reported not done with its cause") + ": " + result.Status + " " + result.Cause);
+            Check(await Free(gate, origin), name + ": no protection is left once the read answered");
+        }
+        using (var server = new Server { Timeout = TimeSpan.FromMilliseconds(400) })
+        {
+            var (gate, coordinator, origin) = Rig(server);
+            server.OnMutation = async request => { server.Stage = PlainStage; await Task.Delay(TimeSpan.FromSeconds(30), server.MutationToken); return Server.Json(204, ""); };
+            var result = await coordinator.RevertAsync(origin, Undo(), Guid.NewGuid(), Current).WaitAsync(TimeSpan.FromSeconds(20));
+            Check(result.Status == SessionRevertStatus.Done && result.Stage?.MessageId == "msg_a" && Count(server, "/revert/stage") == 1 && await Free(gate, origin),
+                "a reply that never comes: the state read finds the stage and reports it done: " + result.Status + " " + result.Cause);
+        }
+        foreach (bool cleared in new[] { true, false })
+        {
+            using var server = new Server { Stage = PlainStage }; var (gate, coordinator, origin) = Rig(server);
+            server.OnMutation = _ => { if (cleared) server.Stage = null; return Task.FromException<HttpResponseMessage>(new HttpRequestException("PRIVATE")); };
+            var result = await coordinator.RevertAsync(origin, Redo, Guid.NewGuid(), Current);
+            Check(Calls(server) == "DELETE/revert GET" && result.StateKnown && (cleared
+                    ? result.Status == SessionRevertStatus.Done && result.Stage is null
+                    : result.Status == SessionRevertStatus.NotDone && result.Cause == SessionRevertCause.Transport && result.Stage?.MessageId == "msg_a")
+                && await Free(gate, origin), "恢复 with a lost reply is settled the same way, cleared=" + cleared + ": " + result.Status + " " + result.Cause);
+        }
+
+        // 7. Only when that read fails too is the outcome unknown. Then one read, asked for by the user, settles it.
+        foreach (bool staged in new[] { true, false })
+        {
+            using var server = new Server(); var (gate, coordinator, origin) = Rig(server);
+            bool offline = false;
+            server.OnRoute = _ => offline ? Task.FromException<HttpResponseMessage>(new HttpRequestException("PRIVATE")) : null;
+            server.OnMutation = _ => { offline = true; if (staged) server.Stage = PlainStage; return Task.FromException<HttpResponseMessage>(new HttpRequestException("PRIVATE")); };
+            var operation = Guid.NewGuid();
+            var result = await coordinator.RevertAsync(origin, Undo(), operation, Current);
+            Check(result.Status == SessionRevertStatus.Unknown && !result.StateKnown && result.Pending is { } kept && kept.OperationId == operation
+                && Count(server, "/revert/stage") == 1, "reply lost and state unreadable: unknown, with what is needed to read again: " + result.Status);
+            using (var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId))
+                Check(lease.GetSessionControlProtection() is { Kind: SessionControlKind.StageRevert } protection && protection.OperationId == operation
+                    && !lease.CanSubmitComposer(), "while nobody knows, the session stays protected");
+            int before = server.Requests.Count;
+            var again = await coordinator.ResolveRevertAsync(result.Pending!, Current);
+            Check(again.Status == SessionRevertStatus.Unknown && again.Pending == result.Pending && Calls(server, before) == "GET" && !await Free(gate, origin),
+                "reading again while still offline: one GET, still unknown, still protected");
+            // A second 撤回 in that state reads first and sends nothing when the read fails.
+            before = server.Requests.Count;
+            var blocked = await coordinator.RevertAsync(origin, Undo("msg_z"), Guid.NewGuid(), Current);
+            Check(blocked.Status == SessionRevertStatus.NotDone && blocked.Cause == SessionRevertCause.Transport && Calls(server, before) == "GET"
+                && !await Free(gate, origin), "another 撤回 cannot go round an unknown one: [" + Calls(server, before) + "]");
+            offline = false; server.OnMutation = null; before = server.Requests.Count;
+            var settled = await coordinator.ResolveRevertAsync(result.Pending!, Current);
+            Check(Calls(server, before) == "GET" && settled.StateKnown && settled.Pending is null && (staged
+                    ? settled.Status == SessionRevertStatus.Done && settled.Stage?.MessageId == "msg_a"
+                    : settled.Status == SessionRevertStatus.NotDone && settled.Cause == SessionRevertCause.Transport && settled.Stage is null),
+                "one read settles it, staged=" + staged + ": " + settled.Status + " " + settled.Cause);
+            Check(await Free(gate, origin) && Count(server, "/revert/stage") == 1, "the read releases the protection; the stage was sent once in all");
+            before = server.Requests.Count;
+            var repeat = await coordinator.ResolveRevertAsync(result.Pending!, Current);
+            Check(repeat.Status == settled.Status && Calls(server, before) == "GET" && await Free(gate, origin), "reading once more changes nothing");
+        }
+        using (var server = new Server())
+        {
+            // The unknown of an earlier 撤回 is settled by the next one's first read; then that one runs.
+            var (gate, coordinator, origin) = Rig(server); bool offline = false;
+            server.OnRoute = _ => offline ? Task.FromException<HttpResponseMessage>(new HttpRequestException("PRIVATE")) : null;
+            server.OnMutation = _ => { offline = true; return Task.FromException<HttpResponseMessage>(new HttpRequestException("PRIVATE")); };
+            Check((await coordinator.RevertAsync(origin, Undo(), Guid.NewGuid(), Current)).Status == SessionRevertStatus.Unknown, "set up an unknown");
+            offline = false; server.OnMutation = null; int before = server.Requests.Count;
+            var next = await coordinator.RevertAsync(origin, Undo("msg_z"), Guid.NewGuid(), Current);
+            Check(next.Status == SessionRevertStatus.Done && next.Stage?.MessageId == "msg_z" && Calls(server, before) == "GET GET/inbox POST/revert/stage"
+                && await Free(gate, origin), "the next 撤回 reads the state, releases the old protection and proceeds: [" + Calls(server, before) + "]");
+        }
+
+        // 8. Unknowns that are not a revert's are not settled by a revert's read and still refuse 撤回.
+        using (var server = new Server())
+        {
+            var (gate, coordinator, origin) = Rig(server);
+            using (var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId))
+            {
+                lease.BeginMutation("frm_unrelated", NotificationNavigationKind.Form);
+                lease.CompleteMutation(NotificationInteractionStatus.OutcomeUnknown);
+            }
+            var result = await coordinator.RevertAsync(origin, Undo(), Guid.NewGuid(), Current);
+            Check(result.Status == SessionRevertStatus.NotDone && result.Cause == SessionRevertCause.Protected && server.Requests.Count == 0,
+                "an unanswered question reply of unknown outcome still refuses 撤回, before any request");
+        }
+        {
+            var gate = new OpenCodeInteractionGate(); string hash = new('D', 64);
+            foreach (var kind in new[] { SessionControlKind.SwitchModel, SessionControlKind.Interrupt, SessionControlKind.Background, SessionControlKind.RevertContinuation })
+            {
+                var id = Guid.NewGuid();
+                using var lease = await gate.EnterAsync("endpoint", "ses_" + kind);
+                lease.BeginSessionControl(id, kind, hash); lease.CompleteSessionControl(id, NotificationInteractionStatus.OutcomeUnknown);
+                await Throws<InvalidOperationException>(() => { lease.ResolveRevertUnknown(id); return Task.CompletedTask; }, "not a revert's unknown: " + kind);
+                Check(lease.GetSessionControlProtection()?.OperationId == id && !lease.CanControlSession(), kind + " unknown is left exactly as it was");
+            }
+            foreach (var kind in new[] { SessionControlKind.StageRevert, SessionControlKind.ClearRevert })
+            {
+                var id = Guid.NewGuid();
+                using var lease = await gate.EnterAsync("endpoint", "ses_" + kind);
+                lease.BeginSessionControl(id, kind, hash);
+                await Throws<InvalidOperationException>(() => { lease.ResolveRevertUnknown(id); return Task.CompletedTask; }, "not while the request is in flight");
+                lease.CompleteSessionControl(id, NotificationInteractionStatus.OutcomeUnknown);
+                await Throws<InvalidOperationException>(() => { lease.ResolveRevertUnknown(Guid.NewGuid()); return Task.CompletedTask; }, "another operation's id");
+                await Throws<InvalidOperationException>(() => { lease.ResolveRevertUnknown(Guid.Empty); return Task.CompletedTask; }, "empty id");
+                Check(!lease.CanControlSession(), "refused settlements change nothing");
+                lease.ResolveRevertUnknown(id);
+                Check(lease.GetSessionControlProtection() is null && lease.CanControlSession() && lease.CanSubmitComposer(), kind + " unknown is released by its own id");
+                await Throws<InvalidOperationException>(() => { lease.ResolveRevertUnknown(id); return Task.CompletedTask; }, "nothing left to settle");
+            }
+        }
+
+        // 9. Ownership. The page's owner gates every start; a known answer settles the gate whoever owns the page by then.
+        using (var server = new Server())
+        {
+            var (gate, coordinator, origin) = Rig(server);
+            var lost = await coordinator.RevertAsync(origin, Undo(), Guid.NewGuid(), _ => false);
+            Check(lost.Status == SessionRevertStatus.OriginLost && server.Requests.Count == 0 && await Free(gate, origin), "no owner: no request at all");
+            origin.Source.Revoke();
+            Check((await coordinator.RevertAsync(origin, Undo(), Guid.NewGuid(), Current)).Status == SessionRevertStatus.OriginLost && server.Requests.Count == 0,
+                "a revoked source starts nothing");
+        }
+        foreach (var outcome in new[] { "accepted", "refused", "lost-staged", "lost-unstaged" })
+        {
+            using var server = new Server(); var (gate, coordinator, origin) = Rig(server);
+            var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var response = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+            server.OnMutation = _ => { started.SetResult(true); return response.Task; };
+            using var pageLifetime = new CancellationTokenSource(); bool owner = true;
+            var pending = coordinator.RevertAsync(origin, Undo(), Guid.NewGuid(), _ => owner, pageLifetime.Token);
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            owner = false; pageLifetime.Cancel(); // The tab changed while the stage was on its way.
+            Check(!server.MutationToken.IsCancellationRequested, "leaving the tab does not abort a stage that was sent");
+            if (outcome != "refused" && outcome != "lost-unstaged") server.Stage = PlainStage;
+            if (outcome.StartsWith("lost", StringComparison.Ordinal)) response.SetException(new HttpRequestException("PRIVATE"));
+            else response.SetResult(outcome == "accepted" ? Server.Json(200, "{\"data\":" + PlainStage + "}") : Server.Json(409, Error("SessionBusyError")));
+            var result = await pending.WaitAsync(TimeSpan.FromSeconds(20));
+            Check(result.Status == (outcome is "accepted" or "lost-staged" ? SessionRevertStatus.Done : SessionRevertStatus.NotDone)
+                && Count(server, "/revert/stage") == 1 && Count(server, "/interrupt") == 0 && await Free(gate, origin),
+                "the answer is known and the gate is settled after the page moved on, " + outcome + ": " + result.Status + " " + result.Cause);
+        }
+        using (var server = new Server { Running = true })
+        {
+            // The tab changed while waiting for the run to stop: the run was stopped, no stage is sent.
+            var (gate, coordinator, origin) = Rig(server); bool owner = true;
+            var waiting = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var release = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+            server.OnRoute = request => { if (!request.RequestUri!.AbsolutePath.EndsWith("/wait")) return null; waiting.SetResult(true); return release.Task; };
+            var pending = coordinator.RevertAsync(origin, Undo(stopFirst: true), Guid.NewGuid(), _ => owner);
+            await waiting.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            owner = false; release.SetResult(Server.Json(204, ""));
+            var result = await pending.WaitAsync(TimeSpan.FromSeconds(20));
+            Check(result.Status == SessionRevertStatus.OriginLost && result.Stopped && Calls(server) == "GET/inbox POST/interrupt POST/wait" && await Free(gate, origin),
+                "abandoned during the wait: the run was stopped, nothing was staged, nothing is locked: " + result.Status + " [" + Calls(server) + "]");
+        }
+
+        // 10. Arguments.
+        using (var server = new Server())
+        {
+            var (_, coordinator, origin) = Rig(server);
+            foreach (var bad in new SessionRevertRequest[] {
+                new(SessionControlKind.StageRevert), new(SessionControlKind.StageRevert, "bad id"), new(SessionControlKind.StageRevert, "ses_a"),
+                new(SessionControlKind.ClearRevert, "msg_a"), new(SessionControlKind.SwitchModel), new(SessionControlKind.Interrupt, "msg_a") })
+                await Throws<ArgumentException>(() => coordinator.RevertAsync(origin, bad, Guid.NewGuid(), Current), "invalid revert request " + bad);
+            await Throws<ArgumentException>(() => coordinator.RevertAsync(origin, Undo(), Guid.Empty, Current), "operation id required");
+            Check(server.Requests.Count == 0, "argument errors precede every request");
+        }
     }
 
     private static async Task GateAndContinuation()
@@ -643,51 +965,6 @@ internal static class Program
         }
     }
 
-    private static async Task ReviewSettlementOwnership()
-    {
-        foreach (bool rejected in new[] { false, true })
-        {
-            using var server = new Server(); var gate = new OpenCodeInteractionGate();
-            var coordinator = new OpenCodeSessionControlCoordinator(gate); var origin = server.Origin();
-            var preview = await Preview(server, coordinator, origin);
-            var liveDraft = Empty;
-            bool CanStart(SessionControlOrigin candidate) => Current(candidate) && candidate == origin && liveDraft == Empty;
-            bool OwnsOperation(SessionControlOrigin candidate) => Current(candidate) && candidate == origin;
-            var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var response = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
-            server.OnMutation = _ => { started.SetResult(true); return response.Task; };
-            var operationId = Guid.NewGuid();
-            var pending = coordinator.ConfirmAsync(preview, operationId, Empty, CanStart, OwnsOperation);
-            await started.Task.WaitAsync(TimeSpan.FromSeconds(3));
-            liveDraft = new("edited-after-start-token", false);
-            Check(!CanStart(origin) && OwnsOperation(origin) && server.Mutations == 1, "draft authority expires after one POST, operation owner remains");
-            server.Stage = rejected ? null : "{\"messageID\":\"msg_a\"}";
-            response.SetResult(Server.Json(rejected ? 409 : 200,
-                rejected ? Error("SessionBusyError") : "{\"data\":" + server.Stage + "}"));
-            var result = await pending.WaitAsync(TimeSpan.FromSeconds(3));
-            Check(result.Status == (rejected ? SessionControlStatus.DefinitivelyRejected : SessionControlStatus.Accepted)
-                && result.AcceptanceKnown == !rejected && !result.ProtectionRetained && result.OperationId == operationId,
-                "known accepted/rejected outcome settles exact operation despite later draft edit");
-            if (!rejected)
-            {
-                Check(result.Observed?.Revert?.MessageId == "msg_a" && result.Restoration?.ExpectedDraftFingerprint == Empty.Fingerprint,
-                    "owner-only display refresh returns candidate tied to original draft, not a borrowed token");
-            }
-            using var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId);
-            Check(lease.GetSessionControlProtection() is null && lease.CanControlSession() && server.Mutations == 1,
-                "settlement clears only own protection with no retry");
-        }
-        foreach (bool startAuthority in new[] { false, true })
-        {
-            using var server = new Server(); var coordinator = new OpenCodeSessionControlCoordinator(new()); var origin = server.Origin();
-            var preview = await Preview(server, coordinator, origin);
-            int reads = server.Requests.Count;
-            var result = await coordinator.ConfirmAsync(preview, Guid.NewGuid(), Empty, _ => startAuthority, _ => !startAuthority);
-            Check(result.Status == SessionControlStatus.OriginLost && server.Mutations == 0 && server.Requests.Count == reads,
-                "both start authority and operation ownership required before fresh read/start");
-        }
-    }
-
     private static async Task ReviewUnstagedPolicy()
     {
         using var server = new Server(); var gate = new OpenCodeInteractionGate(); var origin = server.Origin();
@@ -722,32 +999,6 @@ internal static class Program
             "retained control protection blocks even an unstaged preparation; no read-to-unlock");
     }
 
-    private static async Task ReviewHistoryCaseSafety()
-    {
-        const string idle = "{\"id\":\"msg_idle\",\"type\":\"idle\",\"time\":{\"created\":4},\"outcome\":\"succeeded\"}";
-        foreach (var rows in new[] {
-            "{\"id\":\"msg_conflict\",\"type\":\"assistant\",\"Type\":\"idle\",\"time\":{\"created\":3},\"outcome\":\"succeeded\"}",
-            idle.Replace("\"created\":4", "\"created\":4,\"Created\":3"),
-            idle + ",{\"id\":\"msg_conflict\",\"type\":\"assistant\",\"time\":{\"created\":3},\"content\":[{\"id\":\"tool_1\",\"type\":\"tool\",\"Type\":\"text\",\"state\":{\"status\":\"running\",\"input\":{\"background\":true},\"metadata\":{\"sessionID\":\"ses_child\"}}}]}" })
-        {
-            using var server = new Server { History = Server.Page(rows + "," + Server.User("msg_a", 2, "restore")) };
-            using var client = server.Client();
-            await Throws<OpenCodeProtocolException>(() => client.GetSessionControlHistoryPageAsync("ses_control"), "case alias cannot override mapped history fields");
-            var result = await new OpenCodeSessionControlCoordinator(new()).PreviewAsync(server.Origin(), Undo, Empty, Current);
-            Check(result.Status != SessionControlStatus.Ready && result.Preview is null && server.Mutations == 0,
-                "contradictory top-level/nested case fields never manufacture mutation-ready idle evidence");
-        }
-        using var opaque = new Server { History = Server.Page(idle
-            + ",{\"id\":\"msg_tool\",\"type\":\"assistant\",\"time\":{\"created\":3},\"providerState\":{\"Type\":\"opaque\",\"type\":\"unrelated\"},\"content\":[{\"id\":\"tool_1\",\"type\":\"tool\",\"state\":{\"status\":\"running\",\"Status\":\"completed\",\"input\":{\"background\":true,\"Background\":false},\"metadata\":{\"sessionID\":\"ses_child\",\"SessionID\":\"ses_other\"}}}]}"
-            + "," + Server.User("msg_a", 2, "restore")) };
-        using var opaqueClient = opaque.Client();
-        var page = await opaqueClient.GetSessionControlHistoryPageAsync("ses_control");
-        Check(page.Messages[1].ReferencesComplete && page.Messages[1].Execution.Children.Single().ChildSessionId == "ses_child"
-            && !page.Messages[1].Execution.Children[0].Terminal, "opaque state keeps existing exact-key semantics; no blanket payload rejection");
-        Check((await new OpenCodeSessionControlCoordinator(new()).PreviewAsync(opaque.Origin(), Undo, Empty, Current)).Status == SessionControlStatus.Blocked
-            && opaque.Mutations == 0, "opaque case variants cannot hide known unresolved background execution");
-    }
-
     private static bool Start(Action action) { action(); return true; }
     private static string Error(string tag) => $"{{\"_tag\":\"{tag}\",\"message\":\"PRIVATE server body\""
         + (tag is "SessionBusyError" or "SessionNotFoundError" or "MessageNotFoundError" ? ",\"sessionID\":\"ses_control\"" : "")
@@ -762,6 +1013,15 @@ internal sealed class Server : HttpMessageHandler
     internal string? Model, Stage;
     internal string? Title, ParentId;
     internal bool FailRefresh, CursorBudget, HasInbox;
+    // r29-u: a session that runs. While Running the server refuses stage and clear with 409. An interrupt marks it
+    // stopping, and the wait answers once it has stopped; without an interrupt the wait does not answer.
+    internal bool Running, IgnoreInterrupt, WakeAfterWait;
+    private bool _stopping;
+    internal int InboxUsers;
+    internal string? InboxJson;
+    internal TimeSpan? Timeout;
+    /// <summary>Answers a request instead of the fake routes when it returns a task; the request is still recorded.</summary>
+    internal Func<HttpRequestMessage, Task<HttpResponseMessage>?>? OnRoute;
     internal int Mutations, HistoryReads;
     internal string LastBody = "";
     internal Func<HttpRequestMessage, Task<HttpResponseMessage>>? OnMutation;
@@ -770,7 +1030,9 @@ internal sealed class Server : HttpMessageHandler
     internal string History = Page("{\"id\":\"msg_i\",\"type\":\"idle\",\"time\":{\"created\":3},\"outcome\":\"succeeded\"},"
         + User("msg_a", 2, "newer") + "," + User("msg_z", 1, "older", true));
     internal Server() { _http = new(this, false); }
-    internal OpenCodeClient Client() => new(_http, new() { BaseUrl = "https://control.invalid", AuthenticationMode = OpenCodeAuthenticationMode.None }, true);
+    internal OpenCodeClient Client() => new(_http, Timeout is { } timeout
+        ? new() { BaseUrl = "https://control.invalid", AuthenticationMode = OpenCodeAuthenticationMode.None, Timeout = timeout }
+        : new() { BaseUrl = "https://control.invalid", AuthenticationMode = OpenCodeAuthenticationMode.None }, true);
     internal SessionControlOrigin Origin() => new(new OpenCodePageSource("control-endpoint", 7, Client), 7, "ses_control", 1);
     internal static string Page(string rows, string? next = null) => "{\"data\":[" + rows + "],\"cursor\":{\"next\":" + JsonSerializer.Serialize(next) + "}}";
     internal static string User(string id, int created, string text, bool references = false) => $"{{\"id\":\"{id}\",\"type\":\"user\",\"time\":{{\"created\":{created}}},\"text\":{JsonSerializer.Serialize(text)}"
@@ -779,11 +1041,25 @@ internal sealed class Server : HttpMessageHandler
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var uri = request.RequestUri!; Requests.Add((request.Method.Method, uri.AbsolutePath, uri.Query, uri.Host));
+        if (OnRoute?.Invoke(request) is { } routed) return await routed;
         if (request.Method != HttpMethod.Get)
         {
             MutationToken = cancellationToken;
             Mutations++; LastBody = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
+            if (uri.AbsolutePath.EndsWith("/interrupt"))
+            {
+                bool interrupted = Running; _stopping = Running && !IgnoreInterrupt;
+                return Json(200, "{\"interrupted\":" + (interrupted ? "true" : "false") + "}");
+            }
+            if (uri.AbsolutePath.EndsWith("/wait") && OnMutation is null)
+            {
+                if (Running && !_stopping) await Task.Delay(System.Threading.Timeout.Infinite, cancellationToken);
+                Running = WakeAfterWait; _stopping = false;
+                return Json(204, "");
+            }
             if (OnMutation is not null) return await OnMutation(request);
+            const string busy = "{\"_tag\":\"SessionBusyError\",\"message\":\"Session is busy\",\"sessionID\":\"ses_control\"}";
+            if (Running && (uri.AbsolutePath.EndsWith("/revert/stage") || uri.AbsolutePath.EndsWith("/revert"))) return Json(409, busy);
             if (uri.AbsolutePath.EndsWith("/revert/stage"))
             {
                 using var body = JsonDocument.Parse(LastBody);
@@ -811,6 +1087,10 @@ internal sealed class Server : HttpMessageHandler
             HistoryReads++;
             return Json(200, CursorBudget ? Page(User("msg_page" + HistoryReads, 100 - HistoryReads, "x"), "cursor" + HistoryReads) : History);
         }
+        if (uri.AbsolutePath.EndsWith("/inbox") && InboxJson is not null) return Json(200, InboxJson);
+        if (uri.AbsolutePath.EndsWith("/inbox") && InboxUsers > 0)
+            return Json(200, "{\"data\":[" + string.Join(",", Enumerable.Range(0, InboxUsers).Select(i =>
+                "{\"id\":\"inb_queued" + i + "\",\"sessionID\":\"ses_control\",\"type\":\"user\",\"payload\":{\"text\":\"queued\"}}")) + "]}");
         if (uri.AbsolutePath.EndsWith("/inbox") && HasInbox)
             return Json(200, "{\"data\":[{\"id\":\"inb_pending\",\"sessionID\":\"ses_control\",\"type\":\"user\",\"payload\":{\"text\":\"pending\"}}]}");
         if (uri.AbsolutePath.EndsWith("/permission") || uri.AbsolutePath.EndsWith("/form") || uri.AbsolutePath.EndsWith("/inbox")) return Json(200, "{\"data\":[]}");

@@ -257,6 +257,20 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
         return true;
     }
 
+    /// <summary>
+    /// 撤回 puts the withdrawn text after what is already typed, one blank line between them (the TUI's rule). The
+    /// draft itself is not rewritten: its text, its inline chips and its attachments stay as they are.
+    /// </summary>
+    private void AppendWithdrawnText(string text)
+    {
+        if (_document.Length == 0) { UpdateContextText(text); return; }
+        if (text.Length == 0) return;
+        var story = _document.Story;
+        var separator = story.EndsWith("\n\n", StringComparison.Ordinal) ? "" : story.EndsWith('\n') ? "\n" : "\n\n";
+        var next = _document.Replace(_document.Length, 0, separator + OpenCodeComposerDocument.Normalize(text));
+        CommitDocument(next, new(next.Length, next.Length));
+    }
+
     private void UpdateContextText(string text)
     {
         // Explicit whole-document plain-text replacement. Native edits use validated document receipts.
@@ -475,9 +489,9 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
     {
         OpenCodeComposerClientActionKind.NewSession or OpenCodeComposerClientActionKind.ChooseSession
             or OpenCodeComposerClientActionKind.ChooseAgent => string.IsNullOrWhiteSpace(text) && _command is null && _files.Count == 0,
-        OpenCodeComposerClientActionKind.Undo => text.Length == 0 && _command is null && _files.Count == 0,
-        OpenCodeComposerClientActionKind.ChooseModel or OpenCodeComposerClientActionKind.Redo
-            or OpenCodeComposerClientActionKind.EditDraft => true,
+        // 撤回 never depends on the input box: the withdrawn text is added after whatever is typed there.
+        OpenCodeComposerClientActionKind.ChooseModel or OpenCodeComposerClientActionKind.Undo
+            or OpenCodeComposerClientActionKind.Redo or OpenCodeComposerClientActionKind.EditDraft => true,
         OpenCodeComposerClientActionKind.SideQuestion => _command is null && _files.Count == 0,
         _ => false
     };
@@ -530,7 +544,7 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
         => TryTakeDirectClientAction(expected, OpenCodeComposerClientActionKind.ChooseModel);
 
     // Transcript message menu 撤回 / 恢复: the same fenced /undo and /redo capability, without typing a slash
-    // command. Undo keeps its empty-draft eligibility because accepted undo writes the prompt back into it.
+    // command. Neither depends on what is in the input box.
     internal OpenCodeComposerClientActionTicket? TryTakeRollbackAction(OpenCodeComposerToken expected, bool undo)
         => TryTakeDirectClientAction(expected, undo ? OpenCodeComposerClientActionKind.Undo : OpenCodeComposerClientActionKind.Redo);
 
@@ -584,11 +598,16 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
             lock (_sync)
             {
                 if (!CurrentClientAction(ticket) || Busy) return;
-                if (ticket.Kind != OpenCodeComposerClientActionKind.EditDraft
-                    && !(ticket.Kind == OpenCodeComposerClientActionKind.Undo && _text.Length == 0
-                        && _command is null && _files.Count == 0)) return;
-                UpdateContextText(text);
-                if (ticket.Kind == OpenCodeComposerClientActionKind.Undo) _origin ??= ticket.Binding;
+                if (ticket.Kind == OpenCodeComposerClientActionKind.Undo)
+                {
+                    // A selected server command owns the text as its arguments: a withdrawn prompt is not appended
+                    // to them. The page shows the text in a notice instead.
+                    if (_command is not null) return;
+                    AppendWithdrawnText(text);
+                    _origin ??= ticket.Binding;
+                }
+                else if (ticket.Kind == OpenCodeComposerClientActionKind.EditDraft) UpdateContextText(text);
+                else return;
                 Edited(preserveOrigin: true); // Invalidates this ticket, even for same-text Apply.
                 acknowledgment = new(Token, _text);
             }
