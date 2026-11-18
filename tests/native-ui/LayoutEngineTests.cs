@@ -80,6 +80,26 @@ internal static class LayoutEngineTests
             && Source("NativeUiRenderer.Content.cs").Contains("(NativeUiFlex.PictureOfRow(panel) ? 4d / 3 : aspect)", StringComparison.Ordinal),
             "A picture in a Row is a third of the Row wide, between 120 and 200, 4 to 3, top-aligned, 16 from its neighbours; its width is set while the Row measures");
 
+        // ---------------------------------------------------------------- the Grid's columns (upstream's two formulas)
+        static bool Tracks(double width, int columns, double min, double gap, int count, double track)
+        { var (c, t) = NativeUiStyleMath.GridTracks(width, columns, min, gap); return c == count && Math.Abs(t - track) < 0.001; }
+        Check(Tracks(776, 2, 0, 12, 2, 382) && Tracks(776, 3, 0, 12, 3, 250.667) && Tracks(100, 4, 0, 12, 4, 16) && Tracks(20, 4, 0, 12, 4, 0)
+            && Tracks(776, 0, 0, 12, 1, 776) && Tracks(776, 40, 0, 0, 12, 64.667),
+            "Grid without minChildWidth: exactly the columns the card asks for (1 to 12), equal, however narrow");
+        Check(Tracks(776, 2, 260, 24, 2, 376) && Tracks(477.6, 2, 260, 24, 1, 477.6) && Tracks(544, 2, 260, 24, 2, 260) && Tracks(543, 2, 260, 24, 1, 543),
+            "Grid with minChildWidth: two columns while two of that width fit, one below");
+        Check(Tracks(776, 4, 160, 12, 4, 185) && Tracks(676, 4, 160, 12, 4, 160) && Tracks(675, 4, 160, 12, 3, 217) && Tracks(340, 4, 160, 12, 2, 164) && Tracks(331, 4, 160, 12, 1, 331) && Tracks(344, 4, 160, 12, 2, 166)
+            && Tracks(120, 3, 160, 12, 1, 120) && Tracks(2000, 3, 160, 12, 3, 658.667),
+            "Grid with minChildWidth: never more columns than asked, never a column wider than the Grid, the rest shared equally");
+        Check(Enumerable.Range(1, 2000).All(width => Enumerable.Range(1, 6).All(columns => new[] { 0d, 80, 144, 260 }.All(min =>
+            { var (c, t) = NativeUiStyleMath.GridTracks(width, columns, min, 12); return c >= 1 && c <= columns && t >= 0 && c * t + (c - 1) * 12 <= Math.Max(width, 0) + 0.001 + (min > 0 ? 0 : Math.Max(0, (c - 1) * 12 - width)) && (min == 0 || c == 1 || t >= min - 0.001); }))),
+            "Grid columns for every width from 1 to 2000: at least one, never past the Grid's width, and with a least width no column below it unless it is the only one");
+        var gridPanel = Source("Layout/NativeUiGridPanel.cs");
+        Check(containers.Contains("var grid = new NativeUiGridPanel();", StringComparison.Ordinal) && !containers.Contains("grid.SizeChanged", StringComparison.Ordinal) && !containers.Contains("ColumnDefinitions", StringComparison.Ordinal)
+            && gridPanel.Contains("NativeUiStyleMath.GridTracks(width, Columns, MinChildWidth, Gap)", StringComparison.Ordinal) && !gridPanel.Contains("SizeChanged", StringComparison.Ordinal)
+            && containers.Contains("grid.Gap = HasGap(node) ? NativeUiTheme.Gap(P(node, \"gap\")) : NativeUiMetrics.Current.GridGap;", StringComparison.Ordinal),
+            "The Grid is a panel that finds its columns while it measures; its size handler is gone and its default gap comes from the look");
+
         // ---------------------------------------------------------------- the split of the renderer
         var owned = new[] { "Card", "Col", "Row", "Box", "Grid", "Form", "Spacer", "Carousel" };
         static string[] Cases(string source) => Regex.Matches(source, "case \"([A-Za-z]+)\":").Select(match => match.Groups[1].Value).ToArray();

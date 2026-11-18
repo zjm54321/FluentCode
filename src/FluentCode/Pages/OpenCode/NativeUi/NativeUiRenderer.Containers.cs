@@ -58,9 +58,11 @@ internal sealed partial class NativeUiRenderer
                     // A child fills the column's width unless the column aligns it. Upstream: a Button, a Badge and a
                     // SegmentedControl are as wide as their content and sit at the start, unless they are `block`.
                     var models = new List<NativeUiElement>(); Models(P(node, "children"), models); var index = 0;
+                    // The same guard as the Row: were the two counts ever to differ, nobody hugs.
+                    var matched = models.Count == col.Children.Count;
                     foreach (var child in col.Children.OfType<FrameworkElement>())
                     {
-                        var hugs = index < models.Count && models[index].TypeName is "Button" or "IconButton" or "Badge" or "SegmentedControl" && !B(models[index], "block"); index++;
+                        var hugs = matched && models[index].TypeName is "Button" or "IconButton" or "Badge" or "SegmentedControl" && !B(models[index], "block"); index++;
                         child.HorizontalAlignment = S(node, "align") switch { "start" => HorizontalAlignment.Left, "center" => HorizontalAlignment.Center, "end" => HorizontalAlignment.Right, _ => hugs ? HorizontalAlignment.Left : HorizontalAlignment.Stretch };
                     }
                     col.Column(NativeUiTheme.Gap(P(node, "gap")), S(node, "align"), pairGap: HasGap(node) ? null : PairGap(node, _tier));
@@ -100,18 +102,17 @@ internal sealed partial class NativeUiRenderer
                     boxHost.Tag = node; boxHost.InvalidateMeasure();
                 }; return box;
             case "Grid":
-                var grid = new Grid(); var gridVisual = new Visual(grid);
-                void Layout()
+                var grid = new NativeUiGridPanel(); var gridVisual = new Visual(grid);
+                gridVisual.Apply = node =>
                 {
-                    var node = gridVisual.Model; var columns = (int)Math.Clamp(N(node, "columns", 2), 1, 12); var min = N(node, "minChildWidth"); var gap = NativeUiTheme.Gap(P(node, "gap"));
-                    if (min > 0 && grid.ActualWidth > 0) columns = Math.Max(1, Math.Min(columns, (int)((grid.ActualWidth + gap) / (min + gap))));
-                    grid.ColumnSpacing = grid.RowSpacing = gap; grid.ColumnDefinitions.Clear(); grid.RowDefinitions.Clear();
-                    for (var i = 0; i < columns; i++) grid.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
-                    for (var i = 0; i < (grid.Children.Count + columns - 1) / columns; i++) grid.RowDefinitions.Add(new() { Height = GridLength.Auto });
-                    for (var i = 0; i < grid.Children.Count; i++) { Grid.SetRow((FrameworkElement)grid.Children[i], i / columns); Grid.SetColumn((FrameworkElement)grid.Children[i], i % columns); if (grid.Children[i] is Button button) button.HorizontalAlignment = HorizontalAlignment.Stretch; }
-                }
-                grid.SizeChanged += (_, _) => { if (!gridVisual.Disposed) Layout(); };
-                gridVisual.Apply = node => { Sync(grid, Blocks(node, key, depth, NativeUiTier.Nested)); Layout(); }; return gridVisual;
+                    Sync(grid, Blocks(node, key, depth, NativeUiTier.Nested));
+                    grid.Columns = (int)Math.Clamp(N(node, "columns", 2), 1, 12); grid.MinChildWidth = Math.Max(0, N(node, "minChildWidth"));
+                    grid.Gap = HasGap(node) ? NativeUiTheme.Gap(P(node, "gap")) : NativeUiMetrics.Current.GridGap;
+                    // A button fills its cell.
+                    foreach (var child in grid.Children) if (child is Button button) button.HorizontalAlignment = HorizontalAlignment.Stretch;
+                    grid.InvalidateMeasure();
+                };
+                return gridVisual;
             case "Form":
                 var form = new NativeUiFlex(); var formVisual = new Visual(form);
                 formVisual.Apply = node => { Sync(form, Blocks(node, key, depth, NativeUiTier.Form)); form.Column(0, "", pairGap: PairGap(node, NativeUiTier.Form)); }; return formVisual;

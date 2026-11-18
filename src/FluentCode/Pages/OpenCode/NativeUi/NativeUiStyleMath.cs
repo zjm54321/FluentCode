@@ -55,6 +55,24 @@ internal static class NativeUiStyleMath
     // "50%" -> 0.5 (clamped to 0..1); anything else is not a percentage.
     internal static double? Percent(string text)
         => text.EndsWith('%') && double.TryParse(text[..^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value) ? Math.Clamp(value, 0, 100) / 100 : null;
+    /// <summary>
+    /// The columns of a Grid <paramref name="width"/> wide, as upstream's stylesheet lays them out. Without
+    /// <paramref name="minChildWidth"/>: <c>repeat(columns, minmax(0, 1fr))</c>. With it:
+    /// <c>repeat(auto-fill, minmax(min(100%, max(minChildWidth, (100% - (columns - 1) * gap) / columns)), 1fr))</c>,
+    /// as many columns as fit at that least width and never more than <paramref name="columns"/>, then widened
+    /// to share the whole width. Columns are clamped to 1..12.
+    /// </summary>
+    internal static (int Count, double Track) GridTracks(double width, int columns, double minChildWidth, double gap)
+    {
+        columns = Math.Clamp(columns, 1, 12); width = Math.Max(0, width); gap = Math.Max(0, gap); var count = columns;
+        if (minChildWidth > 0)
+        {
+            var least = Math.Min(width, Math.Max(minChildWidth, (width - (columns - 1) * gap) / columns));
+            // 0.01: the division above and the one below must agree that `columns` columns of that width fit.
+            count = least > 0 ? Math.Clamp((int)Math.Floor((width + gap + 0.01) / (least + gap)), 1, columns) : 1;
+        }
+        return (count, Math.Max(0, (width - (count - 1) * gap) / count));
+    }
     [Flags] internal enum InlineStyle { None = 0, Bold = 1, Italic = 2, Strike = 4, Code = 8 }
     internal sealed record InlineSpan(string Text, InlineStyle Style);
     // OIU markdown.tsx `inline`: `code`, **bold**/__bold__, ~~strike~~, *italic*/_italic_ and [label](url).
