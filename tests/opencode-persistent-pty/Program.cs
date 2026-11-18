@@ -96,10 +96,38 @@ internal static class Program
             && !scrollBar.Contains("ActualHeight") && viewSource.Contains("Width = new GridLength(OpenCodeTerminalScrollBar.GutterWidth)")
             && viewSource.Contains("_scrollBar.Margin = new Thickness(0, 12, 0, 12)") && viewSource.Contains("Renderer.Margin = new Thickness(0, 12, 0, 12)"),
             "empty/history transitions retain the fixed 40-DIP gutter and terminal inset without depending on collapsed geometry");
-        Check(viewSource.Split("TryStyle(\"OpenCodeDividerSurfaceStyle\")").Length == 3
+        Check(viewSource.Split("TryStyle(\"OpenCodeDividerSurfaceStyle\")").Length == 2
             && viewSource.Contains("_well.Style = OpenCodeInteractionUi.TryStyle(\"OpenCodeCardOutlineStyle\")")
             && viewSource.Contains("_statusPill.Style = OpenCodeInteractionUi.TryStyle(\"OpenCodeSubtleSurfaceStyle\")"),
-            "terminal card and both dividers reuse same-value named resources without changing geometry or scheme background");
+            "terminal card and the find-bar divider reuse same-value named resources without changing geometry or scheme background");
+        var toolBar = File.ReadAllText(Path.Combine(args[0], "src/FluentCode/Pages/OpenCode/OpenCodeToolBar.cs"));
+        Check(viewSource.Contains("private readonly CommandBar _tools = OpenCodeToolBar.Create(height: 40, plateWidth: 40, gap: 2, glyph: 14);")
+            && viewSource.Contains("new ICommandBarElement[] { _find, _copy, _paste, _more, OpenCodeToolBar.Separator(plateHeight: 40, lineHeight: 20, side: 7), _back }")
+            && viewSource.Contains("_tools.Margin = new Thickness(2, 0, -4, 0);") && !viewSource.Contains("new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2"),
+            "header tools are one stock CommandBar in today's order, at the 40-DIP plates, 2-DIP gaps and 1x20 divider the separate buttons had");
+        Check(!toolBar.Contains("ControlTemplate") && !toolBar.Contains("Template =") && toolBar.Contains("BasedOn=\\\"{StaticResource DefaultAppBarButtonStyle}\\\"")
+            && toolBar.Contains("AppBarThemeCompactHeight") && toolBar.Contains("AppBarButtonInnerBorderMargin") && toolBar.Contains("AppBarButtonContentViewboxCollapsedMargin")
+            && toolBar.Contains("<Setter Property=\\\"Width\\\"") && toolBar.Contains("<Setter Property=\\\"AllowFocusOnInteraction\\\" Value=\\\"True\\\"/>")
+            && toolBar.Contains("var button = new AppBarButton { Icon = new FontIcon { Glyph = glyph, FontSize = glyphSize }, Label = label, DynamicOverflowOrder = overflowOrder };"),
+            "the tool row is the stock CommandBar template tuned by its own resource keys; the command width is a style setter so the overflow menu can restyle a moved command, and clicks keep moving focus");
+        Check(toolBar.Contains("<Visibility x:Key=\\\"AppBarButtonHasFlyoutChevronVisibility\\\">Collapsed</Visibility>")
+            && viewSource.Contains("_more.Flyout = _moreMenu"),
+            "a tool-row command that opens a menu shows no stock chevron over its icon, as the button it replaces had none");
+        Check(toolBar.Contains("private const double FocusRoom = 4;")
+            && toolBar.Contains("<x:Double x:Key=\\\"AppBarThemeCompactHeight\\\">\" + Number(height + 2 * FocusRoom) + \"</x:Double>")
+            && toolBar.Contains("\">\" + Number(gap / 2) + \",\" + Number(FocusRoom) + \",\" + Number(gap / 2) + \",\" + Number(FocusRoom) + \"</Thickness>")
+            && toolBar.Contains("<x:Double x:Key=\\\"AppBarMoreButtonColumnMinWidth\\\">\" + Number(side) + \"</x:Double>")
+            && toolBar.Contains("Padding = new Thickness(side, 0, 0, 0)") && toolBar.Contains("var inset = (plateHeight - lineHeight) / 2 + FocusRoom;")
+            && toolBar.Contains("var trim = glyph % 4 == 0 && (height - glyph) % 4 == 0 ? 0 : 0.2;") && toolBar.Contains("var inset = (height - glyph) / 2 + FocusRoom - trim;"),
+            "the bar is 4 DIP larger than its plates on every side (48 and 40 high: whole pixels at 125 %, so the stock overflow button stays hidden), and the stock focus rectangle is not pulled inside the bar's own clip; plates and divider keep their size");
+        Check(viewSource.Contains("overflowOrder: 1);") && viewSource.Contains("\"关闭终端\", \"Ctrl+`\");") && viewSource.Contains("TitleMinWidth = 120")
+            && viewSource.Contains("_tools.MaxWidth = OpenCodeToolBar.MaxWidth(_header.ActualWidth, reserved, keptWidth: 42 + 15);")
+            && toolBar.Contains("=> Math.Max(2 * FocusRoom + keptWidth + OverflowButtonWidth, hostWidth - reserved);")
+            && viewSource.Contains("_tools.Opening += (_, _) => { overflowAirspace?.Dispose(); overflowAirspace = Renderer.SuppressAirspace(snapshot: true); };")
+            && viewSource.Contains("_tools.Closed += (_, _) => { overflowAirspace?.Dispose(); overflowAirspace = null; };"),
+            "a narrow card overflows 更多 first, never before the title has 120 DIP; × and its divider stay beside the stock overflow button; the stock overflow menu freezes the terminal frame like the 更多 menu");
+        foreach (var id in new[] { "OpenCodePersistentPtyClose", "OpenCodePersistentPtyCopy", "OpenCodePersistentPtyMore", "OpenCodePersistentPtyFind", "OpenCodePersistentPtyPaste", "OpenCodePersistentPtyList", "OpenCodePersistentPtyJump" })
+            Check(viewSource.Contains("\"" + id + "\""), "header command keeps its AutomationId " + id);
         var previewSource = File.ReadAllText(Path.Combine(args[0], "src/FluentCode/Pages/OpenCode/OpenCodeShellTerminalPreview.cs"));
         var appResources = System.Xml.Linq.XDocument.Load(Path.Combine(args[0], "src/FluentCode/App.xaml"));
         var codeStyle = appResources.Descendants().Single(e => e.Name.LocalName == "Style" && e.Attributes().Any(a => a.Name.LocalName == "Key" && a.Value == "OpenCodeCodeTextBlockStyle"));
@@ -141,8 +169,32 @@ internal static class Program
             "updated SSE is forwarded before message-workflow filtering");
         var inventoryView = File.ReadAllText(Path.Combine(pages, "OpenCode/OpenCodePersistentPtyInventoryView.cs"));
         Check(!inventoryView.Contains("Segoe Fluent Icons") && !inventoryView.Contains("FontFamily =")
-            && inventoryView.Contains("_isSelected ? \"OpenCodeSubtleSurfaceStyle\" : \"OpenCodeTransparentSurfaceStyle\""),
-            "terminal chrome uses the native icon font fallback and existing selected/unselected surface resources");
+            && !inventoryView.Contains("OpenCodeSubtleSurfaceStyle") && !inventoryView.Contains("OpenCodeTransparentSurfaceStyle") && !inventoryView.Contains("_bar"),
+            "terminal chrome uses the native icon font fallback; the side list no longer draws its own selection fill or accent bar");
+        Check(inventoryView.Contains("private readonly ListView _list = new() { IsItemClickEnabled = true, SingleSelectionFollowsFocus = false, ItemContainerTransitions = new TransitionCollection() };")
+            && inventoryView.Contains("internal readonly ListViewItem Item = new() { MinHeight = 48, Margin = new Thickness(0, -1, 0, -1), Padding = new Thickness(0, 0, 4, 0), VerticalContentAlignment = VerticalAlignment.Stretch };")
+            && inventoryView.Contains("_list.Margin = new Thickness(-4, 0, -4, 0);") && !inventoryView.Contains("ControlTemplate") && !inventoryView.Contains("ItemContainerStyle"),
+            "side list is a stock ListView with stock items: 44-DIP plates at a 46-DIP pitch through container properties, no template copy");
+        // Measured in a hosted list (tests/card-probe element mode): the item's content starts at the item's left edge,
+        // 4 DIP outside the plate. 14 and 32 put the icon 10 and the rename box 28 DIP inside the plate, as in 1.2611.23.
+        Check(inventoryView.Contains("var content = new Grid { ColumnSpacing = 10, Margin = new Thickness(14, 0, 6, 0) };")
+            && inventoryView.Contains("private readonly OpenCodeTerminalRenameBox _rename = new() { Margin = new Thickness(32, 2, 4, 2) };"),
+            "side list rows keep icon and text 10 DIP and the rename box 28 DIP inside the plate");
+        Check(inventoryView.Contains("_list.SelectedItem = _rows.FirstOrDefault(row => row.Entry?.Id == _inventory.OpenId)?.Item;")
+            && inventoryView.Contains("_list.ItemClick += (_, args) => Show(args.ClickedItem);")
+            && inventoryView.Contains("_list.SelectionChanged += (_, args) => { if (_syncing) return; var chosen = args.AddedItems.FirstOrDefault(); Select(); Show(chosen); };")
+            && inventoryView.Contains("DispatcherQueue.TryEnqueue(() => { if (row.Entry is { } entry && entry.Id != _inventory.OpenId) _inventory.Open(entry); });"),
+            "the selected list item is always the terminal shown in the card; a click, Enter or another selection gesture is a request to show that terminal");
+        Check(inventoryView.Contains("Item.KeyDown += (_, args) => { if (args.Key == Windows.System.VirtualKey.F2 && !_rename.IsEditing && BeginRename()) args.Handled = true; };")
+            && inventoryView.Contains("Item.ContextFlyout = menu;") && inventoryView.Contains("_rename.Finished += () => Item.Focus(FocusState.Programmatic);")
+            && inventoryView.Contains("var showEnd = entry.CanEnd && (_hover || HasFocus());")
+            && inventoryView.Contains("AutomationProperties.SetName(Item, entry.Title + \" · \" + entry.StateText);"),
+            "list items keep F2 rename in place, the context menu, the name and the status dot that gives way to the end button");
+        Check(inventoryView.Contains("private readonly InfoBadge _live = new() { Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Margin = OpenCodeQuickAccessStyle.StatusDotMargin,")
+            && inventoryView.Contains("_live.Style = OpenCodeInteractionUi.TryStyle(\"SuccessDotInfoBadgeStyle\");")
+            && inventoryView.Contains("AutomationProperties.SetAccessibilityView(_live, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);")
+            && inventoryView.Contains("internal static void PaintDot(Border dot, OpenCodeTerminalState state)") && inventoryView.Contains("dot.BorderThickness = new Thickness(ring ? 1.5 : 0);"),
+            "the running dot on the terminal tile is a stock dot badge at 6 DIP with a pinned radius, outside the screen reader tree; state dots stay Borders because one state is a ring");
         Check(inventoryView.Contains("rows.Select(OpenCodeTerminalUi.Entry).Concat(_shellEntries") && inventoryView.Contains("if (!changed) return;")
             && inventoryView.Contains("Reconcile in place") && inventoryView.Contains("class OpenCodeTerminalSwitcher"),
             "one-row strip lists PTYs and agent commands once, shared with the overlay list, and reconciles chips in place during refresh");

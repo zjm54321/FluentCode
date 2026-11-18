@@ -647,8 +647,8 @@ internal static class Program
         // ---- compatibility keys keep their target type (CONTRACT-F.md §4) ----
         foreach (var (key, target) in new[] { ("OpenCodeCautionBadgeStyle", "Border"), ("OpenCodeCriticalBadgeStyle", "Border"), ("OpenCodeNeutralBadgeStyle", "Border"), ("OpenCodeTransparentToolButtonStyle", "Button"), ("OpenCodeTransparentSurfaceStyle", "Border"), ("DockCard", "Border") })
             Check(app.Contains($"x:Key=\"{key}\" TargetType=\"{target}\""), $"STATIC compatibility key keeps its TargetType: {key} → {target}");
-        // B22: OpenCodeTransparentSurfaceStyle stays until P4. Lanes T (OpenCodeToolGroupView) and V
-        // (OpenCodePersistentPtyInventoryView) consume it through TryStyle, which returns null silently on a miss.
+        // B22: OpenCodeTransparentSurfaceStyle stays until P4. Lane T (OpenCodeToolGroupView) consumes it through
+        // TryStyle, which returns null silently on a miss. (The terminal side list stopped using it when it became a ListView.)
         Check(System.Text.RegularExpressions.Regex.IsMatch(app, @"x:Key=""OpenCodeTransparentSurfaceStyle""[\s\S]{0,200}?SubtleFillColorTransparentBrush"),
             "STATIC OpenCodeTransparentSurfaceStyle is still defined with its transparent fill (retirement deferred to P4)");
         var tokens = Read("Styles/AppTokens.xaml");
