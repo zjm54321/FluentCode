@@ -49,10 +49,10 @@ internal static partial class Program
         var before = _assertions;
         ConversationViewTestProbe.Reset();
         var view = new OpenCodeConversationView();
-        OpenCodeRollbackContext? context = new(Busy: false, ComposerEmpty: true, ActionPending: false, RevertStaged: false);
+        OpenCodeRollbackContext? context = new(Running: false, ActionPending: false, RevertStaged: false);
         view.RollbackContext = () => context;
-        bool? requested = null;
-        view.RollbackRequested += (_, undo) => requested = undo;
+        OpenCodeRollbackRequest? requested = null;
+        view.RollbackRequested += (_, request) => requested = request;
         OpenCodeMessage User(string id, string text, long at) => new() { Id = id, Type = "user", Text = text, Time = new() { Created = at } };
         var first = User("msg_menu_u1", "第一条 **消息**", 1);
         var answer = new OpenCodeMessage
@@ -74,36 +74,54 @@ internal static partial class Program
         var firstMenu = menus.Single(m => m.WholeText() == first.Text);
         var answerMenu = menus.Single(m => m.WholeText() == answer.Content![0].Text);
         var lastMenu = menus.Single(m => m.WholeText() == last.Text);
-        Check(firstMenu.Rollback!() is { UndoVisible: false, RedoVisible: false }, "menu.undo-hidden-on-older-user-message");
-        Check(lastMenu.Rollback!() is { UndoVisible: true, UndoEnabled: true, UndoHint: null }, "menu.undo-offered-on-latest-user-message");
+        // r29-u (R1): every bubble of a message the user sent is a point to go back to; an answer is not.
+        Check(firstMenu.Rollback!() is { UndoVisible: true, UndoEnabled: true, UndoLabel: "撤回这条及之后", UndoHint: null, RedoVisible: false }
+            && lastMenu.Rollback!() is { UndoVisible: true, UndoEnabled: true, UndoLabel: "撤回这条及之后" },
+            "menu.undo-offered-on-every-user-message-older-ones-too");
+        Check(firstMenu.Rollback!()!.UndoTooltip == "这条消息和它之后的内容都会撤回，AI 改动的文件会改回去（/undo）", "menu.undo-tooltip-says-what-goes-and-that-files-change-back");
         Check(answerMenu.Rollback!() is { UndoVisible: false }, "menu.undo-never-on-assistant-text");
 
-        context = context with { Busy = true };
-        Check(lastMenu.Rollback!() is { UndoVisible: true, UndoEnabled: false, UndoHint: "运行中不可用" }, "menu.undo-disabled-while-busy");
-        context = context with { Busy = false, ComposerEmpty = false };
-        Check(lastMenu.Rollback!() is { UndoEnabled: false, UndoHint: "需先清空输入框" }, "menu.undo-needs-empty-composer-like-tui");
-        context = context with { ComposerEmpty = true, RevertStaged = true };
-        Check(answerMenu.Rollback!() is { RedoVisible: true, RedoEnabled: true }
-            && firstMenu.Rollback!() is { RedoVisible: true, UndoVisible: false }, "menu.redo-offered-on-every-message-while-revert-staged");
-        context = context with { ActionPending = true };
-        Check(answerMenu.Rollback!() is { RedoEnabled: false }, "menu.redo-disabled-while-other-action-pending");
+        // Running: still enabled, and the label says that choosing it stops the run (R4).
+        context = context with { Running = true };
+        Check(firstMenu.Rollback!() is { UndoVisible: true, UndoEnabled: true, UndoLabel: "停止运行并撤回", UndoHint: null }
+            && firstMenu.Rollback!()!.UndoTooltip.StartsWith("先停止当前运行", StringComparison.Ordinal), "menu.undo-while-running-says-it-stops-the-run");
+        context = context with { Running = false, RevertStaged = true };
+        Check(answerMenu.Rollback!() is { RedoVisible: true, RedoEnabled: true, RedoHint: null }
+            && firstMenu.Rollback!() is { RedoVisible: true, RedoEnabled: true, UndoVisible: true, UndoEnabled: true },
+            "menu.redo-offered-on-every-message-while-revert-staged-and-undo-can-step-further-back");
+        // 恢复 never stops a run (R7): disabled, with the sentence that says what to do first.
+        context = context with { Running = true };
+        Check(answerMenu.Rollback!() is { RedoVisible: true, RedoEnabled: false, RedoHint: "先停止运行" }, "menu.redo-disabled-while-running-says-stop-first");
+        context = context with { Running = false, ActionPending = true };
+        Check(answerMenu.Rollback!() is { RedoEnabled: false, RedoHint: "另一操作进行中" }
+            && lastMenu.Rollback!() is { UndoVisible: true, UndoEnabled: false, UndoHint: "另一操作进行中" }, "menu.both-disabled-while-other-action-pending");
 
+        firstMenu.RollbackRequested!(true);
+        Check(requested == new OpenCodeRollbackRequest(true, first.Id), "menu.undo-names-its-own-message-not-the-newest");
         lastMenu.RollbackRequested!(true);
-        Check(requested == true, "menu.undo-routes-to-page-native-undo");
+        Check(requested == new OpenCodeRollbackRequest(true, last.Id), "menu.undo-on-newest-names-the-newest");
         answerMenu.RollbackRequested!(false);
-        Check(requested == false, "menu.redo-routes-to-page-native-redo");
+        Check(requested == new OpenCodeRollbackRequest(false, null), "menu.redo-routes-to-page-native-redo");
+        firstMenu.RollbackRequested!(false);
+        Check(requested == new OpenCodeRollbackRequest(false, null), "menu.redo-from-a-user-bubble-carries-no-message");
 
-        // Edited text is what 复制整段 copies; a later user message moves the undo target.
+        // Edited text is what 复制整段 copies; a later user message is one more target and takes none away.
         view.ApplyMessages(new[] { first, answer, last with { Text = "最后一条（已更新）" },
             User("msg_menu_u3", "更新后的最后一条", 5) });
         context = context with { ActionPending = false, RevertStaged = false };
         Check(lastMenu.WholeText() == "最后一条（已更新）", "menu.copy-whole-tracks-updated-text");
-        Check(lastMenu.Rollback!() is { UndoVisible: false }, "menu.undo-target-moves-to-newest-user-message");
+        Check(lastMenu.Rollback!() is { UndoVisible: true, UndoEnabled: true }, "menu.undo-stays-on-a-message-that-is-no-longer-the-newest");
 
-        // Internal user-type rows are not bubbles; a bubble must not claim a different server target.
-        Check(!OpenCodeMessageRollbackPolicy.IsUndoTarget(new[] { ("u1", (string?)"user"), ("internal", "user") }, "u1")
-            && OpenCodeMessageRollbackPolicy.IsUndoTarget(new[] { ("u1", (string?)"user"), ("a1", "assistant") }, "u1"),
-            "menu.policy-latest-user-type-row-only");
+        // Rows the app or a plugin sent in the user's name are notices, not bubbles: they get no message menu, so no 撤回.
+        var machine = new OpenCodeMessage { Id = "msg_menu_m1", Type = "user", Text = "SLIM_INTERNAL_INITIATOR continue", Time = new() { Created = 6 } };
+        var menusBefore = Constructed<OpenCodeMessageMenuProbe>().Count();
+        view.ApplyMessages(new[] { first, answer, last with { Text = "最后一条（已更新）" }, User("msg_menu_u3", "更新后的最后一条", 5), machine });
+        Check(Constructed<OpenCodeMessageMenuProbe>().Count() == menusBefore && !OpenCodeMessageRollbackPolicy.IsRegularUserMessage(machine)
+            && OpenCodeMessageRollbackPolicy.IsRegularUserMessage(first), "menu.machine-row-of-type-user-is-not-a-target");
+        Check(OpenCodeMessageRollbackPolicy.LatestRegularUserMessage(new[] { first, answer, last, machine })?.Id == last.Id
+            && OpenCodeMessageRollbackPolicy.LatestRegularUserMessage(new[] { answer, machine }) is null, "menu.policy-undo-command-takes-the-newest-message-the-user-sent");
+        Check(OpenCodeMessageRollbackPolicy.Evaluate(null, true) is null
+            && OpenCodeMessageRollbackPolicy.Evaluate(new(false, false, false), false) is { UndoVisible: false, RedoVisible: false }, "menu.policy-nothing-to-offer-on-an-answer-with-no-stage");
 
         view.RollbackContext = null; // Child / read-only windows.
         Check(lastMenu.Rollback!() is null, "menu.no-rollback-without-main-page-host");

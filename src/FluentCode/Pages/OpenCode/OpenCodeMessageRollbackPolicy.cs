@@ -4,33 +4,25 @@ using FluentCode.Services.OpenCode;
 
 namespace FluentCode.Pages.OpenCode;
 
-/// <summary>Undo/redo availability for one transcript message, read when its menu opens.</summary>
-/// <param name="UndoVisible">This message is the one TUI <c>/undo</c> would target (latest user message).</param>
-/// <param name="UndoEnabled">Session idle, composer empty and no other native action pending.</param>
-/// <param name="UndoHint">Short reason appended to the disabled item's label.</param>
+/// <summary>撤回 / 恢复 for one transcript message, read when its menu opens.</summary>
+/// <param name="UndoVisible">This bubble is a message the user sent himself: 撤回 goes back to it.</param>
+/// <param name="UndoEnabled">No other native action is under way. A running session and text in the input box do not disable it.</param>
+/// <param name="UndoLabel">Says so when choosing it stops the run first.</param>
+/// <param name="UndoHint">Short reason shown with a disabled item.</param>
 /// <param name="RedoVisible">A revert is staged in this session (TUI <c>/redo</c>).</param>
-internal sealed record OpenCodeRollbackMenuState(bool UndoVisible, bool UndoEnabled, string? UndoHint,
-    bool RedoVisible, bool RedoEnabled);
+internal sealed record OpenCodeRollbackMenuState(bool UndoVisible, bool UndoEnabled, string UndoLabel, string UndoTooltip,
+    string? UndoHint, bool RedoVisible, bool RedoEnabled, string? RedoHint);
 
 /// <summary>Page facts the transcript needs; null means no rollback host (child/read-only windows).</summary>
-internal sealed record OpenCodeRollbackContext(bool Busy, bool ComposerEmpty, bool ActionPending, bool RevertStaged);
+/// <param name="Running">The session runs, or a send of this page is under way.</param>
+internal sealed record OpenCodeRollbackContext(bool Running, bool ActionPending, bool RevertStaged);
+
+/// <summary>What a message menu asks the page to do. <paramref name="MessageId"/> is the bubble for 撤回; null for 恢复.</summary>
+internal readonly record struct OpenCodeRollbackRequest(bool Undo, string? MessageId);
 
 /// <summary>Pure menu policy (no WinUI) so the session-return runner can prove it.</summary>
 internal static class OpenCodeMessageRollbackPolicy
 {
-    /// <summary>
-    /// The server stages a revert at the latest user message before the current boundary (TUI /undo). The
-    /// transcript is already cut at that boundary, so only the LAST user-type row may offer 撤回. When that row
-    /// is not a regular bubble (internal initiator / notice), no bubble offers it, avoiding a mismatched target.
-    /// </summary>
-    internal static bool IsUndoTarget(IReadOnlyList<(string Key, string? Type)> chronological, string key)
-    {
-        for (var i = chronological.Count - 1; i >= 0; i--)
-            if (string.Equals(chronological[i].Type, "user", StringComparison.Ordinal))
-                return string.Equals(chronological[i].Key, key, StringComparison.Ordinal);
-        return false;
-    }
-
     /// <summary>
     /// A message the user sent himself: the only kind 撤回 may point at (TUI: a user message). A row the app
     /// or a plugin sent in his name (the 转入后台 notice, an internal initiator) is drawn as a notice, never as his
@@ -49,13 +41,21 @@ internal static class OpenCodeMessageRollbackPolicy
         return null;
     }
 
-    internal static OpenCodeRollbackMenuState? Evaluate(OpenCodeRollbackContext? context, bool isUndoTarget)
+    /// <summary>
+    /// Every bubble of a message the user sent himself offers 撤回, whatever is in the input box and whether or not the
+    /// session runs (then the label says the run is stopped first). The transcript is already cut at a staged
+    /// boundary, so every such bubble on screen is before it: choosing one moves the stage further back. 恢复 is
+    /// offered on every message while a revert is staged; it never stops a run, so a running session disables it.
+    /// </summary>
+    internal static OpenCodeRollbackMenuState? Evaluate(OpenCodeRollbackContext? context, bool isUserBubble)
     {
         if (context is null) return null;
-        string? hint = context.Busy ? "运行中不可用" : context.ActionPending ? "另一操作进行中"
-            : !context.ComposerEmpty ? "需先清空输入框" : null;
-        return new(isUndoTarget, isUndoTarget && hint is null, hint,
-            context.RevertStaged, context.RevertStaged && !context.Busy && !context.ActionPending);
+        string? pending = context.ActionPending ? OpenCodeRollbackCopy.MenuActionPending : null;
+        return new(isUserBubble, isUserBubble && pending is null,
+            context.Running ? OpenCodeRollbackCopy.MenuUndoRunning : OpenCodeRollbackCopy.MenuUndo,
+            context.Running ? OpenCodeRollbackCopy.MenuUndoRunningTooltip : OpenCodeRollbackCopy.MenuUndoTooltip, pending,
+            context.RevertStaged, context.RevertStaged && !context.Running && pending is null,
+            context.Running ? OpenCodeRollbackCopy.MenuRedoRunning : pending);
     }
 }
 
@@ -65,6 +65,15 @@ internal static class OpenCodeMessageRollbackPolicy
 /// </summary>
 internal static partial class OpenCodeRollbackCopy
 {
+    internal const string MenuUndo = "撤回这条及之后";
+    internal const string MenuUndoTooltip = "这条消息和它之后的内容都会撤回，AI 改动的文件会改回去（/undo）";
+    internal const string MenuUndoRunning = "停止运行并撤回";
+    internal const string MenuUndoRunningTooltip = "先停止当前运行，再撤回这条消息和它之后的内容，AI 改动的文件会改回去（/undo）";
+    internal const string MenuRedo = "恢复已撤回的内容";
+    internal const string MenuRedoTooltip = "已撤回的消息全部回到会话里，改回的文件也恢复（/redo）";
+    internal const string MenuRedoRunning = "先停止运行";
+    internal const string MenuActionPending = "另一操作进行中";
+
     internal const string DoneUndoWithText = "已撤回，文字已放回输入框";
     internal const string DoneUndo = "已撤回";
     internal const string DoneRedo = "已恢复";

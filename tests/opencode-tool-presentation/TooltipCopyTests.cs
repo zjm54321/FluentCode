@@ -129,9 +129,11 @@ internal static partial class Program
 
         var contextMenu = Read("Pages/OpenCode/OpenCodeContextMenu.cs");
         var messageMenu = Read("Pages/OpenCode/OpenCodeMessageContextMenu.cs");
+        var rollbackCopy = Read("Pages/OpenCode/OpenCodeMessageRollbackPolicy.cs");
         Check(contextMenu.Contains("command.Tooltip")
-            && messageMenu.Contains("Tooltip = \"撤回（/undo）\"")
-            && messageMenu.Contains("Tooltip = \"恢复撤回（/redo）\"")
+            && messageMenu.Contains("Tooltip = state.UndoTooltip") && messageMenu.Contains("Tooltip = OpenCodeRollbackCopy.MenuRedoTooltip")
+            && rollbackCopy.Contains("MenuUndoTooltip = \"这条消息和它之后的内容都会撤回，AI 改动的文件会改回去（/undo）\"")
+            && rollbackCopy.Contains("AI 改动的文件会改回去（/undo）\";") && rollbackCopy.Contains("（/redo）\";")
             && nativeCommands.Contains("Native(OpenCodeComposerClientActionKind.Undo, \"undo\")")
             && nativeCommands.Contains("Native(OpenCodeComposerClientActionKind.Redo, \"redo\")"), "rollback action tooltips use native shortcuts without adding visible menu hints");
         Check(Read("Pages/OpenCode/OpenCodeToolPartView.cs").Contains("ToolTipService.SetToolTip(_backgroundButton, \"转入后台\")"), "background action does not advertise an unbound shortcut");

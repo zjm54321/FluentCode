@@ -12,24 +12,23 @@ public sealed partial class OpenCodePage
     private void InitializeTranscriptMenu()
     {
         _conversationView.RollbackContext = TranscriptRollbackContext;
-        _conversationView.RollbackRequested += (_, undo) => RequestTranscriptRollback(undo);
+        _conversationView.RollbackRequested += (_, request) => RequestTranscriptRollback(request.Undo, request.MessageId);
     }
 
     private OpenCodeRollbackContext? TranscriptRollbackContext()
     {
         if (_selectedSessionId is not { } id || _composerController is null || _composerView is null
             || IsChildComposerSession) return null;
-        var snapshot = _composerController.Snapshot;
-        var empty = snapshot.Text.Length == 0 && snapshot.SelectedCommand is null && snapshot.Attachments.Count == 0;
-        return new(IsComposerSessionWorking(id) || _isSending, empty, HasPendingNativeAction(),
-            _messageRevertBoundary is not null);
+        // The input box is not asked: 撤回 adds the withdrawn text after whatever is typed there.
+        return new(IsComposerSessionWorking(id) || _isSending, HasPendingNativeAction(), _messageRevertBoundary is not null);
     }
 
-    private void RequestTranscriptRollback(bool undo)
+    private void RequestTranscriptRollback(bool undo, string? messageId)
     {
         if (TranscriptRollbackContext() is null || _composerView?.PrepareSubmission() != true || _composerController is null) return;
+        if (undo && messageId is null) return; // 撤回 from a menu always names its bubble.
         var ticket = _composerController.TryTakeRollbackAction(GetComposerSnapshot().Token, undo);
-        if (ticket is not null) _ = RunClientActionAsync(ticket);
+        if (ticket is not null) _ = RunClientActionAsync(ticket, rollbackMessageId: messageId);
         else ShowMessage(InfoBarSeverity.Warning, undo ? "暂时无法撤回" : "暂时无法恢复", "请等待当前操作结束后再试。");
     }
 
