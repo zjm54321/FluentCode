@@ -57,20 +57,20 @@ python tests/run-suite.py --windows --root "artifacts\windows-ci-suite-$(Get-Dat
 | 3 | `tests/opencode-ssh/run.ps1` | SSH 连接：`ssh` 命令行与 `-o` 参数转义、主机密钥校验与独立的 known_hosts 文件、隧道进程归属与进程退出时的 Job 清理、凭据脱敏；使用隔离文件、伪 CLI、回环 socket 与自有无窗口进程，不连接真实主机 |
 | 4 | `tests/opencode-pairing/run.ps1` | V2 一次性配对链接解析、合法性校验、显式 GET 兑换流程与非自动持久化约定；生成配对码、各连接类型的地址、可编辑链接框（二维码内容、可用性、换配对码时保留地址）与按服务记住的地址（只存地址、独立文件、损坏内容忽略） |
 | 5 | `tests/opencode-event-sync/run.ps1` | SSE 事件流解析、50ms 批量合并、断线恢复；真实页面处理函数/权限卡片/遮罩的子会话请求归属、回复 HTTP/Gate、初始 pending/重连/回退、父子导航、忙碌/IME 与未知拒绝恢复（原生控件为替身） |
-| 6 | `tests/message-pagination/run.ps1` | 会话消息历史双向分页拉取、不透明 Cursor 游标维护、增量更新与分页边界对齐；打开会话的全过程：内存里保留的消息窗口（保留哪些、上限、收缩顺序、核对后接上或替换）、首页 30 条与随后的更早一页、后台预取与运行结束后的刷新、切换时的显示状态序列、计时记录的格式 |
+| 6 | `tests/message-pagination/run.ps1` | 会话消息历史双向分页拉取、不透明 Cursor 游标维护、增量更新与分页边界对齐；打开会话的全过程：内存里保留的消息窗口（保留哪些、上限、收缩顺序、核对后接上或替换）、首页 30 条与随后的更早一页、后台预取与运行结束后的刷新、切换时的显示状态序列、计时记录的格式；撤回点比已加载消息更早时逐页读到撤回点（每 100 条一次请求、读到即停、一页失败即停且轮询不重试、会话变化即停） |
 | 7 | `tests/opencode-view-ack/run.ps1` | 界面确认机制、未处理提示同步、会话未读计数与已观测执行状态 |
 | 8 | `tests/opencode-observations/run.ps1` | 权威会话状态、active 快照与 idle 终态；未打开子会话/孙会话权限和表单的通知跟踪、无关根排除、重连与跟踪退役，保留 root-only 完成通知规则 |
 | 9 | `tests/notification-form/run.ps1` | 原生 Toast 通知组装、交互按钮与输入表单 Nonce 映射、`OpenCodeInteractionGate` 仲裁与未知结果锁定；真实提问卡片/遮罩的“其他”单多选输入、延迟焦点与刷新保留回归（受控调度/原生控件替身，不是物理输入法自动化） |
 | 10 | `tests/opencode-composer/run.ps1` | 不可变文档、重复标签/相邻 token 编辑收据、属性测试、模型撤销/重做、原始发送/复制偏移，以及原有输入账本、字符触发器、多模式草稿与持有恢复协议 |
-| 11 | `tests/opencode-composer-hookup/run.ps1` | 输入区按键管线：隧道阶段 Enter 拦截、Shift+Enter 换行、IME 中文输入法 80ms 选词保护、发送与停止按钮动态切换 |
+| 11 | `tests/opencode-composer-hookup/run.ps1` | 输入区按键管线：隧道阶段 Enter 拦截、Shift+Enter 换行、IME 中文输入法 80ms 选词保护、发送与停止按钮动态切换；撤回 / 恢复的页面流程：不弹提示框、`/undo` 的目标与跳过非气泡行、任意消息作为撤回点、输入框有内容时把文字接在后面、运行中先停止再撤回、排队消息拒绝、每种失败的通知文字、回复丢失后按会话状态判定、离开会话期间结果未知时回来自动读取、撤回提示条的内容（含无快照目录） |
 | 12 | `tests/opencode-commands-attachments/run.ps1` | 斜杠命令目录读取与 204 回调确认；附件 Base64 编码、MIME 白名单、单文件与总容量大小硬上限截断 |
 | 13 | `tests/opencode-queued-withdraw/run.ps1` | 服务端收件箱（inbox）排队条目展示、本地归属校验与消息安全撤回 |
 | 14 | `tests/opencode-plugin-mutations/run.ps1` | MCP 服务连接/断开控制、插件运行状态查询、动态功能声明与连接详情浮层模型 |
-| 15 | `tests/opencode-session-controls/run.ps1` | 会话控制流：运行期中断（Interrupt）、Agent 角色热切换、大模型切换与会话元数据修改 |
+| 15 | `tests/opencode-session-controls/run.ps1` | 会话控制流：运行期中断（Interrupt）、Agent 角色热切换、大模型切换与会话元数据修改；撤回 / 恢复（`RevertAsync`）：只带 `messageID` 的请求、1,000 条消息的会话也只有一次队列读取加一次请求、停止 → 等待 → 撤回的顺序与各自失败、409 的处理、回复丢失时一次状态读取在两个方向上的判定且不留保护、状态也读不到时的未知与“重新读取”、保留在仲裁门里的撤回由后来的页面按指纹判定、`ResolveRevertUnknown` 不触碰其他操作的未知状态 |
 | 16 | `tests/opencode-session-ui-state/run.ps1` | 会话前端运行态投影、正在执行动效短语（Working Phrases）上下文匹配与状态同步 |
 | 17 | `tests/fluent-motion/run.ps1` | Fluent 物理动画令牌、贝塞尔曲线参数计算、系统动画设置与用户“减弱动态效果”偏好仲裁 |
 | 18 | `tests/startup-smoke/run.ps1` | **端到端发布冒烟**：编译并发布 Release 产物，拉起独立沙盒进程运行至少 15 秒，验证 HWND 句柄可用性与 UI 调度器就绪标记 |
-| 19 | `tests/opencode-session-return/run.ps1` | 子代理会话层级导航、祖先链（Ancestry）拓扑合法性复核与一键安全返回原点；用真实时间线控件测量保留窗口的实际内存（`KEPTMEM` 行）和接收一页消息时界面线程的耗时分布（`ACCEPT` 行） |
+| 19 | `tests/opencode-session-return/run.ps1` | 子代理会话层级导航、祖先链（Ancestry）拓扑合法性复核与一键安全返回原点；用真实时间线控件测量保留窗口的实际内存（`KEPTMEM` 行）和接收一页消息时界面线程的耗时分布（`ACCEPT` 行）；消息菜单的撤回 / 恢复：你发的每条消息都有撤回、运行中的菜单文字、恢复在运行中禁用、对话视图对“是不是你发的气泡”的判断与 `/undo` 目标一致（每种通知行各一个样例） |
 | 20 | `tests/opencode-capabilities/run.ps1` | 服务端特性嗅探、目录级扩展指令发现与多工作区环境配置适配 |
 | 21 | `tests/opencode-browser-engine/run.ps1` | 会话级浏览器工作区生命周期、WebView2 与外部 Chrome 引擎切换、未保存设置脏状态导航拦截 |
 | 22 | `tests/browser-runtime/run.ps1` | 离线浏览器运行时 C# 宿主集成、反向隧道回调（`tunnel.open/read/write`）、CDP 代理与 Lighthouse 审计 |

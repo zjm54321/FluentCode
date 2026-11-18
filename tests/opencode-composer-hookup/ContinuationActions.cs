@@ -48,7 +48,7 @@ internal static class ContinuationTests
         Check(files.Title == "发送这条消息？" && OpenCodeContinuationConfirmationState.PrimaryText == "发送"
             && OpenCodeContinuationConfirmationState.CloseText == "取消" && !files.ConfirmIsDefault,
             "a question as title, the verb on the button, and 取消 as the default button");
-        Check(files.Summary == "发送后，已撤回的消息会被永久删除，撤回时恢复的 2 个文件保持现在的样子，不能再用“恢复撤回”还原。"
+        Check(files.Summary == "发送后，已撤回的消息会被永久删除，撤回时改回的 2 个文件保持现在的样子，不能再恢复。"
             && files.Cautions().Count == 0 && files.StageNote is null && files.CommandNote is null,
             "one sentence: the undone messages are deleted for good and the restored files stay as they are; no general caution lines: " + files.Summary);
         Check(!(files.Title + files.Summary).Contains("ses_", StringComparison.Ordinal)
@@ -56,7 +56,7 @@ internal static class ContinuationTests
                 .All(property => property.PropertyType != typeof(string)),
             "the confirmation has no place for a session id or any other caption");
         var noFiles = new OpenCodeContinuationConfirmationState(new(false, 0, basis));
-        Check(noFiles.Summary == "发送后，已撤回的消息会被永久删除，不能再用“恢复撤回”还原。", "without restored files nothing is said about files");
+        Check(noFiles.Summary == "发送后，已撤回的消息会被永久删除，不能再恢复。", "without restored files nothing is said about files");
 
         var command = new OpenCodeContinuationConfirmationState(new(true, 0, basis));
         Check(command.Title == "发送这条命令？" && command.Summary.Contains("可能被永久删除", StringComparison.Ordinal)
@@ -138,7 +138,7 @@ internal static class ContinuationTests
                 && f.Page.Receipts == 0 && f.Page.Messages.Count == 0 && !f.Page.HistoryDeferred && f.Page.Boundary == boundary,
                 "取消: nothing sent, the undo still pending, the draft and the hidden rows unchanged, no notice: " + string.Join(";", f.Page.Messages));
             using (var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test"))
-                Check(lease.CanControlSession(), "取消 leaves no protection behind: 恢复撤回 still works");
+                Check(lease.CanControlSession(), "取消 leaves no protection behind: 恢复 still works");
             CountQuestions(answer: OpenCodeContinuationOutcome.Confirmed);
             await f.Page.Send();
             Check(Questions == 1 && f.Http.Posts == 1 && f.Page.Receipts == 1, "发送 on the same question sends exactly once");
@@ -207,7 +207,7 @@ internal static class ContinuationTests
             Check(f.Http.Posts == 1 && f.Page.Receipts == 0, "which is the consequence the line names: the next message is not sent");
         }
 
-        // 5. The undo the page was showing is gone (恢复撤回 in another window): an ordinary send, as before this change.
+        // 5. The undo the page was showing is gone (恢复 in another window): an ordinary send, as before this change.
         using (var f = new NativeTests.Fixture())
         {
             Shown(f, "{\"messageID\":\"msg_newer\"}"); f.Stage = null; CountQuestions(); f.Page.Text("no undo left");
