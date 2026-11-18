@@ -184,48 +184,69 @@ internal static class NativeUiTheme
     internal static Brush Role(string resource, ElementTheme theme = ElementTheme.Default)
         => OpenCodeThemedXaml.Load<Border>("Border", "RequestedTheme=\"" + theme + "\" Background=\"{ThemeResource " + resource + "}\"")?.Background
             ?? new SolidColorBrush(Microsoft.UI.Colors.Gray);
-    private static Style? TextStyle(string target, string basedOn, string foreground, double size = 0, double line = 0, string? weight = null)
+    /// <summary>A cached style: a stock style (or none) with the foreground of a colour token and the setters given.</summary>
+    private static Style? TextStyle(string target, string basedOn, string foreground, string setters = "")
     {
-        var key = target + ":" + basedOn + ":" + foreground + ":" + size.ToString(CultureInfo.InvariantCulture) + ":" + line.ToString(CultureInfo.InvariantCulture) + ":" + weight;
+        var key = target + ":" + basedOn + ":" + foreground + ":" + setters;
         if (TextStyles.TryGetValue(key, out var style)) return style;
-        var setters = "<Setter Property=\"Foreground\" Value=\"{ThemeResource " + foreground + "}\" />";
-        if (size > 0) setters += "<Setter Property=\"FontSize\" Value=\"" + size.ToString(CultureInfo.InvariantCulture) + "\" />";
-        if (line > 0) setters += "<Setter Property=\"LineHeight\" Value=\"" + line.ToString(CultureInfo.InvariantCulture) + "\" />";
-        if (weight is not null) setters += "<Setter Property=\"FontWeight\" Value=\"" + weight + "\" />";
-        style = OpenCodeThemedXaml.Load<Style>("Style", "TargetType=\"" + target + "\"" + (basedOn.Length > 0 ? " BasedOn=\"{StaticResource " + basedOn + "}\"" : ""), setters);
+        style = OpenCodeThemedXaml.Load<Style>("Style", "TargetType=\"" + target + "\"" + (basedOn.Length > 0 ? " BasedOn=\"{StaticResource " + basedOn + "}\"" : ""),
+            "<Setter Property=\"Foreground\" Value=\"{ThemeResource " + foreground + "}\" />" + setters);
         return TextStyles[key] = style;
     }
-    internal static void Text(TextBlock text, NativeUiElement node)
+    /// <summary>
+    /// Puts a TextBlock on a step of the type ramp. The stock styles set no line height, so a 14 px line is 18.6
+    /// high and a line with a glyph of another face (an emoji) is higher still; here a line is exactly the step's
+    /// height. The app's text-size setting scales size and line height together (AppFonts), so the two stay in step.
+    /// </summary>
+    internal static void Step(TextBlock text, NativeUiTokens.TypeStep step, string foreground)
     {
-        var size = String(node, "size");
-        var type = node.TypeName;
+        text.Style = TextStyle("TextBlock", step.Style, foreground,
+            "<Setter Property=\"LineHeight\" Value=\"" + step.Line.ToString(CultureInfo.InvariantCulture) + "\" /><Setter Property=\"LineStackingStrategy\" Value=\"BlockLineHeight\" />");
+        // A heading stays a heading (a Title is one at every size), so nothing is taken back on the other steps:
+        // a body line may carry a face of its own (Math, drawn text).
+        if (!step.Heading) return;
+        text.FontWeight = StrongWeight;
+        if (StrongFace is { } face) text.FontFamily = face; else if (text.FontFamily?.Source == NativeUiTokens.StrongFamily) text.ClearValue(TextBlock.FontFamilyProperty);
+    }
+
+    // ---------------------------------------------------------------- strong text
+    // Decision D5 is the owner's: until he has picked, FC_NATIVE_UI_HEADING (a | b | c | regular | stock, read once)
+    // draws the candidates of NativeUiTokens.StrongOf from one build. The switch goes when he has.
+    private static readonly NativeUiTokens.Strong StrongChoice = NativeUiTokens.StrongOf(Environment.GetEnvironmentVariable("FC_NATIVE_UI_HEADING"));
+    private static FontFamily? _strongFace;
+    // Set on the element, not in the cached style: a style setter cannot carry a weight between the named ones.
+    private static Windows.UI.Text.FontWeight StrongWeight => new((ushort)StrongChoice.Weight);
+    /// <summary>The family is named only beside the app's default body font; a font the user picked keeps its own faces and gets the weight alone.</summary>
+    private static FontFamily? StrongFace => StrongChoice.Family is { } family && AppFonts.GetSource(AppFontSlot.Body) == AppFontDefaults.BodyDefault ? _strongFace ??= new FontFamily(family) : null;
+
+    /// <summary>
+    /// Title, Caption and the plain text of a component. Numbers in running text and in titles are proportional;
+    /// <paramref name="tabular"/> is for a column of numbers (a table cell, a clock, a list's markers).
+    /// </summary>
+    internal static void Text(TextBlock text, NativeUiElement node, bool tabular = false)
+    {
         var color = String(node, "color");
-        // Title md (the default) sits between Body Strong and Subtitle: 18/24 semibold.
-        (string Style, double Size, double Line, string? Weight) ramp = type switch
-        {
-            "Title" => size switch
-            {
-                "3xl" => ("DisplayTextBlockStyle", 0d, 0d, null), "2xl" => ("TitleLargeTextBlockStyle", 0d, 0d, null), "xl" => ("TitleTextBlockStyle", 0d, 0d, null),
-                "lg" => ("SubtitleTextBlockStyle", 0d, 0d, null), "sm" => ("BodyStrongTextBlockStyle", 0d, 0d, null), _ => ("BodyStrongTextBlockStyle", 18d, 24d, null),
-            },
-            "Caption" => ("CaptionTextBlockStyle", 0d, 0d, null),
-            _ => ("BodyTextBlockStyle", 0d, 0d, null),
-        };
-        var token = color.Length > 0 ? color : type == "Caption" ? "muted" : "ink";
-        text.Style = TextStyle("TextBlock", ramp.Style, Foreground(token), ramp.Size, ramp.Line, ramp.Weight);
+        var step = node.TypeName switch { "Title" => NativeUiTokens.TitleStep(String(node, "size")), "Caption" => NativeUiTokens.Caption, _ => NativeUiTokens.Body };
+        Step(text, step, Foreground(color.Length > 0 ? color : node.TypeName == "Caption" ? "muted" : "ink"));
         // A raw colour (OIU allows any CSS colour) is a local brush; tokens stay theme resources.
         if (Hex(color, out var raw)) text.Foreground = new SolidColorBrush(raw); else text.ClearValue(TextBlock.ForegroundProperty);
         text.TextWrapping = TextWrapping.Wrap;
         text.IsTextSelectionEnabled = true;
-        Typography.SetNumeralAlignment(text, FontNumeralAlignment.Tabular);
+        Typography.SetNumeralAlignment(text, tabular ? FontNumeralAlignment.Tabular : FontNumeralAlignment.Normal);
     }
     internal static void RichText(RichTextBlock text, NativeUiElement node)
     {
-        var (fontSize, line) = String(node, "size") switch { "xs" or "sm" => (12d, 16d), "lg" => (18d, 24d), _ => (14d, 20d) };
+        var step = NativeUiTokens.TextStep(String(node, "size"));
         text.Style = TextStyle("RichTextBlock", "", Foreground(String(node, "color")));
         if (Hex(String(node, "color"), out var raw)) text.Foreground = new SolidColorBrush(raw); else text.ClearValue(RichTextBlock.ForegroundProperty);
-        text.FontSize = fontSize; text.LineHeight = line;
-        text.FontWeight = String(node, "weight") switch { "medium" => FontWeights.Medium, "semibold" => FontWeights.SemiBold, _ => FontWeights.Normal };
+        text.FontSize = step.Size; text.LineHeight = step.Line;
+        // A line is exactly as high as its step. One that holds a control (a Badge inside a sentence) grows to that
+        // control instead, as before: a fixed line would cut it.
+        text.LineStackingStrategy = HoldsElement(Prop(node, "text")) ? LineStackingStrategy.MaxHeight : LineStackingStrategy.BlockLineHeight;
+        // "semibold" is the strong weight a heading has, with its face.
+        var strong = String(node, "weight") == "semibold";
+        text.FontWeight = strong ? StrongWeight : String(node, "weight") == "medium" ? FontWeights.Medium : FontWeights.Normal;
+        if (strong && StrongFace is { } face) text.FontFamily = face; else if (text.FontFamily?.Source == NativeUiTokens.StrongFamily) text.ClearValue(RichTextBlock.FontFamilyProperty);
         text.FontStyle = Flag(node, "italic") ? FontStyle.Italic : FontStyle.Normal;
         text.TextWrapping = TextWrapping.Wrap;
         text.IsTextSelectionEnabled = true;
@@ -233,10 +254,11 @@ internal static class NativeUiTheme
         text.TextTrimming = text.MaxLines > 0 ? TextTrimming.CharacterEllipsis : TextTrimming.None;
         Typography.SetNumeralAlignment(text, Flag(node, "tabularNums") ? FontNumeralAlignment.Tabular : FontNumeralAlignment.Normal);
     }
+    private static bool HoldsElement(object? value) => value is NativeUiElement || value is IReadOnlyList<object?> list && list.Any(HoldsElement);
     internal static void Inline(Run run, NativeUiElement node, NativeUiStyleMath.InlineStyle style = NativeUiStyleMath.InlineStyle.None)
     {
         run.TextDecorations = Flag(node, "lineThrough") || style.HasFlag(NativeUiStyleMath.InlineStyle.Strike) ? TextDecorations.Strikethrough : TextDecorations.None;
-        if (style.HasFlag(NativeUiStyleMath.InlineStyle.Bold)) run.FontWeight = FontWeights.SemiBold;
+        if (style.HasFlag(NativeUiStyleMath.InlineStyle.Bold)) { run.FontWeight = StrongWeight; if (StrongFace is { } face) run.FontFamily = face; }
         if (style.HasFlag(NativeUiStyleMath.InlineStyle.Italic)) run.FontStyle = FontStyle.Italic;
         if (style.HasFlag(NativeUiStyleMath.InlineStyle.Code)) AppFonts.Apply(run, AppFontSlot.Monospace);
     }
@@ -309,6 +331,16 @@ internal static class NativeUiTheme
         _ => CommunityTextBadgeTone.Neutral,
     };
 
+    /// <summary>
+    /// A stock button that holds the card's own text instead of a string (the trigger of a Popover, a place in the
+    /// Map's list): a control of 32 around one line of the ramp, and never lower whatever it holds.
+    /// </summary>
+    internal static void TextButton(Button button)
+    {
+        var inset = NativeUiTokens.TextButtonPadding;
+        button.Padding = new Thickness(inset.Left, inset.Top, inset.Right, inset.Bottom);
+        button.MinHeight = NativeUiTokens.ControlHeight;
+    }
     internal static void Button(Button button, NativeUiElement node)
     {
         // OIU: Button defaults to solid, IconButton to outline.
@@ -340,7 +372,6 @@ internal static class NativeUiTheme
             button.MinWidth = button.MinHeight; button.Padding = new Thickness(0);
             button.HorizontalContentAlignment = HorizontalAlignment.Center;
         }
-        Typography.SetNumeralAlignment(button, FontNumeralAlignment.Tabular);
         if (button.Content is StackPanel panel)
         {
             panel.Spacing = size == "sm" ? 6 : 8; panel.VerticalAlignment = VerticalAlignment.Center;
@@ -545,8 +576,8 @@ internal static class NativeUiTheme
         slider.Header = null; slider.HorizontalAlignment = HorizontalAlignment.Stretch;
         parts.Header.Visibility = label.Length > 0 || String(node, "unit").Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         parts.Label.Text = label; parts.Value.Text = readout;
-        parts.Label.Style = TextStyle("TextBlock", "BodyTextBlockStyle", "TextFillColorPrimaryBrush");
-        parts.Value.Style = TextStyle("TextBlock", "BodyStrongTextBlockStyle", "TextFillColorPrimaryBrush");
+        Step(parts.Label, NativeUiTokens.Body, "TextFillColorPrimaryBrush");
+        Step(parts.Value, NativeUiTokens.BodyStrong, "TextFillColorPrimaryBrush");
         Typography.SetNumeralAlignment(parts.Value, FontNumeralAlignment.Tabular);
         var marks = (Prop(node, "marks") as IReadOnlyList<object?> ?? Array.Empty<object?>()).Take(12)
             .Select(mark => mark is IReadOnlyDictionary<string, object?> obj
@@ -560,7 +591,7 @@ internal static class NativeUiTheme
         foreach (var mark in marks)
         {
             var text = new TextBlock { Text = mark.Label, HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.NoWrap, Tag = mark.Value };
-            text.Style = TextStyle("TextBlock", "CaptionTextBlockStyle", "TextFillColorTertiaryBrush");
+            Step(text, NativeUiTokens.Caption, "TextFillColorTertiaryBrush");
             Typography.SetNumeralAlignment(text, FontNumeralAlignment.Tabular);
             parts.Marks.Children.Add(text);
         }

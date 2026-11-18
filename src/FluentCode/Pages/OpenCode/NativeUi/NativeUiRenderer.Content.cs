@@ -21,7 +21,7 @@ internal sealed partial class NativeUiRenderer
     {
         internal readonly Grid Row = new() { ColumnSpacing = NativeUiTheme.Gap(3) };
         internal readonly StackPanel Body = new() { Spacing = NativeUiTheme.Gap(2) };
-        internal readonly TextBlock Marker = NativeUiComponentTheme.Text("", true);
+        internal readonly TextBlock Marker = NativeUiComponentTheme.Text("", true, tabular: true);
         internal readonly Border Line = new() { Width = 1, MinHeight = 24, HorizontalAlignment = HorizontalAlignment.Center };
         internal ListSlotRow()
         {
@@ -53,7 +53,7 @@ internal sealed partial class NativeUiRenderer
                 // Inside a List the List draws the marker column (below). Anywhere else nothing did, so the item's own
                 // `marker` was dropped; it now sits in the same place, with the same width, gap and text style.
                 var item = new StackPanel { Spacing = NativeUiTheme.Gap(1) }; var ownMarker = NativeUiStyleMath.ListItemOwnsMarker(key);
-                var itemMarker = NativeUiComponentTheme.Text("", true); itemMarker.MinWidth = 20; itemMarker.Margin = new Thickness(0, 0, NativeUiTheme.Gap(3), 0); itemMarker.Visibility = Visibility.Collapsed;
+                var itemMarker = NativeUiComponentTheme.Text("", true, tabular: true); itemMarker.MinWidth = 20; itemMarker.Margin = new Thickness(0, 0, NativeUiTheme.Gap(3), 0); itemMarker.Visibility = Visibility.Collapsed;
                 var itemRow = new Grid { ColumnDefinitions = { new() { Width = GridLength.Auto }, new() { Width = new(1, GridUnitType.Star) } }, Children = { itemMarker, item } }; Grid.SetColumn(item, 1);
                 var itemVisual = new Visual(itemRow);
                 itemVisual.Apply = node =>

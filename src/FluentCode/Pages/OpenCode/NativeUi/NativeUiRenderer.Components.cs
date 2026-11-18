@@ -44,7 +44,7 @@ internal sealed partial class NativeUiRenderer
         {
             case "Popover":
                 var triggerContent = new StackPanel { Spacing = NativeUiTheme.Gap(2) }; var popoverContent = new StackPanel { Spacing = NativeUiTheme.Gap(2) };
-                var trigger = new Button { Content = triggerContent }; var flyout = new Flyout { Content = popoverContent }; var popover = new Visual(trigger); trigger.Flyout = flyout;
+                var trigger = new Button { Content = triggerContent }; NativeUiTheme.TextButton(trigger); var flyout = new Flyout { Content = popoverContent }; var popover = new Visual(trigger); trigger.Flyout = flyout;
                 NativeUiAirspace.Track(flyout); popover.Cleanup = flyout.Hide;
                 popover.Apply = node => { Slot(triggerContent, P(node, "trigger"), key + "/trigger", depth); Slot(popoverContent, P(node, "content"), key + "/content", depth); }; return popover;
             default: return new(NativeUiTheme.Notice("未支持", type));

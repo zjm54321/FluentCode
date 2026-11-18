@@ -148,7 +148,7 @@ internal sealed partial class NativeUiRenderer
                     AutomationProperties.SetName(tile, NativeUiPressable.Name(node, text => string.Concat(NativeUiStyleMath.Inline(text).Select(span => span.Text))));
                 }; return pressable;
             case "Timer":
-                var timerPanel = new StackPanel { Spacing = NativeUiTheme.Gap(2) }; var timerRead = NativeUiComponentTheme.Text(""); var timerButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = NativeUiTheme.Gap(2) }; var toggle = new Button { Content = "开始" }; var reset = new Button { Content = "重置" };
+                var timerPanel = new StackPanel { Spacing = NativeUiTheme.Gap(2) }; var timerRead = NativeUiComponentTheme.Text("", tabular: true); var timerButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = NativeUiTheme.Gap(2) }; var toggle = new Button { Content = "开始" }; var reset = new Button { Content = "重置" };
                 timerButtons.Children.Add(toggle); timerButtons.Children.Add(reset); timerPanel.Children.Add(timerRead); timerPanel.Children.Add(timerButtons); var timerVisual = new Visual(timerPanel);
                 var timer = timerPanel.DispatcherQueue.CreateTimer(); timer.Interval = TimeSpan.FromSeconds(1); double initial = 0;
                 double Left() { var value = NativeUiValues.Number(Field(timerVisual, key, "seconds", S(timerVisual.Model, "label"))); return double.IsFinite(value) ? Math.Max(0, Math.Floor(value)) : 0; }

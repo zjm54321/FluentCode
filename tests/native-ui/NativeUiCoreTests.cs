@@ -200,9 +200,14 @@ internal static class NativeUiCoreTests
         var remainingFonts = Folder(NativeUiFolder)
             .SelectMany(file => File.ReadAllLines(file).Where(line => line.Contains("new FontFamily(", StringComparison.Ordinal)).Select(line => Path.GetFileName(file) + ": " + line.Trim()))
             .ToArray();
-        Check(remainingFonts.Length == 1 && remainingFonts[0].StartsWith("NativeUiRenderer.Content.cs:", StringComparison.Ordinal)
-            && remainingFonts[0].Contains("Cambria Math", StringComparison.Ordinal),
-            "The only font literal left in the Native UI folder is the Math formula font (C17), which is not a user font slot: " + string.Join(" | ", remainingFonts));
+        // Two families are named in the folder and neither can override a font the user picked: the formula font
+        // of Math, and the face of strong text, which is named on the line that also asks whether the body font is
+        // still the app's default.
+        Check(remainingFonts.Length == 2
+            && remainingFonts.Count(line => line.StartsWith("NativeUiRenderer.Content.cs:", StringComparison.Ordinal) && line.Contains("Cambria Math", StringComparison.Ordinal)) == 1
+            && remainingFonts.Count(line => line.StartsWith("NativeUiTheme.cs:", StringComparison.Ordinal)
+                && line.Contains("AppFonts.GetSource(AppFontSlot.Body) == AppFontDefaults.BodyDefault ? _strongFace ??= new FontFamily(family) : null;", StringComparison.Ordinal)) == 1,
+            "The Native UI folder names two font families and neither overrides a user font slot: the Math formula font (C17), and the face of strong text only while the body font is the app's default: " + string.Join(" | ", remainingFonts));
 
         // ---- Geometry and identity this lane must not move ----
         Check(theme.Contains("internal const double CompactWidth = 480;") && theme.Contains("internal const double WideWidth = 808;")
@@ -429,6 +434,49 @@ internal static class NativeUiCoreTests
         var accentBrushes = Between(theme, "string Brushes(bool light)", "var contrast =");
         Check(Occurrences(accentBrushes, "Color(\"@accent\", light)") == 1 && accentBrushes.Contains("x:Key=\\\"NativeUiSelectionTintBrush\\\" Color=\\\"{ThemeResource \" + Color(\"@accent\", light) + \"}\\\" Opacity=\\\"0.07\\\""),
             "Of the card's own brushes only the selection wash follows the accent, at 7%");
+
+        // ---- Type (NativeUiTokens): Windows' own ramp, a line exactly as high as its step, one strong weight ----
+        static string StepText(NativeUiTokens.TypeStep step) => step.Style + " " + step.Size.ToString(CultureInfo.InvariantCulture) + "/" + step.Line.ToString(CultureInfo.InvariantCulture) + (step.Heading ? " heading" : "");
+        var ramp = new[] { NativeUiTokens.Caption, NativeUiTokens.Body, NativeUiTokens.BodyStrong, NativeUiTokens.BodyLarge, NativeUiTokens.Subtitle, NativeUiTokens.Title, NativeUiTokens.TitleLarge };
+        Check(string.Join("; ", ramp.Select(StepText)) == "CaptionTextBlockStyle 12/16; BodyTextBlockStyle 14/20; BodyStrongTextBlockStyle 14/20 heading; BodyLargeTextBlockStyle 18/24; "
+            + "SubtitleTextBlockStyle 20/28 heading; TitleTextBlockStyle 28/36 heading; TitleLargeTextBlockStyle 40/52 heading" && ramp.All(step => step.Line % 4 == 0),
+            "The type ramp is the stock one and every line height is on the 4 grid: " + string.Join("; ", ramp.Select(StepText)));
+        Check(new[] { "", "md", "lg", "xl", "2xl", "3xl", "sm", "odd" }.Select(size => NativeUiTokens.TitleStep(size).Size).SequenceEqual(new[] { 20d, 20, 20, 28, 40, 40, 14, 20 })
+            && new[] { "", "xs", "sm", "lg", "odd" }.Select(size => NativeUiTokens.TextStep(size).Size).SequenceEqual(new[] { 14d, 12, 12, 18, 14 })
+            && new[] { "", "sm", "lg", "xl", "2xl", "3xl" }.All(size => NativeUiTokens.TitleStep(size).Heading) && new[] { "", "sm", "lg" }.All(size => !NativeUiTokens.TextStep(size).Heading),
+            "A Title is 20/28 at md and lg alike, 28 at xl, 40 at 2xl and at 3xl (nothing larger fits a card), 14 strong at sm, and a heading at every size; Text is 14, 12 at xs and sm, 18 at lg");
+        Check(theme.Contains("<Setter Property=\\\"LineStackingStrategy\\\" Value=\\\"BlockLineHeight\\\" />")
+            && theme.Contains("text.LineStackingStrategy = HoldsElement(Prop(node, \"text\")) ? LineStackingStrategy.MaxHeight : LineStackingStrategy.BlockLineHeight;")
+            && !theme.Contains("18d, 24d", StringComparison.Ordinal) && !theme.Contains("DisplayTextBlockStyle", StringComparison.Ordinal),
+            "A line of text is exactly as high as its step; a Text that holds a control still grows to it; the 18/24 title and the 68 display size are gone");
+        var dataSource = Source(NativeUiFolder + "/NativeUiRenderer.Data.cs"); var controlSource = Source(NativeUiFolder + "/NativeUiRenderer.Controls.cs");
+        Check(theme.Contains("Typography.SetNumeralAlignment(text, tabular ? FontNumeralAlignment.Tabular : FontNumeralAlignment.Normal);")
+            && !theme.Contains("Typography.SetNumeralAlignment(button", StringComparison.Ordinal)
+            && dataSource.Contains("?? NativeUiComponentTheme.Text(\"\", tabular: true); text.Text = NativeUiTableLayout.CellText(value);")
+            && controlSource.Contains("var timerRead = NativeUiComponentTheme.Text(\"\", tabular: true);")
+            && Occurrences(contentCases, "NativeUiComponentTheme.Text(\"\", true, tabular: true)") == 2
+            && theme.Contains("Typography.SetNumeralAlignment(parts.Value, FontNumeralAlignment.Tabular);")
+            && theme.Contains("Typography.SetNumeralAlignment(input, number ? FontNumeralAlignment.Tabular : FontNumeralAlignment.Normal);"),
+            "Numbers are tabular where they stand in a column (table cells, the timer, list markers, the slider's value, number inputs) and proportional in titles, running text and buttons");
+        var mapSource = Source(NativeUiFolder + "/NativeUiRenderer.Map.cs");
+        Check(NativeUiTokens.TextButtonPadding == new NativeUiTokens.Inset(11, 4, 11, 6) && NativeUiTokens.ControlHeight == 32
+            && NativeUiTokens.TextButtonPadding.Top + NativeUiTokens.Body.Line + NativeUiTokens.TextButtonPadding.Bottom + 2 == NativeUiTokens.ControlHeight
+            && theme.Contains("button.Padding = new Thickness(inset.Left, inset.Top, inset.Right, inset.Bottom);") && theme.Contains("button.MinHeight = NativeUiTokens.ControlHeight;")
+            && components.Contains("var trigger = new Button { Content = triggerContent }; NativeUiTheme.TextButton(trigger);")
+            && mapSource.Contains("HorizontalAlignment = HorizontalAlignment.Stretch }; NativeUiTheme.TextButton(choose);"),
+            "A stock button that holds a line of the ramp (the Popover's trigger, a place of the Map) stays a control of 32: padding 11,4,11,6 and its border around a line of 20, and never lower");
+        static string StrongText(string? name) { var strong = NativeUiTokens.StrongOf(name); return strong.Name + " " + strong.Weight.ToString(CultureInfo.InvariantCulture) + " " + (strong.Family ?? "-"); }
+        Check(NativeUiTokens.StrongFamily == "Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI"
+            && StrongText("a") == "a 700 " + NativeUiTokens.StrongFamily && StrongText("b") == "b 600 " + NativeUiTokens.StrongFamily && StrongText("c") == "c 650 " + NativeUiTokens.StrongFamily
+            && StrongText("regular") == "regular 400 -" && StrongText("stock") == "stock 600 -" && StrongText(" C ") == StrongText("c"),
+            "The candidates for strong text are data: a bold, b semibold and c 650 with the family named (Windows 11's display face, Segoe UI where that is missing, the Chinese face by name), regular and stock without");
+        Check(NativeUiTokens.StrongDefault == "a" && StrongText(null) == StrongText("a") && StrongText("") == StrongText("a") && StrongText("heavy") == StrongText("a"),
+            "Without a name, or with an unknown one, strong text is the candidate that ships: bold, where Chinese and Latin are both drawn with a real bold face");
+        Check(theme.Contains("NativeUiTokens.StrongOf(Environment.GetEnvironmentVariable(\"FC_NATIVE_UI_HEADING\"))")
+            && theme.Contains("AppFonts.GetSource(AppFontSlot.Body) == AppFontDefaults.BodyDefault ? _strongFace ??= new FontFamily(family) : null;")
+            && theme.Contains("text.FontWeight = StrongWeight;") && theme.Contains("text.FontWeight = strong ? StrongWeight :") && theme.Contains("run.FontWeight = StrongWeight;")
+            && Occurrences(theme, "FontWeights.SemiBold") == 1,
+            "Headings, Text with weight semibold and inline bold share the one strong weight; its family is named only beside the app's default body font; the table header is the theme's only other semibold");
 
         Console.WriteLine($"PASS native-ui core: airspace lease contract, InfoBar error card, monospace font route and card geometry; {checks} checks");
     }
