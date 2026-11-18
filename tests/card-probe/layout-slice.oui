@@ -1,0 +1,17 @@
+$name = "Northwind"
+$plan = "team"
+$mode = "safe"
+$open = false
+head = Row([Title("Layout slice", "lg"), Badge("r28", "info")], 2, "center", "between")
+long = Text("This paragraph is long on purpose. It has to wrap inside the card at every width the card can get, and the line that follows it has to start under its last line, not under the place where that line would be at some other width.")
+buttons = Row([Button("Export the whole quarter as a spreadsheet", @Set($open, !$open)), Button("Save", @Set($open, !$open)), Button("Cancel", @Set($open, false), "outline")], 2)
+textrow = Row([Text("A label that is fairly long and sits beside the control it explains"), Button("Do it", @Set($open, !$open))], 2, "center")
+fields = Row([Input($name, "Workspace name"), Select($plan, ["team", "solo", "enterprise"], "Plan")], 3)
+tiles = RadioGroup($mode, [{value:"safe",label:"Careful",description:"Every step is checked before the next one starts."},{value:"fast",label:"Quick",description:"Checks run at the end only."},{value:"dry",label:"Rehearsal",description:"Nothing is written; the steps are listed."}], "How to run", "cards")
+table = Pressable([Table(["Step", "Owner", "Minutes"], [["Collect the numbers", "Ada", 12], ["Check them twice against the ledger of the quarter before", "Grace", 30], ["Publish", "Linus", 5]])], @Set($open, !$open), $open)
+raw = Box([Card([Title("Inside a coloured box", "md"), Text("The card keeps its own surface, and its text must stay legible on it.")])], "col", 2, 3, "#0068bc", "md")
+shares = Box([Box([Text("One share")], null, null, 2, "surface", "sm", null, null, null, 1), Box([Text("Two shares of the free width")], null, null, 2, "surface", "sm", null, null, null, 2), Spacer(), Button("End", @Set($open, !$open))], "row", 2)
+flipped = Row([Text("A sentence beside two buttons that cannot shrink"), Button("Open the detailed report", @Set($open, !$open)), Button("Send it to the team", @Set($open, !$open), "outline")], 2, "center")
+pair = Row([Col([Title("Left column", "md"), Text("Two columns side by side, each with a sentence long enough to wrap.")], 1), Col([Title("Right column", "md"), Text("The second one. It should take its share and wrap as well.")], 1)], 3)
+picture = Row([Image("https://example.invalid/slice.png", "A placeholder picture", 1.6), Col([Title("Beside a picture", "md"), Text("Text beside a picture has to wrap in the room that is left.")], 1)], 3)
+root = Col([Card([head, long, buttons, textrow, flipped, fields, tiles, table, raw, shares, pair, picture], "outline", 4, 3)])
