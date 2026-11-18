@@ -9,7 +9,8 @@ namespace FluentCode.Services.OpenCode;
 /// One instance per accepted conversation binding; the caller owns source/history fencing.</summary>
 internal sealed class OpenCodeManualBackgroundIndex
 {
-    private const string Intro = "User requested that active blocking work be moved to the background.\n\nBackgrounded work:\n";
+    private const string First = "User requested that active blocking work be moved to the background.";
+    private const string Intro = First + "\n\nBackgrounded work:\n";
     private const string Suffix = "\n\nThe backgrounded work is still unfinished. Move on to other work if you can. If there is nothing else useful to do, finish your response. Do not wait, sleep, poll, or report the backgrounded work as complete until a later completion notification is added to the conversation.";
     private sealed record Call(string MessageId, string PartId, string Kind, string Title,
         int Position, double Started, OpenCodeToolState State);
@@ -67,6 +68,8 @@ internal sealed class OpenCodeManualBackgroundIndex
             if (!_seenNotices.Add(noticeId) || duplicateHistory || !TryReadNotice(notice, out var bullets)) continue;
             foreach (var bullet in bullets)
             {
+                // Two jobs with one title in one notice: nothing tells them apart, so neither is bound.
+                if (bullets.Count(other => other == bullet) != 1) continue;
                 var eligible = calls.Where(c => c.Kind == bullet.Kind && c.Title == bullet.Title && c.Position < i
                     && !HasBoundary(orderedMessages, c.Position, i)
                     && ProvenBefore(c, notice)).ToArray();
@@ -154,44 +157,62 @@ internal sealed class OpenCodeManualBackgroundIndex
             || message.Type == "user" && message.Content is { Count: > 0 } parts
                 && parts.All(p => p.Type == "text" && p.Synthetic == true);
 
-    // Whole payload only. A user envelope requires explicit true on EVERY text part;
-    // neither matching English prose nor a normal user part establishes machine origin.
+    // The notice is a message of machine origin whose text begins with the server's first sentence. A user
+    // envelope requires explicit true on EVERY text part; a person's message that quotes the notice is not one.
+    // True with no items means "the notice, but its list cannot be read": the caller shows one quiet row.
     internal static bool TryReadNotice(OpenCodeMessage message, out List<(string Kind, string Title)> bullets)
     {
         bullets = new();
         if (!HasMachineOrigin(message)) return false;
         if (message.Type is "synthetic" or "system" && message.Text is not null)
-            return TryParse(message.Text, out bullets);
+        {
+            if (!Begins(message.Text)) return false;
+            TryParse(message.Text, out bullets);
+            return true;
+        }
         if (message.Content is not { Count: > 0 } parts || parts.Any(p => p.Type != "text")) return false;
         var texts = parts.Select(p => p.Text).ToArray();
         if (message.Text is { Length: > 0 } flat && flat != string.Join("\n\n", texts)) return false;
+        if (!Begins(texts[0])) return false;
         foreach (var text in texts)
         {
-            if (!TryParse(text, out var items)) { bullets.Clear(); return false; }
-            foreach (var item in items)
-            {
-                if (bullets.Contains(item)) { bullets.Clear(); return false; }
-                bullets.Add(item);
-            }
+            if (!TryParse(text, out var items)) { bullets.Clear(); break; }
+            bullets.AddRange(items);
         }
-        return bullets.Count > 0;
+        return true;
     }
 
+    private static bool Begins(string? text)
+        => text is not null && text.StartsWith(First, StringComparison.Ordinal)
+            && (text.Length == First.Length || text[First.Length] == '\n');
+
+    // An item begins at a line that starts with "- <kind>: " for a kind the server can move to the background
+    // (upstream blocks only on shell and subagent jobs). Every following line up to the next such line belongs to
+    // it: a shell job's title is its whole command. Titles are kept byte for byte.
     private static bool TryParse(string? text, out List<(string Kind, string Title)> bullets)
     {
         bullets = new();
         if (text is null || !text.StartsWith(Intro, StringComparison.Ordinal) || !text.EndsWith(Suffix, StringComparison.Ordinal)) return false;
         var length = text.Length - Intro.Length - Suffix.Length;
         if (length <= 0) return false;
+        string? kind = null;
+        var title = new System.Text.StringBuilder();
         foreach (var line in text.Substring(Intro.Length, length).Split('\n'))
         {
-            var kind = line.StartsWith("- shell: ", StringComparison.Ordinal) ? "shell"
+            var next = line.StartsWith("- shell: ", StringComparison.Ordinal) ? "shell"
                 : line.StartsWith("- subagent: ", StringComparison.Ordinal) ? "subagent" : null;
-            if (kind is null) return false;
-            var title = line[(kind.Length + 4)..];
-            if (string.IsNullOrWhiteSpace(title) || title.Contains('\r') || bullets.Contains((kind, title))) return false;
-            bullets.Add((kind, title));
+            if (next is null)
+            {
+                if (kind is null) { bullets.Clear(); return false; }
+                title.Append('\n').Append(line);
+                continue;
+            }
+            if (kind is not null) bullets.Add((kind, title.ToString()));
+            kind = next;
+            title.Clear().Append(line, next.Length + 4, line.Length - next.Length - 4);
         }
+        if (kind is not null) bullets.Add((kind, title.ToString()));
+        if (bullets.Any(item => string.IsNullOrWhiteSpace(item.Title))) bullets.Clear();
         return bullets.Count != 0;
     }
 }

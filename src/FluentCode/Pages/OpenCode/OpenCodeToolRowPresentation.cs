@@ -1892,7 +1892,7 @@ internal static class OpenCodeToolRowPresentation
                 ? number
                 : null;
 
-    private static string? FirstLine(string? text)
+    internal static string? FirstLine(string? text)
     {
         if (string.IsNullOrEmpty(text))
         {

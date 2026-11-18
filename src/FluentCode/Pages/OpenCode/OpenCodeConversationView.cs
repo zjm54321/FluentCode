@@ -1895,18 +1895,9 @@ public sealed class OpenCodeConversationView : StackPanel
             state.Runs.Clear();
             if (manual)
             {
-                if (!OpenCodeManualBackgroundIndex.TryReadNotice(current, out var items)) return;
                 var run = NewRun(key + "/manual-notice");
-                for (var i = 0; i < items.Count; i++)
-                {
-                    var item = items[i];
-                    if (item.Kind != "shell") continue; // Historical subagent snapshots never create another live row.
-                    if (_manualBackground.IsNoticeItemRepresented(current.Id, item.Kind, item.Title)) continue;
-                    var name = item.Kind == "shell" ? "终端（后台）" : "子智能体（后台）";
-                    var model = ChipModel(new OpenCodeTimelineRowContent(name, item.Title, "后台运行中", OpenCodeToolRowStatus.Running,
-                        name + " · " + item.Title + " · 后台运行中（通知时尚未完成）", name, Array.Empty<OpenCodeToolProperty>(), item.Title));
-                    AddLeaf(run, model, "notice:" + key + "/" + i.ToString(CultureInfo.InvariantCulture), inline: true);
-                }
+                foreach (var (index, _, content) in ManualNoticeRows(current))
+                    AddLeaf(run, ChipModel(content), "notice:" + key + "/" + index.ToString(CultureInfo.InvariantCulture), inline: true);
                 if (run.Leaves.Count > 0) state.Runs.Add(run);
             }
             else if (initiator)
@@ -2024,6 +2015,35 @@ public sealed class OpenCodeConversationView : StackPanel
             chip.OpenDetail, chip.HoverEnter, chip.HoverExit, chip.SetDetailAnchor, () => chip.Glyph, chip.Dispose);
     }
 
+    /// <summary>The only place that words the 转入后台 notice. A shell item the loaded history cannot show as its own
+    /// tool row gets one row, with the command shortened exactly as the tool row shortens it and the whole command in
+    /// the detail. A notice whose list cannot be read gets one quiet row. The paragraph for the model is never shown.</summary>
+    private List<(int Index, string Glyph, OpenCodeTimelineRowContent Content)> ManualNoticeRows(OpenCodeMessage current)
+    {
+        var rows = new List<(int, string, OpenCodeTimelineRowContent)>();
+        if (!OpenCodeManualBackgroundIndex.TryReadNotice(current, out var items)) return rows;
+        if (items.Count == 0)
+        {
+            const string unreadable = "已转入后台";
+            rows.Add((0, "\uE946", new OpenCodeTimelineRowContent(unreadable, string.Empty, string.Empty, null,
+                unreadable, unreadable, Array.Empty<OpenCodeToolProperty>(), null)));
+            return rows;
+        }
+        for (var index = 0; index < items.Count; index++)
+        {
+            var item = items[index];
+            if (item.Kind != "shell") continue; // Historical subagent snapshots never create another live row.
+            // The exact existing call/real terminal owns that operation; never add a second one.
+            if (_manualBackground.IsNoticeItemRepresented(current.Id, item.Kind, item.Title)) continue;
+            const string name = "终端（后台）";
+            var target = OpenCodeToolRowPresentation.FirstLine(item.Title) ?? string.Empty;
+            rows.Add((index, OpenCodeStepRunPresentation.TerminalGlyph, new OpenCodeTimelineRowContent(name, target, "后台运行中",
+                OpenCodeToolRowStatus.Running, name + " · " + target + " · 后台运行中（通知时尚未完成）", name,
+                Array.Empty<OpenCodeToolProperty>(), item.Title)));
+        }
+        return rows;
+    }
+
     private Entry CreateManualBackgroundNoticeEntry(string key, OpenCodeMessage message)
     {
         var root = new StackPanel();
@@ -2038,20 +2058,11 @@ public sealed class OpenCodeConversationView : StackPanel
             group.ItemsHost.Children.Clear();
             state.Runs.Clear();
             state.Message = current;
-            if (!OpenCodeManualBackgroundIndex.TryReadNotice(current, out var items)) return;
             var run = new StepRun { Group = group, Owner = state, StartsMessage = true, EndsMessage = true };
-            for (var index = 0; index < items.Count; index++)
+            foreach (var (index, glyph, content) in ManualNoticeRows(current))
             {
-                var item = items[index];
-                if (item.Kind != "shell") continue;
-                // The exact existing call/real terminal owns that operation; never add a second one.
-                if (_manualBackground.IsNoticeItemRepresented(current.Id, item.Kind, item.Title)) continue;
-                var glyph = item.Kind == "shell" ? OpenCodeStepRunPresentation.TerminalGlyph : OpenCodeStepRunPresentation.SubagentGlyph;
-                var name = item.Kind == "shell" ? "终端（后台）" : "子智能体（后台）";
                 var chip = new OpenCodeTimelineChipView("OpenCodeManualBackgroundNotice", glyph);
-                chip.UpdateRow(new OpenCodeTimelineRowContent(name, item.Title, "后台运行中", OpenCodeToolRowStatus.Running,
-                    name + " · " + item.Title + " · 后台运行中（通知时尚未完成）", name,
-                    Array.Empty<OpenCodeToolProperty>(), item.Title));
+                chip.UpdateRow(content);
                 chips.Add(chip);
                 group.ItemsHost.Children.Add(chip.Element);
                 var itemKey = "notice:" + key + "/" + index.ToString(CultureInfo.InvariantCulture);

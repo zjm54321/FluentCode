@@ -115,6 +115,7 @@ $tests += Join-Path $PSScriptRoot 'SubagentUpdateTests.cs'
 $tests += Join-Path $PSScriptRoot 'ImageCompletionNoticeTests.cs'
 $tests += Join-Path $PSScriptRoot 'SwitchPerformanceTests.cs'
 $tests += Join-Path $PSScriptRoot 'TurnEndProjectionTests.cs'
+$tests += Join-Path $PSScriptRoot 'ManualBackgroundNoticeTests.cs'
 $tests += Join-Path $PSScriptRoot 'CardSelectionBubbleTests.cs'
 $assembly = Join-Path $output 'OpenCodeSessionReturnTests.dll'
 $arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $assembly + '"'))
