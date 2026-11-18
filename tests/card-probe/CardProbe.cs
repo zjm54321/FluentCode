@@ -281,6 +281,7 @@ internal sealed class ProbeWindow
                 var card = (FrameworkElement)viewType.GetProperty("Element", Any)!.GetValue(view)!;
                 _host.Children.Clear();
                 if (_island is null) await Blank();
+                _passes = 0; _sizes.Clear(); _root.LayoutUpdated += CountPass; card.SizeChanged += NoteSize;
                 _host.Children.Add(card);
                 // The final tool state the server sends for a native_ui part.
                 using var state = JsonDocument.Parse(JsonSerializer.Serialize(new { status = "completed", input = new { source = File.ReadAllText(path), title = name } }));
@@ -291,6 +292,7 @@ internal sealed class ProbeWindow
                 if (Program.Arguments.Contains("--popover-content")) LayOutPopovers(view);
                 if (media.Length > 0) await MediaWait();
                 await Report(name, view, card);
+                _root.LayoutUpdated -= CountPass; card.SizeChanged -= NoteSize;
                 if (media.Length > 0) MediaReport(name, card);
                 if (Program.Arguments.Contains("--error-paths") && !_broken) await ErrorPaths(name, view, card, Send);
                 (view as IDisposable)?.Dispose();
@@ -600,6 +602,16 @@ internal sealed class ProbeWindow
         }).ToArray();
     }
 
+    // What the card's layout cost until it came to rest. "passes": layout passes XAML completed on the page between
+    // the card going in and its report (LayoutUpdated; a page at rest completes none), so it counts every pass the
+    // card caused, whichever element asked for it. "sizes": each size the card itself took, in order; more than one
+    // entry means the card was laid out again at another size, and a size that comes back means it went to and fro.
+    // Both are read before the picture is taken. Named methods, removed after each card.
+    private int _passes;
+    private readonly List<double[]> _sizes = new();
+    private void CountPass(object? sender, object e) => _passes++;
+    private void NoteSize(object sender, SizeChangedEventArgs e) => _sizes.Add([Math.Round(e.NewSize.Width, 1), Math.Round(e.NewSize.Height, 1)]);
+
     /// <summary>The data line and the picture of what the card shows now.</summary>
     private async Task Report(string name, object view, FrameworkElement card)
     {
@@ -618,6 +630,7 @@ internal sealed class ProbeWindow
         Directory.CreateDirectory(System.IO.Path.Combine(_out, "shape"));
         File.WriteAllText(System.IO.Path.Combine(_out, "shape", name + "-" + _suffix + ".txt"), boxes.ToString(), Encoding.UTF8);
         var shape = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(boxes.ToString())))[..12];
+        var layout = new { passes = _passes, sizes = _sizes.ToArray() };
         // No picture of a card whose layout did not come to rest: XAML's own render would wait for it for ever.
         object? picture = _broken ? null : await Capture(name + "-" + _suffix);
         var now = Clock.ElapsedMilliseconds;
@@ -633,7 +646,7 @@ internal sealed class ProbeWindow
             settled = entry.At.Count == 0 || now - entry.At[^1] >= TableQuiet,
             columns = Columns(entry.Table),
         }).ToArray();
-        Log("DATA " + JsonSerializer.Serialize(new { card = name, rendered, size = new[] { Math.Round(card.ActualWidth, 2), Math.Round(card.ActualHeight, 2) }, shape, elements, picture, faults = ProbeApp.Faults.ToArray(), unhandled = ProbeApp.Unhandled, live, tables, trimmed, parts }));
+        Log("DATA " + JsonSerializer.Serialize(new { card = name, rendered, size = new[] { Math.Round(card.ActualWidth, 2), Math.Round(card.ActualHeight, 2) }, shape, elements, picture, faults = ProbeApp.Faults.ToArray(), unhandled = ProbeApp.Unhandled, live, layout, tables, trimmed, parts }));
     }
 
     /// <summary>
