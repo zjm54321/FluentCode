@@ -55,8 +55,14 @@ internal sealed partial class NativeUiRenderer
                 colVisual.Apply = node =>
                 {
                     Sync(col, Blocks(node, key, depth, _tier));
-                    // A child fills the column's width unless the column aligns it.
-                    foreach (var child in col.Children.OfType<FrameworkElement>()) child.HorizontalAlignment = S(node, "align") switch { "start" => HorizontalAlignment.Left, "center" => HorizontalAlignment.Center, "end" => HorizontalAlignment.Right, _ => HorizontalAlignment.Stretch };
+                    // A child fills the column's width unless the column aligns it. Upstream: a Button, a Badge and a
+                    // SegmentedControl are as wide as their content and sit at the start, unless they are `block`.
+                    var models = new List<NativeUiElement>(); Models(P(node, "children"), models); var index = 0;
+                    foreach (var child in col.Children.OfType<FrameworkElement>())
+                    {
+                        var hugs = index < models.Count && models[index].TypeName is "Button" or "IconButton" or "Badge" or "SegmentedControl" && !B(models[index], "block"); index++;
+                        child.HorizontalAlignment = S(node, "align") switch { "start" => HorizontalAlignment.Left, "center" => HorizontalAlignment.Center, "end" => HorizontalAlignment.Right, _ => hugs ? HorizontalAlignment.Left : HorizontalAlignment.Stretch };
+                    }
                     col.Column(NativeUiTheme.Gap(P(node, "gap")), S(node, "align"), pairGap: HasGap(node) ? null : PairGap(node, _tier));
                 };
                 return colVisual;
@@ -65,7 +71,12 @@ internal sealed partial class NativeUiRenderer
                 rowVisual.Apply = node =>
                 {
                     Sync(row, Blocks(node, key, depth, _tier));
-                    row.Row(HasGap(node) ? NativeUiTheme.Gap(P(node, "gap")) : NativeUiMetrics.Current.RowGap, S(node, "align"), S(node, "justify"), B(node, "wrap"));
+                    // The pictures of the Row: an Image, or a Box holding nothing but one.
+                    var models = new List<NativeUiElement>(); Models(P(node, "children"), models); var pictures = new List<FrameworkElement>();
+                    for (var i = 0; i < models.Count && i < row.Children.Count; i++)
+                        if (row.Children[i] is FrameworkElement element && (models[i].TypeName == "Image" || models[i].TypeName == "Box" && P(models[i], "children") is IReadOnlyList<object?> { Count: 1 } only && only[0] is NativeUiElement { TypeName: "Image" })) pictures.Add(element);
+                    var metrics = NativeUiMetrics.Current;
+                    row.Row(pictures.Count > 0 ? metrics.RowPictureGap : HasGap(node) ? NativeUiTheme.Gap(P(node, "gap")) : metrics.RowGap, S(node, "align"), S(node, "justify"), B(node, "wrap"), pictures: pictures, models: models);
                 };
                 return rowVisual;
             case "Box":
@@ -77,7 +88,8 @@ internal sealed partial class NativeUiRenderer
                 {
                     Sync(panel, Blocks(node, key, depth, NativeUiTier.Nested));
                     // Upstream: a Box is a column unless it says row; its children are as tall as a row's line.
-                    if (S(node, "direction") == "row") panel.Row(NativeUiTheme.Gap(P(node, "gap")), S(node, "align"), S(node, "justify"), B(node, "wrap"), stretch: true);
+                    var boxModels = new List<NativeUiElement>(); Models(P(node, "children"), boxModels);
+                    if (S(node, "direction") == "row") panel.Row(NativeUiTheme.Gap(P(node, "gap")), S(node, "align"), S(node, "justify"), B(node, "wrap"), stretch: true, models: boxModels);
                     else panel.Column(NativeUiTheme.Gap(P(node, "gap")), S(node, "align"), S(node, "justify"));
                     border.Padding = new(NativeUiTheme.Gap(P(node, "padding"), 0)); radius = NativeUiComponentTheme.Radius(P(node, "radius")).TopLeft; FitRadius();
                     border.Background = S(node, "background").Length > 0 ? ComponentBrush(S(node, "background"), true) : null;

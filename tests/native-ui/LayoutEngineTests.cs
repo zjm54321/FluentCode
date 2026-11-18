@@ -28,7 +28,7 @@ internal static class LayoutEngineTests
         var theme = Source("NativeUiTheme.cs"); var containers = Source("NativeUiRenderer.Containers.cs");
         // The theme turns a gap in units of 4 into DIP and uses 3 units when the card gives none; a Row uses 2.
         Check(theme.Contains("internal static double Gap(object? value, double fallback = 3) => 4 * Math.Clamp(", StringComparison.Ordinal)
-            && containers.Contains("HasGap(node) ? NativeUiTheme.Gap(P(node, \"gap\")) : NativeUiMetrics.Current.RowGap", StringComparison.Ordinal),
+            && containers.Contains("HasGap(node) ? NativeUiTheme.Gap(P(node, \"gap\")) : metrics.RowGap", StringComparison.Ordinal),
             "A gap the card gives is in units of 4; a Row without one asks the look");
         var pairs = new[] { Node("Title"), Node("Text"), Node("Label"), Node("Input"), Node("Button"), Node("Table"), Node("Caption") };
         Check(pairs.All(previous => pairs.All(next => Enum.GetValues<NativeUiTier>().All(tier =>
@@ -63,6 +63,22 @@ internal static class LayoutEngineTests
         Check(!flex.Contains("SizeChanged", StringComparison.Ordinal) && !flex.Contains("Environment.", StringComparison.Ordinal)
             && flex.Contains("wrap = need > availableSize.Width + 1;", StringComparison.Ordinal) && flex.Contains("element.Margin.Left + element.Margin.Right", StringComparison.Ordinal),
             "The panel decides in its measure pass whether a Row wraps, margins counted; one path, no switch, no size handler");
+
+        // ---------------------------------------------------------------- leaf rules, as upstream's stylesheet
+        Check(containers.Contains("models[index].TypeName is \"Button\" or \"IconButton\" or \"Badge\" or \"SegmentedControl\" && !B(models[index], \"block\")", StringComparison.Ordinal)
+            && containers.Contains("_ => hugs ? HorizontalAlignment.Left : HorizontalAlignment.Stretch", StringComparison.Ordinal),
+            "In a column a Button, Badge or SegmentedControl is as wide as its content and starts at the left unless it is block; everything else fills");
+        Check(flex.Contains("else if (child is ButtonBase or ToggleSwitch or Image or IconElement or PersonPicture or ProgressRing) { }", StringComparison.Ordinal)
+            && flex.Contains("else if (kind is \"Badge\" or \"Icon\" or \"Button\" or \"IconButton\" or \"Switch\" or \"Avatar\") { }", StringComparison.Ordinal) && !flex.Contains("GetType().Name", StringComparison.Ordinal)
+            && flex.Contains("else if (child is TextBox or ComboBox or CalendarDatePicker) { grow = 1; shrink = 1; basis = 0; floor = metrics.RowFieldMin; }", StringComparison.Ordinal)
+            && flex.Contains("else if (child is TextBlock or RichTextBlock) { shrink = 1; floor = metrics.RowTextMin; }", StringComparison.Ordinal)
+            && flex.Contains("if (Equals(child.Tag, SpacerTag)) { grow = 1; shrink = 1; floor = 0; }", StringComparison.Ordinal),
+            "In a Row a button, switch, icon and badge keep their size, a field fills from its floor, text shrinks to its floor, a Spacer takes the rest");
+        Check(metrics.RowPictureShare == 0.33 && metrics.RowPictureMin == 120 && metrics.RowPictureMax == 200 && metrics.RowPictureGap == 16
+            && flex.Contains("Math.Clamp(Math.Round(availableSize.Width * metrics.RowPictureShare), metrics.RowPictureMin, metrics.RowPictureMax)", StringComparison.Ordinal)
+            && flex.Contains("if (_pictures.Count > 0) AlignItems = UnoFlex.FlexAlign.FlexStart;", StringComparison.Ordinal)
+            && Source("NativeUiRenderer.Content.cs").Contains("(NativeUiFlex.PictureOfRow(panel) ? 4d / 3 : aspect)", StringComparison.Ordinal),
+            "A picture in a Row is a third of the Row wide, between 120 and 200, 4 to 3, top-aligned, 16 from its neighbours; its width is set while the Row measures");
 
         // ---------------------------------------------------------------- the split of the renderer
         var owned = new[] { "Card", "Col", "Row", "Box", "Grid", "Form", "Spacer", "Carousel" };

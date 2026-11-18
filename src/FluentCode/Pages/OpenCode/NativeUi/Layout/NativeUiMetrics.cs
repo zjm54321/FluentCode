@@ -61,6 +61,12 @@ internal interface INativeUiMetrics
     int RowTextMin { get; }
     /// <summary>The narrowest a field (text box, select, date) becomes in a Row before the Row wraps instead.</summary>
     int RowFieldMin { get; }
+    /// <summary>A picture in a Row: the part of the Row's width it takes, and the least and the most.</summary>
+    double RowPictureShare { get; }
+    int RowPictureMin { get; }
+    int RowPictureMax { get; }
+    /// <summary>Gap of a Row that holds a picture (it replaces the Row's own).</summary>
+    int RowPictureGap { get; }
     /// <summary>The sizes the look fixes for one leaf; <see cref="NativeUiLeafSize.Measured"/> where it fixes none.</summary>
     NativeUiLeafSize Leaf(NativeUiElement node);
 }
@@ -89,6 +95,10 @@ internal sealed class NativeUiDefaultMetrics : INativeUiMetrics
     public int NestedPadding => 12;
     public int RowTextMin => 48;
     public int RowFieldMin => 120;
+    public double RowPictureShare => 0.33;
+    public int RowPictureMin => 120;
+    public int RowPictureMax => 200;
+    public int RowPictureGap => 16;
     public NativeUiLeafSize Leaf(NativeUiElement node) => node.TypeName switch
     {
         // Buttons: sm 32, md 40, lg 48 high; an IconButton is a square of that height. Width from the label.

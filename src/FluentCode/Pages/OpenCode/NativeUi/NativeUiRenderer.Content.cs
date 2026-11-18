@@ -134,7 +134,7 @@ internal sealed partial class NativeUiRenderer
         var auto = new AutoStart(panel); CancellationTokenSource? pending = null; var requested = false; var loading = false;
         // Ends whatever load is under way: its result is dropped and its place in the download queue is given up.
         void Abandon() { generation++; loading = false; pending?.Cancel(); pending?.Dispose(); pending = null; }
-        void ImageSize() { image.Height = placeholder.Height = Math.Clamp((frame.ActualWidth > 0 ? frame.ActualWidth : 320) / aspect, 80, 480); }
+        void ImageSize() { image.Height = placeholder.Height = Math.Clamp((frame.ActualWidth > 0 ? frame.ActualWidth : 320) / (NativeUiFlex.PictureOfRow(panel) ? 4d / 3 : aspect), 80, 480); }
         frame.SizeChanged += (_, _) => ImageSize();
         // One routine for both ways in. byItself: the card started it, so it takes one of the shared download
         // places; a click never waits for one.
