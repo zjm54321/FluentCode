@@ -35,6 +35,8 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
     <EnableDefaultPageItems>false</EnableDefaultPageItems>
+    <!-- Opts out of the Uno Platform build telemetry. Nothing on the import path of the pinned packages reads it today (docs/dependencies.md). -->
+    <UnoPlatformTelemetryOptOut>true</UnoPlatformTelemetryOptOut>
   </PropertyGroup>
   <ItemGroup>
     <!-- Charts, Mapsui and Toolkit still request the umbrella: pin 2.x to avoid mixing legacy MSBuild targets. -->
@@ -59,6 +61,7 @@
     <PackageReference Include="CommunityToolkit.WinUI.Controls.Segmented" Version="8.2.251219" />
     <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.2.251219" />
     <PackageReference Include="DevWinUI" Version="10.9.1" />
+    <PackageReference Include="Uno.Toolkit.WinUI" Version="11.0.1" />
     <PackageReference Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
     <ProjectReference Include="..\ThirdParty\WindowsTerminalControl\src\WindowsTerminalControl.WinUI\WindowsTerminalControl.WinUI.csproj" />
   </ItemGroup>
@@ -83,6 +86,7 @@
     <Content Include="ThirdPartyNotices\NativeUiComponents.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="ThirdPartyNotices\NativeUiGraphics.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="ThirdPartyNotices\DevWinUI.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="ThirdPartyNotices\UnoToolkit.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Assets\AppIcon\app.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
