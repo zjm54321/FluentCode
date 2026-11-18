@@ -7,6 +7,11 @@ namespace FluentCode.Pages.OpenCode;
 // a spacing or control size of its own; the look answers them. No WinUI type appears here, so the layout rules
 // and their tests compile without a XAML tree. Every number is in DIP (device-independent pixels): the layout
 // code alone converts to device pixels.
+//
+// PROVISIONAL (2026-11-18). The shape of this interface is not settled: it is decided after the first container
+// has really been laid out through it. Until then only the Form reads it, and nothing outside the layout code
+// should implement or call it. Two things hold whatever shape it takes: every value is in DIP, and every size
+// names the outer box of the element (its border and padding included, its margin not).
 
 /// <summary>Where a vertical stack sits, for the gap between two of its blocks.</summary>
 internal enum NativeUiTier
@@ -59,8 +64,8 @@ internal interface INativeUiMetrics
 }
 
 /// <summary>
-/// The one place the layout code reads its numbers from. The look lane replaces <see cref="Current"/> with its own
-/// implementation; it is stateless and holds no control.
+/// The one place the layout code reads its numbers from. Meant to be replaced by the look's own implementation
+/// once the interface is settled (see the note at the top); it is stateless and holds no control.
 /// </summary>
 internal static class NativeUiMetrics
 {
