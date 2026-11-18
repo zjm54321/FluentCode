@@ -69,8 +69,12 @@ public sealed partial class OpenCodePage
     private sealed record MessageHistoryRead(OpenCodePageSource? Source, long Revision, int SourceGeneration,
         OpenCodeClient Client, int PageGeneration, int SessionGeneration, string SessionId, long Epoch, string? Directory);
 
+    /// <summary>The page is about to read this session's messages: it is on that session and wants its state.</summary>
+    partial void OnMessageHistoryReadStarting(string sessionId);
+
     private MessageHistoryRead CaptureMessageHistoryRead(OpenCodeClient client, string sessionId)
     {
+        OnMessageHistoryReadStarting(sessionId);
         // Other existing refresh entrances (e.g. a restored page) may not have a list metadata binding.
         // Unknown stays unknown until the authoritative state response supplies its real directory.
         if (_source is { IsRevoked: false } source && (_messageBinding is not { } binding

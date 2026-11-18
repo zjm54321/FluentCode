@@ -321,11 +321,12 @@ internal static class NativeTests
 
     private static async Task UndoTargets()
     {
-        Check(OpenCodeMessageRollbackPolicy.IsRegularUserMessage(UserRow("a")) && !OpenCodeMessageRollbackPolicy.IsRegularUserMessage(Row("a", "assistant", "x"))
-            && !OpenCodeMessageRollbackPolicy.IsRegularUserMessage(new OpenCodeMessage { Id = "msg_i", Type = "user", Text = "SLIM_INTERNAL_INITIATOR run" })
-            && !OpenCodeMessageRollbackPolicy.IsRegularUserMessage(new OpenCodeMessage { Type = "user", Text = "no id" })
-            && !OpenCodeMessageRollbackPolicy.IsRegularUserMessage(MachineRow("n")) && !OpenCodeMessageRollbackPolicy.IsRegularUserMessage(null),
-            "only a message the user sent himself is a target: not an assistant row, not an internal initiator, not the 转入后台 notice, not a row without an id");
+        // Which rows are his bubbles is the conversation view's decision (proven against the real view in
+        // opencode-session-return); the policy only walks back to the newest one that has an id.
+        Check(OpenCodeMessageRollbackPolicy.LatestRegularUserMessage(new[] { UserRow("a"), Row("b", "assistant", "x"), new OpenCodeMessage { Type = "user", Text = "no id" } },
+                message => message.Type == "user")?.Id == "msg_a"
+            && OpenCodeMessageRollbackPolicy.LatestRegularUserMessage(new[] { UserRow("a") }, _ => false) is null,
+            "/undo takes the newest row the view calls his bubble; a row without an id cannot be named to the server");
         using (var f = new Fixture())
         {
             // /undo with a draft: the newest message the user sent goes; its text is added after one blank line.
@@ -423,6 +424,31 @@ internal static class NativeTests
             Check(f.Http.Posts == 1 && f.Busy && f.Page.Boundary is null && f.Page.Snapshot.Text.Length == 0
                 && f.Page.Messages.Single() == "没有撤回会话正在运行。再点一次会先停止运行。" && await Unprotected(f),
                 "menu on a run the page had not seen: refused plainly, nothing stopped: " + Notices(f));
+            // The sentence is kept: the next menu 撤回 in this session stops the run and goes through,
+            // although the page still shows no run (its picture lags, or never shows it).
+            f.Page.Messages.Clear();
+            await f.MenuUndo("msg_older");
+            Check(f.Since.Select(call => call[(call.LastIndexOf('/') + 1)..]).SequenceEqual(new[] { "inbox", "stage", "interrupt", "wait", "stage" })
+                && f.Page.Boundary == "msg_older" && f.Page.Snapshot.Text == "older text" && f.Page.Messages.Count == 0 && await Unprotected(f),
+                "after that notice the next menu 撤回 stops the run first, as it said: " + string.Join(" ", f.Since) + " " + Notices(f));
+            // A 撤回 that went through ends the leave: the next busy answer is the plain refusal again.
+            f.Busy = true; f.Page.ApplyHistory(Usual.ToList());
+            await f.MenuUndo("msg_older");
+            Check(f.Since.Count() == 2 && f.Busy && f.Page.Messages.Single() == "没有撤回会话正在运行。再点一次会先停止运行。",
+                "the leave to stop is used once: " + string.Join(" ", f.Since) + " " + Notices(f));
+        }
+        foreach (var forget in new[] { "another session", "the page saw the run end" })
+        {
+            using var f = new Fixture { Busy = true };
+            f.Page.ApplyHistory(Usual.ToList());
+            await f.MenuUndo("msg_newer");
+            Check(f.Page.Messages.Single() == "没有撤回会话正在运行。再点一次会先停止运行。", "set up the notice: " + Notices(f));
+            if (forget == "another session") { f.Page.Switch("ses_other"); f.Page.Switch("ses_test"); f.Page.ApplyHistory(Usual.ToList()); }
+            else { f.Page.SetWorking(); f.Page.SetIdle(); }
+            f.Page.Messages.Clear();
+            await f.MenuUndo("msg_newer");
+            Check(f.Since.Count() == 2 && f.Busy && f.Page.Boundary is null && f.Page.Messages.Single() == "没有撤回会话正在运行。再点一次会先停止运行。",
+                "the leave to stop is forgotten when " + forget + ": nothing is stopped unannounced: " + string.Join(" ", f.Since) + " " + Notices(f));
         }
         using (var f = new Fixture { Busy = true, WakeAfterWait = true })
         {
@@ -484,8 +510,9 @@ internal static class NativeTests
                 Check(f.Page.Boundary == "msg_newer" && f.Page.Snapshot.Text == "draft\n\nnewer text" && f.Page.Messages.Count == 0
                     && f.Page.ObservedStage is { FileCount: 1 }, "it had happened: shown as done, text put back, no notice: " + Notices(f));
             else
-                Check(f.Page.Boundary is null && f.Page.Snapshot.Text == "draft" && f.Page.Messages.Single() == "没有撤回连接中断，会话没有变化。",
-                    "it had not happened: said so, the draft is as it was: " + Notices(f));
+                Check(f.Page.Boundary is null && f.Page.Snapshot.Text == "draft"
+                    && f.Page.Messages.Single() == "没有撤回连接中断，会话里还没有这次撤回。如果服务器仍在处理，会话稍后会自己更新。",
+                    "it had not happened: said so, without promising that it never will; the draft is as it was: " + Notices(f));
             Check(await Unprotected(f), "no lock either way");
         }
         using (var f = new Fixture())
@@ -506,17 +533,17 @@ internal static class NativeTests
             Check(f.Page.Messages.Single() == "撤回结果未知没有收到回复，也没能读到会话状态。" && f.Page.Reread is not null && f.Page.HistoryNeedsState
                 && f.Page.Snapshot.Text.Length == 0 && !await Unprotected(f), "unknown: said as unknown, with the button; protected meanwhile: " + Notices(f));
             var reread = f.Page.Reread!; f.Page.Reread = null; f.Page.Messages.Clear();
-            reread(); await f.Page.RereadTask!;
+            await reread();
             Check(f.Http.Posts == 1 && f.Page.Messages.Single().StartsWith("撤回结果未知", StringComparison.Ordinal) && f.Page.Reread is not null && !await Unprotected(f),
                 "reading again while offline: still unknown, the button is offered again, nothing was sent: " + Notices(f));
             offline = false; reread = f.Page.Reread!; f.Page.Messages.Clear(); f.Mutation = null;
-            reread(); await f.Page.RereadTask!;
+            await reread();
             Check(f.Http.Posts == 1 && f.Page.UnknownDismissals == 1 && await Unprotected(f), "one read that answers settles it and frees the session; the stage was sent once in all");
             if (staged)
                 Check(f.Page.Boundary == "msg_newer" && f.Page.Messages.Single() == "已撤回，文字没有放回输入框newer text",
                     "it had happened: the boundary is shown and the text is given in a notice (the act is long over): " + Notices(f));
             else
-                Check(f.Page.Boundary is null && f.Page.Messages.Single() == "没有撤回连接中断，会话没有变化。", "it had not happened: " + Notices(f));
+                Check(f.Page.Boundary is null && f.Page.Messages.Single() == "没有撤回连接中断，会话里还没有这次撤回。如果服务器仍在处理，会话稍后会自己更新。", "it had not happened: " + Notices(f));
         }
         using (var f = new Fixture())
         {
@@ -558,8 +585,66 @@ internal static class NativeTests
             using (var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test"))
             { var id = Guid.NewGuid(); lease.BeginSessionControl(id, SessionControlKind.SwitchModel, new string('A', 64)); lease.CompleteSessionControl(id, NotificationInteractionStatus.OutcomeUnknown); }
             await f.MenuUndo("msg_newer");
-            Check(f.Http.Posts == 0 && !f.Since.Any() && f.Page.Messages.Single() == "暂时无法撤回这个会话还有一个操作的结果没有确认，暂时不能撤回。",
-                "an unresolved operation of another kind still blocks 撤回: " + Notices(f));
+            Check(f.Http.Posts == 0 && !f.Since.Any() && f.Page.Messages.Single() == "无法撤回这个会话之前有一个操作没有收到结果，在确认之前不能撤回。重启 FluentCode 后可以再试。",
+                "an unresolved operation of another kind still blocks 撤回, and the text does not promise that it passes: " + Notices(f));
+            // Not a revert's unknown: reading the session's messages does not try to settle it.
+            f.Page.Messages.Clear(); f.Page.TouchHistory();
+            Check(f.Page.RetainedSettlement is null && f.Page.Messages.Count == 0, "the page settles only a 撤回 / 恢复 it finds retained");
+        }
+        await UnknownWhileAway();
+    }
+
+    // Orchestrator ruling 1: a request that was sent is not aborted when the page moves on; nothing is said on the
+    // screen that is shown by then; and an outcome nobody could read never stays invisible.
+    private static async Task UnknownWhileAway()
+    {
+        foreach (var branch in new[] { "answers: staged", "answers: not staged", "fails" })
+        {
+            using var f = new Fixture(); f.Page.ApplyHistory(Usual.ToList()); bool offline = false;
+            var sent = Program.Signal<bool>(); var response = Program.Signal<HttpResponseMessage>();
+            f.OnGet = _ => { if (offline) throw new HttpRequestException("synthetic offline"); };
+            f.Mutation = _ => { sent.TrySetResult(true); return response.Task; };
+            f.Page.DrainView(); await f.Page.StageNative(OpenCodeComposerClientActionKind.Undo, "undo");
+            var action = f.Page.RunNative(); await sent.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            // He opens another session while the stage is on its way; the reply is lost and the state cannot be read.
+            f.Page.Switch("ses_other"); f.Page.Text("typed in the other session");
+            offline = true; if (branch == "answers: staged") f.Stage = "{\"messageID\":\"msg_newer\"}";
+            response.SetException(new HttpRequestException("synthetic lost reply")); await action;
+            Check(f.Http.Posts == 1 && f.Page.Messages.Count == 0 && f.Page.Reread is null && f.Page.Snapshot.Text == "typed in the other session",
+                branch + ": nothing is said or written in the session that is on screen by then: " + Notices(f));
+            Check(!await Unprotected(f), branch + ": the outcome is unknown, so the session it belongs to stays protected");
+            f.Page.TouchHistory();
+            Check(f.Page.RetainedSettlement is null, branch + ": another session's reads do not touch it");
+
+            // He comes back. The page reads that session's messages, finds the retained 撤回 and makes the one read.
+            if (branch != "fails") offline = false;
+            f.Mutation = null; f.Page.Text(""); f.Page.Switch("ses_test"); f.Page.ApplyHistory(Usual.ToList());
+            f.Mark = f.Http.Calls.Count; f.Page.TouchHistory();
+            Check(f.Page.RetainedSettlement is not null, branch + ": coming back starts the settlement read");
+            await f.Page.RetainedSettlement!;
+            Check(f.Http.Posts == 1 && f.Since.All(call => call.StartsWith("GET ", StringComparison.Ordinal)), branch + ": a read, never a send: " + string.Join(" ", f.Since));
+            if (branch == "fails")
+            {
+                Check(f.Page.Messages.Single() == "撤回结果未知没有收到回复，也没能读到会话状态。" && f.Page.Reread is not null && !await Unprotected(f),
+                    "the read failed: he is told, with the button, in the session it belongs to: " + Notices(f));
+                // The next reads of the session try again without saying it a second time.
+                f.Page.TouchHistory(); await f.Page.RetainedSettlement!;
+                Check(f.Page.Messages.Count == 1, "said once per visit, not on every read: " + Notices(f));
+                // The connection comes back: the next read settles it, the notice goes, the outcome is shown.
+                offline = false; f.Page.Messages.Clear(); f.Page.TouchHistory(); await f.Page.RetainedSettlement!;
+                Check(f.Page.UnknownDismissals == 1 && await Unprotected(f) && f.Page.Boundary is null
+                    && f.Page.Messages.Single() == "没有撤回连接中断，会话里还没有这次撤回。如果服务器仍在处理，会话稍后会自己更新。",
+                    "when the connection is back the next read settles it: " + Notices(f));
+            }
+            else if (branch == "answers: staged")
+                Check(await Unprotected(f) && f.Page.Boundary == "msg_newer" && f.Page.Messages.Single() == "已撤回，文字没有放回输入框newer text"
+                    && f.Page.Snapshot.Text.Length == 0, "it had happened: the boundary is shown, the session is free, the text is given in a notice: " + Notices(f));
+            else
+                Check(await Unprotected(f) && f.Page.Boundary is null
+                    && f.Page.Messages.Single() == "没有撤回连接中断，会话里还没有这次撤回。如果服务器仍在处理，会话稍后会自己更新。",
+                    "it had not happened: said so, the session is free: " + Notices(f));
+            f.Page.TouchHistory();
+            Check(f.Page.RetainedSettlement is { IsCompleted: true }, "nothing is retained any more: no further read is started");
         }
     }
 
@@ -731,11 +816,14 @@ namespace FluentCode.Pages
             return ticket is null ? Task.CompletedTask : RunClientActionAsync(ticket, rollbackMessageId: messageId);
         }
         // UI seams of the "结果未知" notice and of the staged-revert bar: recorded, not drawn.
-        internal Action? Reread;
-        internal Task? RereadTask => _rollbackReread;
+        internal Func<Task>? Reread;
         internal int UnknownDismissals;
         internal SessionControlRevert? ObservedStage;
-        partial void ShowRollbackUnknownNotice(string title, string message, Action reread) { Messages.Add(title + message); Reread = reread; }
+        partial void ShowRollbackUnknownNotice(string title, string message, Func<Task> reread) { Messages.Add(title + message); Reread = reread; }
+        internal Task? RetainedSettlement => _retainedRollbackSettlement;
+        // The production trigger: the page is about to read this session's messages.
+        internal void TouchHistory() => CaptureMessageHistoryRead(_client!, _selectedSessionId!);
+        internal void SetIdle() { _workingSessions.Remove(_selectedSessionId!); UpdateComposerButtons(); }
         partial void DismissRollbackUnknownNotice() => UnknownDismissals++;
         partial void OnRollbackStageObserved(SessionControlRevert? stage) => ObservedStage = stage;
         private void InvalidateViewAcknowledgement() => AckInvalidations++;

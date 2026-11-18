@@ -113,6 +113,28 @@ public sealed class OpenCodeInteractionGate
         }
     }
 
+    /// <summary>
+    /// Display-side, non-blocking, read-only probe for a 撤回 / 恢复 whose outcome nobody could read. Returns false
+    /// when the identities are illegal or the session mutex is busy (not "nothing retained"). It changes nothing:
+    /// the settlement itself is one state read under a lease (<see cref="Lease.ResolveRevertUnknown"/>).
+    /// </summary>
+    public bool TryPeekRevertUnknown(string endpointIdentity, string sessionId, out SessionControlProtection? protection)
+    {
+        protection = null;
+        if (!NotificationArgumentCodec.IsValidRequestId(endpointIdentity) || !NotificationArgumentCodec.IsValidRequestId(sessionId)) return false;
+        lock (_sync)
+        {
+            if (!_sessions.TryGetValue((endpointIdentity, sessionId), out var state)) return true;
+            if (!state.Mutex.Wait(0)) return false;
+            try
+            {
+                if (state.ControlUnknown is { Kind: SessionControlKind.StageRevert or SessionControlKind.ClearRevert } retained) protection = retained;
+                return true;
+            }
+            finally { state.Mutex.Release(); }
+        }
+    }
+
     public sealed class Lease : IDisposable
     {
         private SessionState? _state;

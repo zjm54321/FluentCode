@@ -289,9 +289,11 @@ public sealed partial class OpenCodePage
         {
             target = messageId is null ? await FindRollbackTargetAsync(owner) : DescribeRollbackTarget(messageId);
             if (target is null) return; // Said by the search, or the page moved on.
-            // The run is stopped only when the label or the command said so: the menu item reads 停止运行并撤回
-            // while the page shows a run, and /undo always stops first (its description says it does).
-            request = new(SessionControlKind.StageRevert, target.MessageId, StopFirst: running, StopIfBusy: messageId is null);
+            // The run is stopped only when he was told it would be: the menu item reads 停止运行并撤回 while the page
+            // shows a run, /undo always stops first (its description says so), and after the notice
+            // "会话正在运行。再点一次会先停止运行。" the next menu 撤回 in this session does what that sentence said.
+            request = new(SessionControlKind.StageRevert, target.MessageId, StopFirst: running,
+                StopIfBusy: messageId is null || HasLeaveToStopRun(owner.Origin.SessionId));
         }
         else
         {
@@ -304,7 +306,35 @@ public sealed partial class OpenCodePage
         var result = await _sessionControls.RevertAsync(owner.Origin, request, owner.OperationId,
             origin => OwnsNativeOperation(owner, origin), ct);
         if (!CanPublishNativeOperation(owner)) return; // Another session or tab is on screen: nothing is said there.
+        if (undo)
+            _rollbackStopLeave = messageId is not null && result is { Status: SessionRevertStatus.NotDone, Cause: SessionRevertCause.Busy, Stopped: false }
+                ? new(owner.Origin.SessionId, _sessionGeneration) : null; // A 撤回 that went through, or failed otherwise, ends the leave.
         await PublishRollbackAsync(request, result, target, text => TryApplyNativeText(owner, text));
+    }
+
+    /// <summary>
+    /// The notice "会话正在运行。再点一次会先停止运行。" was shown for a menu 撤回 in this session: the page had not
+    /// shown the run the server refused for. It is forgotten when a 撤回 goes through, when another session is opened,
+    /// and when the page has seen that run and seen it end (from then on the menu's own label is right again).
+    /// </summary>
+    private sealed class RollbackStopLeave(string sessionId, int generation)
+    {
+        internal readonly string SessionId = sessionId;
+        internal readonly int Generation = generation;
+        internal bool SawRun;
+    }
+    private RollbackStopLeave? _rollbackStopLeave;
+
+    private bool HasLeaveToStopRun(string sessionId)
+        => _rollbackStopLeave is { } leave && leave.SessionId == sessionId && leave.Generation == _sessionGeneration;
+
+    // Called with what the Send/Stop button was just drawn from: the page's own picture of the selected session.
+    partial void ObserveRollbackRun(bool working)
+    {
+        if (_rollbackStopLeave is not { } leave) return;
+        if (leave.SessionId != _selectedSessionId || leave.Generation != _sessionGeneration) _rollbackStopLeave = null;
+        else if (working) leave.SawRun = true;
+        else if (leave.SawRun) _rollbackStopLeave = null;
     }
 
     private RollbackTarget DescribeRollbackTarget(string messageId)
@@ -326,7 +356,8 @@ public sealed partial class OpenCodePage
             if (!CanPublishNativeOperation(owner)) return null;
             if (!_messageHistoryBoundaryKnown || _messageHistoryNeedsState)
             { ShowRollbackNotice(OpenCodeRollbackCopy.HistoryNotLoaded); return null; }
-            if (OpenCodeMessageRollbackPolicy.LatestRegularUserMessage(ProjectMessageHistory(MergeMessageHistory())) is { Id: { } id } found)
+            if (OpenCodeMessageRollbackPolicy.LatestRegularUserMessage(ProjectMessageHistory(MergeMessageHistory()),
+                    OpenCodeConversationView.IsUserBubble) is { Id: { } id } found)
                 return new(id, found.Text ?? string.Empty, OpenCodeUserAttachments.FromMessage(found).Count > 0);
             var cursor = _messageNextCursor;
             if (cursor is null)
@@ -372,9 +403,11 @@ public sealed partial class OpenCodePage
                 _messageHistoryNeedsState = true;
                 var unknown = OpenCodeRollbackCopy.Unknown(undo, result.Stopped);
                 var pending = result.Pending!;
+                _rollbackUnknownShown = (pending.OperationId, _sessionGeneration);
                 ShowRollbackUnknownNotice(unknown.Title, unknown.Body, () =>
                 {
                     if (_rollbackReread is not { IsCompleted: false }) _rollbackReread = RereadRollbackAsync(pending, target); // One read at a time.
+                    return _rollbackReread;
                 });
                 return;
             case SessionRevertStatus.NotDone:
@@ -427,8 +460,49 @@ public sealed partial class OpenCodePage
         if (_pageActive) UpdateComposerButtons();
     }
 
+    private Task? _retainedRollbackSettlement;
+    private (Guid OperationId, int SessionGeneration)? _rollbackUnknownShown;
+
+    /// <summary>
+    /// An unknown outcome must never stay invisible. A 撤回 / 恢复 whose reply was lost while this page showed another
+    /// session (or while the app was offline) leaves its protection in the gate, and with it the session cannot
+    /// send. Every time the page reads this session's messages it looks for such a protection (a probe, no request)
+    /// and, when there is one, makes the one read that settles it: the boundary found is shown, or, when that read
+    /// fails too, the "结果未知" notice with its button, once per visit of the session. Nothing here sends a request
+    /// that changes the session.
+    /// </summary>
+    partial void OnMessageHistoryReadStarting(string sessionId)
+    {
+        if (!_pageActive || sessionId != _selectedSessionId || _source is not { IsRevoked: false } source) return;
+        if (_nativeActionOwner is not null || _retainedRollbackSettlement is { IsCompleted: false } || _rollbackReread is { IsCompleted: false }) return;
+        if (!OpenCodeInteractionGate.Shared.TryPeekRevertUnknown(source.Identity, sessionId, out var retained) || retained is null) return;
+        _retainedRollbackSettlement = SettleRetainedRollbackAsync(
+            new SessionControlOrigin(source, _sourceRevision, sessionId, ++_nativeActionSequence));
+    }
+
+    private async Task SettleRetainedRollbackAsync(SessionControlOrigin origin)
+    {
+        bool Owns(SessionControlOrigin candidate) => _pageActive && ReferenceEquals(_source, candidate.Source)
+            && candidate.Revision == _sourceRevision && candidate.SessionId == _selectedSessionId;
+        SessionRevertSettlement? settlement;
+        try { settlement = await _sessionControls.SettleRetainedRevertAsync(origin, Owns); }
+        catch (Exception) { return; }
+        if (settlement is null || !Owns(origin) || _nativeActionOwner is not null) return;
+        var (request, result) = (settlement.Request, settlement.Result);
+        if (result.Status == SessionRevertStatus.Unknown)
+        {
+            // Said once per visit of the session; the next read of its messages tries again without a word.
+            if (_rollbackUnknownShown == (result.OperationId, _sessionGeneration)) return;
+        }
+        else DismissRollbackUnknownNotice();
+        var target = result.Status == SessionRevertStatus.Done && request.MessageId is { } staged ? DescribeRollbackTarget(staged) : null;
+        await PublishRollbackAsync(request, result, target, writeText: null);
+        if (_pageActive) UpdateComposerButtons();
+    }
+
     /// <summary>UI seam: the notice with its one button (Pages/OpenCodePage.TranscriptMenu.cs).</summary>
-    partial void ShowRollbackUnknownNotice(string title, string message, Action reread);
+    partial void ShowRollbackUnknownNotice(string title, string message, Func<Task> reread);
+    partial void ObserveRollbackRun(bool working);
     partial void DismissRollbackUnknownNotice();
     /// <summary>The stage the server reported for an accepted 撤回 (its file list), or null after 恢复.</summary>
     partial void OnRollbackStageObserved(SessionControlRevert? stage);

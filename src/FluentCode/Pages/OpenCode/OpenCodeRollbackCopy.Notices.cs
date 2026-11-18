@@ -20,7 +20,8 @@ internal static partial class OpenCodeRollbackCopy
         string stopped = result.Stopped ? "运行已经停止。" : "";
         return result.Cause switch
         {
-            SessionRevertCause.Protected => ("暂时无法" + verb, "这个会话还有一个操作的结果没有确认，暂时不能" + verb + "。"),
+            // It does not pass by itself: the gate keeps another kind's unknown until the app closes, and says so.
+            SessionRevertCause.Protected => ("无法" + verb, "这个会话之前有一个操作没有收到结果，在确认之前不能" + verb + "。重启 FluentCode 后可以再试。"),
             SessionRevertCause.Queued => (title, "还有 " + result.Queued + " 条消息在排队。先在队列里撤回或发出它们，再来撤回。"),
             SessionRevertCause.StopFailed => (title, "没能停止运行，会话没有变化。"),
             SessionRevertCause.StopUnanswered => (title, "没有收到停止运行的回复，运行可能已经停下。消息没有撤回，请再试一次。"),
@@ -38,6 +39,10 @@ internal static partial class OpenCodeRollbackCopy
                 : "服务器改回文件时出错。撤回的消息还没有恢复，但部分文件可能已经改动，请检查工作区。")),
             SessionRevertCause.Timeout => (title, stopped + seconds + " 秒内没有等到回复，会话里也还没有这次" + verb
                 + "。如果服务器仍在处理，会话稍后会自己更新。"),
+            // After a send, the state read answered "not there": the request may still be on its way.
+            SessionRevertCause.Transport when result.StateKnown => (title, stopped + "连接中断，会话里还没有这次" + verb
+                + "。如果服务器仍在处理，会话稍后会自己更新。"),
+            // Before anything was sent (the queue read, or the read that settles an earlier unknown).
             SessionRevertCause.Transport => (title, stopped + "连接中断，会话没有变化。"),
             _ => (title, stopped + "服务器没有接受这次" + verb + (result.HttpStatus is { } status ? "（HTTP " + status + "）" : "") + "。"),
         };

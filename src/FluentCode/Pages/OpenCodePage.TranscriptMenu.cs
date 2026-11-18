@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using FluentCode.Pages.OpenCode;
 using Microsoft.UI.Xaml.Controls;
 
@@ -35,14 +36,19 @@ public sealed partial class OpenCodePage
     private const string RollbackRereadAutomationId = "OpenCodeRollbackReread";
 
     // "结果未知": the reply was lost and the state could not be read. The one button reads the state again; it sends
-    // nothing that changes the session. It is disabled after one click, and the notice goes once the read answered.
-    partial void ShowRollbackUnknownNotice(string title, string message, Action reread)
+    // nothing that changes the session. It is disabled while that read runs, and the notice goes once it answered.
+    partial void ShowRollbackUnknownNotice(string title, string message, Func<Task> reread)
     {
         ShowMessage(InfoBarSeverity.Warning, title, message);
         if (!MessageBar.IsOpen || MessageBar.Title != title || MessageBar.Message != message) return; // Dismissed for good by the user.
         var button = new Button { Content = OpenCodeRollbackCopy.RereadButton };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(button, RollbackRereadAutomationId);
-        button.Click += (_, _) => { button.IsEnabled = false; reread(); };
+        button.Click += async (_, _) =>
+        {
+            button.IsEnabled = false;
+            try { await reread(); } catch (Exception) { /* The read reports through its own notice. */ }
+            button.IsEnabled = true; // Still unknown, or the read could not start: it can be asked again.
+        };
         MessageBar.ActionButton = button;
     }
 

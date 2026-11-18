@@ -757,6 +757,80 @@ internal static class Program
                 "abandoned during the wait: the run was stopped, nothing was staged, nothing is locked: " + result.Status + " [" + Calls(server) + "]");
         }
 
+        // 9b. An unknown left behind by a page that moved on (or by an app that was offline) is settled by whoever
+        // comes to the session next: one read, no send. The message is not known there; the fingerprint decides.
+        foreach (var found in new[] { "staged at the target", "staged elsewhere", "not staged", "unreadable" })
+        {
+            using var server = new Server(); var (gate, coordinator, origin) = Rig(server); bool offline = false;
+            server.OnRoute = _ => offline ? Task.FromException<HttpResponseMessage>(new HttpRequestException("PRIVATE")) : null;
+            server.OnMutation = _ => { offline = true; return Task.FromException<HttpResponseMessage>(new HttpRequestException("PRIVATE")); };
+            var operation = Guid.NewGuid();
+            Check((await coordinator.RevertAsync(origin, Undo(), operation, Current)).Status == SessionRevertStatus.Unknown, "set up a retained unknown");
+            Check(gate.TryPeekRevertUnknown(origin.Source.Identity, origin.SessionId, out var peeked) && peeked?.OperationId == operation
+                && peeked.Kind == SessionControlKind.StageRevert, "the probe finds the retained 撤回 without a lease and without a request");
+            server.OnMutation = null; offline = found == "unreadable";
+            server.Stage = found switch { "staged at the target" => PlainStage, "staged elsewhere" => "{\"messageID\":\"msg_z\"}", _ => null };
+            int before = server.Requests.Count;
+            var later = server.Origin(); // Another page object on the same endpoint and session.
+            var settlement = await coordinator.SettleRetainedRevertAsync(later, Current);
+            Check(settlement is not null && Calls(server, before) == "GET" && settlement.Result.OperationId == operation, found + ": one read, no send: [" + Calls(server, before) + "]");
+            var result = settlement!.Result;
+            switch (found)
+            {
+                case "staged at the target":
+                    Check(result.Status == SessionRevertStatus.Done && result.Stage?.MessageId == "msg_a" && settlement.Request == new SessionRevertRequest(SessionControlKind.StageRevert, "msg_a")
+                        && await Free(gate, origin), "the stage found is the retained act's own: done, protection released");
+                    break;
+                case "staged elsewhere":
+                    Check(result.Status == SessionRevertStatus.NotDone && result.StateKnown && result.Stage?.MessageId == "msg_z" && result.Cause == SessionRevertCause.Transport
+                        && await Free(gate, origin), "a stage at another message is not this act's: not done, the stage that is there is reported, protection released");
+                    break;
+                case "not staged":
+                    Check(result.Status == SessionRevertStatus.NotDone && result.StateKnown && result.Stage is null && await Free(gate, origin), "not staged: not done, protection released");
+                    break;
+                default:
+                    Check(result.Status == SessionRevertStatus.Unknown && result.Pending is { } kept && kept.OperationId == operation && kept.TargetFingerprint == peeked!.TargetFingerprint
+                        && !await Free(gate, origin), "the read failed: still unknown, still protected, with what the button needs");
+                    offline = false; server.Stage = PlainStage; before = server.Requests.Count;
+                    var read = await coordinator.ResolveRevertAsync(result.Pending!, Current);
+                    Check(read.Status == SessionRevertStatus.Done && read.Stage?.MessageId == "msg_a" && Calls(server, before) == "GET" && await Free(gate, origin),
+                        "the button's read settles a retained act by its fingerprint too");
+                    break;
+            }
+            Check(gate.TryPeekRevertUnknown(origin.Source.Identity, origin.SessionId, out var after) && after is null, found + ": nothing is retained in the end");
+            Check(Count(server, "/revert/stage") == 1, found + ": the stage was sent once in all");
+        }
+        using (var server = new Server { Stage = PlainStage })
+        {
+            // A retained 恢复: done exactly when no stage is left.
+            var (gate, coordinator, origin) = Rig(server); bool offline = false;
+            server.OnRoute = _ => offline ? Task.FromException<HttpResponseMessage>(new HttpRequestException("PRIVATE")) : null;
+            server.OnMutation = _ => { offline = true; server.Stage = null; return Task.FromException<HttpResponseMessage>(new HttpRequestException("PRIVATE")); };
+            Check((await coordinator.RevertAsync(origin, Redo, Guid.NewGuid(), Current)).Status == SessionRevertStatus.Unknown, "set up a retained 恢复");
+            offline = false; server.OnMutation = null;
+            var settlement = await coordinator.SettleRetainedRevertAsync(server.Origin(), Current);
+            Check(settlement is { Request.Kind: SessionControlKind.ClearRevert, Result.Status: SessionRevertStatus.Done, Result.Stage: null } && await Free(gate, origin),
+                "a retained 恢复 is settled the same way");
+        }
+        using (var server = new Server())
+        {
+            var (gate, coordinator, origin) = Rig(server);
+            Check(await coordinator.SettleRetainedRevertAsync(origin, Current) is null && server.Requests.Count == 0
+                && gate.TryPeekRevertUnknown(origin.Source.Identity, origin.SessionId, out var none) && none is null, "nothing retained: nothing read");
+            var model = Guid.NewGuid();
+            using (var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId))
+            { lease.BeginSessionControl(model, SessionControlKind.SwitchModel, new string('E', 64)); lease.CompleteSessionControl(model, NotificationInteractionStatus.OutcomeUnknown); }
+            Check(await coordinator.SettleRetainedRevertAsync(origin, Current) is null && server.Requests.Count == 0
+                && gate.TryPeekRevertUnknown(origin.Source.Identity, origin.SessionId, out var other) && other is null, "another kind's unknown is neither reported nor read for");
+            using (var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId))
+            {
+                Check(lease.GetSessionControlProtection()?.OperationId == model, "and it is left exactly as it was");
+                Check(!gate.TryPeekRevertUnknown(origin.Source.Identity, origin.SessionId, out _), "a session whose lease is held cannot be probed: false is not 'nothing retained'");
+            }
+            Check(!gate.TryPeekRevertUnknown("bad identity!", origin.SessionId, out _), "illegal identity is unreadable, not unprotected");
+            Check(await coordinator.SettleRetainedRevertAsync(origin, _ => false) is null && server.Requests.Count == 0, "no owner: no read");
+        }
+
         // 10. Arguments.
         using (var server = new Server())
         {

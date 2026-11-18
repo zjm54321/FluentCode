@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using FluentCode.Pages.OpenCode;
@@ -112,14 +113,54 @@ internal static partial class Program
         Check(lastMenu.WholeText() == "最后一条（已更新）", "menu.copy-whole-tracks-updated-text");
         Check(lastMenu.Rollback!() is { UndoVisible: true, UndoEnabled: true }, "menu.undo-stays-on-a-message-that-is-no-longer-the-newest");
 
-        // Rows the app or a plugin sent in the user's name are notices, not bubbles: they get no message menu, so no 撤回.
-        var machine = new OpenCodeMessage { Id = "msg_menu_m1", Type = "user", Text = "SLIM_INTERNAL_INITIATOR continue", Time = new() { Created = 6 } };
-        var menusBefore = Constructed<OpenCodeMessageMenuProbe>().Count();
-        view.ApplyMessages(new[] { first, answer, last with { Text = "最后一条（已更新）" }, User("msg_menu_u3", "更新后的最后一条", 5), machine });
-        Check(Constructed<OpenCodeMessageMenuProbe>().Count() == menusBefore && !OpenCodeMessageRollbackPolicy.IsRegularUserMessage(machine)
-            && OpenCodeMessageRollbackPolicy.IsRegularUserMessage(first), "menu.machine-row-of-type-user-is-not-a-target");
-        Check(OpenCodeMessageRollbackPolicy.LatestRegularUserMessage(new[] { first, answer, last, machine })?.Id == last.Id
-            && OpenCodeMessageRollbackPolicy.LatestRegularUserMessage(new[] { answer, machine }) is null, "menu.policy-undo-command-takes-the-newest-message-the-user-sent");
+        // r29-u (R1, orchestrator ruling 2): "a message the user sent himself" is the view's own decision. The view
+        // draws a row as something other than his bubble for four reasons (instruction notice, async completion,
+        // 转入后台 notice, internal initiator). One fixture of type "user" per reason, and each reason's natural row:
+        // what /undo may take is exactly what the view drew as a bubble that offers 撤回. Never a second list.
+        const string backgroundNotice = "User requested that active blocking work be moved to the background.\n\nBackgrounded work:\n- subagent: menu task"
+            + "\n\nThe backgrounded work is still unfinished. Move on to other work if you can. If there is nothing else useful to do, finish your response. "
+            + "Do not wait, sleep, poll, or report the backgrounded work as complete until a later completion notification is added to the conversation.";
+        static System.Text.Json.JsonElement Meta(string json) => System.Text.Json.JsonDocument.Parse(json).RootElement.Clone();
+        var instructionMeta = Meta("{\"notice\":\"instructions\",\"sources\":[\"AGENTS.md\"]}");
+        var instructionPathsMeta = Meta("{\"instruction\":{\"paths\":[\"/work/AGENTS.md\"]}}");
+        var completionMeta = Meta("{\"source\":\"shell\",\"shellID\":\"sh_menu\",\"state\":\"completed\",\"exit\":0}");
+        var fixtures = new (string Reason, OpenCodeMessage Row)[]
+        {
+            ("instruction notice, type user", new() { Id = "msg_kind_u_instruction", Type = "user", Text = "用户类型的指令通知", Metadata = instructionMeta, Time = new() { Created = 10 } }),
+            ("instruction file row, type user", new() { Id = "msg_kind_u_paths", Type = "user", Text = "Instructions from: /work/AGENTS.md (user)", Metadata = instructionPathsMeta, Time = new() { Created = 11 } }),
+            ("async completion, type user", new() { Id = "msg_kind_u_completion", Type = "user", Text = "用户类型的后台完成", Metadata = completionMeta, Time = new() { Created = 12 } }),
+            ("转入后台 notice, type user", new() { Id = "msg_kind_u_background", Type = "user", Text = backgroundNotice, Time = new() { Created = 13 },
+                Content = new() { new() { Id = "part_kind_bg", Type = "text", Text = backgroundNotice, Synthetic = true } } }),
+            ("internal initiator, type user", new() { Id = "msg_kind_u_initiator", Type = "user", Text = "SLIM_INTERNAL_INITIATOR continue", Time = new() { Created = 14 } }),
+            ("instruction notice", new() { Id = "msg_kind_instruction", Type = "system", Text = "指令通知正文", Metadata = instructionMeta, Time = new() { Created = 15 } }),
+            ("instruction file row", new() { Id = "msg_kind_paths", Type = "synthetic", Text = "Instructions from: /work/AGENTS.md", Metadata = instructionPathsMeta, Time = new() { Created = 16 } }),
+            ("async completion", new() { Id = "msg_kind_completion", Type = "synthetic", Text = "Background task completed", Metadata = completionMeta, Time = new() { Created = 17 } }),
+            ("转入后台 notice", new() { Id = "msg_kind_background", Type = "synthetic", Text = backgroundNotice.Replace("menu task", "menu task two"), Time = new() { Created = 18 } }),
+            ("internal initiator", new() { Id = "msg_kind_initiator", Type = "synthetic", Text = "SLIM_INTERNAL_INITIATOR continue (synthetic)", Time = new() { Created = 19 } }),
+        };
+        var newest = User("msg_menu_u3", "更新后的最后一条", 5);
+        var history = new List<OpenCodeMessage> { first, answer, last with { Text = "最后一条（已更新）" }, newest };
+        history.AddRange(fixtures.Select(fixture => fixture.Row));
+        view.ApplyMessages(history);
+        Check(fixtures.Select(fixture => fixture.Row.Text).Distinct().Count() == fixtures.Length, "menu.fixture-texts-are-distinct-so-a-menu-names-one-row");
+        var drawn = Constructed<OpenCodeMessageMenuProbe>().ToArray();
+        bool Bubble(OpenCodeMessage row) => drawn.Any(menu => menu.WholeText() == row.Text && menu.Rollback!() is { UndoVisible: true });
+        Check(OpenCodeConversationView.IsUserBubble(first) && Bubble(first) && !OpenCodeConversationView.IsUserBubble(answer),
+            "menu.predicate-his-own-message-is-a-bubble-an-answer-is-not");
+        foreach (var (reason, row) in fixtures)
+            Check(OpenCodeConversationView.IsUserBubble(row) == Bubble(row),
+                "menu.predicate-equals-what-the-view-drew: " + reason + " predicate=" + OpenCodeConversationView.IsUserBubble(row) + " bubble=" + Bubble(row));
+        foreach (var (reason, row) in fixtures.Where(fixture => fixture.Row.Type != "user" || fixture.Reason.StartsWith("转入后台", StringComparison.Ordinal)
+            || fixture.Reason.StartsWith("internal", StringComparison.Ordinal)))
+            Check(!OpenCodeConversationView.IsUserBubble(row) && !Bubble(row), "menu.machine-row-is-not-a-target-and-shows-no-undo: " + reason);
+        // /undo takes the newest row the view drew as his bubble, skipping every machine row above it.
+        var onlyMachineAbove = new List<OpenCodeMessage> { first, answer, newest };
+        onlyMachineAbove.AddRange(fixtures.Where(fixture => !OpenCodeConversationView.IsUserBubble(fixture.Row)).Select(fixture => fixture.Row));
+        Check(OpenCodeMessageRollbackPolicy.LatestRegularUserMessage(onlyMachineAbove, OpenCodeConversationView.IsUserBubble)?.Id == newest.Id
+            && OpenCodeMessageRollbackPolicy.LatestRegularUserMessage(onlyMachineAbove.Skip(3).Prepend(answer).ToList(), OpenCodeConversationView.IsUserBubble) is null,
+            "menu.policy-undo-command-takes-the-newest-bubble-of-his-and-nothing-when-there-is-none");
+        Check(OpenCodeMessageRollbackPolicy.LatestRegularUserMessage(new[] { first, new OpenCodeMessage { Type = "user", Text = "no id" } }, OpenCodeConversationView.IsUserBubble)?.Id == first.Id,
+            "menu.policy-a-row-without-an-id-cannot-be-named-to-the-server");
         Check(OpenCodeMessageRollbackPolicy.Evaluate(null, true) is null
             && OpenCodeMessageRollbackPolicy.Evaluate(new(false, false, false), false) is { UndoVisible: false, RedoVisible: false }, "menu.policy-nothing-to-offer-on-an-answer-with-no-stage");
 

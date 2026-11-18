@@ -24,20 +24,17 @@ internal readonly record struct OpenCodeRollbackRequest(bool Undo, string? Messa
 internal static class OpenCodeMessageRollbackPolicy
 {
     /// <summary>
-    /// A message the user sent himself: the only kind 撤回 may point at (TUI: a user message). A row the app
-    /// or a plugin sent in his name (the 转入后台 notice, an internal initiator) is drawn as a notice, never as his
-    /// bubble, and is never a target. The same test decides which bubbles show 撤回 and which message /undo takes.
+    /// What /undo takes: the newest row of the history shown that the conversation view draws as the user's own
+    /// bubble (the history is already cut at a staged boundary, so a second /undo steps one further back). Null when
+    /// the loaded rows hold none. <paramref name="isUserBubble"/> is the view's own decision
+    /// (<c>OpenCodeConversationView.IsUserBubble</c>): there is no second list of "machine rows" here, so a row the
+    /// view draws as a notice or a chip can never be a target, whatever its type.
     /// </summary>
-    internal static bool IsRegularUserMessage(OpenCodeMessage? message)
-        => message is { Type: OpenCodeMessageTypes.User, Id.Length: > 0 } && !message.IsInternalInitiator
-            && !OpenCodeManualBackgroundIndex.TryReadNotice(message, out _);
-
-    /// <summary>What /undo takes: the newest regular user message of the history shown (already cut at the staged
-    /// boundary, so a second /undo steps one further back). Null when the loaded rows hold none.</summary>
-    internal static OpenCodeMessage? LatestRegularUserMessage(IReadOnlyList<OpenCodeMessage> shown)
+    internal static OpenCodeMessage? LatestRegularUserMessage(IReadOnlyList<OpenCodeMessage> shown, Func<OpenCodeMessage, bool> isUserBubble)
     {
+        ArgumentNullException.ThrowIfNull(isUserBubble);
         for (var i = shown.Count - 1; i >= 0; i--)
-            if (IsRegularUserMessage(shown[i])) return shown[i];
+            if (shown[i] is { Id.Length: > 0 } message && isUserBubble(message)) return message;
         return null;
     }
 

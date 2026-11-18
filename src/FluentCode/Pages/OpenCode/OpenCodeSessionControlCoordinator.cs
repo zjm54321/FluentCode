@@ -90,8 +90,13 @@ public enum SessionRevertCause
     Rejected,
 }
 /// <summary>What a later state read needs to answer an outcome that is still unknown.</summary>
+/// <param name="TargetFingerprint">Set when the act was found retained in the gate by a page that did not start it:
+/// then the message is not known, and the fingerprint the act was begun under decides whether a stage is its own.</param>
 public sealed record SessionRevertPending(SessionControlOrigin Origin, SessionRevertRequest Request, Guid OperationId,
-    SessionRevertCause Cause, int? HttpStatus, bool Stopped);
+    SessionRevertCause Cause, int? HttpStatus, bool Stopped, string? TargetFingerprint = null);
+
+/// <summary>An earlier 撤回 / 恢复 found retained in the gate, and what one read of the session state says about it.</summary>
+public sealed record SessionRevertSettlement(SessionRevertRequest Request, SessionRevertResult Result);
 /// <param name="Stage">The stage the session has now, when known: the new one after a done 撤回, null after a done 恢复.</param>
 /// <param name="StateKnown">The session's revert field was read or returned by this act, so <paramref name="Stage"/> is the truth.</param>
 /// <param name="Stopped">This act interrupted a run (the server said so), whatever happened afterwards.</param>
@@ -320,8 +325,7 @@ public sealed class OpenCodeSessionControlCoordinator
                 if (!begun)
                 {
                     if (!lease.CanControlSession()) throw new InvalidOperationException("Session control protected.");
-                    lease.BeginSessionControl(operationId, request.Kind,
-                        SessionControlJson.Hash(new { origin.SessionId, kind = request.Kind.ToString(), request.MessageId }));
+                    lease.BeginSessionControl(operationId, request.Kind, RevertFingerprint(origin.SessionId, request.Kind, request.MessageId));
                     begun = true;
                 }
                 send();
@@ -427,7 +431,7 @@ public sealed class OpenCodeSessionControlCoordinator
                 if (state is null)
                     return new(operationId, SessionRevertStatus.Unknown, cause, null, false, stopped, http,
                         Pending: new(origin, request, operationId, cause, http, stopped)); // The protection stays until a read answers.
-                bool happened = Happened(request, state);
+                bool happened = Happened(request, null, state);
                 Settle(happened ? NotificationInteractionStatus.Succeeded : NotificationInteractionStatus.Failed);
                 return happened ? new(operationId, SessionRevertStatus.Done, SessionRevertCause.None, state.Revert, true, stopped)
                     : NotDone(cause, http, read: state);
@@ -450,23 +454,63 @@ public sealed class OpenCodeSessionControlCoordinator
         {
             using var lease = await _gate.EnterAsync(origin.Source.Identity, origin.SessionId, linked.Token).ConfigureAwait(false);
             using var client = CreateClient(origin, owns, linked.Token);
-            var state = await ReadStateForSettlementAsync(origin, client).ConfigureAwait(false);
-            if (state is null)
-                return new(pending.OperationId, SessionRevertStatus.Unknown, pending.Cause, null, false, pending.Stopped, pending.HttpStatus, Pending: pending);
-            if (lease.GetSessionControlProtection() is { Kind: SessionControlKind.StageRevert or SessionControlKind.ClearRevert } protection
-                && protection.OperationId == pending.OperationId)
-                lease.ResolveRevertUnknown(protection.OperationId);
-            return Happened(pending.Request, state)
-                ? new(pending.OperationId, SessionRevertStatus.Done, SessionRevertCause.None, state.Revert, true, pending.Stopped)
-                : new(pending.OperationId, SessionRevertStatus.NotDone, pending.Cause, state.Revert, true, pending.Stopped, pending.HttpStatus);
+            return await ResolveUnderLeaseAsync(lease, client, pending).ConfigureAwait(false);
         }
         catch (Exception e) when (e is Lost or OperationCanceledException)
         { return new(pending.OperationId, SessionRevertStatus.OriginLost, SessionRevertCause.None, null, false, pending.Stopped); }
     }
 
-    /// <summary>A stage happened when the session is staged at exactly that message; a clear when no stage is left.</summary>
-    private static bool Happened(SessionRevertRequest request, SessionControlState state)
-        => request.Kind == SessionControlKind.StageRevert ? state.Revert?.MessageId == request.MessageId : state.Revert is null;
+    /// <summary>
+    /// For a page that comes (back) to a session: when the gate still holds a 撤回 / 恢复 whose outcome nobody could
+    /// read (the page had moved on, or the app lost its connection), one read of the session state settles it. It
+    /// sends nothing that changes the session. Null: nothing of that kind is retained. An unknown outcome must
+    /// never stay invisible, so the caller shows what this returns: the boundary found, or "结果未知" with its button.
+    /// </summary>
+    public async Task<SessionRevertSettlement?> SettleRetainedRevertAsync(SessionControlOrigin origin,
+        Func<SessionControlOrigin, bool> owns, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(origin); ArgumentNullException.ThrowIfNull(owns);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, origin.Source.RevocationToken);
+        try
+        {
+            using var lease = await _gate.EnterAsync(origin.Source.Identity, origin.SessionId, linked.Token).ConfigureAwait(false);
+            if (lease.GetSessionControlProtection() is not { Kind: SessionControlKind.StageRevert or SessionControlKind.ClearRevert } retained)
+                return null;
+            using var client = CreateClient(origin, owns, linked.Token);
+            // The message of a retained stage is not known here; the request below is never sent, it only names the kind.
+            var pending = new SessionRevertPending(origin, new(retained.Kind), retained.OperationId, SessionRevertCause.Transport,
+                null, false, retained.TargetFingerprint);
+            var result = await ResolveUnderLeaseAsync(lease, client, pending).ConfigureAwait(false);
+            var request = result is { Status: SessionRevertStatus.Done, Stage.MessageId: { } staged } ? pending.Request with { MessageId = staged } : pending.Request;
+            return new(request, result);
+        }
+        catch (Exception e) when (e is Lost or OperationCanceledException) { return null; }
+    }
+
+    private static async Task<SessionRevertResult> ResolveUnderLeaseAsync(OpenCodeInteractionGate.Lease lease, OpenCodeClient client,
+        SessionRevertPending pending)
+    {
+        var state = await ReadStateForSettlementAsync(pending.Origin, client).ConfigureAwait(false);
+        if (state is null)
+            return new(pending.OperationId, SessionRevertStatus.Unknown, pending.Cause, null, false, pending.Stopped, pending.HttpStatus, Pending: pending);
+        if (lease.GetSessionControlProtection() is { Kind: SessionControlKind.StageRevert or SessionControlKind.ClearRevert } protection
+            && protection.OperationId == pending.OperationId)
+            lease.ResolveRevertUnknown(protection.OperationId);
+        return Happened(pending.Request, pending.TargetFingerprint, state)
+            ? new(pending.OperationId, SessionRevertStatus.Done, SessionRevertCause.None, state.Revert, true, pending.Stopped)
+            : new(pending.OperationId, SessionRevertStatus.NotDone, pending.Cause, state.Revert, true, pending.Stopped, pending.HttpStatus);
+    }
+
+    private static string RevertFingerprint(string sessionId, SessionControlKind kind, string? messageId)
+        => SessionControlJson.Hash(new { SessionId = sessionId, kind = kind.ToString(), MessageId = messageId });
+
+    /// <summary>A stage happened when the session is staged at exactly that message; a clear when no stage is left.
+    /// When the message is not known (an act found retained in the gate), the fingerprint it was begun under decides.</summary>
+    private static bool Happened(SessionRevertRequest request, string? fingerprint, SessionControlState state)
+        => request.Kind != SessionControlKind.StageRevert ? state.Revert is null
+            : request.MessageId is { } target ? state.Revert?.MessageId == target
+            : state.Revert is { } staged && fingerprint is not null
+                && string.Equals(RevertFingerprint(state.SessionId, request.Kind, staged.MessageId), fingerprint, StringComparison.Ordinal);
 
     private static async Task<SessionControlState?> ReadStateForSettlementAsync(SessionControlOrigin origin, OpenCodeClient client)
     {

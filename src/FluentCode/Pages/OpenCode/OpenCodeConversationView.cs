@@ -1095,6 +1095,15 @@ public sealed class OpenCodeConversationView : StackPanel
 
     private void RequestRollback(bool undo, string? messageId) => RollbackRequested?.Invoke(this, new(undo, undo ? messageId : null));
 
+    /// <summary>
+    /// The view's own answer to "is this row drawn as a bubble of a message the user sent himself", taken from the
+    /// projection it draws from. A user-type row drawn as an instruction notice, an async completion, a 转入后台 notice
+    /// or an internal-initiator chip is not one. /undo asks this, so it can never take a row that has no bubble.
+    /// </summary>
+    internal static bool IsUserBubble(OpenCodeMessage message)
+        => message is { Type: OpenCodeMessageTypes.User }
+            && ProjectMessage(message) is { Instruction: false, Completion: null, Manual: false, Initiator: false };
+
     // Only CreateUserEntry passes an id: a bubble of a message the user sent himself. Notices and chips drawn for
     // machine rows of type "user" never reach it (see CreateEntry), so they never offer 撤回.
     private OpenCodeRollbackMenuState? RollbackMenuState(string? userMessageId)
