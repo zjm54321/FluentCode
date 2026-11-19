@@ -7,20 +7,25 @@ using Windows.Foundation;
 namespace FluentCode.Pages.OpenCode;
 
 // The panel of a Grid: equal columns, rows as tall as their tallest cell. How many columns, and how wide, is
-// upstream's CSS (NativeUiStyleMath.GridTracks). It is worked out while measuring, from the width the panel is
+// upstream's CSS (NativeUiStyleMath.GridTracks) with two additions: a Grid that has to drop columns fills its rows
+// evenly, and a Grid without a least cell width has the look's. It is worked out while measuring, from the width the panel is
 // offered, so a Grid has its final columns in its first layout pass and needs no size handler.
 internal sealed partial class NativeUiGridPanel : Panel
 {
     internal int Columns { get; set; } = 2;
     internal double MinChildWidth { get; set; }
     internal double Gap { get; set; }
+    /// <summary>The least width of a cell when the card gave no <see cref="MinChildWidth"/>; 0 for none (a keypad).</summary>
+    internal double CellFloor { get; set; }
+    /// <summary>Whether a Grid that dropped columns fills its rows evenly (4 cells as 2 + 2, not 3 + 1).</summary>
+    internal bool Even { get; set; }
     // What the last measure found: the heights of the rows, and the number of columns they were grouped by.
     private double[] _rows = [];
     private int _count = 1;
 
     private (int Count, double Track) Tracks(double width)
     {
-        if (double.IsFinite(width)) return NativeUiStyleMath.GridTracks(width, Columns, MinChildWidth, Gap);
+        if (double.IsFinite(width)) return NativeUiStyleMath.GridTracks(width, Columns, MinChildWidth, Gap, Even ? Children.Count : 0, CellFloor);
         // No width to divide (a Grid inside something as wide as its content): the columns the card asks for, each
         // as wide as the widest cell wants to be.
         var count = Math.Clamp(Columns, 1, 12); var widest = 0d;

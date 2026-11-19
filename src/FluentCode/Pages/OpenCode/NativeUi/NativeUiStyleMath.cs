@@ -61,16 +61,23 @@ internal static class NativeUiStyleMath
     /// <c>repeat(auto-fill, minmax(min(100%, max(minChildWidth, (100% - (columns - 1) * gap) / columns)), 1fr))</c>,
     /// as many columns as fit at that least width and never more than <paramref name="columns"/>, then widened
     /// to share the whole width. Columns are clamped to 1..12.
+    /// Two additions of ours, both off by default. <paramref name="floor"/>: a Grid without
+    /// <paramref name="minChildWidth"/> has this least width instead, so it drops columns too rather than squeeze its
+    /// cells (upstream keeps `columns` at any width). <paramref name="items"/>, the number of cells: when columns were
+    /// dropped and the cells take more than one row, the rows are filled evenly: the same number of rows with the
+    /// fewest columns that still gives it, so 4 cells in room for 3 are 2 + 2 and 5 in room for 4 are 3 + 2.
     /// </summary>
-    internal static (int Count, double Track) GridTracks(double width, int columns, double minChildWidth, double gap)
+    internal static (int Count, double Track) GridTracks(double width, int columns, double minChildWidth, double gap, int items = 0, double floor = 0)
     {
         columns = Math.Clamp(columns, 1, 12); width = Math.Max(0, width); gap = Math.Max(0, gap); var count = columns;
-        if (minChildWidth > 0)
+        var min = minChildWidth > 0 ? minChildWidth : Math.Max(0, floor);
+        if (min > 0)
         {
-            var least = Math.Min(width, Math.Max(minChildWidth, (width - (columns - 1) * gap) / columns));
+            var least = Math.Min(width, Math.Max(min, (width - (columns - 1) * gap) / columns));
             // 0.01: the division above and the one below must agree that `columns` columns of that width fit.
             count = least > 0 ? Math.Clamp((int)Math.Floor((width + gap + 0.01) / (least + gap)), 1, columns) : 1;
         }
+        if (count < columns && items > count) { var rows = (items + count - 1) / count; count = (items + rows - 1) / rows; }
         return (count, Math.Max(0, (width - (count - 1) * gap) / count));
     }
     [Flags] internal enum InlineStyle { None = 0, Bold = 1, Italic = 2, Strike = 4, Code = 8 }

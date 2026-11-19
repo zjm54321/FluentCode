@@ -51,6 +51,12 @@ internal interface INativeUiMetrics
     int RowGap { get; }
     /// <summary>Gap between the cells of a Grid, in both directions, without an author's gap.</summary>
     int GridGap { get; }
+    /// <summary>
+    /// The least width of a Grid's cell when the card gives no <c>minChildWidth</c>: below it the Grid shows fewer
+    /// columns instead of narrower cells. A Grid whose widest cell would like less has that as its least width, and a
+    /// Grid of buttons only (a keypad) has none.
+    /// </summary>
+    int GridCellMin { get; }
     /// <summary>Gap between the items of a Carousel without an author's gap.</summary>
     int CarouselGap { get; }
     /// <summary>
@@ -101,6 +107,8 @@ internal sealed class NativeUiDefaultMetrics : INativeUiMetrics
     public int Gap(NativeUiElement previous, NativeUiElement next, NativeUiTier tier, bool nextIsLast) => 12;
     public int RowGap => 8;
     public int GridGap => 12;
+    // The floor of a wrapping table column: a Card as a cell keeps about five Chinese characters a line.
+    public int GridCellMin => 96;
     public int CarouselGap => 12;
     public int CardCompact => 480;
     public int CardMedium => 640;

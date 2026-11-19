@@ -94,9 +94,32 @@ internal static class LayoutEngineTests
         Check(Enumerable.Range(1, 2000).All(width => Enumerable.Range(1, 6).All(columns => new[] { 0d, 80, 144, 260 }.All(min =>
             { var (c, t) = NativeUiStyleMath.GridTracks(width, columns, min, 12); return c >= 1 && c <= columns && t >= 0 && c * t + (c - 1) * 12 <= Math.Max(width, 0) + 0.001 + (min > 0 ? 0 : Math.Max(0, (c - 1) * 12 - width)) && (min == 0 || c == 1 || t >= min - 0.001); }))),
             "Grid columns for every width from 1 to 2000: at least one, never past the Grid's width, and with a least width no column below it unless it is the only one");
+        // ---------------------------------------------------------------- ours: rows evenly filled, and a floor without minChildWidth
+        static int Count(double width, int columns, double min, int items, double floor = 0) => NativeUiStyleMath.GridTracks(width, columns, min, 12, items, floor).Count;
+        Check(Count(675, 4, 160, 4) == 2 && Count(675, 4, 160, 5) == 3 && Count(675, 4, 160, 6) == 3 && Count(675, 4, 160, 7) == 3 && Count(675, 4, 160, 8) == 3 && Count(675, 4, 160, 9) == 3
+            && Count(800, 5, 160, 5) == 3 && Count(800, 5, 160, 6) == 3 && Count(800, 5, 160, 7) == 4 && Count(800, 5, 160, 8) == 4 && Count(520, 5, 160, 5) == 3 && Count(340, 4, 160, 4) == 2 && Count(340, 6, 160, 3) == 2,
+            "A Grid that drops columns fills its rows evenly: 4 cells in room for 3 are 2 + 2, 5 in room for 4 are 3 + 2, 7 in room for 3 stay 3 + 3 + 1");
+        Check(Count(776, 4, 160, 4) == 4 && Count(776, 4, 160, 2) == 4 && Count(776, 4, 160, 9) == 4 && Count(675, 4, 160, 3) == 3 && Count(675, 4, 160, 2) == 3 && Count(675, 4, 160, 0) == 3 && Count(331, 4, 160, 4) == 1,
+            "A Grid that keeps its columns, or whose cells fit one row, is as upstream; without a number of cells nothing is evened");
+        Check(Enumerable.Range(1, 1200).All(width => Enumerable.Range(1, 8).All(columns => Enumerable.Range(1, 20).All(items => new[] { 0d, 96, 160 }.All(min =>
+            {
+                var plain = NativeUiStyleMath.GridTracks(width, columns, min, 12).Count; var (even, track) = NativeUiStyleMath.GridTracks(width, columns, min, 12, items);
+                return even <= plain && even >= 1 && (items + even - 1) / even == (items + plain - 1) / plain && (even == plain || (items + even - 2) / Math.Max(1, even - 1) > (items + even - 1) / even || even == 1)
+                    && even * track + (even - 1) * 12 <= width + 0.001 + (min > 0 ? 0 : Math.Max(0, (even - 1) * 12 - width));
+            })))),
+            "Evening never adds a row or a column, takes the fewest columns for the rows it has, and stays inside the Grid, for every width, column count and number of cells");
+        Check(metrics.GridCellMin == 96 && Count(774, 4, 0, 4, 96) == 4 && Count(420, 4, 0, 4, 96) == 4 && Count(419, 4, 0, 4, 96) == 2 && Count(419, 4, 0, 6, 96) == 3 && Count(306, 4, 0, 4, 96) == 2 && Count(203, 2, 0, 2, 96) == 1
+            && Count(204, 2, 0, 2, 96) == 2 && Count(50, 3, 0, 3, 96) == 1 && Count(306, 4, 64, 16, 96) == 4 && Count(100, 4, 0, 16) == 4,
+            "A Grid without minChildWidth shows fewer columns once its cells would be narrower than 96; a least width of the card's own wins; without a floor it keeps its columns");
+        Check(containers.Contains("var keypad = cells.Count > 0 && cells.All(cell => cell.TypeName is \"Button\" or \"IconButton\");", StringComparison.Ordinal)
+            && containers.Contains("grid.CellFloor = keypad ? 0 : Math.Min(metrics.GridCellMin, widest); grid.Even = !keypad;", StringComparison.Ordinal)
+            && containers.Contains("var widest = cells.Count == 0 ? 0 : Math.Ceiling(cells.Max(cell => NativeUiCardWidth.Part(cell, metrics)));", StringComparison.Ordinal),
+            "A keypad (a Grid of buttons only) keeps the card's columns at any width: no floor, no evening; any other Grid's floor is the look's or what its widest cell would like, whichever is less");
+        Check(Count(446, 7, 0, 28, 32) == 7 && Count(446, 7, 0, 7, 32) == 7 && Count(306, 7, 0, 28, 32) == 7 && Count(290, 4, 0, 24, 40) == 4 && Count(446, 7, 0, 28, 96) == 4,
+            "A Grid of small cells keeps its columns: seven boxes of 32 are a week at 446 and at 306, where a flat floor of 96 would show four");
         var gridPanel = Source("Layout/NativeUiGridPanel.cs");
         Check(containers.Contains("var grid = new NativeUiGridPanel();", StringComparison.Ordinal) && !containers.Contains("grid.SizeChanged", StringComparison.Ordinal) && !containers.Contains("ColumnDefinitions", StringComparison.Ordinal)
-            && gridPanel.Contains("NativeUiStyleMath.GridTracks(width, Columns, MinChildWidth, Gap)", StringComparison.Ordinal)
+            && gridPanel.Contains("NativeUiStyleMath.GridTracks(width, Columns, MinChildWidth, Gap, Even ? Children.Count : 0, CellFloor)", StringComparison.Ordinal)
             && gridPanel.Split("GridTracks(").Length == 2 && gridPanel.Contains("var count = _count; var track = Math.Max(0, (finalSize.Width - (count - 1) * Gap) / count);", StringComparison.Ordinal) && !gridPanel.Contains("SizeChanged", StringComparison.Ordinal)
             && containers.Contains("grid.Gap = HasGap(node) ? NativeUiTheme.Gap(P(node, \"gap\")) : NativeUiMetrics.Current.GridGap;", StringComparison.Ordinal),
             "The Grid is a panel that finds its columns while it measures, once, and arranges in those; its size handler is gone and its default gap comes from the look");
