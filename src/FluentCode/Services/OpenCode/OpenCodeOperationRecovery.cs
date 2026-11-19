@@ -22,7 +22,11 @@ public static class OpenCodeOperationRecovery
             Model = model with { Variant = model.Variant ?? "default" } });
 
     public static bool CanRead(RetainedSessionOperation operation)
-        => operation is { Composer: null, Control.Kind: SessionControlKind.SwitchModel or SessionControlKind.Interrupt };
+        => operation is { Composer: null, Control.Kind: SessionControlKind.SwitchModel or SessionControlKind.Interrupt
+            or SessionControlKind.RenameRoot or SessionControlKind.DeleteRoot or SessionControlKind.ArchiveRoot };
+
+    public static string RootFingerprint(string sessionId, SessionControlKind kind, string? title = null)
+        => SessionControlJson.Hash(new { SessionId = sessionId, Kind = kind.ToString(), Title = kind == SessionControlKind.RenameRoot ? title : null });
 
     public static async Task<OpenCodeOperationRecoveryResult> ReadAndResolveAsync(OpenCodeInteractionGate.Lease lease,
         OpenCodeClient client, string endpointIdentity, string sessionId, RetainedSessionOperation operation,
@@ -49,12 +53,25 @@ public static class OpenCodeOperationRecovery
             else
             {
                 state = await client.GetSessionControlStateAsync(sessionId, bound.Token).ConfigureAwait(false);
-                matched = state.Model is { } model && ModelFingerprint(sessionId, model) == operation.Control.TargetFingerprint;
+                matched = operation.Control.Kind switch
+                {
+                    SessionControlKind.RenameRoot => RootFingerprint(sessionId, SessionControlKind.RenameRoot, state.Title) == operation.Control.TargetFingerprint,
+                    SessionControlKind.ArchiveRoot => state.IsArchived,
+                    SessionControlKind.DeleteRoot => false, // A valid current Session.Info means the target still exists.
+                    _ => state.Model is { } model && ModelFingerprint(sessionId, model) == operation.Control.TargetFingerprint,
+                };
             }
             bound.Token.ThrowIfCancellationRequested();
             if (!lease.TryResolveRetainedOperation(operation))
                 return new(operation, OpenCodeOperationRecoveryStatus.NotApplicable, lease.GetRetainedOperation() is not null, state);
             return new(operation, matched ? OpenCodeOperationRecoveryStatus.Matched : OpenCodeOperationRecoveryStatus.NotMatched, false, state);
+        }
+        catch (OpenCodeSessionControlException error) when (operation.Control!.Kind == SessionControlKind.DeleteRoot
+            && error.StatusCode == 404 && error.Kind == SessionControlErrorKind.SessionNotFound && !bound.IsCancellationRequested)
+        {
+            return lease.TryResolveRetainedOperation(operation)
+                ? new(operation, OpenCodeOperationRecoveryStatus.Matched, false)
+                : new(operation, OpenCodeOperationRecoveryStatus.NotApplicable, lease.GetRetainedOperation() is not null);
         }
         catch (Exception error) when (error is OpenCodeException or HttpRequestException or OperationCanceledException
             or InvalidOperationException or ObjectDisposedException)

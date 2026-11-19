@@ -18,6 +18,7 @@ public sealed partial class OpenCodePage
         public string SessionId => Origin.SessionId;
     }
     private volatile HomeActionOwner? _homeActionOwner;
+    private Task? _homeOperationRecoveryRead;
     private sealed record HomeActionRoot(string Directory, string? Title);
     private volatile ImmutableDictionary<string, HomeActionRoot> _homeActionRoots = ImmutableDictionary<string, HomeActionRoot>.Empty;
 
@@ -100,15 +101,11 @@ public sealed partial class OpenCodePage
             var result = await _sessionControls.ConfirmAsync(ready, owner.OperationId, draft, CanStart,
                 o => OwnsHomeAction(owner, o), ct);
             if (!OwnsHomeAction(owner, origin) || source.IsRevoked) return;
-            if (result.AcceptanceKnown && kind == SessionControlKind.DeleteRoot) InvalidateDeletedHomeSession(owner);
-            if (result.AcceptanceKnown && kind == SessionControlKind.ArchiveRoot)
-            {
-                _homeArchivedSessions.Add(owner.SessionId);
-                MarkHomeMetadataDirty(owner.SessionId); // Fence a catalog read that began before this accepted write.
-            }
-            SetHomeActionStatus(owner, result.Status, result.Error);
-            if (result.AcceptanceKnown || result.MutationStarted && result.Status == SessionControlStatus.OutcomeUnknown)
-                await RefreshHomeActionMetadataAsync(owner, ct); // Read-only; never replay or release unknown protection.
+            if (result.AcceptanceKnown) ApplyHomeAcceptedOperation(owner, kind);
+            if (result.Recovery is { } recovery) ShowHomeOperationRecovery(owner, recovery);
+            else SetHomeActionStatus(owner, result.Status, result.Error);
+            if (result.AcceptanceKnown || result.MutationStarted && result.Status is SessionControlStatus.OutcomeUnknown or SessionControlStatus.NotObserved)
+                await RefreshHomeActionMetadataAsync(owner, ct); // Presentation read only; never replay or settle a protection.
             if (result.AcceptanceKnown && kind == SessionControlKind.RenameRoot && OwnsHomeAction(owner, origin))
                 _homeView.ShowRenameSuccess(owner.SessionId);
         }
@@ -119,6 +116,66 @@ public sealed partial class OpenCodePage
             {
                 _homeMessage = "操作未完成；未自动重试，草稿与已有保护保持不变。请刷新会话列表。";
                 QueueHomeProjection();
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_homeActionOwner, owner))
+            {
+                _homeActionOwner = null;
+                QueueHomeProjection();
+                UpdateComposerButtons();
+                RefreshComposerView();
+            }
+        }
+    }
+
+    private bool OwnsHomeOperationRecovery(HomeActionOwner owner)
+        => _homeActive && _pageActive && !owner.Origin.Source.IsRevoked && ReferenceEquals(_source, owner.Origin.Source)
+        && ReferenceEquals(_client, owner.Client) && _sourceRevision == owner.Origin.Revision && _sourceGeneration == owner.SourceGeneration
+        && _pageGeneration == owner.PageGeneration && _homeRuntimeSource == owner.Runtime;
+
+    private void ApplyHomeAcceptedOperation(HomeActionOwner owner, SessionControlKind kind)
+    {
+        if (kind == SessionControlKind.DeleteRoot) InvalidateDeletedHomeSession(owner);
+        if (kind == SessionControlKind.ArchiveRoot)
+        {
+            _homeArchivedSessions.Add(owner.SessionId);
+            MarkHomeMetadataDirty(owner.SessionId);
+        }
+    }
+
+    private void ShowHomeOperationRecovery(HomeActionOwner owner, OpenCodeOperationRecoveryResult result)
+    {
+        if (!OwnsHomeAction(owner, owner.Origin) || result.Status == OpenCodeOperationRecoveryStatus.NotApplicable) return;
+        var (title, body) = OpenCodeOperationRecoveryCopy.Notice(result);
+        _homeMessage = title + Environment.NewLine + body;
+        if (result.ProtectionRetained)
+            ShowOperationRecoveryNotice(title, body, () => _homeOperationRecoveryRead is { IsCompleted: false } running
+                ? running : _homeOperationRecoveryRead = RereadHomeSessionOperationAsync(owner, result.Operation));
+        else
+        {
+            DismissOperationRecoveryNotice();
+            ShowMessage(result.Status == OpenCodeOperationRecoveryStatus.Matched ? InfoBarSeverity.Success : InfoBarSeverity.Warning, title, body);
+        }
+        QueueHomeProjection();
+    }
+
+    private async Task RereadHomeSessionOperationAsync(HomeActionOwner owner, RetainedSessionOperation operation)
+    {
+        if (!OwnsHomeOperationRecovery(owner) || _homeActionOwner is not null || HasPendingNativeAction()) return;
+        _homeActionOwner = owner; // Read-only ownership, never initiation of the old mutation.
+        try
+        {
+            var result = await _sessionControls.SettleRetainedControlAsync(owner.Origin, operation, _ => OwnsHomeAction(owner, owner.Origin));
+            if (result is null || !OwnsHomeAction(owner, owner.Origin)) return;
+            if (result.Status == OpenCodeOperationRecoveryStatus.Matched) ApplyHomeAcceptedOperation(owner, operation.Control!.Kind);
+            ShowHomeOperationRecovery(owner, result);
+            if (!result.ProtectionRetained)
+            {
+                await RefreshHomeActionMetadataAsync(owner, owner.Origin.Source.RevocationToken);
+                if (result.Status == OpenCodeOperationRecoveryStatus.Matched && operation.Control!.Kind == SessionControlKind.RenameRoot
+                    && OwnsHomeAction(owner, owner.Origin)) _homeView.ShowRenameSuccess(owner.SessionId);
             }
         }
         finally

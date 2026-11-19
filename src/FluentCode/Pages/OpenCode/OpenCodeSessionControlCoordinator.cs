@@ -232,7 +232,7 @@ public sealed class OpenCodeSessionControlCoordinator
         async Task<SessionControlResult> RecoverAsync(SessionControlErrorKind? error = null)
         {
             lease!.CompleteSessionControl(operationId, NotificationInteractionStatus.OutcomeUnknown);
-            if (request.Kind != SessionControlKind.SwitchModel) return Result(SessionControlStatus.OutcomeUnknown, error: error);
+            if (!OpenCodeOperationRecovery.CanRead(lease.GetRetainedOperation()!)) return Result(SessionControlStatus.OutcomeUnknown, error: error);
             try
             {
                 using var recoveryClient = CreateClient(origin, _ => true, CancellationToken.None);
@@ -258,7 +258,8 @@ public sealed class OpenCodeSessionControlCoordinator
             {
                 if (!lease.CanControlSession()) throw new InvalidOperationException("Session control protected.");
                 lease.BeginSessionControl(operationId, request.Kind, request.Kind == SessionControlKind.SwitchModel
-                    ? OpenCodeOperationRecovery.ModelFingerprint(origin.SessionId, request.Model!) : fresh.Preview.Fingerprint);
+                    ? OpenCodeOperationRecovery.ModelFingerprint(origin.SessionId, request.Model!)
+                    : OpenCodeOperationRecovery.RootFingerprint(origin.SessionId, request.Kind, request.NewTitle));
                 started = true;
                 send();
             });

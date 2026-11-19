@@ -8,15 +8,47 @@ public static class OpenCodeOperationRecoveryCopy
 {
     public const string RereadButton = "重新读取";
     public static (string Title, string Body) Notice(OpenCodeOperationRecoveryResult result)
-        => result.Operation.Control?.Kind == SessionControlKind.Interrupt ? result.Status switch
+        => result.Operation.Control?.Kind switch
+    {
+        SessionControlKind.Interrupt => Stop(result.Status),
+        SessionControlKind.RenameRoot => Rename(result.Status),
+        SessionControlKind.DeleteRoot => Delete(result.Status),
+        SessionControlKind.ArchiveRoot => Archive(result.Status),
+        _ => Model(result.Status),
+    };
+
+    private static (string Title, string Body) Stop(OpenCodeOperationRecoveryStatus status) => status switch
     {
         OpenCodeOperationRecoveryStatus.Matched => ("已停止", "这个会话现在没有在运行，也可能本来就是空闲的。"),
         OpenCodeOperationRecoveryStatus.NotMatched => ("没有停止", "这个会话现在还在运行，可以再按一次停止。"),
         _ => ("不知道有没有停止", "没能读到会话有没有在运行，这个会话暂时不能操作。连接恢复后点“重新读取”，不会自动重发。"),
-    } : result.Status switch
+    };
+
+    private static (string Title, string Body) Model(OpenCodeOperationRecoveryStatus status) => status switch
     {
         OpenCodeOperationRecoveryStatus.Matched => ("已切换模型", "现在用的就是你选的模型。"),
         OpenCodeOperationRecoveryStatus.NotMatched => ("模型没有切换", "现在用的还是原来的模型。如果刚才的请求稍后才到，会盖掉你之后的选择。"),
         _ => ("不知道模型有没有切换", "没能读到会话现在用的模型，这个会话暂时不能操作。连接恢复后点“重新读取”，不会自动重发。"),
+    };
+
+    private static (string Title, string Body) Rename(OpenCodeOperationRecoveryStatus status) => status switch
+    {
+        OpenCodeOperationRecoveryStatus.Matched => ("已改名", "会话现在用的就是你填的新名字。"),
+        OpenCodeOperationRecoveryStatus.NotMatched => ("没有改名", "会话现在还是原来的名字。如果刚才的请求稍后才到，会盖掉你之后的名字。"),
+        _ => ("不知道有没有改名", "没能读到会话现在的名字，这个会话暂时不能操作。连接恢复后点“重新读取”，不会自动重发。"),
+    };
+
+    private static (string Title, string Body) Delete(OpenCodeOperationRecoveryStatus status) => status switch
+    {
+        OpenCodeOperationRecoveryStatus.Matched => ("已删除", "这个会话已经不存在了。"),
+        OpenCodeOperationRecoveryStatus.NotMatched => ("没有删除", "这个会话现在还在。如果刚才的请求稍后才到，它仍会被删除。"),
+        _ => ("不知道有没有删除", "没能读到会话现在还在不在，这个会话暂时不能操作。连接恢复后点“重新读取”，不会自动重发。"),
+    };
+
+    private static (string Title, string Body) Archive(OpenCodeOperationRecoveryStatus status) => status switch
+    {
+        OpenCodeOperationRecoveryStatus.Matched => ("已归档", "这个会话现在已经归档，内容还在。"),
+        OpenCodeOperationRecoveryStatus.NotMatched => ("没有归档", "这个会话现在还没有归档，可以再试一次。"),
+        _ => ("不知道有没有归档", "没能读到会话有没有归档，这个会话暂时不能操作。连接恢复后点“重新读取”，不会自动重发。"),
     };
 }

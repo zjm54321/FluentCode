@@ -33,6 +33,7 @@ internal static class Program
         await Controls(); Console.WriteLine("PASS group 2: model preview/confirmation/source, acceptance vs refresh, fail-closed protection.");
         await ModelRecovery(); Console.WriteLine("PASS model recovery: one bounded current-model read, match/difference release, read failure/later-page recovery, no replay or wrong-kind settlement.");
         await InterruptRecovery(); Console.WriteLine("PASS stop recovery: one current foreground read, stopped/running release, failed/unknown-type read retained, later exact recovery, no replay.");
+        await RootRecovery(); Console.WriteLine("PASS root recovery: exact title/archive/typed missing-session read, match/difference release, unreadable/wrong-kind retention, later one-read recovery.");
         await Revert(); Console.WriteLine("PASS group 2b: 撤回/恢复 by message id: no history read, stop-wait-stage, queue refusal, every reply settled by one state read, no retained lock.");
         await GeneralRetainedGate(); Console.WriteLine("PASS group 2c: exact retained control/composer resolution, paired evidence and read-only cross-page probe.");
         await GateAndContinuation(); Console.WriteLine("PASS group 3: exact lease and paired continuation, existing request isolation, one prompt/zero explicit commit.");
@@ -101,10 +102,10 @@ internal static class Program
             };
             var result = await coordinator.ConfirmAsync(preview, Guid.NewGuid(), Empty, Current, Current);
             Check(server.Mutations == 1 && result.Status == (outcome == "accepted" ? SessionControlStatus.Accepted
-                : outcome == "rejected" ? SessionControlStatus.DefinitivelyRejected : SessionControlStatus.OutcomeUnknown), "single root mutation exact outcome " + kind + outcome);
+                : outcome == "rejected" ? SessionControlStatus.DefinitivelyRejected : SessionControlStatus.NotObserved), "single root mutation exact outcome/current-state settlement " + kind + outcome);
             using var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId);
-            Check(lease.CanControlSession() == (outcome != "unknown") && lease.CanSubmitComposer() == (outcome != "unknown"), "root unknown protects composer; known settlement releases only its exact slot");
-            Check(outcome != "unknown" || lease.GetSessionControlProtection()?.Kind == kind, "distinct exact root protection kind");
+            Check(lease.CanControlSession() && lease.CanSubmitComposer(), "root reply loss with readable differing state releases only its exact slot");
+            Check(outcome != "unknown" || result.Recovery?.Operation.Control?.Kind == kind && !result.ProtectionRetained, "distinct exact root kind carried through read-backed settlement");
         }
         using (var server = new Server { Title = "actual title" })
         {
@@ -179,9 +180,9 @@ internal static class Program
             else response.SetResult(Server.Json(outcome == "accepted" ? 204 : 400, outcome == "accepted" ? "" : Error("InvalidRequestError")));
             var result = await operation;
             using var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId);
-            Check(result.Status == (outcome == "accepted" ? SessionControlStatus.Accepted : outcome == "rejected" ? SessionControlStatus.DefinitivelyRejected : SessionControlStatus.OutcomeUnknown)
-                && lease.CanControlSession() == (outcome != "unknown") && server.Mutations == 1,
-                "exact started operation settles after Home owner loss; only true ambiguity retains protection, " + outcome);
+            Check(result.Status == (outcome == "accepted" ? SessionControlStatus.Accepted : outcome == "rejected" ? SessionControlStatus.DefinitivelyRejected : SessionControlStatus.NotObserved)
+                && lease.CanControlSession() && server.Mutations == 1,
+                "exact started root operation settles after Home owner loss by known reply or one authoritative read, " + outcome);
         }
     }
 
@@ -900,6 +901,69 @@ internal static class Program
         }
     }
 
+    private static async Task RootRecovery()
+    {
+        foreach (var kind in new[] { SessionControlKind.RenameRoot, SessionControlKind.DeleteRoot, SessionControlKind.ArchiveRoot })
+        foreach (var reply in new[] { "lost", "malformed", "server-error" })
+        foreach (var observation in new[] { "matched", "different", "failed" })
+        {
+            using var server = new Server { Title = "actual title" }; var (gate, coordinator, origin) = Rig(server);
+            var request = new SessionControlRequest(kind, Directory: "/work space", ExpectedTitle: "actual title", NewTitle: "new title");
+            var preview = await Preview(server, coordinator, origin, request); var id = Guid.NewGuid();
+            server.OnMutation = _ =>
+            {
+                if (observation == "matched")
+                {
+                    if (kind == SessionControlKind.RenameRoot) server.Title = "new title";
+                    if (kind == SessionControlKind.ArchiveRoot) server.Archived = true;
+                    if (kind == SessionControlKind.DeleteRoot) server.Deleted = true;
+                }
+                return reply == "lost" ? Task.FromException<HttpResponseMessage>(new HttpRequestException("synthetic lost root reply"))
+                    : Task.FromResult(Server.Json(reply == "malformed" ? 200 : 500, "{}"));
+            };
+            server.FailRefresh = observation == "failed"; int from = server.Requests.Count;
+            var result = await coordinator.ConfirmAsync(preview, id, Empty, Current, Current);
+            Check(server.Mutations == 1 && server.Requests.Skip(from).Count(r => r.Method == "GET") == 2 && server.HistoryReads == 0,
+                "one fresh preflight, one root mutation and one settlement read, no history/replay: " + kind + "/" + reply + "/" + observation);
+            Check(result.Status == (observation == "matched" ? SessionControlStatus.Accepted : observation == "different"
+                    ? SessionControlStatus.NotObserved : SessionControlStatus.OutcomeUnknown)
+                && result.ProtectionRetained == (observation == "failed") && result.AcceptanceKnown == (observation == "matched"),
+                "root current yes/no releases, failed read alone retains");
+            if (observation != "failed") { Check(await Free(gate, origin), "answered root operation frees its exact session slots"); continue; }
+            Check(gate.TryPeekRetainedOperation(origin.Source.Identity, origin.SessionId, out var retained) && retained?.OperationId == id
+                && retained.Control?.Kind == kind, "failed root read keeps ID/kind/target evidence for a later page");
+            server.FailRefresh = false;
+            server.Title = "new title"; server.Archived = true; server.Deleted = kind == SessionControlKind.DeleteRoot;
+            from = server.Requests.Count;
+            var later = await coordinator.SettleRetainedControlAsync(server.Origin(), retained!, Current);
+            Check(later is { Status: OpenCodeOperationRecoveryStatus.Matched, ProtectionRetained: false } && await Free(gate, origin)
+                && server.Requests.Count == from + 1 && server.Mutations == 1, "later root page makes one read, releases exact operation, never resends");
+        }
+        foreach (var body in new[] { "{}", "{\"_tag\":\"SessionNotFoundError\",\"message\":\"PRIVATE\",\"sessionID\":\"ses_foreign\"}" })
+        {
+            using var server = new Server { Title = "actual title" }; var (gate, coordinator, origin) = Rig(server);
+            var preview = await Preview(server, coordinator, origin, new(SessionControlKind.DeleteRoot, Directory: "/work space", ExpectedTitle: "actual title"));
+            server.OnMutation = _ => throw new HttpRequestException("synthetic loss");
+            server.OnRoute = request => server.Mutations > 0 && request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath == "/api/session/ses_control"
+                ? Task.FromResult(Server.Json(404, body)) : null;
+            var result = await coordinator.ConfirmAsync(preview, Guid.NewGuid(), Empty, Current, Current);
+            Check(result.Status == SessionControlStatus.OutcomeUnknown && result.ProtectionRetained && !await Free(gate, origin),
+                "generic or another session's 404 never proves this root deletion");
+        }
+        foreach (var kind in new[] { SessionControlKind.RenameRoot, SessionControlKind.DeleteRoot, SessionControlKind.ArchiveRoot })
+        {
+            using var server = new Server(); var (gate, coordinator, origin) = Rig(server); RetainedSessionOperation model;
+            using (var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId))
+            {
+                var id = Guid.NewGuid(); lease.BeginSessionControl(id, SessionControlKind.SwitchModel, new string('A', 64));
+                lease.CompleteSessionControl(id, NotificationInteractionStatus.OutcomeUnknown); model = lease.GetRetainedOperation()!;
+            }
+            var expectedRoot = model with { Control = model.Control! with { Kind = kind } };
+            Check(await coordinator.SettleRetainedControlAsync(origin, expectedRoot, Current) is null && server.Requests.Count == 0 && !await Free(gate, origin),
+                "root recovery cannot read or release another retained kind: " + kind);
+        }
+    }
+
     private static async Task InterruptRecovery()
     {
         foreach (var reply in new[] { "lost", "malformed" })
@@ -1255,7 +1319,7 @@ internal sealed class Server : HttpMessageHandler
     internal string Default = ModelInfo;
     internal string? Model, Stage;
     internal string? Title, ParentId;
-    internal bool FailRefresh, CursorBudget, HasInbox;
+    internal bool FailRefresh, CursorBudget, HasInbox, Deleted, Archived;
     // r29-u: a session that runs. While Running the server refuses stage and clear with 409. An interrupt marks it
     // stopping, and the wait answers once it has stopped; without an interrupt the wait does not answer.
     internal bool Running, IgnoreInterrupt, WakeAfterWait;
@@ -1321,7 +1385,8 @@ internal sealed class Server : HttpMessageHandler
         if (uri.AbsolutePath == "/api/session/ses_control")
         {
             if (FailRefresh && Mutations != 0) return Json(500, "{}");
-            return Json(200, "{\"data\":{\"id\":\"ses_control\",\"projectID\":\"project\",\"cost\":0,\"tokens\":{},\"time\":{\"created\":1,\"updated\":3},\"location\":{\"directory\":\"/work space\"}"
+            if (Deleted) return Json(404, "{\"_tag\":\"SessionNotFoundError\",\"message\":\"missing\",\"sessionID\":\"ses_control\"}");
+            return Json(200, "{\"data\":{\"id\":\"ses_control\",\"projectID\":\"project\",\"cost\":0,\"tokens\":{},\"time\":{\"created\":1,\"updated\":3" + (Archived ? ",\"archived\":4" : "") + "},\"location\":{\"directory\":\"/work space\"}"
                 + (Title is null ? "" : ",\"title\":" + JsonSerializer.Serialize(Title)) + (ParentId is null ? "" : ",\"parentID\":" + JsonSerializer.Serialize(ParentId))
                 + (Model is null ? "" : ",\"model\":" + Model) + (Stage is null ? "" : ",\"revert\":" + Stage) + "}}");
         }

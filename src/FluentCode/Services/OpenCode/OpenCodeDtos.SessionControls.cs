@@ -40,6 +40,7 @@ public sealed record SessionControlState(string SessionId, string Directory, Ses
 {
     public string? Title { get; init; }
     public string? ParentId { get; init; }
+    public bool IsArchived { get; init; }
 }
 /// <summary>What <c>experimental.session.wait</c> said. <see cref="Unsupported"/>: the server has no such route.</summary>
 public enum SessionWaitOutcome { Idle, TimedOut, SessionNotFound, Unsupported, Failed }
@@ -163,7 +164,10 @@ internal static class SessionControlJson
         if (Nonempty(Required(value, "id")) != sessionId) throw Invalid();
         Nonempty(Required(value, "projectID")); Number(Required(value, "cost"));
         Object(Required(value, "tokens"));
-        Number(Required(Required(value, "time"), "created")); Number(Required(Required(value, "time"), "updated"));
+        var time = Required(value, "time");
+        Number(Required(time, "created")); Number(Required(time, "updated"));
+        bool archived = time.TryGetProperty("archived", out var archivedAt);
+        if (archived) Number(archivedAt);
         var model = value.TryGetProperty("model", out var m) ? ModelRef(m) : null;
         var revert = value.TryGetProperty("revert", out var r) ? Revert(r) : null;
         var directory = Directory(value);
@@ -171,6 +175,7 @@ internal static class SessionControlJson
         {
             Title = value.TryGetProperty("title", out var title) && title.ValueKind != JsonValueKind.Null ? Text(title) : null,
             ParentId = OptionalText(value, "parentID"),
+            IsArchived = archived,
         };
     }
 

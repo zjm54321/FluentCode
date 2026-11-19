@@ -199,6 +199,14 @@ namespace FluentCode.Pages
             HomeProjectionRequests++;
         }
         private volatile HomeActionOwner? _homeActionOwner;
+        private Task? _homeOperationRecoveryRead;
+        internal Func<Task>? HomeRecoveryReread;
+        private void ShowOperationRecoveryNotice(string title, string message, Func<Task> reread)
+        {
+            ShowMessage(InfoBarSeverity.Warning, title, message);
+            HomeRecoveryReread = reread;
+        }
+        private void DismissOperationRecoveryNotice() => HomeRecoveryReread = null;
         private sealed record HomeActionRoot(string Directory, string? Title);
         private volatile System.Collections.Immutable.ImmutableDictionary<string, HomeActionRoot> _homeActionRoots = System.Collections.Immutable.ImmutableDictionary<string, HomeActionRoot>.Empty;
         private readonly OpenCodeSessionControlCoordinator _sessionControls = new(OpenCodeInteractionGate.Shared);

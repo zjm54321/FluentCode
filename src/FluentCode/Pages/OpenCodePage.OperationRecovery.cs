@@ -54,6 +54,8 @@ public sealed partial class OpenCodePage
         {
             DismissOperationRecoveryNotice();
             ShowMessage(result.Status == OpenCodeOperationRecoveryStatus.Matched ? InfoBarSeverity.Success : InfoBarSeverity.Warning, title, body);
+            if (result.Operation.Control?.Kind == SessionControlKind.DeleteRoot && result.Status == OpenCodeOperationRecoveryStatus.Matched)
+                _sessionMissing = true; // The selected target is gone; keep the existing draft, never bind it to another session.
             if (result.Operation.Control?.Kind == SessionControlKind.SwitchModel) _agentSelector.RefreshDisplay();
         }
     }

@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -197,8 +198,40 @@ internal static class NativeTests
         }
     }
 
+    private static async Task RootReadRecovery()
+    {
+        foreach (var kind in new[] { SessionControlKind.RenameRoot, SessionControlKind.DeleteRoot, SessionControlKind.ArchiveRoot })
+        foreach (var observation in new[] { "matched", "different", "failed" })
+        {
+            using var f = new Fixture(); f.Page.Text("keep this draft through root recovery");
+            bool failed = observation == "failed", matched = observation == "matched";
+            f.Http.Respond = (_, _) => Task.FromResult(failed ? new HttpResponseMessage(HttpStatusCode.InternalServerError)
+                : kind == SessionControlKind.DeleteRoot && matched
+                    ? new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{\"_tag\":\"SessionNotFoundError\",\"message\":\"not displayed\",\"sessionID\":\"ses_test\"}", Encoding.UTF8, "application/json") }
+                    : Program.Json("{\"data\":{\"id\":\"ses_test\",\"projectID\":\"p\",\"cost\":0,\"tokens\":{},\"title\":\"" + (matched ? "new title" : "actual title")
+                        + "\",\"time\":{\"created\":1,\"updated\":3" + (kind == SessionControlKind.ArchiveRoot && matched ? ",\"archived\":4" : "")
+                        + "},\"location\":{\"directory\":\"/synthetic\"}}}"));
+            using (var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test"))
+            {
+                var id = Guid.NewGuid(); lease.BeginSessionControl(id, kind, OpenCodeOperationRecovery.RootFingerprint("ses_test", kind, "new title"));
+                lease.CompleteSessionControl(id, NotificationInteractionStatus.OutcomeUnknown);
+            }
+            int from = f.Http.Calls.Count; f.Page.TouchHistory(); await f.Page.OperationSettlement!;
+            Check(f.Http.Calls.Skip(from).SequenceEqual(new[] { "GET /api/session/ses_test" }) && f.Http.Posts == 0
+                && await Unprotected(f) == !failed && f.Page.Messages.Single().StartsWith(matched ? "已" : failed ? "不知道" : "没有", StringComparison.Ordinal),
+                "next message read settles only the retained root operation with one exact read and notice: " + kind + "/" + observation);
+            Check(f.Page.Snapshot.Text == "keep this draft through root recovery", "root recovery never clears or rebinds an unrelated composer draft");
+            if (!failed) continue;
+            Check(f.Page.OperationReread is not null, "failed automatic root read retains read-again action");
+            failed = false; matched = true; f.Page.Messages.Clear(); f.Page.TouchHistory(); await f.Page.OperationSettlement!;
+            Check(await Unprotected(f) && f.Http.Posts == 0 && f.Page.Messages.Single().StartsWith("已", StringComparison.Ordinal),
+                "later automatic root read releases exact ID/kind without replay");
+        }
+    }
+
     private static async Task NormalVariantChoices()
     {
+        await RootReadRecovery();
         // Independent strength dialog returns the existing model-choice contract. Exercise that
         // contract through the REAL normal Page preview/fingerprint/confirm/transport path;
         // native dialog gestures/rendering remain explicit doubles, not claimed as UI evidence.

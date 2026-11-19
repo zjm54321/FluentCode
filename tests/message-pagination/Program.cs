@@ -62,17 +62,32 @@ internal static partial class Program
             Check(backend.Requests.Count == 0 && page.HomeSwitchRequests.Count == 0 && page.MetadataApplications == 0,
                 "actual Home action denies without HTTP/navigation/optimism: " + denial);
         }
+        foreach (var action in new[] { OpenCodeHomeSessionAction.Delete, OpenCodeHomeSessionAction.Rename, OpenCodeHomeSessionAction.Archive })
+        foreach (var observation in new[] { "matched", "different", "failed" })
         {
-            var backend = new HomeBackend { Unknown = true }; using var client = backend.CreateClient(); var page = new OpenCodePage();
+            var backend = new HomeBackend { Unknown = true, ApplyUnknown = observation != "different", ReadFails = observation == "failed" };
+            using var client = backend.CreateClient(); var page = new OpenCodePage();
             page.TestActivate("ses_other", client, backend.CreateClient); page.TestAcceptHomeRoot("ses_root", "/remote/worktree", "actual root title");
-            page.HomeConfirmation = () => Task.FromResult<string?>("new title");
-            await page.TestRunHomeAction(7, "/remote/worktree", "ses_root", OpenCodeHomeSessionAction.Rename);
-            Check(backend.Mutations == 1 && backend.ListReads == 1 && await page.TestHomeComposerProtected("ses_root")
-                && page.TestHomeStatus?.Contains("结果未知") == true && page.TestHomeRootTitle("ses_root") == "actual root title",
-                "ambiguous actual consumer retains protection/explanation and does metadata-only refresh, no optimistic rename/replay");
+            if (action == OpenCodeHomeSessionAction.Delete) page.TestHomeSelected("ses_root");
+            page.HomeConfirmation = () => Task.FromResult<string?>(action == OpenCodeHomeSessionAction.Delete ? "ses_root" : "new title");
+            await page.TestRunHomeAction(7, "/remote/worktree", "ses_root", action);
+            var protectedRoot = await page.TestHomeComposerProtected("ses_root");
+            Check(backend.Mutations == 1 && backend.ListReads == 1 && protectedRoot == (observation == "failed")
+                && page.Notices.Last().Title.StartsWith(observation == "matched" ? "已" : observation == "different" ? "没有" : "不知道", StringComparison.Ordinal),
+                "lost root reply uses one authoritative yes/no/failure result and local notice, no replay/optimistic acceptance: " + action + "/" + observation
+                    + " mutations=" + backend.Mutations + " lists=" + backend.ListReads + " protected=" + protectedRoot + " status=" + page.TestHomeStatus);
+            if (observation != "failed") continue;
+            Check(page.HomeRecoveryReread is not null, "failed root read offers the existing-style read-again action");
+            await page.HomeRecoveryReread!();
+            Check(await page.TestHomeComposerProtected("ses_root") && backend.Mutations == 1, "failed Home reread keeps exact root protection and never resends");
+            backend.ReadFails = false;
+            await page.HomeRecoveryReread!();
+            Check(!await page.TestHomeComposerProtected("ses_root") && backend.Mutations == 1 && page.HomeRecoveryReread is null
+                && page.Notices.Last().Title.StartsWith("已", StringComparison.Ordinal), "successful Home reread settles exact root operation and replaces the unknown notice/dismisses the button");
         }
+        foreach (bool lost in new[] { false, true })
         {
-            var backend = new HomeBackend(); using var client = backend.CreateClient(); var page = new OpenCodePage();
+            var backend = new HomeBackend { Unknown = lost, ApplyUnknown = lost }; using var client = backend.CreateClient(); var page = new OpenCodePage();
             page.TestActivate("ses_other", client, backend.CreateClient); page.TestAcceptHomeRoot("ses_root", "/remote/worktree", "actual root title");
             page.HomeConfirmation = () => Task.FromResult<string?>("ses_root");
             var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -84,7 +99,7 @@ internal static partial class Program
             completion.SetResult(true); await started;
             Check(!await page.TestHomeComposerProtected("ses_root") && backend.Mutations == 1 && backend.ListReads == 0
                 && page.MetadataApplications == 0 && page.TestHomeRootTitle("ses_root") == "actual root title",
-                "started Home delete settles exact protection after reset without replay or stale row publication");
+                "started Home delete settles by known reply or an authoritative read after reset without replay or stale row publication: " + lost);
         }
         {
             var backend = new HomeBackend(); using var client = backend.CreateClient(); var page = new OpenCodePage();
@@ -105,7 +120,7 @@ internal static partial class Program
     {
         internal readonly List<string> Requests = new();
         internal int Mutations, ListReads;
-        internal bool Unknown;
+        internal bool Unknown, ApplyUnknown, ReadFails;
         internal Action? BeforeMutation;
         internal Task? HeldMutation;
         internal CancellationToken MutationToken;
@@ -123,7 +138,7 @@ internal static partial class Program
                 Mutations++; MutationToken = ct; BeforeMutation?.Invoke();
                 if (HeldMutation is { } held) await held;
                 Check(path == "/api/session/ses_root", "consumer mutates actual context root, not selected/hidden session");
-                if (Unknown) throw new HttpRequestException("offline");
+                if (Unknown && !ApplyUnknown) throw new HttpRequestException("offline");
                 if (request.Method == HttpMethod.Delete) _deleted = true;
                 else
                 {
@@ -135,10 +150,16 @@ internal static partial class Program
                     }
                     else _title = body.RootElement.GetProperty("title").GetString()!;
                 }
+                if (Unknown) throw new HttpRequestException("offline after effect");
                 return new HttpResponseMessage(HttpStatusCode.NoContent);
             }
             if (path == "/api/session") { ListReads++; return Json("{\"data\":[" + (_deleted ? "" : Info) + "],\"cursor\":{}}"); }
-            if (path == "/api/session/ses_root") return _deleted ? new(HttpStatusCode.NotFound) : Json("{\"data\":" + Info + "}");
+            if (path == "/api/session/ses_root")
+            {
+                if (ReadFails && Mutations > 0) return new(HttpStatusCode.InternalServerError);
+                return _deleted ? new(HttpStatusCode.NotFound) { Content = new StringContent("{\"_tag\":\"SessionNotFoundError\",\"message\":\"missing\",\"sessionID\":\"ses_root\"}", Encoding.UTF8, "application/json") }
+                    : Json("{\"data\":" + Info + "}");
+            }
             if (path.EndsWith("/message")) return Json("{\"data\":[{\"id\":\"msg_idle\",\"type\":\"idle\",\"time\":{\"created\":3},\"outcome\":\"succeeded\"}],\"cursor\":{}}");
             if (path == "/api/session/active") return Json("{\"data\":{}}");
             if (path.EndsWith("/permission") || path.EndsWith("/form") || path.EndsWith("/inbox")) return Json("{\"data\":[]}");

@@ -62,6 +62,7 @@ $sources = $openCode + @(
     (Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeTurnOutline.cs'),
     (Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeSessionControlCoordinator.cs'),
     (Join-Path $repo 'src/FluentCode/Services/OpenCode/OpenCodeOperationRecovery.cs'),
+    (Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeOperationRecoveryCopy.cs'),
     (Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeSessionTracking.cs'),
     (Join-Path $repo 'src/FluentCode/Services/Notifications/OpenCodePageSource.cs'),
     (Join-Path $repo 'src/FluentCode/Services/Notifications/OpenCodeExecutionProjection.cs'),
@@ -104,7 +105,7 @@ $builtinPath = Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.BuiltinActions
 $eventPath = Production-Path (Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.EventSync.cs')
 $extractions = @(@{ Path = $pagePath; Names = @('CreateOperationToken', 'SwitchToSessionAsync', 'NavigateToSessionAsync', 'UpdateEmptyState', 'RefreshMessagesAsync', 'StartAuxiliaryRead', 'PollTimer_Tick', 'CancelSessionOperations', 'OrderMessages', 'ObserveExecutionState', 'OnMessageHistoryGrown', 'MarkWorking', 'RefreshSessionsAsync', 'IsRootSession', 'RebuildSessionList') },
     @{ Path = "$repo/src/FluentCode/Pages/OpenCodePage.Home.cs"; Names = @('CreateHomeStatus', 'HomeEventCurrent', 'OwnsHome', 'RemoteChildDirectory', 'HomeSessionActionTargetCurrent', 'CopyHomeSessionId', 'OpenHomeSessionAsync', 'HomeChromeTimer_Tick', 'CanRefreshHome', 'UpdateHomeRefreshVisibility', 'RequestHomeCatchUp', 'StartHomeRefreshIfDue', 'HomeEventStreamConnected', 'RefreshHomeLiveAsync', 'OnHomeEventStreamConnected', 'OnHomeActiveSessionsAccepted', 'OnHomeSessionBecameInactive', 'MarkHomeMetadataDirty', 'MarkHomeCatalogDirty', 'OnHomeCatalogEvent', 'AcceptHomeCatalogRefresh') },
-    @{ Path = "$repo/src/FluentCode/Pages/OpenCodePage.HomeActions.cs"; Names = @('HomeActionOwner', 'CaptureHomeActionRoots', 'CanRequestHomeSessionAction', 'OwnsHomeAction', 'HomeActionRootCurrent', 'CanStartHomeAction', 'RunHomeSessionActionAsync', 'SetHomeActionStatus', 'InvalidateDeletedHomeSession', 'RefreshHomeActionMetadataAsync') },
+    @{ Path = "$repo/src/FluentCode/Pages/OpenCodePage.HomeActions.cs"; Names = @('HomeActionOwner', 'CaptureHomeActionRoots', 'CanRequestHomeSessionAction', 'OwnsHomeAction', 'HomeActionRootCurrent', 'CanStartHomeAction', 'RunHomeSessionActionAsync', 'SetHomeActionStatus', 'InvalidateDeletedHomeSession', 'RefreshHomeActionMetadataAsync', 'OwnsHomeOperationRecovery', 'ApplyHomeAcceptedOperation', 'ShowHomeOperationRecovery', 'RereadHomeSessionOperationAsync') },
     @{ Path = "$repo/src/FluentCode/Pages/OpenCodePage.ComposerLayout.cs"; Names = @('ConversationColumn', 'ConversationScrollBarLeft') },
     @{ Path = $builtinPath; Names = @('ResetAcceptedHistoryProjection') },
     @{ Path = "$repo/src/FluentCode/Pages/OpenCodePage.AgentTree.cs"; Names = @('OnAgentTreeEvent', 'RenderAgentTree', 'MergeAgentTreeShell') },
@@ -116,7 +117,7 @@ foreach ($extraction in $extractions) {
         $matches = [regex]::Matches($text, ('(?m)^    (?:private|internal|partial) [^\r\n]*\b' + $name + '\('))
         if ($BaseRegression -and $matches.Count -eq 0 -and $name -in @('HomeChromeTimer_Tick', 'CanRefreshHome', 'UpdateHomeRefreshVisibility', 'RequestHomeCatchUp',
             'StartHomeRefreshIfDue', 'HomeEventStreamConnected', 'RefreshHomeLiveAsync', 'OnHomeEventStreamConnected', 'OnHomeActiveSessionsAccepted', 'OnHomeSessionBecameInactive', 'MarkHomeMetadataDirty', 'MarkHomeCatalogDirty', 'OnHomeCatalogEvent', 'AcceptHomeCatalogRefresh',
-            'OnMessageHistoryGrown')) { continue } # A partial hook the wave base does not implement: its call compiles to nothing there.
+            'OnMessageHistoryGrown', 'OwnsHomeOperationRecovery', 'ApplyHomeAcceptedOperation', 'ShowHomeOperationRecovery', 'RereadHomeSessionOperationAsync')) { continue } # New helpers are not injected into the wave base.
         if ($matches.Count -ne 1) { throw "Missing/ambiguous production member: $name" }
         $start = $matches[0].Index
         $opening = $text.IndexOf('{', $start); $arrow = $text.IndexOf('=>', $start)
@@ -163,6 +164,7 @@ using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Services.OpenCode;
+using RetainedSessionOperation = FluentCode.Services.Notifications.RetainedSessionOperation;
 using OpenCodePageSource = FluentCode.Services.Notifications.OpenCodePageSource;
 using SessionControlKind = FluentCode.Services.Notifications.SessionControlKind;
 using Windows.ApplicationModel.DataTransfer;
