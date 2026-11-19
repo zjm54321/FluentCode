@@ -169,6 +169,7 @@ internal static class Program
             ContractGapTests.Run(repo, Require);
             TableLayoutTests.Run(repo, Require);
             LayoutEngineTests.Run(repo, Require);
+            CardWidthTests.Run(repo, Require);
             await MediaAndMapChromeTests.Run(repo, Require);
             await AutoLoadTests.Run(repo, Require);
             foreach (var source in new[] { "http://example.org/a.mp4", "file:///a.mp4", "https://user:secret@example.org/a.mp4", "javascript:alert(1)" }) Require(!NativeUiMediaPolicy.Https(source), "Media disallows non-HTTPS and credential URLs");

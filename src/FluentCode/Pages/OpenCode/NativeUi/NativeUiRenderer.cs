@@ -31,9 +31,15 @@ internal sealed partial class NativeUiRenderer : IDisposable
     private NativeUiElement? _lastRoot;
     private bool _disposed;
     internal FrameworkElement Element => _root;
+    /// <summary>
+    /// The card's width class in DIP (NativeUiCardWidth), from the models rendered so far. Content that changes when
+    /// the reader clicks may ask for a wider card; a card never gets narrower under his eyes. A new source is a new
+    /// renderer and starts again.
+    /// </summary>
+    internal int Class { get; private set; }
     internal NativeUiRenderer(NativeUiRuntime runtime)
     {
-        _runtime = runtime; NativeUiTheme.Host(_root); _runtime.OpenUrl = ConfirmUrlAsync;
+        _runtime = runtime; _runtime.OpenUrl = ConfirmUrlAsync;
         _root.ActualThemeChanged += (_, _) => _root.DispatcherQueue.TryEnqueue(() =>
         {
             if (_disposed || _lastRoot is not { } root) return;
@@ -57,7 +63,7 @@ internal sealed partial class NativeUiRenderer : IDisposable
     {
         _lastRoot = root;
         _seen.Clear(); _budget = new(NativeUiCatalog.Default.Limits);
-        NativeUiTheme.Surface(_root, root);
+        NativeUiTheme.Surface(_root, root); Class = NativeUiCardWidth.Grow(Class, root, NativeUiMetrics.Current);
         var element = Node(root, "root", 0);
         if (!ReferenceEquals(_root.Child, element)) { Detach(element); _root.Child = element; }
         foreach (var key in _visuals.Keys.Where(key => !_seen.Contains(key)).ToArray()) { var old = _visuals[key]; old.Disposed = true; old.Cleanup?.Invoke(); _visuals.Remove(key); }

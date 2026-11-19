@@ -146,8 +146,9 @@ internal static class NativeUiTableLayout
     /// <summary>Estimates run a little wide, so a column judged to fit on one line does.</summary>
     private const double Margin = 1.05;
 
-    // The estimated one-line width of a cell's content and whether it can wrap.
-    private static (double Width, bool Wraps) Content(object? value)
+    // The estimated one-line width of a cell's content and whether it can wrap. The card's width class reads it too
+    // (NativeUiCardWidth), so a text has one estimate.
+    internal static (double Width, bool Wraps) Content(object? value)
     {
         if (value is not NativeUiElement element) return (TextWidth(CellText(value), 14), true);
         string Prop(string name) => NativeUiValues.Text(element.Props.GetValueOrDefault(name));

@@ -53,6 +53,16 @@ internal interface INativeUiMetrics
     int GridGap { get; }
     /// <summary>Gap between the items of a Carousel without an author's gap.</summary>
     int CarouselGap { get; }
+    /// <summary>
+    /// The three widths a card can have, its frame included. The content chooses between them
+    /// (<see cref="NativeUiCardWidth"/>); a card is never wider than the transcript column either. Compact: a form,
+    /// short text, a few buttons.
+    /// </summary>
+    int CardCompact { get; }
+    /// <summary>Medium: prose, a chart, a map, a picture, a table of a few columns.</summary>
+    int CardMedium { get; }
+    /// <summary>Wide: the whole transcript column. A wide table, a carousel, columns side by side.</summary>
+    int CardWide { get; }
     /// <summary>Padding of the card's own frame, each side.</summary>
     int CardPadding { get; }
     /// <summary>Padding of a Card inside the card, each side, without an author's padding.</summary>
@@ -83,7 +93,8 @@ internal static class NativeUiMetrics
 /// <summary>
 /// The numbers cards have in 1.2611.26: 12 between any two blocks, 8 in a Row, the three button heights, and the
 /// two floors of a Row (48 for text, 120 for a field). With these
-/// a change of the layout code changes the arrangement only.
+/// a change of the layout code changes the arrangement only. The card's three widths are 480 and 808 as before,
+/// and 640 between them.
 /// </summary>
 internal sealed class NativeUiDefaultMetrics : INativeUiMetrics
 {
@@ -91,6 +102,9 @@ internal sealed class NativeUiDefaultMetrics : INativeUiMetrics
     public int RowGap => 8;
     public int GridGap => 12;
     public int CarouselGap => 12;
+    public int CardCompact => 480;
+    public int CardMedium => 640;
+    public int CardWide => 808;
     public int CardPadding => 16;
     public int NestedPadding => 12;
     public int RowTextMin => 48;

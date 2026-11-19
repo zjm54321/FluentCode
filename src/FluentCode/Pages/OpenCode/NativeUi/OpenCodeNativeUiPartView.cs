@@ -13,7 +13,8 @@ namespace FluentCode.Pages.OpenCode;
 
 internal sealed class OpenCodeNativeUiPartView : IDisposable
 {
-    private readonly StackPanel _root = new();
+    // As wide as the card's class allows and never wider than the transcript column: see NativeUiCardHost.
+    private readonly NativeUiCardHost _root = new();
     private readonly TextBlock _status = new();
     private readonly NativeUiCatalog _catalog = NativeUiCatalog.Default;
     private NativeUiRuntime? _runtime;
@@ -27,7 +28,9 @@ internal sealed class OpenCodeNativeUiPartView : IDisposable
     internal NativeUiRenderer? Renderer => _renderer;
     internal Func<NativeUiAssistantRequest, Task<NativeUiHostResult>>? ToAssistant { get; set; }
     internal Func<string, Task<NativeUiHostResult>>? OpenBrowser { get; set; }
-    internal OpenCodeNativeUiPartView() { NativeUiTheme.Host(_root); _root.Spacing = NativeUiTheme.Gap(2); _root.Tag = this; }
+    internal OpenCodeNativeUiPartView() { _root.Spacing = NativeUiTheme.Gap(2); _root.Tag = this; }
+    // The placeholder and the notice are as wide as the narrowest card.
+    private void Compact() => _root.Class = NativeUiMetrics.Current.CardCompact;
     internal void Update(OpenCodeContentPart part)
     {
         if (_partId != part.Id) { ClearRuntime(); _source = null; _partId = part.Id; }
@@ -37,7 +40,7 @@ internal sealed class OpenCodeNativeUiPartView : IDisposable
     {
         if (_disposed) return;
         var input = NativeUiToolInput.Read(state, _catalog.Limits);
-        if (input.Streaming) { ClearRuntime(); _source = null; if (_title != input.Title || _root.Children.Count != 1 || _root.Children[0] is not FrameworkElement { Tag: NativeUiTheme.PlaceholderTag }) { _root.Children.Clear(); _root.Children.Add(NativeUiTheme.Placeholder(input.Title)); } _title = input.Title; return; }
+        if (input.Streaming) { ClearRuntime(); _source = null; if (_title != input.Title || _root.Children.Count != 1 || _root.Children[0] is not FrameworkElement { Tag: NativeUiTheme.PlaceholderTag }) { _root.Children.Clear(); _root.Children.Add(NativeUiTheme.Placeholder(input.Title)); } Compact(); _title = input.Title; return; }
         if (input.Error is { } inputError) { Error(inputError); return; }
         if (_runtime is not null && input.Source == _source && input.Title == _title) return; // Tool progress/success must not reset local state.
         ClearRuntime(); _source = input.Source; _title = input.Title;
@@ -69,6 +72,8 @@ internal sealed class OpenCodeNativeUiPartView : IDisposable
             var root = _runtime.EvaluateRoot();
             if (root is null) { Error("root 当前没有得到组件"); return; }
             _renderer.Render(root);
+            // The class comes from the model that was just rendered, so the width is set before the first measure.
+            _root.Class = _renderer.Class;
             _status.Text = string.Join(" · ", new[] { _runtime.Unsupported.Count > 0 ? "未支持：" + string.Join(", ", _runtime.Unsupported) : "", _runtime.Status }.Where(text => text.Length > 0));
             _status.Visibility = _status.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             NativeUiTheme.Text(_status, new("Caption", new Dictionary<string, object?>()));
@@ -82,6 +87,7 @@ internal sealed class OpenCodeNativeUiPartView : IDisposable
         // would close and open again in front of the reader and be announced a second time.
         var text = NativeUiToolInput.Compact(message);
         if (_root.Children.Count == 1 && _root.Children[0] is InfoBar { Content: TextBlock { Text: var shown } } && shown == text) return;
+        Compact();
         _root.Children.Clear(); _root.Children.Add(NativeUiTheme.Notice("交互卡片无法渲染", text, error: true));
     }
     private void ClearRuntime()

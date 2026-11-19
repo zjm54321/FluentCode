@@ -73,9 +73,9 @@ public partial class App
             foreach (var name in demos.Concat(new[] { "error", "streaming" }))
             {
                 timeline.ClearMessages();
-                // The renderer decides compact/wide from component names; leave all catalog demos room for 808px.
+                // The card chooses its own width from its content (NativeUiCardWidth); leave all catalog demos room for the widest.
                 var wide = name is not ("calculator" or "budget" or "assistant" or "form" or "error" or "streaming");
-                surface.Width = (wide ? NativeUiTheme.WideWidth : NativeUiTheme.MaximumWidth) + 48;
+                surface.Width = (wide ? NativeUiMetrics.Current.CardWide : NativeUiTheme.MaximumWidth) + 48;
                 var source = name is "error" or "streaming" ? "" : File.ReadAllText(Path.Combine(fixtures, "demo-" + name + ".oui"));
                 var input = name == "error"
                     ? JsonSerializer.SerializeToElement(new { status = "error", error = new { message = "示例诊断：卡片输入不完整。请检查 source 后重试。" } })
@@ -260,15 +260,15 @@ public partial class App
                 await CaptureNativeUiPngAsync(surface, Path.Combine(root, file));
                 if (name == "dashboard")
                 {
-                    var renderer = ((StackPanel)view.Element).Children[0] as FrameworkElement;
-                    if (renderer is null || Math.Abs(renderer.ActualWidth - NativeUiTheme.WideWidth) > 1) throw new InvalidOperationException("Wide native card must render at 808px, actual: " + renderer?.ActualWidth);
+                    var renderer = ((Panel)view.Element).Children[0] as FrameworkElement; var cardClass = view.Renderer?.Class ?? 0;
+                    if (renderer is null || cardClass <= NativeUiMetrics.Current.CardCompact || Math.Abs(renderer.ActualWidth - cardClass) > 1) throw new InvalidOperationException("The dashboard card must be wider than a compact card and exactly as wide as its class (" + cardClass + "), actual: " + renderer?.ActualWidth);
                     var table = Descendants(timeline).OfType<WinUI.TableView.TableView>().Single();
                     if (!Descendants(table).OfType<TextBlock>().Any(text => text.Text == "团队版") || !Descendants(table).OfType<TextBlock>().Any(text => text.Text == "增长")) throw new InvalidOperationException("Native table scalar/component cells are empty.");
                     var chart = Descendants(timeline).OfType<LiveChartsCore.SkiaSharpView.WinUI.CartesianChart>().Single();
                     if (!chart.Series.OfType<LiveChartsCore.SkiaSharpView.StackedColumnSeries<double>>().Any(series => series.Values?.Any(value => value > 0) is true)) throw new InvalidOperationException("Native chart numeric series are empty.");
                 }
                 else if (name == "mixed" && Descendants(timeline).OfType<Microsoft.UI.Xaml.Shapes.Path>().Single().Data is null) throw new InvalidOperationException("Native numeric SVG path did not materialize.");
-                records.Add(new { program = name, theme = theme.ToString(), png = file, surfaceWidth = surface.ActualWidth, cardWidth = ((StackPanel)view.Element).Children[0].ActualSize.X, state = view.Runtime!.State, assetRequests, tileRequests });
+                records.Add(new { program = name, theme = theme.ToString(), png = file, surfaceWidth = surface.ActualWidth, cardWidth = ((Panel)view.Element).Children[0].ActualSize.X, state = view.Runtime!.State, assetRequests, tileRequests });
             }
         }
         File.WriteAllText(Path.Combine(root, "demos.json"), JsonSerializer.Serialize(new { parser = "lang-core 1.1.0 C# port", offline = true, captures = records, assistantIntents = sent }, new JsonSerializerOptions { WriteIndented = true }));
