@@ -290,7 +290,7 @@ internal static class Program
             var tileSource = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/NativeUi/NativeUiRenderer.Controls.cs"));
             Require(tileSource.Contains("new NativeUiPressableButton { Content = tileContent }") && !themeSource.Contains("TileTemplate")
                 && !themeSource.Contains("foreach (var button in panel.Children.OfType<Button>()) button.HorizontalAlignment = HorizontalAlignment.Stretch;")
-                && themeSource.Contains("node.TypeName == \"IconButton\" ? \"outline\" : \"solid\""), "Pressable paints its tile; Row buttons keep natural width unless block; IconButton defaults to outline");
+                && themeSource.Contains("var variant = String(node, \"variant\") is { Length: > 0 } named ? named : \"outline\";"), "Pressable paints its tile; Row buttons keep natural width unless block; Button and IconButton default to outline");
             var flexSource = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/NativeUi/NativeUiFlexPanel.cs"));
             Require(flexSource.Contains("internal sealed partial class NativeUiBoxHost : Panel") && flexSource.Contains("NativeUiStyleMath.FlexShares(")
                 && flexSource.Contains("!cell.FixedCross ? lineCross"), "Box percent lengths resolve against the parent and sized Boxes do not stretch");

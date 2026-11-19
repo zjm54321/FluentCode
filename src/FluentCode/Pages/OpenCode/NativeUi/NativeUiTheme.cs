@@ -45,7 +45,6 @@ internal static class NativeUiTheme
     private static readonly ConditionalWeakTable<FrameworkElement, string> AppliedAliases = new();
     private static readonly ConditionalWeakTable<FrameworkElement, FitState> Fits = new();
     private static readonly ConditionalWeakTable<Slider, SliderParts> Sliders = new();
-    private static readonly ConditionalWeakTable<Button, KeycapState> Keycaps = new();
     private static readonly object Marker = new();
     private static bool? _palette;
     private static bool Palette => _palette ??= RegisterPalette();
@@ -341,48 +340,36 @@ internal static class NativeUiTheme
         button.Padding = new Thickness(inset.Left, inset.Top, inset.Right, inset.Bottom);
         button.MinHeight = NativeUiTokens.ControlHeight;
     }
-    internal static void Button(Button button, NativeUiElement node)
+    /// <summary>
+    /// The Button and IconButton components. <paramref name="key"/>: the button is a key of a keypad
+    /// (<see cref="NativeUiTokens.Keypad"/>).
+    /// </summary>
+    internal static void Button(Button button, NativeUiElement node, bool key = false)
     {
-        // OIU: Button defaults to solid, IconButton to outline.
-        var variant = String(node, "variant") is { Length: > 0 } named ? named : node.TypeName == "IconButton" ? "outline" : "solid";
+        // A button is the standard button unless the card says otherwise; the accent is for "solid" alone.
+        var variant = String(node, "variant") is { Length: > 0 } named ? named : "outline";
         var color = String(node, "color");
-        var size = String(node, "size");
+        var size = NativeUiTokens.ButtonOf(String(node, "size"), key);
         button.Style = variant == "solid" ? Style("AccentButtonStyle") : null;
         button.CornerRadius = Application.Current.Resources.TryGetValue("ControlCornerRadius", out var radius) && radius is CornerRadius corner ? corner : new CornerRadius(SmallRadius);
         Aliases(button, variant + ":" + color, ButtonAliases(variant, color));
         var block = Flag(node, "block");
         button.HorizontalAlignment = block ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         button.VerticalAlignment = VerticalAlignment.Center;
-        // Explicit OIU sizes win. Unspecified short-label keypad keys follow their column width.
-        var keycap = size.Length == 0 && node.TypeName == "Button" && button.Content is string label && label.Length is > 0 and <= 2;
-        (button.MinHeight, button.Padding, button.FontSize) = keycap ? (40d, new Thickness(0), 16d) : size switch
-        {
-            "sm" => (32d, new Thickness(8, 4, 8, 4), 12d),
-            "lg" => (48d, new Thickness(16, 12, 16, 12), 14d),
-            _ => (40d, new Thickness(11, 8, 11, 8), 14d),
-        };
-        if (!Keycaps.TryGetValue(button, out var sizing))
-        {
-            sizing = new(); Keycaps.Add(button, sizing);
-            var owned = sizing; button.SizeChanged += (_, _) => SizeKeycap(button, owned);
-        }
-        sizing.Adaptive = keycap; SizeKeycap(button, sizing);
+        // The height is the minimum height; the padding never adds up to more (NativeUiTokens, control metrics).
+        button.MinHeight = size.Height; button.FontSize = size.Text.Size;
+        button.Padding = new Thickness(size.Padding.Left, size.Padding.Top, size.Padding.Right, size.Padding.Bottom);
         if (node.TypeName == "IconButton")
         {
             button.MinWidth = button.MinHeight; button.Padding = new Thickness(0);
             button.HorizontalContentAlignment = HorizontalAlignment.Center;
+            if (button.Content is FontIcon glyph) glyph.FontSize = size.Icon;
         }
         if (button.Content is StackPanel panel)
         {
-            panel.Spacing = size == "sm" ? 6 : 8; panel.VerticalAlignment = VerticalAlignment.Center;
-            foreach (var icon in panel.Children.OfType<FontIcon>()) { icon.FontSize = size == "sm" ? 12 : 16; icon.VerticalAlignment = VerticalAlignment.Center; }
+            panel.Spacing = size.IconGap; panel.VerticalAlignment = VerticalAlignment.Center;
+            foreach (var icon in panel.Children.OfType<FontIcon>()) { icon.FontSize = size.Icon; icon.VerticalAlignment = VerticalAlignment.Center; }
         }
-    }
-    private sealed class KeycapState { internal bool Adaptive; }
-    private static void SizeKeycap(Button button, KeycapState state)
-    {
-        if (state.Adaptive && button.Parent is Grid && button.ActualWidth > 0)
-            button.MinHeight = Math.Clamp(button.ActualWidth * 0.8, 40, 56);
     }
     private static (string Key, string Color, double Opacity)[] States(string prefix, string part, string rest, double restOpacity, string over, double overOpacity, string pressed, double pressedOpacity, string disabled)
         => new[] { (prefix + part, rest, restOpacity), (prefix + part + "PointerOver", over, overOpacity), (prefix + part + "Pressed", pressed, pressedOpacity), (prefix + part + "Disabled", disabled, 1d) };

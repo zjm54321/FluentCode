@@ -18,6 +18,17 @@ internal sealed partial class NativeUiRenderer
     private Brush ComponentBrush(string token, bool background = false) => NativeUiTheme.Brush(token, background, _root.ActualTheme);
     /// <summary>The brush of a role of <see cref="NativeUiTokens"/> in the card's theme; a card's own colour tokens go through ComponentBrush.</summary>
     private Brush RoleBrush(string resource) => NativeUiTheme.Role(resource, _root.ActualTheme);
+    /// <summary>
+    /// Whether the visual with this key is a key of a keypad. Its container is the nearest visual whose key begins
+    /// its own (a container names its children's paths after itself) and already holds this pass's model when a
+    /// child is applied; what a keypad is, the model alone says (<see cref="NativeUiTokens.Keypad"/>).
+    /// </summary>
+    private bool InKeypad(string key)
+    {
+        for (var cut = key.LastIndexOf('/'); cut > 0; cut = key.LastIndexOf('/', cut - 1))
+            if (_visuals.TryGetValue(key[..cut], out var above)) return NativeUiTokens.Keypad(above.Model);
+        return false;
+    }
     // The high contrast scheme in use, or empty. Read on demand, no event is subscribed: turning high contrast on
     // does not raise ActualThemeChanged (microsoft/microsoft-ui-xaml, tag winui3/release/2.6.5,
     // src/dxaml/xcp/core/core/elements/framework.cpp, RaiseActiveThemeChangedEventIfChanging), so a component that

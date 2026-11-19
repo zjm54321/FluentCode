@@ -459,12 +459,15 @@ internal static class NativeUiCoreTests
             && theme.Contains("Typography.SetNumeralAlignment(input, number ? FontNumeralAlignment.Tabular : FontNumeralAlignment.Normal);"),
             "Numbers are tabular where they stand in a column (table cells, the timer, list markers, the slider's value, number inputs) and proportional in titles, running text and buttons");
         var mapSource = Source(NativeUiFolder + "/NativeUiRenderer.Map.cs");
-        Check(NativeUiTokens.TextButtonPadding == new NativeUiTokens.Inset(11, 4, 11, 6) && NativeUiTokens.ControlHeight == 32
-            && NativeUiTokens.TextButtonPadding.Top + NativeUiTokens.Body.Line + NativeUiTokens.TextButtonPadding.Bottom + 2 == NativeUiTokens.ControlHeight
+        const double borderRoom = 8d / 3; // a border of 1 DIP is drawn two pixels wide at 150 %, above and below
+        var textButton = NativeUiTokens.TextButtonPadding;
+        Check(textButton == new NativeUiTokens.Inset(11, 3, 11, 5) && NativeUiTokens.ControlHeight == 32
+            && textButton.Top + NativeUiTokens.Body.Line + textButton.Bottom + borderRoom < NativeUiTokens.ControlHeight
+            && 1 + textButton.Top + (NativeUiTokens.ControlHeight - 2 - textButton.Top - textButton.Bottom - NativeUiTokens.Body.Line) / 2 + 4 * NativeUiTokens.Body.Line / 5 == 21
             && theme.Contains("button.Padding = new Thickness(inset.Left, inset.Top, inset.Right, inset.Bottom);") && theme.Contains("button.MinHeight = NativeUiTokens.ControlHeight;")
             && components.Contains("var trigger = new Button { Content = triggerContent }; NativeUiTheme.TextButton(trigger);")
             && mapSource.Contains("HorizontalAlignment = HorizontalAlignment.Stretch }; NativeUiTheme.TextButton(choose);"),
-            "A stock button that holds a line of the ramp (the Popover's trigger, a place of the Map) stays a control of 32: padding 11,4,11,6 and its border around a line of 20, and never lower");
+            "A stock button that holds a line of the ramp (the Popover's trigger, a place of the Map) is a control of 32 by its minimum height: padding 11,3,11,5 leaves room for a line of 20 and the border at any scale, and puts the baseline 21 below the top, where a stock button has its label's");
         static string StrongText(string? name) { var strong = NativeUiTokens.StrongOf(name); return strong.Name + " " + strong.Weight.ToString(CultureInfo.InvariantCulture) + " " + (strong.Family ?? "-"); }
         Check(NativeUiTokens.StrongFamily == "Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI"
             && StrongText("a") == "a 700 " + NativeUiTokens.StrongFamily && StrongText("b") == "b 600 " + NativeUiTokens.StrongFamily && StrongText("c") == "c 650 " + NativeUiTokens.StrongFamily
@@ -477,6 +480,45 @@ internal static class NativeUiCoreTests
             && theme.Contains("text.FontWeight = StrongWeight;") && theme.Contains("text.FontWeight = strong ? StrongWeight :") && theme.Contains("run.FontWeight = StrongWeight;")
             && Occurrences(theme, "FontWeights.SemiBold") == 1,
             "Headings, Text with weight semibold and inline bold share the one strong weight; its family is named only beside the app's default body font; the table header is the theme's only other semibold");
+
+        // ---------------------------------------------------------------- Buttons (NativeUiTokens)
+        static string SizeText(NativeUiTokens.ButtonSize size) => string.Join(" ", new[] { size.Height, size.Padding.Left, size.Padding.Top, size.Padding.Right, size.Padding.Bottom, size.Text.Size, size.Icon, size.IconGap }.Select(value => value.ToString(CultureInfo.InvariantCulture)));
+        Check(SizeText(NativeUiTokens.ButtonSmall) == "24 8 2 8 3 12 12 6" && SizeText(NativeUiTokens.ButtonDefault) == "32 11 4 11 5 14 16 8"
+            && SizeText(NativeUiTokens.ButtonLarge) == "40 16 8 16 9 14 16 8" && SizeText(NativeUiTokens.ButtonKey) == "40 4 8 4 9 14 16 8",
+            "A button is 24, 32 or 40 high (sm, default, lg) and a key of a keypad 40; its text is 12 for sm and 14 else, its icon 12 for sm and 16 else");
+        Check(new[] { NativeUiTokens.ButtonSmall, NativeUiTokens.ButtonDefault, NativeUiTokens.ButtonLarge, NativeUiTokens.ButtonKey }.All(size => size.Height % 4 == 0
+                && size.Padding.Top + size.Text.Line + size.Padding.Bottom + borderRoom < size.Height && size.Padding.Bottom - size.Padding.Top == 1 && size.Padding.Left == size.Padding.Right),
+            "A button's height is its minimum height: the padding leaves room under it for a whole line of the label's step and the border at any scale, and is one more below than above, which centres the label where the stock padding does");
+        Check(NativeUiTokens.ButtonOf("sm") == NativeUiTokens.ButtonSmall && NativeUiTokens.ButtonOf("lg") == NativeUiTokens.ButtonLarge && NativeUiTokens.ButtonOf("") == NativeUiTokens.ButtonDefault
+            && NativeUiTokens.ButtonOf("md") == NativeUiTokens.ButtonDefault && NativeUiTokens.ButtonOf("huge") == NativeUiTokens.ButtonDefault && NativeUiTokens.ButtonOf("", key: true) == NativeUiTokens.ButtonKey
+            && NativeUiTokens.ButtonOf("sm", key: true) == NativeUiTokens.ButtonSmall && NativeUiTokens.ButtonOf("md", key: true) == NativeUiTokens.ButtonDefault,
+            "The size a card names wins; without one a key of a keypad is 40 high and every other button the control height");
+        static NativeUiElement Key(object? label, params (string Name, object? Value)[] props)
+        { var all = new Dictionary<string, object?> { ["label"] = label }; foreach (var (name, value) in props) all[name] = value; return new NativeUiElement("Button", all); }
+        static NativeUiElement Holder(string type, params object?[] children) => new(type, new Dictionary<string, object?> { ["children"] = children });
+        Check(NativeUiTokens.Keypad(Holder("Grid", Key("M+"), Key("MR"), Key("存"), Key("归零"), Key(7d)))
+            && NativeUiTokens.Keypad(Holder("Grid", new object?[] { Key("7"), Key("8") }, null, Key("÷")))
+            && NativeUiTokens.Keypad(Holder("Grid", Key("\u2716\uFE0F"), Key("\U0001F9EE")))
+            && NativeUiTokens.Keypad(Holder("Grid", Key("=", ("variant", "solid"), ("block", true)))),
+            "A keypad is a Grid that holds nothing but Buttons with a label of one or two characters, whatever their variant; lists inside it count as their items and a character is a text element");
+        Check(!NativeUiTokens.Keypad(Holder("Grid", Key("7"), Key("清空存储"))) && !NativeUiTokens.Keypad(Holder("Grid", Key("7"), Key("sin")))
+            && !NativeUiTokens.Keypad(Holder("Grid", Key("7"), Key("8", ("size", "lg")))) && !NativeUiTokens.Keypad(Holder("Grid", Key("7"), Key("8", ("icon", "add"))))
+            && !NativeUiTokens.Keypad(Holder("Grid", Key("7"), Holder("Row", Key("8")))) && !NativeUiTokens.Keypad(Holder("Grid", Key("7"), "8"))
+            && !NativeUiTokens.Keypad(Holder("Grid", Key("7"), Key(""))) && !NativeUiTokens.Keypad(Holder("Grid")) && !NativeUiTokens.Keypad(new NativeUiElement("Grid", new Dictionary<string, object?>()))
+            && !NativeUiTokens.Keypad(Holder("Row", Key("确定"), Key("取消"))) && !NativeUiTokens.Keypad(Holder("Col", Key("7"), Key("8"))),
+            "One longer label, a size, an icon, anything that is not a Button, or no key at all, and a Grid is no keypad; a Row of 确定 and 取消 never is");
+        var buttonCase = Between(theme, "internal static void Button(Button button, NativeUiElement node, bool key = false)", "private static (string Key, string Color, double Opacity)[] States(");
+        Check(buttonCase.Contains("var variant = String(node, \"variant\") is { Length: > 0 } named ? named : \"outline\";")
+            && buttonCase.Contains("button.Style = variant == \"solid\" ? Style(\"AccentButtonStyle\") : null;") && Occurrences(theme, "AccentButtonStyle") == 1,
+            "A Button without a variant is the standard button, as an IconButton is; the accent style is drawn for solid alone");
+        Check(buttonCase.Contains("var size = NativeUiTokens.ButtonOf(String(node, \"size\"), key);") && buttonCase.Contains("button.MinHeight = size.Height; button.FontSize = size.Text.Size;")
+            && buttonCase.Contains("button.Padding = new Thickness(size.Padding.Left, size.Padding.Top, size.Padding.Right, size.Padding.Bottom);")
+            && buttonCase.Contains("if (button.Content is FontIcon glyph) glyph.FontSize = size.Icon;") && buttonCase.Contains("panel.Spacing = size.IconGap;")
+            && !buttonCase.Contains("SizeChanged") && !theme.Contains("Keycap") && !theme.Contains("ActualWidth * 0.8"),
+            "The Button's height, padding, text and icon sizes come from the tokens, and nothing writes a button's height after its width");
+        Check(renderer.Contains("NativeUiTheme.Button(button, node, InKeypad(key));") && controlSource.Contains("NativeUiTheme.Button(iconButton, node);")
+            && components.Contains("if (_visuals.TryGetValue(key[..cut], out var above)) return NativeUiTokens.Keypad(above.Model);"),
+            "A Button asks the model of the container above it whether it is a key of a keypad; an IconButton is never one");
 
         Console.WriteLine($"PASS native-ui core: airspace lease contract, InfoBar error card, monospace font route and card geometry; {checks} checks");
     }
