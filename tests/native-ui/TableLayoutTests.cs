@@ -32,21 +32,25 @@ internal static class TableLayoutTests
         // Ten full-width characters at 14 DIP are 140 wide, plus 16 + 12 padding and the cell's 4.
         require(specs[0].Natural is >= 172 and <= 190, "A column of ten Chinese characters is estimated at about 180 DIP, got " + specs[0].Natural);
         require(specs[2].Natural > 600, "The long column would need more than 600 DIP on one line, got " + specs[2].Natural);
-        var plan = Layout.Plan(specs, 774 - Layout.Slack);
+        var plan = Layout.Plan(specs, 600);
         require(plan.All(width => width.Planned), "Every column of a table nobody resized is planned");
         require(plan[0].Auto && plan[1].Auto && plan[3].Auto, "Short text, numbers and badges get the width of their content");
         require(!plan[2].Auto && plan[2].Star > 0 && plan[2].Min == Layout.Floor, "The long column takes the rest and wraps, at least 96 DIP wide");
-        var rest = 774 - Layout.Slack - specs[0].Natural - specs[1].Natural - specs[3].Natural;
-        require(rest > 742 / 4.0 * 1.7, "The long column gets at least 1.7 times the quarter it had before, got " + rest);
+        // At the card's full width the same table fits once the long column is capped: nothing shares, the table is
+        // as wide as its columns and the long text wraps inside 320.
+        var full = Layout.Plan(specs, 774 - Layout.Slack);
+        require(full.All(width => width.Auto) && Layout.Hugs(full) && !Layout.Hugs(plan), "A table that fits with its long column capped hugs its columns; one that does not fit fills");
+        require(full[2].Max == Layout.Cap && full[0].Max == Layout.Cap && full[1].Max == 0 && full[3].Max == 0, "Only text columns are capped, at 320");
+        require(Layout.Preferred(specs[2]) == Layout.Cap && Layout.Preferred(specs[0]) == specs[0].Natural && Layout.Preferred(specs[1]) == specs[1].Natural, "A column asks for its content, a text column for at most 320");
 
-        // Everything fits: the text columns spread over the card in proportion, the others keep their content width.
+        // Everything fits: every column is as wide as its content, whatever is in it. Nothing is stretched.
         var small = Specs(["名称", "数量", "状态"], [["苹果", 3d, Badge("有货")], ["西瓜和哈密瓜", 12d, Badge("缺货")]]);
         var fits = Layout.Plan(small, 742);
-        require(!fits[0].Auto && fits[1].Auto && fits[2].Auto, "When all columns fit, the text column fills the room that is left");
+        require(fits.All(width => width.Auto) && Layout.Hugs(fits), "When all columns fit, no column takes the room that is left");
         var twoText = Layout.Plan(Specs(["甲", "乙"], [["短", "这一列的文字长一些"]]), 742);
-        require(!twoText[0].Auto && !twoText[1].Auto && twoText[1].Star > twoText[0].Star, "Text columns that fit share the room in proportion to their text");
+        require(twoText.All(width => width.Auto && width.Max == Layout.Cap), "Text columns that fit are as wide as their text");
         var numbers = Layout.Plan(Specs(["一月", "二月"], [[1d, 2d], [30d, 4000d]]), 742);
-        require(numbers.All(width => !width.Auto && width.Min > 0), "A table of numbers only still fills the card, and no number column gets narrower than its content");
+        require(numbers.All(width => width.Auto && width.Max == 0), "A table of numbers only is as wide as its numbers");
 
         // Two long columns share; a short one beside them keeps its line.
         var two = Specs(["项", "原因", "做法"], [["一", new string('因', 60), new string('做', 30)]]);
@@ -58,17 +62,19 @@ internal static class TableLayoutTests
         // A badge among sentences: the wrapping column never gets narrower than the badge.
         var mixed = Layout.Measure("说明", [new string('字', 80), Badge("这是一个比较长的徽标文字")], 0, 1);
         require(mixed.Kind == Layout.Kind.Text && mixed.Floor > Layout.Floor, "A wrapping column keeps room for the widest component in it");
+        var wide = mixed with { Floor = 400 };
+        require(Layout.Preferred(wide) == 400 && Layout.Plan([wide], 742)[0].Max == 400, "The cap of a text column gives way to something in it that cannot wrap and is wider");
 
         // A column the user resized keeps its width; the others plan with what is left.
         var resized = specs.ToArray(); resized[0] = resized[0] with { Taken = 300 };
-        var after = Layout.Plan(resized, 742);
+        var after = Layout.Plan(resized, 600);
         require(!after[0].Planned && after[1].Planned && after[1].Auto && !after[2].Auto && after[3].Auto, "A resized column is not planned again and the long column still wraps in the rest");
         resized[2] = resized[2] with { Taken = 200 };
         var both = Layout.Plan(resized, 742);
         require(!both[0].Planned && !both[2].Planned && both[1].Planned && both[3].Auto, "A resized long column is left alone too");
-        require(!both[1].Auto && both[1].Min == specs[1].Natural, "What two resized columns leave over goes to the number column, which never gets narrower than its content");
+        require(both[1].Auto && Layout.Hugs(both), "What two resized columns leave over is given to nobody");
         require(Layout.Plan([], 742).Length == 0 && Layout.Plan(specs, 0).Length == 4 && Layout.Plan(specs, double.PositiveInfinity).All(width => width.Planned), "No columns, no width and unknown width are all planned without failing");
-        require(!Layout.Plan(specs, double.PositiveInfinity)[2].Auto, "Before the first layout the long column is already one that wraps");
+        require(Layout.Plan(specs, double.PositiveInfinity)[2] is { Auto: true, Max: Layout.Cap }, "Offered no limit, the long column is capped, so it wraps from the first layout on");
 
         // The width the rule plans for is the one the parent offers, never the table's own. A table in a parent that
         // sizes to its content (a Row) is as wide as its columns: one that shares sits at its least width, one that is
@@ -96,24 +102,25 @@ internal static class TableLayoutTests
             }
             return rounds;
         }
-        var fromOwnWidth = Rounds(own => own ?? double.PositiveInfinity);
-        require(fromOwnWidth[0].Width == 161 && fromOwnWidth[1].Width == 148 && fromOwnWidth[0].Plan != fromOwnWidth[1].Plan
+        // Started narrow (a first width of 161): offered no limit the table now hugs its columns and stays there, so
+        // the alternation needs a first width below what the columns would like.
+        var fromOwnWidth = Rounds(own => own ?? 161);
+        require(fromOwnWidth[0].Width == 148 && fromOwnWidth[1].Width == 161 && fromOwnWidth[0].Plan != fromOwnWidth[1].Plan
             && fromOwnWidth[2] == fromOwnWidth[0] && fromOwnWidth[3] == fromOwnWidth[1] && fromOwnWidth[4] == fromOwnWidth[0] && fromOwnWidth[5] == fromOwnWidth[1],
-            "Planned from its own width, the table alternates between 161 and 148 DIP without end: " + string.Join(", ", fromOwnWidth.Select(round => round.Width)));
+            "Planned from its own width, the table alternates between 148 and 161 DIP without end: " + string.Join(", ", fromOwnWidth.Select(round => round.Width)));
         foreach (var offer in new[] { double.PositiveInfinity, 808, 774.4, 446.4, 300, 161, 148, 100, 0 })
         {
             var fromOffer = Rounds(_ => offer);
             require(fromOffer.All(round => round == fromOffer[0]), "Planned from the offer, the table has one plan for an offer of " + offer + ": " + string.Join(", ", fromOffer.Select(round => round.Width)));
         }
-        // A parent that offers no limit: every text column shares, so the control shows it at its least width (its
-        // floor, or its text when that is less), and the table is as narrow as the rule lets it be.
+        // A parent that offers no limit: everything fits, so the table is as wide as its columns, the text ones capped.
         require(double.IsPositiveInfinity(Layout.Available(double.PositiveInfinity)) && Layout.Available(774) == 774 - Layout.Slack && Layout.Available(10) == 0,
             "The room for the columns is the offer less what the control keeps; no limit stays no limit");
         var unlimited = Layout.Plan(specs, Layout.Available(double.PositiveInfinity));
-        require(unlimited.Select((width, c) => specs[c].Kind == Layout.Kind.Text ? !width.Auto && width.Min == Math.Min(specs[c].Natural, specs[c].Floor) : width.Auto).All(right => right),
-            "Offered no limit, every text column shares with its floor or its text as the least width, and the others are as wide as their content");
-        require(OwnWidth(unlimited, specs.Select(spec => spec.Natural).ToArray()) == 2 * Layout.Floor + specs[1].Natural + specs[3].Natural + 2,
-            "Offered no limit, the owner's table is two floors and its two content columns wide, not the " + specs.Sum(spec => spec.Natural) + " DIP its text would need on one line");
+        require(unlimited.Select((width, c) => width.Auto && width.Max == (specs[c].Kind == Layout.Kind.Text ? Layout.Cap : 0)).All(right => right),
+            "Offered no limit, every column is as wide as its content and the text columns stop at the cap");
+        require(OwnWidth(unlimited, specs.Select(Layout.Preferred).ToArray()) == specs[0].Natural + Layout.Cap + specs[1].Natural + specs[3].Natural + 2,
+            "Offered no limit, the owner's table is its three short columns and one capped column wide, not the " + specs.Sum(spec => spec.Natural) + " DIP its text would need on one line");
 
         // Generated tables against offers. The same table and offer always give the same plan. And when every column's
         // least width fits, what the control makes of the plan fits too: nothing scrolls sideways that need not.
@@ -124,7 +131,7 @@ internal static class TableLayoutTests
             // src/TableViewHeaderRow.cs:281-357: content columns first (here: their natural width); the sharing ones
             // split the rest by weight, and one that would get less than its least width gets that and leaves the split.
             var widths = new double[columns.Length]; var left = available; var sharing = new List<int>();
-            for (var c = 0; c < columns.Length; c++) { if (made[c].Auto) { widths[c] = columns[c].Natural; left -= widths[c]; } else sharing.Add(c); }
+            for (var c = 0; c < columns.Length; c++) { if (made[c].Auto) { widths[c] = made[c].Max > 0 ? Math.Min(columns[c].Natural, made[c].Max) : columns[c].Natural; left -= widths[c]; } else sharing.Add(c); }
             while (true)
             {
                 var weight = sharing.Sum(c => made[c].Star); var unit = weight > 0 ? left / weight : 0;

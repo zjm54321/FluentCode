@@ -80,11 +80,16 @@ internal sealed partial class NativeUiRenderer
             if (Children.Count == 0) return new(0, 0);
             if (!_planned || available.Width != _offer) { _offer = available.Width; _planned = true; Plans++; Plan?.Invoke(_offer); }
             Children[0].Measure(available);
-            return Children[0].DesiredSize;
+            // Never wider than the offer: a table whose columns need more scrolls sideways inside itself.
+            return new(Math.Min(Children[0].DesiredSize.Width, available.Width), Children[0].DesiredSize.Height);
         }
         protected override Windows.Foundation.Size ArrangeOverride(Windows.Foundation.Size final)
         {
             if (Children.Count > 0) Children[0].Arrange(new(0, 0, final.Width, final.Height));
+            // The control scrolls its rows inside itself, but lays its header out at the full width of the columns
+            // and cuts it only on the left (src/TableViewHeaderRow.cs:110-131). Nothing of a table is drawn past this box.
+            if (Clip is not RectangleGeometry clip || clip.Rect.Width != final.Width || clip.Rect.Height != final.Height)
+                Clip = new RectangleGeometry { Rect = new(0, 0, final.Width, final.Height) };
             return final;
         }
     }
@@ -155,10 +160,15 @@ internal sealed partial class NativeUiRenderer
                     if (!plan[c].Planned) continue;
                     var column = table.Columns[c]; var width = plan[c].Auto ? GridLength.Auto : new GridLength(plan[c].Star, GridUnitType.Star);
                     double? min = plan[c].Auto ? null : plan[c].Min;
+                    double? max = plan[c].Max > 0 ? plan[c].Max : null;
                     if (column.MinWidth != min) column.MinWidth = min;
+                    if (column.MaxWidth != max) column.MaxWidth = max;
                     assigned[c] = width;
                     if (!column.Width.Equals(width)) column.Width = width;
                 }
+                // No column shares: the table is as wide as its columns and sits at the start. Otherwise it fills.
+                var alignment = NativeUiTableLayout.Hugs(plan) ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
+                if (table.HorizontalAlignment != alignment) table.HorizontalAlignment = alignment;
             }
             // Planned by the host, from the width it is offered: see TableHost.
             tableHost.Plan = PlanWidths;

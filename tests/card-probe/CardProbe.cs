@@ -847,7 +847,7 @@ internal sealed class ProbeWindow
     /// are, a checkbox's label, the width of each table column and the height of each row, the bar a failed card shows,
     /// and every text that reports it was cut. And what a picture would show as a fault:
     /// past-parent    a child that reaches more than 1 DIP past its parent where it is drawn (canvases are meant to, and
-    ///                what a scrolled area cuts off is not drawn);
+    ///                what a scrolled area or an element's own clip rectangle cuts off is not drawn);
     /// overlap        two children of a stack that cover each other by more than 1 DIP in both directions;
     /// glyph-at-edge  an icon (its drawn square), a radio circle or a check box less than 4 DIP from the border of the
     ///                control that frames it;
@@ -912,6 +912,8 @@ internal sealed class ProbeWindow
                     if (!one.IsEmpty && one.Width > 1 && one.Height > 1) Flag("overlap", Math.Min(one.Width, one.Height), kids[a], kids[b]);
                 }
         }
+        // An element that cuts what it holds to a rectangle (the table's host) is a window like a scrolled area.
+        if (node is FrameworkElement { Clip: { Transform: null } cut_ } clipped) { var inner = clipped.TransformToVisual(card).TransformBounds(cut_.Rect); if (seen is { } outer) inner.Intersect(outer); seen = inner; }
         if (node is ScrollContentPresenter { ActualWidth: > 0 } viewport) { var inner = In(viewport, card); if (seen is { } outer) inner.Intersect(outer); seen = inner; }
         for (int index = 0, count = VisualTreeHelper.GetChildrenCount(node); index < count; index++) Describe(VisualTreeHelper.GetChild(node, index), card, parts, trimmed, tile, seen);
     }
