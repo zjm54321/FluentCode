@@ -19,6 +19,8 @@ internal sealed class OpenCodeRevertBar : Grid
     private readonly TextBlock _note = OpenCodeInteractionUi.StyledText(string.Empty, OpenCodeInteractionUi.CaptionSubtleStyleKey);
     private readonly StackPanel _files = new() { Spacing = 2, Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed };
     private readonly Button _restore = new() { Content = OpenCodeRollbackCopy.BarRestore, VerticalAlignment = VerticalAlignment.Top };
+    private readonly ColumnDefinition _summaryColumn = new() { Width = GridLength.Auto };
+    private readonly ColumnDefinition _filesColumn = new() { Width = new GridLength(1, GridUnitType.Star) };
     private string _signature = string.Empty;
 
     internal event EventHandler? RestoreRequested;
@@ -39,8 +41,8 @@ internal sealed class OpenCodeRevertBar : Grid
 
         // Line 1: the count and, when files were changed back, the link that opens their list right below.
         var first = new Grid { ColumnSpacing = 0 };
-        first.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        first.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        first.ColumnDefinitions.Add(_summaryColumn);
+        first.ColumnDefinitions.Add(_filesColumn);
         first.Children.Add(_summary);
         Grid.SetColumn(_filesToggle, 1);
         _filesToggle.HorizontalAlignment = HorizontalAlignment.Left;
@@ -91,6 +93,10 @@ internal sealed class OpenCodeRevertBar : Grid
         AutomationProperties.SetName(this, model.AccessibleName);
         _filesToggle.Content = model.FilesLabel;
         _filesToggle.Visibility = model.FilesLabel is null ? Visibility.Collapsed : Visibility.Visible;
+        // With the link, the count keeps its own width and the link follows it. Without it the sentence may be long
+        // (the no-snapshot text): it takes the whole line and wraps in a narrow column.
+        _summaryColumn.Width = model.FilesLabel is null ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+        _filesColumn.Width = model.FilesLabel is null ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
         _files.Children.Clear();
         foreach (var file in model.Files) _files.Children.Add(FileRow(file));
         if (model.FilesNotListed > 0)
