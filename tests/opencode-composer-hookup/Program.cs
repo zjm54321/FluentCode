@@ -1280,6 +1280,7 @@ namespace FluentCode.Pages.OpenCode
     public sealed class OpenCodeAgentSelector
     {
         public event EventHandler<OpenCodeAgentSwitchReportedEventArgs>? SwitchReported;
+        public event EventHandler<SessionControlRecoveryReportedEventArgs>? OperationRecoveryReported { add { } remove { } }
         public event EventHandler? DisplayChanged { add { } remove { } }
         public bool HasPendingSelection { get; set; }
         internal Func<Task<bool>> ApplySelection = () => Task.FromResult(true);

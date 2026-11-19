@@ -51,6 +51,8 @@ foreach ($name in @('NativeUiAssistantRequestedEventArgs.cs', 'NativeUiBrowserRe
     $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/NativeUi/$name"
 }
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCodePage.BuiltinActions.cs"
+$sources += Get-Item "$repo/src/FluentCode/Pages/OpenCodePage.OperationRecovery.cs"
+$sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeOperationRecoveryCopy.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCodePage.MessagePagination.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCodePage.MessageBinding.cs"
 $sources += Get-Item (Join-Path $PSScriptRoot 'Program.cs')

@@ -61,6 +61,7 @@ $sources = $openCode + @(
     (Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeSessionCatalogDepth.cs'),
     (Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeTurnOutline.cs'),
     (Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeSessionControlCoordinator.cs'),
+    (Join-Path $repo 'src/FluentCode/Services/OpenCode/OpenCodeOperationRecovery.cs'),
     (Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeSessionTracking.cs'),
     (Join-Path $repo 'src/FluentCode/Services/Notifications/OpenCodePageSource.cs'),
     (Join-Path $repo 'src/FluentCode/Services/Notifications/OpenCodeExecutionProjection.cs'),

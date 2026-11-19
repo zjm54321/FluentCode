@@ -60,4 +60,29 @@ public sealed partial class OpenCodePage
         MessageBar.ActionButton = null;
         MessageBar.IsOpen = false;
     }
+
+    private const string OperationRereadAutomationId = "OpenCodeOperationReread";
+
+    partial void ShowOperationRecoveryNotice(string title, string message, Func<Task> reread)
+    {
+        ShowMessage(InfoBarSeverity.Warning, title, message);
+        if (!MessageBar.IsOpen || MessageBar.Title != title || MessageBar.Message != message) return;
+        var button = new Button { Content = OpenCodeOperationRecoveryCopy.RereadButton };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(button, OperationRereadAutomationId);
+        button.Click += async (_, _) =>
+        {
+            button.IsEnabled = false;
+            try { await reread(); } catch (Exception) { /* The read reports through its own notice. */ }
+            button.IsEnabled = true;
+        };
+        MessageBar.ActionButton = button;
+    }
+
+    partial void DismissOperationRecoveryNotice()
+    {
+        if (MessageBar.ActionButton is not Button button
+            || Microsoft.UI.Xaml.Automation.AutomationProperties.GetAutomationId(button) != OperationRereadAutomationId) return;
+        MessageBar.ActionButton = null;
+        MessageBar.IsOpen = false;
+    }
 }

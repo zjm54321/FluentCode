@@ -29,7 +29,7 @@ public sealed record SessionControlObservedStage(string? MessageId);
 public sealed record SessionControlDraft(string Fingerprint, bool Empty);
 public sealed record SessionControlRequest(SessionControlKind Kind, SessionControlModelRef? Model = null,
     string? Directory = null, string? ExpectedTitle = null, string? NewTitle = null);
-public enum SessionControlStatus { Ready, Accepted, Blocked, OriginLost, ConfirmationRequired, NoStage, OutcomeUnknown, DefinitivelyRejected }
+public enum SessionControlStatus { Ready, Accepted, Blocked, OriginLost, ConfirmationRequired, NoStage, OutcomeUnknown, DefinitivelyRejected, NotObserved }
 
 /// <summary>One-use preview; display all warnings before calling ConfirmAsync. No lease survives its creation.</summary>
 public sealed class SessionControlPreview
@@ -50,7 +50,15 @@ public sealed class SessionControlPreview
 }
 public sealed record SessionControlPreviewResult(SessionControlStatus Status, SessionControlPreview? Preview);
 public sealed record SessionControlResult(Guid OperationId, SessionControlStatus Status, bool MutationStarted,
-    bool AcceptanceKnown, bool ProtectionRetained, SessionControlState? Observed, SessionControlErrorKind? Error = null);
+    bool AcceptanceKnown, bool ProtectionRetained, SessionControlState? Observed, SessionControlErrorKind? Error = null)
+{
+    public OpenCodeOperationRecoveryResult? Recovery { get; init; }
+}
+public sealed class SessionControlRecoveryReportedEventArgs(SessionControlOrigin origin, OpenCodeOperationRecoveryResult result) : EventArgs
+{
+    public SessionControlOrigin Origin => origin;
+    public OpenCodeOperationRecoveryResult Result => result;
+}
 
 /// <summary>撤回 (<see cref="SessionControlKind.StageRevert"/>, with the message to go back to) or 恢复
 /// (<see cref="SessionControlKind.ClearRevert"/>).</summary>
@@ -215,12 +223,27 @@ public sealed class OpenCodeSessionControlCoordinator
         var mutationToken = rootAction ? origin.Source.RevocationToken : ct;
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, origin.Source.RevocationToken);
         using var mutationLifetime = CancellationTokenSource.CreateLinkedTokenSource(mutationToken, origin.Source.RevocationToken);
-        bool SettlementOwner(SessionControlOrigin candidate) => rootAction || ownsOperation(candidate);
+        bool SettlementOwner(SessionControlOrigin candidate) => rootAction || request.Kind == SessionControlKind.SwitchModel;
         OpenCodeInteractionGate.Lease? lease = null;
         bool started = false, accepted = false;
         SessionControlResult Result(SessionControlStatus status, SessionControlState? observed = null,
             SessionControlErrorKind? error = null)
             => new(operationId, status, started, accepted, lease?.GetSessionControlProtection() is not null, observed, error);
+        async Task<SessionControlResult> RecoverAsync(SessionControlErrorKind? error = null)
+        {
+            lease!.CompleteSessionControl(operationId, NotificationInteractionStatus.OutcomeUnknown);
+            if (request.Kind != SessionControlKind.SwitchModel) return Result(SessionControlStatus.OutcomeUnknown, error: error);
+            try
+            {
+                using var recoveryClient = CreateClient(origin, _ => true, CancellationToken.None);
+                var recovery = await OpenCodeOperationRecovery.ReadAndResolveAsync(lease, recoveryClient,
+                    origin.Source.Identity, origin.SessionId, lease.GetRetainedOperation()!, origin.Source.RevocationToken).ConfigureAwait(false);
+                accepted = recovery.Status == OpenCodeOperationRecoveryStatus.Matched;
+                return Result(accepted ? SessionControlStatus.Accepted : recovery.Status == OpenCodeOperationRecoveryStatus.NotMatched
+                    ? SessionControlStatus.NotObserved : SessionControlStatus.OutcomeUnknown, recovery.State, error) with { Recovery = recovery };
+            }
+            catch (Exception e) when (e is Lost || ReadFailure(e)) { return Result(SessionControlStatus.OutcomeUnknown, error: error); }
+        }
         try
         {
             lease = await _gate.EnterAsync(origin.Source.Identity, origin.SessionId, linked.Token).ConfigureAwait(false);
@@ -234,7 +257,8 @@ public sealed class OpenCodeSessionControlCoordinator
             bool Start(Action send) => Fence(origin, StartAuthority, linked.Token, () =>
             {
                 if (!lease.CanControlSession()) throw new InvalidOperationException("Session control protected.");
-                lease.BeginSessionControl(operationId, request.Kind, fresh.Preview.Fingerprint);
+                lease.BeginSessionControl(operationId, request.Kind, request.Kind == SessionControlKind.SwitchModel
+                    ? OpenCodeOperationRecovery.ModelFingerprint(origin.SessionId, request.Model!) : fresh.Preview.Fingerprint);
                 started = true;
                 send();
             });
@@ -265,9 +289,9 @@ public sealed class OpenCodeSessionControlCoordinator
             if (error.VerifiedPreEffect && Fence(origin, SettlementOwner, CancellationToken.None,
                 () => lease!.CompleteSessionControl(operationId, NotificationInteractionStatus.Failed)))
                 return Result(SessionControlStatus.DefinitivelyRejected, error: error.Kind);
-            return Result(SessionControlStatus.OutcomeUnknown, error: error.Kind);
+            return await RecoverAsync(error.Kind).ConfigureAwait(false);
         }
-        catch (Exception) when (started) { return Result(SessionControlStatus.OutcomeUnknown); }
+        catch (Exception) when (started) { return await RecoverAsync().ConfigureAwait(false); }
         catch (Lost) { return Result(SessionControlStatus.OriginLost); }
         catch (Exception e) when (ReadFailure(e)) { return Result(SessionControlStatus.Blocked); }
         finally { lease?.Dispose(); }
@@ -275,6 +299,25 @@ public sealed class OpenCodeSessionControlCoordinator
 
     /// <summary>How long the state read that settles a missing reply may take. It is not tied to the Page's token.</summary>
     public static readonly TimeSpan SettlementReadBound = TimeSpan.FromSeconds(10);
+
+    /// <summary>The explicit re-read and next-message-read route. A stale/wrong-kind snapshot sends nothing;
+    /// a fresh readable observation settles exactly that operation, independent of the page that started it.</summary>
+    public async Task<OpenCodeOperationRecoveryResult?> SettleRetainedControlAsync(SessionControlOrigin origin,
+        RetainedSessionOperation operation, Func<SessionControlOrigin, bool> owns, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(origin); ArgumentNullException.ThrowIfNull(operation); ArgumentNullException.ThrowIfNull(owns);
+        if (!OpenCodeOperationRecovery.CanRead(operation)) return null;
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, origin.Source.RevocationToken);
+        try
+        {
+            using var lease = await _gate.EnterAsync(origin.Source.Identity, origin.SessionId, linked.Token).ConfigureAwait(false);
+            if (lease.GetRetainedOperation() != operation) return null;
+            using var client = CreateClient(origin, owns, linked.Token);
+            return await OpenCodeOperationRecovery.ReadAndResolveAsync(lease, client, origin.Source.Identity, origin.SessionId,
+                operation, origin.Source.RevocationToken).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is Lost || ReadFailure(e)) { return null; }
+    }
 
     /// <summary>
     /// 撤回 / 恢复, as the TUI does them: the server needs a message id and a session that is not running, and that

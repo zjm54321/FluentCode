@@ -58,6 +58,7 @@ internal sealed partial class OpenCodeAgentSelector
     private IReadOnlyList<OpenCodeAgentInfo>? AgentCatalog; // Accepted catalog from the extracted production ReloadAsync.
     private IReadOnlyList<OpenCodeModelInfo> ModelChoices = Array.Empty<OpenCodeModelInfo>();
     private event EventHandler? DisplayChanged;
+    private event EventHandler<SessionControlRecoveryReportedEventArgs>? OperationRecoveryReported;
     private string _status = "";
     private void SetStatus(string value) => _status = value;
     private void UpdateStatusVisibility() { }

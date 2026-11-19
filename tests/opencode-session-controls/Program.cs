@@ -31,6 +31,7 @@ internal static class Program
     {
         await Wire(); Console.WriteLine("PASS group 1: strict wire, model alias/variant/default/null, typed errors, guarded zero HTTP.");
         await Controls(); Console.WriteLine("PASS group 2: model preview/confirmation/source, acceptance vs refresh, fail-closed protection.");
+        await ModelRecovery(); Console.WriteLine("PASS model recovery: one bounded current-model read, match/difference release, read failure/later-page recovery, no replay or wrong-kind settlement.");
         await Revert(); Console.WriteLine("PASS group 2b: 撤回/恢复 by message id: no history read, stop-wait-stage, queue refusal, every reply settled by one state read, no retained lock.");
         await GeneralRetainedGate(); Console.WriteLine("PASS group 2c: exact retained control/composer resolution, paired evidence and read-only cross-page probe.");
         await GateAndContinuation(); Console.WriteLine("PASS group 3: exact lease and paired continuation, existing request isolation, one prompt/zero explicit commit.");
@@ -374,24 +375,25 @@ internal static class Program
         }
         foreach (bool documented in new[] { false, true })
         {
-            // A model switch keeps the fail-closed rule: only a documented pre-effect rejection releases its slot.
+            // A verified rejection releases directly; an ambiguous rejection is settled by the current model read.
             using var server = new Server(); var gate = new OpenCodeInteractionGate(); var coordinator = new OpenCodeSessionControlCoordinator(gate); var origin = server.Origin();
             var preview = await Preview(server, coordinator, origin);
             server.OnMutation = _ => Task.FromResult(Server.Json(documented ? 400 : 409, Error(documented ? "InvalidRequestError" : "SessionBusyError")));
             var result = await coordinator.ConfirmAsync(preview, Guid.NewGuid(), Empty, Current, Current);
-            Check(result.Status == (documented ? SessionControlStatus.DefinitivelyRejected : SessionControlStatus.OutcomeUnknown) && result.ProtectionRetained == !documented, "only verified rejection clears exact slot");
+            Check(result.Status == (documented ? SessionControlStatus.DefinitivelyRejected : SessionControlStatus.NotObserved) && !result.ProtectionRetained, "verified rejection or authoritative differing-model read clears exact slot");
             using var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId);
-            Check(lease.CanControlSession() == documented && lease.CanSubmit("frm_next", NotificationNavigationKind.Form), "unknown control is not blanket Form protection");
+            Check(lease.CanControlSession() && lease.CanSubmit("frm_next", NotificationNavigationKind.Form), "settlement releases control without changing Form protection");
         }
         using (var server = new Server())
         {
             var gate = new OpenCodeInteractionGate(); var coordinator = new OpenCodeSessionControlCoordinator(gate); var origin = server.Origin();
             var preview = await Preview(server, coordinator, origin);
             server.OnMutation = _ => Task.FromResult(Server.Json(200, "{\"data\":{}}"));
-            Check((await coordinator.ConfirmAsync(preview, Guid.NewGuid(), Empty, Current, Current)).ProtectionRetained, "malformed accepted model switch keeps protection");
+            server.FailRefresh = true;
+            Check((await coordinator.ConfirmAsync(preview, Guid.NewGuid(), Empty, Current, Current)).ProtectionRetained, "malformed model reply AND unreadable current model keep protection");
             int before = server.Requests.Count;
             Check((await coordinator.PreviewAsync(origin, ModelRequest, Empty, Current)).Status == SessionControlStatus.Blocked && server.Requests.Count == before,
-                "a model switch of unknown outcome is not retried and not unlocked by a read");
+                "an unreadable model outcome is not replayed or unlocked by a preview");
             // r29-u: that retained unknown is not a revert's, so 撤回 is refused before any request and leaves it alone.
             var undo = await coordinator.RevertAsync(origin, Undo(), Guid.NewGuid(), Current);
             using var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId);
@@ -416,6 +418,58 @@ internal static class Program
             var origin = server.Origin() with { LocalSubmissionInProgress = true };
             Check((await new OpenCodeSessionControlCoordinator(new()).PreviewAsync(origin, ModelRequest, Empty, Current)).Status == SessionControlStatus.Blocked,
                 "known local submission blocks native model control");
+        }
+    }
+
+    private static async Task ModelRecovery()
+    {
+        foreach (var reply in new[] { "lost", "malformed", "server-error" })
+        foreach (var read in new[] { "matched", "different", "fails" })
+        {
+            using var server = new Server(); var (gate, coordinator, origin) = Rig(server);
+            var preview = await Preview(server, coordinator, origin); var id = Guid.NewGuid();
+            server.OnMutation = _ =>
+            {
+                if (read == "matched") server.Model = "{\"id\":\"alias\",\"providerID\":\"provider\",\"variant\":\"fast\"}";
+                if (reply == "lost") throw new HttpRequestException("PRIVATE missing response");
+                return Task.FromResult(Server.Json(reply == "malformed" ? 200 : 500, "{}"));
+            };
+            server.FailRefresh = read == "fails";
+            int from = server.Requests.Count;
+            var result = await coordinator.ConfirmAsync(preview, id, Empty, Current, Current);
+            Check(Calls(server, from).EndsWith("POST/model GET", StringComparison.Ordinal) && server.HistoryReads == 0 && server.Mutations == 1,
+                "model uncertainty makes exactly one session read after one mutation: " + reply + "/" + read + " " + Calls(server, from));
+            Check(result.Status == (read == "matched" ? SessionControlStatus.Accepted : read == "different" ? SessionControlStatus.NotObserved : SessionControlStatus.OutcomeUnknown)
+                && result.AcceptanceKnown == (read == "matched") && result.ProtectionRetained == (read == "fails"), "current model settles match/difference, not an unreadable read");
+            if (read != "fails") { Check(await Free(gate, origin), "answered model read frees sends/controls"); continue; }
+            Check(gate.TryPeekRetainedOperation(origin.Source.Identity, origin.SessionId, out var retained) && retained?.OperationId == id,
+                "retained model ID and target evidence survive the initiating page");
+            int before = server.Requests.Count;
+            var failed = await coordinator.SettleRetainedControlAsync(origin, retained!, Current);
+            Check(failed?.Status == OpenCodeOperationRecoveryStatus.ReadFailed && !await Free(gate, origin) && server.Requests.Count == before + 1,
+                "manual reread failure leaves exact protection and makes no mutation");
+            server.FailRefresh = false; server.Model = "{\"id\":\"alias\",\"providerID\":\"provider\",\"variant\":\"fast\"}";
+            before = server.Requests.Count;
+            var later = await coordinator.SettleRetainedControlAsync(server.Origin(), retained!, Current);
+            Check(later?.Status == OpenCodeOperationRecoveryStatus.Matched && await Free(gate, origin) && server.Requests.Count == before + 1 && server.Mutations == 1,
+                "a later page rereads and resolves the same operation, with no original request replay");
+        }
+        foreach (var variant in new string?[] { null, "default" })
+        {
+            using var server = new Server(); var (gate, coordinator, origin) = Rig(server);
+            var preview = await Preview(server, coordinator, origin, new(SessionControlKind.SwitchModel, new("alias", "provider", variant)));
+            server.OnMutation = _ => { server.Model = "{\"id\":\"alias\",\"providerID\":\"provider\",\"variant\":\"default\"}"; throw new HttpRequestException("missing reply"); };
+            Check((await coordinator.ConfirmAsync(preview, Guid.NewGuid(), Empty, Current, Current)).AcceptanceKnown && await Free(gate, origin),
+                "omitted and wire-default variants have identical target evidence");
+        }
+        using (var server = new Server())
+        {
+            var (gate, coordinator, origin) = Rig(server); var id = Guid.NewGuid(); RetainedSessionOperation retained;
+            using (var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId))
+            { lease.BeginSessionControl(id, SessionControlKind.Interrupt, new string('A', 64)); lease.CompleteSessionControl(id, NotificationInteractionStatus.OutcomeUnknown); retained = lease.GetRetainedOperation()!; }
+            var expectedModel = retained with { Control = retained.Control! with { Kind = SessionControlKind.SwitchModel } };
+            Check(await coordinator.SettleRetainedControlAsync(origin, expectedModel, Current) is null && server.Requests.Count == 0 && !await Free(gate, origin),
+                "model recovery leaves another retained kind untouched without any read");
         }
     }
 
