@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Net;
 using System.Text;
@@ -7,11 +8,14 @@ using System.Threading.Tasks;
 using FluentCode.Pages;
 using FluentCode.Pages.OpenCode;
 using FluentCode.Services.Notifications;
+using FluentCode.Services.OpenCode;
+using FluentCode.Services.OpenCode.Browser;
 
 internal static class ComposerActivityTests
 {
     internal static async Task Run()
     {
+        await StopRecovery();
         using (var f = new Program.Fixture())
         {
             f.Page.Foreground("ses_test", true);
@@ -256,28 +260,30 @@ internal static class ComposerActivityTests
         {
             using var f = new Program.Fixture(); f.Page.Foreground("ses_test", true);
             var response = Program.Signal<HttpResponseMessage>();
-            f.Http.Respond = (_, _) => response.Task;
+            f.Http.Respond = (request, _) => request.Method == HttpMethod.Get
+                ? Task.FromResult(Program.Json("{\"data\":{}}")) : response.Task;
             var task = f.Page.StopDirect();
             Program.Check(f.Http.Interrupts == 1, "captured interrupt really started before " + change + " changed");
             if (change == "session") f.Page.Switch("ses_other"); else f.Source.Revoke();
             response.SetResult(Program.Json("{\"interrupted\":true}")); await task;
             using var lease = await f.Lease();
-            Program.Check(lease.GetSessionControlProtection() is not null && f.Page.Messages.Count == 0,
-                "late old-origin result cannot clear protection or publish into changed " + change);
+            Program.Check((lease.GetSessionControlProtection() is not null) == (change == "source") && f.Page.Messages.Count == 0,
+                "late Stop reply settles only by known receipt or a live-source active read after navigation, never by revocation or into changed " + change);
         }
         foreach (var change in new[] { "session", "source" })
         {
             using var f = new Program.Fixture(); f.Page.Foreground("ses_test", true);
             var response = Program.Signal<HttpResponseMessage>();
-            f.Http.Respond = (_, _) => response.Task;
+            f.Http.Respond = (request, _) => request.Method == HttpMethod.Get
+                ? Task.FromResult(Program.Json("{\"data\":{}}")) : response.Task;
             var task = f.Page.StopDirect();
             if (change == "session") f.Page.Switch("ses_other"); else f.Source.Revoke();
             response.SetResult(new HttpResponseMessage(HttpStatusCode.NotFound)
                 { Content = new StringContent("{\"_tag\":\"SessionNotFoundError\",\"message\":\"gone\",\"sessionID\":\"ses_test\"}", Encoding.UTF8, "application/json") });
             await task;
             using var lease = await f.Lease();
-            Program.Check(lease.GetSessionControlProtection() is { Kind: SessionControlKind.Interrupt },
-                "even typed rejection cannot settle an operation after stale " + change);
+            Program.Check((lease.GetSessionControlProtection() is { Kind: SessionControlKind.Interrupt }) == (change == "source"),
+                "late typed Stop-error body settles by verified rejection or a live-source active read after navigation, never after revocation: " + change);
         }
         using (var f = new Program.Fixture())
         {
@@ -287,7 +293,74 @@ internal static class ComposerActivityTests
             catch (ArgumentException) { rejected = true; }
             Program.Check(rejected && f.Http.Interrupts == 0, "Interrupt is not accidentally offered through model/history preview dispatch");
         }
-        Console.WriteLine("PASS composer external activity, actual interrupt transport/gates/unknown protection and upward height policy");
+        Console.WriteLine("PASS composer/browser Stop one-read recovery, external activity, actual interrupt transport/gates and upward height policy");
+    }
+
+    private static async Task StopRecovery()
+    {
+        foreach (bool browser in new[] { false, true })
+        foreach (var reply in new[] { "lost", "malformed" })
+        foreach (var state in new[] { "idle", "running", "failed" })
+        {
+            using var f = new Program.Fixture(); f.Page.Foreground("ses_test", true);
+            if (browser) f.Page.Text("keep browser Stop draft");
+            f.Http.Respond = (request, _) => request.Method == HttpMethod.Get
+                ? Task.FromResult(state == "failed" ? new HttpResponseMessage(HttpStatusCode.InternalServerError)
+                    : Program.Json(state == "idle" ? "{\"data\":{\"ses_other\":{\"type\":\"running\"}}}"
+                        : "{\"data\":{\"ses_test\":{\"type\":\"running\"}}}"))
+                : reply == "lost" ? Task.FromException<HttpResponseMessage>(new HttpRequestException("synthetic lost Stop reply"))
+                    : Task.FromResult(Program.Json("{}"));
+            await (browser ? f.Page.StopBrowserDirect() : f.Page.StopDirect());
+            Program.Check(f.Http.Calls.SequenceEqual(new[] { "POST /api/session/ses_test/interrupt", "GET /api/session/active" })
+                && f.Page.Messages.Single().StartsWith(state == "idle" ? "已停止" : state == "running" ? "没有停止" : "不知道有没有停止", StringComparison.Ordinal),
+                "actual session/browser Stop reply loss makes one foreground read and local result notice: " + browser + "/" + reply + "/" + state);
+            using (var lease = await f.Lease())
+                Program.Check((lease.GetSessionControlProtection() is not null) == (state == "failed")
+                    && lease.CanSubmitComposer() == (state != "failed"), "both answered Stop states release; unreadable state retains exact protection");
+            Program.Check(!browser || f.Page.Snapshot.Text == "keep browser Stop draft", "browser Stop leaves the unsent draft untouched");
+            if (state == "failed")
+            {
+                await (browser ? f.Page.StopBrowserDirect() : f.Page.StopDirect());
+                Program.Check(f.Http.Interrupts == 1 && f.Page.OperationReread is not null, "unreadable Stop blocks duplicate and exposes read-again");
+                f.Page.Messages.Clear(); await f.Page.OperationReread!();
+                Program.Check(f.Http.Interrupts == 1 && f.Http.Gets == 2 && f.Page.Messages.Single().StartsWith("不知道有没有停止", StringComparison.Ordinal),
+                    "manual Stop reread failure reads once and keeps protection, never replays");
+                f.Http.Respond = (_, _) => Task.FromResult(Program.Json("{\"data\":{}}"));
+                f.Page.Messages.Clear(); f.Page.TouchHistory(); await f.Page.OperationSettlement!;
+                using var later = await f.Lease();
+                Program.Check(later.GetRetainedOperation() is null && f.Http.Interrupts == 1
+                    && f.Page.Messages.Single().StartsWith("已停止", StringComparison.Ordinal), "next message read settles retained session/browser Stop without resending");
+            }
+            else
+                Program.Check(f.Page.ShouldStop() == (state == "running" && !browser), "current foreground read updates Stop presentation without changing a browser draft");
+        }
+        foreach (bool browser in new[] { false, true })
+        {
+            using var f = new Program.Fixture(); f.Page.Foreground("ses_test", true);
+            using (var lease = await f.Lease())
+            {
+                lease.BeginMutation("frm_beside_stop", NotificationNavigationKind.Form);
+                lease.CompleteMutation(NotificationInteractionStatus.OutcomeUnknown);
+            }
+            await (browser ? f.Page.StopBrowserDirect() : f.Page.StopDirect());
+            using var retained = await f.Lease();
+            Program.Check(f.Http.Calls.Count == 0 && retained.GetProtectionStatus("frm_beside_stop", NotificationNavigationKind.Form) == NotificationInteractionStatus.OutcomeUnknown,
+                "neither Stop route can read or release a neighboring Form unknown");
+        }
+        foreach (bool browser in new[] { false, true })
+        {
+            using var f = new Program.Fixture(); f.Page.Foreground("ses_test", true);
+            var entered = Program.Signal<bool>(); var active = Program.Signal<HttpResponseMessage>();
+            f.Http.Respond = (request, _) =>
+            {
+                if (request.Method != HttpMethod.Get) return Task.FromException<HttpResponseMessage>(new HttpRequestException("synthetic loss"));
+                entered.TrySetResult(true); return active.Task;
+            };
+            var task = browser ? f.Page.StopBrowserDirect() : f.Page.StopDirect(); await entered.Task;
+            f.Page.Foreground("ses_test", true); // A newer event beats the captured HTTP foreground snapshot.
+            active.SetResult(Program.Json("{\"data\":{}}")); await task;
+            Program.Check(f.Page.ShouldStop(), "newer running event is not overwritten by an older Stop settlement snapshot");
+        }
     }
 }
 
@@ -296,10 +369,25 @@ namespace FluentCode.Pages
     public sealed partial class OpenCodePage
     {
         private readonly Dictionary<string, (bool Working, long Version)> _liveSessionStatuses = new(StringComparer.Ordinal);
-        internal void Foreground(string session, bool running) { _liveSessionStatuses[session] = (running, 1); RefreshComposerSessionActivity(); }
+        private long _liveStatusVersion;
+        private readonly Dictionary<string, OpenCodeBrowserWorkspace> _browserWorkspaces = new(StringComparer.Ordinal);
+        internal void Foreground(string session, bool running) { _liveSessionStatuses[session] = (running, ++_liveStatusVersion); RefreshComposerSessionActivity(); }
+        internal Task StopBrowserDirect()
+        {
+            var page = new OpenCodeBrowserPage();
+            _browserWorkspaces[_selectedSessionId!] = new(page);
+            return InterruptBrowserTurnAsync(page);
+        }
         internal void InvalidateHistoryForComposerTest() => _messageHistoryEpoch++;
         // Definition only; implementation is the compiled real production integration partial.
         partial void BeginComposerInterruptProtection(OpenCodeInteractionGate.Lease lease, Guid operationId,
             string fingerprint, ref bool started);
     }
+}
+
+namespace FluentCode.Services.OpenCode.Browser
+{
+    // Membership doubles only; the actual production browser Stop method is extracted verbatim.
+    public sealed class OpenCodeBrowserPage { public string Id { get; } = "browser_offline"; }
+    public sealed class OpenCodeBrowserWorkspace(OpenCodeBrowserPage page) { public List<OpenCodeBrowserPage> Pages { get; } = new() { page }; }
 }

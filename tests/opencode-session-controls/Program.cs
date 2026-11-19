@@ -32,6 +32,7 @@ internal static class Program
         await Wire(); Console.WriteLine("PASS group 1: strict wire, model alias/variant/default/null, typed errors, guarded zero HTTP.");
         await Controls(); Console.WriteLine("PASS group 2: model preview/confirmation/source, acceptance vs refresh, fail-closed protection.");
         await ModelRecovery(); Console.WriteLine("PASS model recovery: one bounded current-model read, match/difference release, read failure/later-page recovery, no replay or wrong-kind settlement.");
+        await InterruptRecovery(); Console.WriteLine("PASS stop recovery: one current foreground read, stopped/running release, failed/unknown-type read retained, later exact recovery, no replay.");
         await Revert(); Console.WriteLine("PASS group 2b: 撤回/恢复 by message id: no history read, stop-wait-stage, queue refusal, every reply settled by one state read, no retained lock.");
         await GeneralRetainedGate(); Console.WriteLine("PASS group 2c: exact retained control/composer resolution, paired evidence and read-only cross-page probe.");
         await GateAndContinuation(); Console.WriteLine("PASS group 3: exact lease and paired continuation, existing request isolation, one prompt/zero explicit commit.");
@@ -896,6 +897,59 @@ internal static class Program
                 await Throws<ArgumentException>(() => coordinator.RevertAsync(origin, bad, Guid.NewGuid(), Current), "invalid revert request " + bad);
             await Throws<ArgumentException>(() => coordinator.RevertAsync(origin, Undo(), Guid.Empty, Current), "operation id required");
             Check(server.Requests.Count == 0, "argument errors precede every request");
+        }
+    }
+
+    private static async Task InterruptRecovery()
+    {
+        foreach (var reply in new[] { "lost", "malformed" })
+        foreach (var observation in new[] { "idle", "running", "failed", "unknown-type" })
+        {
+            using var server = new Server(); var (gate, coordinator, origin) = Rig(server);
+            using var client = server.Client();
+            server.OnRoute = request => request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath == "/api/session/active"
+                ? Task.FromResult(observation == "failed" ? Server.Json(500, "{}")
+                    : Server.Json(200, observation == "idle" ? "{\"data\":{\"ses_other\":{\"type\":\"running\"}}}"
+                        : "{\"data\":{\"ses_control\":{\"type\":\"" + (observation == "unknown-type" ? "future" : "running") + "\"}}}"))
+                : request.RequestUri!.AbsolutePath.EndsWith("/interrupt", StringComparison.Ordinal)
+                    ? reply == "lost" ? Task.FromException<HttpResponseMessage>(new HttpRequestException("synthetic lost stop reply"))
+                        : Task.FromResult(Server.Json(200, "{}")) : null;
+            var id = Guid.NewGuid(); RetainedSessionOperation operation;
+            using (var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId))
+            {
+                lease.BeginSessionControl(id, SessionControlKind.Interrupt, new string('A', 64));
+                await Throws<OpenCodeException>(() => client.InterruptGuardedAsync(origin.SessionId, Start), "unknown stop reply");
+                lease.CompleteSessionControl(id, NotificationInteractionStatus.OutcomeUnknown);
+                operation = lease.GetRetainedOperation()!;
+                var result = await OpenCodeOperationRecovery.ReadAndResolveAsync(lease, client, origin.Source.Identity, origin.SessionId, operation);
+                bool unreadable = observation is "failed" or "unknown-type";
+                Check(result.Status == (unreadable ? OpenCodeOperationRecoveryStatus.ReadFailed : observation == "idle"
+                        ? OpenCodeOperationRecoveryStatus.Matched : OpenCodeOperationRecoveryStatus.NotMatched)
+                    && result.ProtectionRetained == unreadable && (lease.GetRetainedOperation() == operation) == unreadable,
+                    "only a readable exact foreground observation settles Interrupt: " + reply + "/" + observation);
+            }
+            Check(server.Requests.Select(r => r.Method + " " + r.Path).SequenceEqual(new[] { "POST /api/session/ses_control/interrupt", "GET /api/session/active" }),
+                "one stop POST and one foreground settlement GET, never another session/history/wait call");
+            if (observation is "failed" or "unknown-type")
+            {
+                server.OnRoute = request => request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath == "/api/session/active"
+                    ? Task.FromResult(Server.Json(200, "{\"data\":{}}")) : null;
+                var later = await coordinator.SettleRetainedControlAsync(origin, operation, Current);
+                Check(later is { Status: OpenCodeOperationRecoveryStatus.Matched, ProtectionRetained: false } && await Free(gate, origin)
+                    && server.Requests.Count(r => r.Method == "POST") == 1, "later-page stop recovery reads again and releases without replay");
+            }
+        }
+        using (var server = new Server())
+        {
+            var (gate, _, origin) = Rig(server); using var client = server.Client();
+            using var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId);
+            var id = Guid.NewGuid(); lease.BeginSessionControl(id, SessionControlKind.SwitchModel, new string('A', 64));
+            lease.CompleteSessionControl(id, NotificationInteractionStatus.OutcomeUnknown);
+            var model = lease.GetRetainedOperation()!;
+            var expectedStop = model with { Control = model.Control! with { Kind = SessionControlKind.Interrupt } };
+            var result = await OpenCodeOperationRecovery.ReadAndResolveAsync(lease, client, origin.Source.Identity, origin.SessionId, expectedStop);
+            Check(result.Status == OpenCodeOperationRecoveryStatus.NotApplicable && server.Requests.Count == 0
+                && lease.GetRetainedOperation() == model, "stop settlement never reads or releases another retained kind");
         }
     }
 

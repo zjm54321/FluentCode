@@ -22,7 +22,7 @@ public static class OpenCodeOperationRecovery
             Model = model with { Variant = model.Variant ?? "default" } });
 
     public static bool CanRead(RetainedSessionOperation operation)
-        => operation is { Composer: null, Control.Kind: SessionControlKind.SwitchModel };
+        => operation is { Composer: null, Control.Kind: SessionControlKind.SwitchModel or SessionControlKind.Interrupt };
 
     public static async Task<OpenCodeOperationRecoveryResult> ReadAndResolveAsync(OpenCodeInteractionGate.Lease lease,
         OpenCodeClient client, string endpointIdentity, string sessionId, RetainedSessionOperation operation,
@@ -36,9 +36,22 @@ public static class OpenCodeOperationRecovery
         try
         {
             bound.Token.ThrowIfCancellationRequested();
-            var state = await client.GetSessionControlStateAsync(sessionId, bound.Token).ConfigureAwait(false);
+            SessionControlState? state = null;
+            bool matched;
+            if (operation.Control!.Kind == SessionControlKind.Interrupt)
+            {
+                var active = await client.GetActiveSessionsAsync(bound.Token).ConfigureAwait(false);
+                bool running = active.Data!.TryGetValue(sessionId, out var entry);
+                if (running && entry!.Type != "running")
+                    throw new OpenCodeProtocolException("Active session type is not supported for interrupt settlement.");
+                matched = !running; // This foreground session only, never another session or background Job.
+            }
+            else
+            {
+                state = await client.GetSessionControlStateAsync(sessionId, bound.Token).ConfigureAwait(false);
+                matched = state.Model is { } model && ModelFingerprint(sessionId, model) == operation.Control.TargetFingerprint;
+            }
             bound.Token.ThrowIfCancellationRequested();
-            bool matched = state.Model is { } model && ModelFingerprint(sessionId, model) == operation.Control!.TargetFingerprint;
             if (!lease.TryResolveRetainedOperation(operation))
                 return new(operation, OpenCodeOperationRecoveryStatus.NotApplicable, lease.GetRetainedOperation() is not null, state);
             return new(operation, matched ? OpenCodeOperationRecoveryStatus.Matched : OpenCodeOperationRecoveryStatus.NotMatched, false, state);

@@ -191,9 +191,9 @@ internal static class NativeTests
         using (var f = new Fixture())
         {
             using (var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test"))
-            { var id = Guid.NewGuid(); lease.BeginSessionControl(id, SessionControlKind.Background, new string('A', 64)); lease.CompleteSessionControl(id, NotificationInteractionStatus.OutcomeUnknown); }
+            { lease.BeginMutation("frm_not_model", NotificationNavigationKind.Form); lease.CompleteMutation(NotificationInteractionStatus.OutcomeUnknown); }
             int reads = f.Http.Gets; f.Page.TouchHistory();
-            Check(f.Http.Gets == reads && f.Page.OperationSettlement is null && !await Unprotected(f), "model auto-recovery never reads or releases an unknown of another kind");
+            Check(f.Http.Gets == reads && f.Page.OperationSettlement is null && !await Unprotected(f), "general control/composer auto-recovery never reads or releases a Form unknown");
         }
     }
 

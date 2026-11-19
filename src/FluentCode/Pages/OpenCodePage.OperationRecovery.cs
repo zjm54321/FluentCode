@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Pages.OpenCode;
 using FluentCode.Services.Notifications;
@@ -32,9 +33,12 @@ public sealed partial class OpenCodePage
         UpdateComposerButtons();
     }
 
-    private void ShowSessionOperationRecovery(SessionControlOrigin origin, OpenCodeOperationRecoveryResult result)
+    private void ShowSessionOperationRecovery(SessionControlOrigin origin, OpenCodeOperationRecoveryResult result, long? activityVersion = null)
     {
         if (!OwnsOperationRecovery(origin) || result.Status == OpenCodeOperationRecoveryStatus.NotApplicable) return;
+        if (result.Operation.Control?.Kind == SessionControlKind.Interrupt && !result.ProtectionRetained && activityVersion is { } version
+            && (!_liveSessionStatuses.TryGetValue(origin.SessionId, out var live) || live.Version <= version))
+            _liveSessionStatuses[origin.SessionId] = (result.Status == OpenCodeOperationRecoveryStatus.NotMatched, ++_liveStatusVersion);
         var (title, body) = OpenCodeOperationRecoveryCopy.Notice(result);
         if (result.ProtectionRetained)
         {
@@ -50,20 +54,42 @@ public sealed partial class OpenCodePage
         {
             DismissOperationRecoveryNotice();
             ShowMessage(result.Status == OpenCodeOperationRecoveryStatus.Matched ? InfoBarSeverity.Success : InfoBarSeverity.Warning, title, body);
-            _agentSelector.RefreshDisplay();
+            if (result.Operation.Control?.Kind == SessionControlKind.SwitchModel) _agentSelector.RefreshDisplay();
         }
     }
 
     private async Task RereadSessionOperationAsync(SessionControlOrigin origin, RetainedSessionOperation operation, bool automatic = false)
     {
         if (!OwnsOperationRecovery(origin) || HasPendingNativeAction()) return;
+        var activityVersion = _liveStatusVersion;
         OpenCodeOperationRecoveryResult? result;
         try { result = await _sessionControls.SettleRetainedControlAsync(origin, operation, OwnsOperationRecovery); }
         catch (Exception) { return; }
         if (result is null || !OwnsOperationRecovery(origin) || _nativeActionOwner is not null) return;
         if (!automatic || !result.ProtectionRetained || _operationUnknownShown != (operation.OperationId, _sessionGeneration))
-            ShowSessionOperationRecovery(origin, result);
+            ShowSessionOperationRecovery(origin, result, activityVersion);
         UpdateComposerButtons();
+    }
+
+    /// <summary>A completed-but-ambiguous Interrupt is read under its original lease. Known receipts need no read.
+    /// Settlement is source-owned after navigation; publication remains with the captured page/session.</summary>
+    private static async Task<OpenCodeOperationRecoveryResult?> SettleInterruptReplyAsync(OpenCodeInteractionGate.Lease lease,
+        OpenCodeComposerBinding binding, Guid operationId)
+    {
+        OpenCodeClient? recoveryClient = null;
+        RetainedSessionOperation? operation = null;
+        binding.Source.TryExecute(CancellationToken.None, () =>
+        {
+            if (lease.GetSessionControlProtection() is not { Kind: SessionControlKind.Interrupt } retained
+                || retained.OperationId != operationId) return;
+            lease.CompleteSessionControl(operationId, NotificationInteractionStatus.OutcomeUnknown);
+            operation = lease.GetRetainedOperation();
+            recoveryClient = binding.Source.CreateClient();
+        });
+        if (operation is null || recoveryClient is null) return null;
+        using (recoveryClient)
+            return await OpenCodeOperationRecovery.ReadAndResolveAsync(lease, recoveryClient, binding.Source.Identity,
+                binding.SessionId, operation, binding.Source.RevocationToken);
     }
 
     partial void ShowOperationRecoveryNotice(string title, string message, Func<Task> reread);

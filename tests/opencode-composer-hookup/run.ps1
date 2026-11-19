@@ -116,14 +116,21 @@ foreach ($name in $names) {
     $members += $block.Value
 }
 $generated = Join-Path $output 'PageMembers.cs'
+$browser = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCodePage.Browser.cs")
+$browserStop = [regex]::Match($browser, '(?ms)^    private async Task InterruptBrowserTurnAsync\([^\r\n]*\).*?^    \}\r?$')
+if (!$browserStop.Success) { throw 'Missing production browser Stop member.' }
+$members += $browserStop.Value
 @'
 using System;
 using System.Collections.Generic;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Pages.OpenCode;
 using FluentCode.Services.Notifications;
 using FluentCode.Services.OpenCode;
+using FluentCode.Services.OpenCode.Browser;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;

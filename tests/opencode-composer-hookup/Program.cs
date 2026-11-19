@@ -73,7 +73,7 @@ internal static class Program
             // Legacy fixture callbacks below intentionally control mutation responses only.
             // Give the current continuation preflight its own authoritative no-stage GET,
             // without intercepting NativeTests' independently controlled stage/state reads.
-            if (NoStagePreflight && request.Method == HttpMethod.Get && Path.StartsWith("/api/session/",StringComparison.Ordinal)
+            if (NoStagePreflight && request.Method == HttpMethod.Get && Path.StartsWith("/api/session/ses_",StringComparison.Ordinal)
                 && !Path["/api/session/".Length..].Contains('/'))
                 return Task.FromResult(Json("{\"data\":{\"id\":\"" + Path["/api/session/".Length..]
                      + "\",\"projectID\":\"p\",\"cost\":0,\"tokens\":{},\"time\":{\"created\":1,\"updated\":3},\"location\":{\"directory\":\"/synthetic\"}}}"));
