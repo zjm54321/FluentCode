@@ -113,7 +113,7 @@ internal static class LayoutEngineTests
             "A Grid without minChildWidth shows fewer columns once its cells would be narrower than 96; a least width of the card's own wins; without a floor it keeps its columns");
         Check(containers.Contains("var keypad = cells.Count > 0 && cells.All(cell => cell.TypeName is \"Button\" or \"IconButton\");", StringComparison.Ordinal)
             && containers.Contains("grid.CellFloor = keypad ? 0 : Math.Min(metrics.GridCellMin, widest); grid.Even = !keypad;", StringComparison.Ordinal)
-            && containers.Contains("var widest = cells.Count == 0 ? 0 : Math.Ceiling(cells.Max(cell => NativeUiCardWidth.Part(cell, metrics)));", StringComparison.Ordinal),
+            && containers.Contains("var widest = Math.Ceiling(NativeUiCardWidth.Part(P(node, \"children\"), metrics));", StringComparison.Ordinal),
             "A keypad (a Grid of buttons only) keeps the card's columns at any width: no floor, no evening; any other Grid's floor is the look's or what its widest cell would like, whichever is less");
         Check(Count(446, 7, 0, 28, 32) == 7 && Count(446, 7, 0, 7, 32) == 7 && Count(306, 7, 0, 28, 32) == 7 && Count(290, 4, 0, 24, 40) == 4 && Count(446, 7, 0, 28, 96) == 4,
             "A Grid of small cells keeps its columns: seven boxes of 32 are a week at 446 and at 306, where a flat floor of 96 would show four");

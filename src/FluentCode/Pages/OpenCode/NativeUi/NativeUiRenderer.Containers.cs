@@ -111,9 +111,9 @@ internal sealed partial class NativeUiRenderer
                     // A keypad (every cell a button) keeps the columns the card gave it at any width, as before.
                     var cells = new List<NativeUiElement>(); Models(P(node, "children"), cells);
                     var keypad = cells.Count > 0 && cells.All(cell => cell.TypeName is "Button" or "IconButton");
-                    // The least cell width the look gives a Grid without one, but no more than its widest cell would like:
-                    // a week of small boxes keeps its seven columns.
-                    var metrics = NativeUiMetrics.Current; var widest = cells.Count == 0 ? 0 : Math.Ceiling(cells.Max(cell => NativeUiCardWidth.Part(cell, metrics)));
+                    // The least cell width the look gives a Grid without one, but no more than its widest cell would like
+                    // (a cell that is a bare string is text): a week of small boxes keeps its seven columns.
+                    var metrics = NativeUiMetrics.Current; var widest = Math.Ceiling(NativeUiCardWidth.Part(P(node, "children"), metrics));
                     grid.CellFloor = keypad ? 0 : Math.Min(metrics.GridCellMin, widest); grid.Even = !keypad;
                     // A button fills its cell.
                     foreach (var child in grid.Children) if (child is Button button) button.HorizontalAlignment = HorizontalAlignment.Stretch;

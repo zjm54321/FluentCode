@@ -67,6 +67,8 @@ internal static class CardWidthTests
         Check(Class(Card(Node("List", ("items", Of(Chinese(10), Node("ListItem", ("title", Chinese(8)), ("description", Chinese(20)))))))) == 480
             && Near(Part(Node("List", ("items", Of(Chinese(10))))), 164) && Class(Card(Node("List", ("items", Of(Chinese(90)))))) == 640,
             "A list asks for its longest item and the marker beside it");
+        Check(Near(Part(Of(Chinese(10), Chinese(4))), 140) && Near(Part(Of(Chinese(10), Text(Chinese(12)))), 168) && Near(Part(Of(Fixed(32), Fixed(24))), 32) && Part(Of()) == 0 && Part(null) == 0,
+            "The cells of a Grid ask together for their widest: a cell that is a bare string counts as text, small boxes ask for the largest box, no cells for nothing");
 
         // ---------------------------------------------------------------- what cannot wrap, and fields
         Check(Near(Part(Node("Button", ("label", "确定"))), 52) && Near(Part(Node("Badge", ("text", "进行中"))), Table.Content(Node("Badge", ("text", "进行中"))).Width),
