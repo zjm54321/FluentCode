@@ -113,6 +113,28 @@ public sealed class OpenCodeInteractionGate
         }
     }
 
+    /// <summary>
+    /// Display-side, non-blocking, read-only probe for a 撤回 / 恢复 whose outcome nobody could read. Returns false
+    /// when the identities are illegal or the session mutex is busy (not "nothing retained"). It changes nothing:
+    /// the settlement itself is one state read under a lease (<see cref="Lease.ResolveRevertUnknown"/>).
+    /// </summary>
+    public bool TryPeekRevertUnknown(string endpointIdentity, string sessionId, out SessionControlProtection? protection)
+    {
+        protection = null;
+        if (!NotificationArgumentCodec.IsValidRequestId(endpointIdentity) || !NotificationArgumentCodec.IsValidRequestId(sessionId)) return false;
+        lock (_sync)
+        {
+            if (!_sessions.TryGetValue((endpointIdentity, sessionId), out var state)) return true;
+            if (!state.Mutex.Wait(0)) return false;
+            try
+            {
+                if (state.ControlUnknown is { Kind: SessionControlKind.StageRevert or SessionControlKind.ClearRevert } retained) protection = retained;
+                return true;
+            }
+            finally { state.Mutex.Release(); }
+        }
+    }
+
     public sealed class Lease : IDisposable
     {
         private SessionState? _state;
@@ -218,6 +240,22 @@ public sealed class OpenCodeInteractionGate
             ValidateSettlement(status);
             if (status != NotificationInteractionStatus.OutcomeUnknown) State.ControlUnknown = null;
             _sessionControl = null;
+        }
+
+        /// <summary>
+        /// A 撤回 / 恢复 whose reply was lost leaves its protection here until the session's state has been read:
+        /// the session's <c>revert</c> field says whether it happened, so one successful read answers it. Call under
+        /// this lease after that read. Clears exactly that operation and only those two kinds; every other retained
+        /// unknown (send, stop, model, plugin, continuation) is left as it is.
+        /// </summary>
+        public void ResolveRevertUnknown(Guid operationId)
+        {
+            if (_mutation is not null || _agentSwitch is not null || _composerSubmission is not null || _sessionControl is not null)
+                throw new InvalidOperationException("Mutation in progress.");
+            if (operationId == Guid.Empty || State.ControlUnknown is not { } protection || protection.OperationId != operationId
+                || protection.Kind is not (SessionControlKind.StageRevert or SessionControlKind.ClearRevert))
+                throw new InvalidOperationException("No unresolved revert to settle.");
+            State.ControlUnknown = null;
         }
 
         /// <summary>Explicit local acknowledgement of exactly one plugin operation. Not success/retry proof.</summary>

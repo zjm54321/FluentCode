@@ -6,8 +6,9 @@
 # Run it under the build lock:  bash /tmp/opencode/lane.sh run <lane> powershell.exe -NoProfile -ExecutionPolicy Bypass
 #   -File tests/card-probe/element-probe.ps1 -Build -Out <dir> [-Surface terminal,browser] [-Theme dark] [-Scale 0]
 #   -Out      directory for the pictures and probe-theme-scale.log (SCENE, DATA, EVIDENCE lines). Use one per product build.
-#   -Surface  terminal, terminal-narrow, browser, tile (default: these four); one probe process each. dots = an
-#             experiment that is not a product view (one dot built six ways), only when named
+#   -Surface  terminal, terminal-narrow, browser, tile (default: these four); one probe process each. revertbar = the
+#             staged-revert bar (revert-bar.elements), only when named. dots = an experiment that is not a product
+#             view (one dot built six ways), only when named
 #   -Scenes   a job file of your own instead (*.elements; the format is at the top of ElementProbe.cs)
 #   -Theme, -Scale, -App, -Build, -RequireAwake: as in card-probe.ps1. -Scale 0 = a real window at the monitor's
 #             scale, the only pictures that can be evidence; 100, 125, ... = XAML's own render at that scale, numbers only.
@@ -15,7 +16,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$Out,
-    [ValidateSet('terminal','terminal-narrow','browser','tile','dots')][string[]]$Surface = @('terminal','terminal-narrow','browser','tile'),
+    [ValidateSet('terminal','terminal-narrow','browser','tile','revertbar','dots')][string[]]$Surface = @('terminal','terminal-narrow','browser','tile'),
     [string]$Scenes = '',
     [ValidateSet('light','dark')][string]$Theme = 'light',
     [ValidateRange(0,300)][int]$Scale = 125,
@@ -52,6 +53,8 @@ $jobs = [ordered]@{
     'tile' = @(
         'tile-rest surface=tile',
         'tile-over surface=tile over=OpenCodePersistentPtyButton')
+    # Not in the default set: the staged-revert bar in five states at two column widths.
+    'revertbar' = @(Get-Content (Join-Path $PSScriptRoot 'revert-bar.elements') | Where-Object { $_.Trim() -and $_.Trim()[0] -ne '#' })
     # Not a product view and not in the default set: the same dot built six ways (ElementProbe.cs, Dots).
     'dots' = @(
         'dots surface=dots')

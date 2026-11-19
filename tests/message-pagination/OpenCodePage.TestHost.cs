@@ -372,6 +372,10 @@ namespace FluentCode.Pages
 
         internal Task TestLoadOlderAsync() => LoadOlderMessagesAsync();
         internal Task TestLatestAsync() => RefreshMessagesAsync();
+        // r29-u: the read back to a staged boundary that is older than the loaded rows.
+        internal Task TestExplicitRefreshAsync() => RefreshMessagesAsync(explicitRefresh: true);
+        internal Task? TestBoundarySeek => _revertBoundarySeek;
+        internal bool TestBoundarySeekStopped => _revertBoundarySeekStopped;
         /// <summary>A switch and the older page that follows its first frame (requested without being awaited by the page).</summary>
         internal async Task TestSwitchAsync(string id, string? directory = null, Action? onBound = null)
         {

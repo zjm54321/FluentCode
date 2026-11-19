@@ -49,21 +49,6 @@ public sealed partial class OpenCodeClient
         return SessionControlJson.State(document.RootElement, sessionId);
     }
 
-    /// <summary>Server-descending delivered history. Preserve order; never sort IDs/timestamps or fetch attachment URIs.</summary>
-    public async Task<SessionControlHistoryPage> GetSessionControlHistoryPageAsync(string sessionId,
-        string? cursor = null, int limit = 100, CancellationToken ct = default)
-    {
-        ValidateInteractionId(sessionId, "ses", nameof(sessionId));
-        if (limit is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(limit));
-        if (cursor is not null && string.IsNullOrWhiteSpace(cursor)) throw new ArgumentException("Empty cursor.", nameof(cursor));
-        var query = new List<KeyValuePair<string, string>> { new("limit", limit.ToString(System.Globalization.CultureInfo.InvariantCulture)) };
-        query.Add(cursor is null ? new("order", "desc") : new("cursor", cursor));
-        using var document = await SendSessionControlAsync(HttpMethod.Get,
-            "api/session/" + Uri.EscapeDataString(sessionId) + "/message", query, null, 200, null, sessionId, null, ct)
-            .ConfigureAwait(false) ?? throw SessionControlJson.Invalid();
-        return SessionControlJson.History(document.RootElement, sessionId, limit);
-    }
-
     public async Task SwitchModelGuardedAsync(string sessionId, SessionControlModelRef modelRef,
         Func<Action, bool> tryStart, CancellationToken ct = default)
     {
@@ -87,13 +72,52 @@ public sealed partial class OpenCodeClient
         return SessionControlJson.Boolean(SessionControlJson.Required(document.RootElement, "interrupted"));
     }
 
-    public async Task<SessionControlRevert> StageRevertGuardedAsync(string sessionId, string messageId, bool files,
+    /// <summary>
+    /// POST api/experimental/session/{sessionID}/wait: answers 204 once the server runs nothing for the session
+    /// (at once when it is idle). It starts no work and changes nothing, so it needs no start guard. The server puts
+    /// no bound on it: this client's request timeout is the bound. The route is experimental, so a server without
+    /// it is told apart from a missing session.
+    /// </summary>
+    public async Task<SessionWaitOutcome> WaitForIdleAsync(string sessionId, CancellationToken ct = default)
+    {
+        ValidateInteractionId(sessionId, "ses", nameof(sessionId));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(_timeout);
+        try
+        {
+            using var response = await SendAsync(HttpMethod.Post,
+                "api/experimental/session/" + Uri.EscapeDataString(sessionId) + "/wait", null, null, timeout.Token).ConfigureAwait(false);
+            int status = (int)response.StatusCode;
+            if (status == 204) return SessionWaitOutcome.Idle;
+            if (status is 405 or 501) return SessionWaitOutcome.Unsupported;
+            if (status != 404) return SessionWaitOutcome.Failed;
+            try
+            {
+                using var error = await ReadControlBodyAsync(response.Content, 16 * 1024, timeout.Token).ConfigureAwait(false);
+                if (ControlError(status, error.RootElement, SessionControlKind.Interrupt, sessionId, null).Kind == SessionControlErrorKind.SessionNotFound)
+                    return SessionWaitOutcome.SessionNotFound;
+            }
+            catch (Exception e) when (e is JsonException or OpenCodeProtocolException) { /* Not this API's error body: the route is not there. */ }
+            return SessionWaitOutcome.Unsupported;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw new OperationCanceledException("Session wait cancelled.", ct); }
+        catch (OperationCanceledException) { return SessionWaitOutcome.TimedOut; }
+        catch (HttpRequestException) { return SessionWaitOutcome.Failed; }
+        catch (IOException) { return SessionWaitOutcome.Failed; }
+    }
+
+    /// <summary>How long one session-control request may take; also the bound of <see cref="WaitForIdleAsync"/>.</summary>
+    public TimeSpan SessionControlTimeout => _timeout;
+
+    /// <summary>The body carries the message only. <c>files</c> is left out, so the server puts back the files the
+    /// assistant changed after that message, as the TUI's undo does.</summary>
+    public async Task<SessionControlRevert> StageRevertGuardedAsync(string sessionId, string messageId,
         Func<Action, bool> tryStart, CancellationToken ct = default)
     {
         ValidateInteractionId(sessionId, "ses", nameof(sessionId));
         ValidateInteractionId(messageId, "msg_", nameof(messageId));
         using var document = await StartSessionControlAsync(sessionId, "/revert/stage", HttpMethod.Post,
-            new { messageID = messageId, files }, 200, SessionControlKind.StageRevert, messageId, tryStart, ct)
+            new { messageID = messageId }, 200, SessionControlKind.StageRevert, messageId, tryStart, ct)
             .ConfigureAwait(false) ?? throw SessionControlJson.Invalid();
         var stage = SessionControlJson.Revert(SessionControlJson.Required(document.RootElement, "data"));
         if (stage.MessageId != messageId) throw SessionControlJson.Invalid();
@@ -143,7 +167,8 @@ public sealed partial class OpenCodeClient
             {
                 // The documented Basic-auth middleware can reject before the route with a plain-text
                 // 401 challenge rather than an API JSON error. Authentication precedes mutation.
-                if ((agentSelection || mutation is SessionControlKind.SwitchModel or SessionControlKind.Interrupt or SessionControlKind.Background or SessionControlKind.DeleteRoot or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot) && status == 401)
+                if ((agentSelection || mutation is SessionControlKind.SwitchModel or SessionControlKind.Interrupt or SessionControlKind.Background or SessionControlKind.DeleteRoot or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot
+                    or SessionControlKind.StageRevert or SessionControlKind.ClearRevert) && status == 401)
                     foreach (var challenge in response.Headers.WwwAuthenticate)
                         if (string.Equals(challenge.Scheme, "Basic", StringComparison.OrdinalIgnoreCase))
                             throw new OpenCodeSessionControlException(status, SessionControlErrorKind.Unauthorized, true);
@@ -230,8 +255,10 @@ public sealed partial class OpenCodeClient
         else if (status == 404 && tag == "MessageNotFoundError" && Shape(true) && Matches("sessionID", sessionId) && Matches("messageID", messageId))
         {
             kind = SessionControlErrorKind.MessageNotFound;
-            // Official stage may capture a Git snapshot BEFORE looking up the boundary. Typed 404 is
-            // useful feedback, but is not a promise that even preparatory filesystem effects were absent.
+            // The server looks the boundary up before it restores a file or publishes the stage
+            // (session/revert.ts: plan precedes restore), so the session and its files are as they were. The
+            // snapshot it may have captured first is an object in its own store, not a change to the work tree.
+            verified = mutation is SessionControlKind.StageRevert;
         }
         else if (status == 400 && tag == "InvalidRequestError")
         {
@@ -242,7 +269,9 @@ public sealed partial class OpenCodeClient
         else if (status == 401 && tag == "UnauthorizedError")
         {
             kind = SessionControlErrorKind.Unauthorized;
-            verified = mutation is SessionControlKind.Interrupt or SessionControlKind.Background && Shape(false)
+            // Authentication is refused before the route runs: nothing was staged or cleared either.
+            verified = mutation is SessionControlKind.Interrupt or SessionControlKind.Background
+                    or SessionControlKind.StageRevert or SessionControlKind.ClearRevert && Shape(false)
                 && (!value.TryGetProperty("sessionID", out _) || Matches("sessionID", sessionId));
         }
         // No speculative LocationNotFound payload validator: unverified variants remain unknown/protected.

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -25,9 +24,15 @@ public sealed record SessionControlModel(string Id, string ModelId, string Provi
 }
 public sealed record SessionControlModels(string Directory, ImmutableArray<SessionControlModel> Models);
 public sealed record SessionControlDefaultModel(string Directory, SessionControlModel? Model);
+/// <summary>One entry of the server's <c>revert.files</c>: what the staged undo did to a file (path relative to the
+/// project). The patch text is not kept.</summary>
+public sealed record SessionControlRevertFile(string Path, string Status, int Additions, int Deletions);
+/// <summary><paramref name="HasSnapshot"/> false means the server had no file snapshot for this directory (not a Git
+/// repository, or the capture failed): the undo then changed no file and <see cref="Files"/> is empty.</summary>
 public sealed record SessionControlRevert(string MessageId, string? PartId, bool HasSnapshot, int FileCount, string Fingerprint)
 {
     public bool MayHaveFileEffects => HasSnapshot || FileCount != 0;
+    public ImmutableArray<SessionControlRevertFile> Files { get; init; } = ImmutableArray<SessionControlRevertFile>.Empty;
 }
 /// <summary>Model == null means ABSENT/inherited, never an explicit wire null.</summary>
 public sealed record SessionControlState(string SessionId, string Directory, SessionControlModelRef? Model,
@@ -36,12 +41,8 @@ public sealed record SessionControlState(string SessionId, string Directory, Ses
     public string? Title { get; init; }
     public string? ParentId { get; init; }
 }
-public sealed record SessionControlHistoryMessage(string Id, string Type, string? Text, bool HasFiles, bool HasAgents,
-    bool HasSkills, bool ReferencesComplete, OpenCodeExecutionMessageEvidence Execution, string Fingerprint)
-{
-    public bool HasNonTextReferences => HasFiles || HasAgents || HasSkills;
-}
-public sealed record SessionControlHistoryPage(ImmutableArray<SessionControlHistoryMessage> Messages, string? Next);
+/// <summary>What <c>experimental.session.wait</c> said. <see cref="Unsupported"/>: the server has no such route.</summary>
+public enum SessionWaitOutcome { Idle, TimedOut, SessionNotFound, Unsupported, Failed }
 // SessionNotFound preserves the public tag; it can reflect session/location lookup, not a bad model.
 public enum SessionControlErrorKind { Unclassified, InvalidRequest, Unauthorized, SessionNotFound, MessageNotFound, SessionBusy, LocationNotFound }
 /// <summary>Allowlisted error identity only, never server message/body. Unknown post-start failures retain protection.</summary>
@@ -58,12 +59,6 @@ public sealed class OpenCodeSessionControlException : OpenCodeException
 /// <summary>Strict bounded-control projections; no model headers/settings or attachment URI material is retained.</summary>
 internal static class SessionControlJson
 {
-    // Dedicated to history. Preserve unrelated shared serializer behavior; never let case aliases
-    // change the discriminant/identity or nested mapped execution fields read with exact JSON names.
-    private static readonly JsonSerializerOptions HistoryOptions = new(OpenCodeJson.Options)
-    {
-        PropertyNameCaseInsensitive = false,
-    };
     internal static OpenCodeProtocolException Invalid() => new("Malformed session-control response.");
     internal static JsonElement Object(JsonElement value)
     {
@@ -149,17 +144,18 @@ internal static class SessionControlJson
         var part = OptionalText(value, "partID");
         bool snapshot = value.TryGetProperty("snapshot", out var snapshotValue);
         if (snapshot) Text(snapshotValue);
-        int files = 0;
+        var files = ImmutableArray.CreateBuilder<SessionControlRevertFile>();
         if (value.TryGetProperty("files", out var array))
             foreach (var file in Array(array).EnumerateArray())
             {
-                Text(Required(file, "file")); Text(Required(file, "patch"));
-                foreach (var count in new[] { "additions", "deletions" })
-                    if (Integer(Required(file, count)) < 0) throw Invalid();
-                if (Nonempty(Required(file, "status")) is not ("added" or "deleted" or "modified")) throw Invalid();
-                files++;
+                var path = Text(Required(file, "file")); Text(Required(file, "patch"));
+                long additions = Integer(Required(file, "additions")), deletions = Integer(Required(file, "deletions"));
+                if (additions is < 0 or > int.MaxValue || deletions is < 0 or > int.MaxValue) throw Invalid();
+                var status = Nonempty(Required(file, "status"));
+                if (status is not ("added" or "deleted" or "modified")) throw Invalid();
+                files.Add(new(path, status, (int)additions, (int)deletions));
             }
-        return new(id, part, snapshot, files, Fingerprint(value));
+        return new(id, part, snapshot, files.Count, Fingerprint(value)) { Files = files.ToImmutable() };
     }
     internal static SessionControlState State(JsonElement root, string sessionId)
     {
@@ -176,84 +172,6 @@ internal static class SessionControlJson
             Title = value.TryGetProperty("title", out var title) && title.ValueKind != JsonValueKind.Null ? Text(title) : null,
             ParentId = OptionalText(value, "parentID"),
         };
-    }
-
-    internal static SessionControlHistoryPage History(JsonElement root, string sessionId, int limit)
-    {
-        var rows = Array(Required(root, "data"));
-        if (rows.GetArrayLength() > limit) throw Invalid();
-        var cursor = Object(Required(root, "cursor"));
-        if (cursor.TryGetProperty("previous", out var previous) && previous.ValueKind != JsonValueKind.Null) Nonempty(previous);
-        string? next = cursor.TryGetProperty("next", out var nextValue) && nextValue.ValueKind != JsonValueKind.Null ? Nonempty(nextValue) : null;
-        var result = ImmutableArray.CreateBuilder<SessionControlHistoryMessage>();
-        foreach (var row in rows.EnumerateArray())
-        {
-            var id = Nonempty(Required(row, "id")); Id(id, "msg_");
-            var type = Nonempty(Required(row, "type"));
-            var text = type == "user" ? Text(Required(row, "text")) : null;
-            var created = Number(Required(Required(row, "time"), "created"));
-            RejectHistoryCaseAliases(row, typeof(OpenCodeMessage));
-            var message = row.Deserialize<OpenCodeMessage>(HistoryOptions) ?? throw Invalid();
-            if (message.Id != id || message.Type != type || message.Time?.Created != created) throw Invalid();
-            var execution = OpenCodeExecutionProjection.CreateWindow(sessionId, new[] { message }, true, true, true);
-            if (execution.Messages.Length != 1 || execution.Messages[0].Id != id
-                || execution.Messages[0].Type != type || execution.Messages[0].Created != created) throw Invalid();
-            bool complete = execution.IsComplete;
-            bool files = References(row, "files", "mime", ref complete);
-            bool agents = References(row, "agents", "name", ref complete);
-            bool skills = References(row, "skills", "id", ref complete);
-            if (type == "user")
-                foreach (var property in row.EnumerateObject())
-                    if (property.Name is not ("id" or "type" or "time" or "metadata" or "text" or "files" or "agents" or "skills"))
-                        complete = false; // A future/unknown input carrier cannot be called reference-free.
-            // Unknown message variants cannot establish a complete delivered-history projection.
-            if (type is not ("user" or "assistant" or "idle" or "synthetic" or "system" or "skill" or "shell"
-                or "compaction" or "agent-switched" or "model-switched" or "location-switched")) complete = false;
-            result.Add(new(id, type, text, files, agents, skills, complete, execution.Messages[0], Fingerprint(row)));
-        }
-        return new(result.ToImmutable(), next);
-    }
-    private static void RejectHistoryCaseAliases(JsonElement value, Type mappedType)
-    {
-        mappedType = Nullable.GetUnderlyingType(mappedType) ?? mappedType;
-        if (mappedType == typeof(JsonElement)) return; // Opaque metadata/state/provider payloads keep exact-key semantics.
-        if (value.ValueKind == JsonValueKind.Array && mappedType.IsGenericType
-            && mappedType.GetGenericTypeDefinition() == typeof(List<>))
-        {
-            foreach (var item in value.EnumerateArray()) RejectHistoryCaseAliases(item, mappedType.GetGenericArguments()[0]);
-            return;
-        }
-        if (value.ValueKind != JsonValueKind.Object) return;
-        foreach (var property in value.EnumerateObject())
-            foreach (var mapped in mappedType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
-            {
-                var name = mapped.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name;
-                if (name is null || !string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase)) continue;
-                if (property.Name != name) throw Invalid();
-                RejectHistoryCaseAliases(property.Value, mapped.PropertyType);
-                break;
-            }
-    }
-    private static bool References(JsonElement row, string name, string key, ref bool complete)
-    {
-        if (!row.TryGetProperty(name, out var value)) return false;
-        if (value.ValueKind != JsonValueKind.Array) { complete = false; return true; }
-        foreach (var reference in value.EnumerateArray())
-        {
-            if (reference.ValueKind != JsonValueKind.Object || !reference.TryGetProperty(key, out var item)
-                || item.ValueKind != JsonValueKind.String) { complete = false; continue; }
-            if (name == "files")
-            {
-                if (!reference.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.String
-                    || !reference.TryGetProperty("source", out var source) || source.ValueKind != JsonValueKind.Object
-                    || !source.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String)
-                { complete = false; continue; }
-                if (type.GetString() != "inline" && (type.GetString() != "uri" || !source.TryGetProperty("uri", out var uri)
-                    || uri.ValueKind != JsonValueKind.String)) complete = false;
-            }
-            if (name == "skills" && (!reference.TryGetProperty("name", out var skillName) || skillName.ValueKind != JsonValueKind.String)) complete = false;
-        }
-        return value.GetArrayLength() != 0;
     }
 
     internal static string Hash<T>(T value) => Fingerprint(JsonSerializer.SerializeToElement(value));

@@ -74,7 +74,8 @@ public sealed partial class OpenCodePage
         => _ = RunClientActionAsync(ticket);
 
     private async Task RunClientActionAsync(OpenCodeComposerClientActionTicket ticket, bool variantOnly = false,
-        Microsoft.UI.Xaml.FrameworkElement? anchor = null, OpenCodeModelChoiceKey? selectedChoice = null)
+        Microsoft.UI.Xaml.FrameworkElement? anchor = null, OpenCodeModelChoiceKey? selectedChoice = null,
+        string? rollbackMessageId = null)
     {
         if (_composerController is null || _composerView is null) return;
         if (_nativeActionOwner is not null || _nativeDialogPending || !_composerController.OwnsClientAction(ticket))
@@ -118,7 +119,7 @@ public sealed partial class OpenCodePage
                     break;
                 case OpenCodeComposerClientActionKind.Undo:
                 case OpenCodeComposerClientActionKind.Redo:
-                    await RunNativeRollbackAsync(owner, cancellation.Token);
+                    await RunNativeRollbackAsync(owner, cancellation.Token, rollbackMessageId);
                     break;
                 case OpenCodeComposerClientActionKind.EditDraft:
                     QueueFullScreenComposer(ticket);
@@ -266,86 +267,247 @@ public sealed partial class OpenCodePage
         else ReportNativeControlStatus(result.Status);
     }
 
-    private async Task RunNativeRollbackAsync(NativeActionOwner owner, CancellationToken ct)
+    /// <summary>What 撤回 points at: the message, and what goes back into the input box.</summary>
+    private sealed record RollbackTarget(string MessageId, string Text, bool HadAttachments);
+
+    /// <summary>How many older pages /undo may read while it looks for the user's last message (100 rows each).</summary>
+    private const int RollbackTargetPageBudget = 50;
+
+    /// <summary>
+    /// 撤回 / 恢复, as the TUI does them. No dialog and no preview: the server is given the message, puts the files
+    /// back, and its answer (or, when the answer is missing, the session's own state) says what happened.
+    /// <paramref name="messageId"/> is the bubble whose menu was used; null is /undo, which takes the newest
+    /// message the user sent himself.
+    /// </summary>
+    private async Task RunNativeRollbackAsync(NativeActionOwner owner, CancellationToken ct, string? messageId = null)
     {
         var undo = owner.Ticket.Kind == OpenCodeComposerClientActionKind.Undo;
-        var kind = undo ? SessionControlKind.StageRevert : SessionControlKind.ClearRevert;
-        var read = await _sessionControls.PreviewAsync(owner.Origin, new(kind), owner.Draft,
-            o => CanStartNativeAction(owner, o), ct);
-        if (!CanStartNativeAction(owner, owner.Origin)) return;
-        if (read.Preview is not { } preview) { ReportRollbackStatus(undo, read.Status, draftEmpty: owner.Draft.Empty); return; }
-        // One prompt covers both choices: the with-files preview is a read, so prepare it BEFORE the dialog
-        // opens. Both must describe the same session state and the same target; if they do not, the session
-        // changed between the two reads and nothing is asked or executed.
-        SessionControlPreview? filesPreview = null;
+        var running = IsComposerSessionWorking(owner.Origin.SessionId) || _isSending;
+        RollbackTarget? target = null;
+        SessionRevertRequest request;
         if (undo)
         {
-            var fileRead = await _sessionControls.PreviewAsync(owner.Origin, new(kind, Files: true), owner.Draft,
-                o => CanStartNativeAction(owner, o), ct);
-            if (!CanStartNativeAction(owner, owner.Origin)) return;
-            if (fileRead.Preview is not { } candidate)
-            { ReportRollbackStatus(undo, fileRead.Status, draftEmpty: owner.Draft.Empty); return; }
-            if (candidate.State.Fingerprint != preview.State.Fingerprint
-                || candidate.Target?.Fingerprint != preview.Target?.Fingerprint)
-            { ReportRollbackStatus(undo, SessionControlStatus.ConfirmationRequired); return; }
-            filesPreview = candidate;
+            target = messageId is null ? await FindRollbackTargetAsync(owner) : DescribeRollbackTarget(messageId);
+            if (target is null) return; // Said by the search, or the page moved on.
+            // The run is stopped only when he was told it would be: the menu item reads 停止运行并撤回 while the page
+            // shows a run, /undo always stops first (its description says so), and after the notice
+            // "会话正在运行。再点一次会先停止运行。" the next menu 撤回 in this session does what that sentence said.
+            request = new(SessionControlKind.StageRevert, target.MessageId, StopFirst: running,
+                StopIfBusy: messageId is null || HasLeaveToStopRun(owner.Origin.SessionId));
         }
-        // Files are rewritten by a clear/move only for the entries of the stage's file list (the installed kernel
-        // restores exactly revert.files); a stage that merely holds a snapshot changes none, so it is not a caution.
-        var shown = new OpenCodeRollbackPreviewPresentation(undo ? OpenCodeRollbackKind.Undo : OpenCodeRollbackKind.Redo,
-            preview.Target?.Text, preview.State.Revert?.FileCount ?? 0, preview.Target?.HasNonTextReferences == true,
-            preview.Target is { ReferencesComplete: false }, owner.Draft.Empty, preview) { FilesIdentity = filesPreview };
-        OpenCodeRollbackConfirmationResult confirmation;
-        if (!OpenCodeRollbackConfirmationState.RequiresPrompt(shown))
-            // Plain 恢复: nothing to choose and nothing at risk, so the gesture confirms the preview just read.
-            confirmation = OpenCodeRollbackConfirmationState.ConfirmWithoutPrompt(shown);
         else
         {
-            _nativeDialogPending = true;
-            try { confirmation = await OpenCodeRollbackConfirmationDialog.ShowAsync(XamlRoot, shown); }
-            finally { _nativeDialogPending = false; }
+            // 恢复 never stops a run. The server would refuse; the page says so without asking it.
+            if (running) { ShowRollbackNotice(OpenCodeRollbackCopy.RedoWhileRunning); return; }
+            if (_messageHistoryBoundaryKnown && !_messageHistoryNeedsState && _messageRevertBoundary is null)
+            { ShowRollbackNotice(OpenCodeRollbackCopy.NothingStaged); return; }
+            request = new(SessionControlKind.ClearRevert);
         }
-        if (!CanStartNativeAction(owner, owner.Origin) || confirmation.Outcome != OpenCodeRollbackOutcome.Confirmed
-            || !ReferenceEquals(confirmation.Preview, shown)) return;
-        // Execute exactly the preview the dialog confirmed: the with-files one only when that box was ticked there.
-        // It is the same object that was read before the dialog; nothing is re-read into it, forged or swapped.
-        var restoreFiles = undo && confirmation.RestoreFiles;
-        if (confirmation.ConfirmedIdentity is not SessionControlPreview confirmed
-            || !ReferenceEquals(confirmed, restoreFiles ? filesPreview : preview) || confirmed.Request.Files != restoreFiles)
-        { ReportRollbackStatus(undo, SessionControlStatus.ConfirmationRequired); return; }
-        preview = confirmed;
-        var result = await _sessionControls.ConfirmAsync(preview, owner.OperationId, owner.Draft,
-            o => CanStartNativeAction(owner, o), o => OwnsNativeOperation(owner, o), ct);
-        if (!CanPublishNativeOperation(owner)) return;
-        if (!result.AcceptanceKnown)
+        var result = await _sessionControls.RevertAsync(owner.Origin, request, owner.OperationId,
+            origin => OwnsNativeOperation(owner, origin), ct);
+        if (!CanPublishNativeOperation(owner)) return; // Another session or tab is on screen: nothing is said there.
+        if (undo)
+            _rollbackStopLeave = messageId is not null && result is { Status: SessionRevertStatus.NotDone, Cause: SessionRevertCause.Busy, Stopped: false }
+                ? new(owner.Origin.SessionId, _sessionGeneration) : null; // A 撤回 that went through, or failed otherwise, ends the leave.
+        await PublishRollbackAsync(request, result, target, text => TryApplyNativeText(owner, text));
+    }
+
+    /// <summary>
+    /// The notice "会话正在运行。再点一次会先停止运行。" was shown for a menu 撤回 in this session: the page had not
+    /// shown the run the server refused for. It is forgotten when a 撤回 goes through, when another session is opened,
+    /// and when the page has seen that run and seen it end (from then on the menu's own label is right again).
+    /// </summary>
+    private sealed class RollbackStopLeave(string sessionId, int generation)
+    {
+        internal readonly string SessionId = sessionId;
+        internal readonly int Generation = generation;
+        internal bool SawRun;
+    }
+    private RollbackStopLeave? _rollbackStopLeave;
+
+    private bool HasLeaveToStopRun(string sessionId)
+        => _rollbackStopLeave is { } leave && leave.SessionId == sessionId && leave.Generation == _sessionGeneration;
+
+    // Called with what the Send/Stop button was just drawn from: the page's own picture of the selected session.
+    partial void ObserveRollbackRun(bool working)
+    {
+        ObserveRevertBarRun(working); // The bar's 恢复 is refused while the session runs.
+        if (_rollbackStopLeave is not { } leave) return;
+        if (leave.SessionId != _selectedSessionId || leave.Generation != _sessionGeneration) _rollbackStopLeave = null;
+        else if (working) leave.SawRun = true;
+        else if (leave.SawRun) _rollbackStopLeave = null;
+    }
+
+    private RollbackTarget DescribeRollbackTarget(string messageId)
+    {
+        var message = MergeMessageHistory().Find(candidate => candidate.Id == messageId);
+        return new(messageId, message?.Text ?? string.Empty,
+            message is not null && OpenCodeUserAttachments.FromMessage(message).Count > 0);
+    }
+
+    /// <summary>
+    /// /undo: the newest message the user sent himself, in the history on screen (already cut at a staged
+    /// boundary, so a second /undo steps one further back). When the loaded rows hold none, older pages are read,
+    /// one at a time, until one is found, the history ends, or a page cannot be read; it never loops on a failure.
+    /// </summary>
+    private async Task<RollbackTarget?> FindRollbackTargetAsync(NativeActionOwner owner)
+    {
+        for (var pages = 0; ; pages++)
         {
-            if (result.MutationStarted && result.Status == SessionControlStatus.OutcomeUnknown)
+            if (!CanPublishNativeOperation(owner)) return null;
+            if (!_messageHistoryBoundaryKnown || _messageHistoryNeedsState)
+            { ShowRollbackNotice(OpenCodeRollbackCopy.HistoryNotLoaded); return null; }
+            if (OpenCodeMessageRollbackPolicy.LatestRegularUserMessage(ProjectMessageHistory(MergeMessageHistory()),
+                    OpenCodeConversationView.IsUserBubble) is { Id: { } id } found)
+                return new(id, found.Text ?? string.Empty, OpenCodeUserAttachments.FromMessage(found).Count > 0);
+            var cursor = _messageNextCursor;
+            if (cursor is null)
             {
-                // A started rollback may have changed the projection even without a readable reply.
-                // Re-read only; its retained protection remains untouched and there is no retry.
-                ResetAcceptedHistoryProjection(_messageRevertBoundary, _messageHistoryBoundaryKnown);
-                _messageHistoryNeedsState = true;
-                await RefreshMessagesAsync(explicitRefresh: true);
+                // No older page. "Nothing to undo" is said only when the history is known to be all here: the chain
+                // reached its end, or the session answered with no message at all.
+                ShowRollbackNotice(_messageChainState switch
+                {
+                    MessagePaginationChainState.Exhausted => OpenCodeRollbackCopy.NothingToUndo,
+                    MessagePaginationChainState.None when _messagesResponseEmpty => OpenCodeRollbackCopy.NothingToUndo,
+                    MessagePaginationChainState.Stopped => OpenCodeRollbackCopy.OlderUnreadable,
+                    _ => OpenCodeRollbackCopy.HistoryNotLoaded,
+                });
+                return null;
             }
-            if (CanPublishNativeOperation(owner)) ReportRollbackStatus(undo, result.Status, result.Error);
-            return;
+            if (pages == RollbackTargetPageBudget) { ShowRollbackNotice(OpenCodeRollbackCopy.OlderUnreadable); return null; }
+            await LoadOlderMessagesAsync();
+            // One page that did not advance the chain (unreadable, or another read was under way) ends the search.
+            if (!CanPublishNativeOperation(owner)) return null;
+            if (cursor == _messageNextCursor)
+            { ShowRollbackNotice(OpenCodeRollbackCopy.OlderUnreadable); return null; }
         }
-        ApplyNativeHistoryChange(owner, undo ? preview.Target!.Id : null, result.Observed);
-        if (undo && result.Restoration is { } restoration)
+    }
+
+    private void ShowRollbackNotice((string Title, string Body) notice)
+        => ShowMessage(InfoBarSeverity.Warning, notice.Title, notice.Body);
+
+    /// <summary>
+    /// One place decides what the user sees for an outcome, for the act itself and for a later re-read. Nothing here
+    /// sends a request that changes the session. <paramref name="writeText"/> puts the withdrawn text into the input
+    /// box when that is still possible; null (a re-read, long after the act) shows the text in a notice instead.
+    /// </summary>
+    private async Task PublishRollbackAsync(SessionRevertRequest request, SessionRevertResult result, RollbackTarget? target,
+        Func<string, bool>? writeText)
+    {
+        var undo = request.Kind == SessionControlKind.StageRevert;
+        switch (result.Status)
+        {
+            case SessionRevertStatus.OriginLost:
+                return;
+            case SessionRevertStatus.Unknown:
+                // Nobody knows. The boundary on screen is not trusted until the state is read again.
+                _messageHistoryNeedsState = true;
+                var unknown = OpenCodeRollbackCopy.Unknown(undo, result.Stopped);
+                var pending = result.Pending!;
+                _rollbackUnknownShown = (pending.OperationId, _sessionGeneration);
+                ShowRollbackUnknownNotice(unknown.Title, unknown.Body, () =>
+                {
+                    if (_rollbackReread is not { IsCompleted: false }) _rollbackReread = RereadRollbackAsync(pending, target); // One read at a time.
+                    return _rollbackReread;
+                });
+                return;
+            case SessionRevertStatus.NotDone:
+                var seconds = (int)Math.Round((_client?.SessionControlTimeout ?? TimeSpan.FromSeconds(30)).TotalSeconds);
+                ShowRollbackNotice(OpenCodeRollbackCopy.NotDone(undo, result, seconds));
+                if (result.StateKnown && result.Stage?.MessageId != _messageRevertBoundary)
+                {
+                    // The state read found another stage than the page shows (another client): show what is true.
+                    ApplyRollbackBoundary(result.Stage?.MessageId);
+                    await RefreshMessagesAsync(explicitRefresh: true);
+                }
+                else if (result.Cause == SessionRevertCause.MessageNotFound || _messageHistoryNeedsState)
+                    await RefreshMessagesAsync(explicitRefresh: true);
+                return;
+        }
+        ApplyRollbackBoundary(undo ? result.Stage?.MessageId ?? request.MessageId : null);
+        OnRollbackStageObserved(result.Stage);
+        if (!undo) Motion.ActionFeedback.Announce(Composer, OpenCodeRollbackCopy.DoneRedo);
+        else if (target is not null)
         {
             // The text back in the input box is the visible result; a notice would only repeat it.
-            if (TryApplyNativeText(owner, restoration.Text))
-                Motion.ActionFeedback.Announce(Composer, restoration.Text.Length == 0 ? "已撤回" : "已撤回，文字已放回输入框");
-            else ShowNativeTextCandidate(restoration.Text, undone: true);
+            if (writeText?.Invoke(target.Text) == true)
+            {
+                Motion.ActionFeedback.Announce(Composer, target.Text.Length == 0 ? OpenCodeRollbackCopy.DoneUndo : OpenCodeRollbackCopy.DoneUndoWithText);
+                if (target.HadAttachments)
+                    ShowMessage(InfoBarSeverity.Informational, OpenCodeRollbackCopy.AttachmentsTitle, OpenCodeRollbackCopy.AttachmentsBody);
+            }
+            else ShowNativeTextCandidate(target.Text, undone: true, target.HadAttachments);
         }
-        else if (undo)
-        {
-            // Acceptance without a matched observed boundary does not authorize automatic restoration.
-            ShowNativeTextCandidate(preview.Target!.Text ?? string.Empty, undone: true);
-        }
-        else Motion.ActionFeedback.Announce(Composer, "已恢复撤回的消息，输入框内容不变");
         await RefreshMessagesAsync(explicitRefresh: true);
     }
+
+    /// <summary>
+    /// The button on "结果未知": one read of the session state. It sends nothing that changes the session, and once
+    /// the read answers, the outcome is known and the session's controls are free again.
+    /// </summary>
+    private Task? _rollbackReread;
+
+    private async Task RereadRollbackAsync(SessionRevertPending pending, RollbackTarget? target)
+    {
+        bool Owns(SessionControlOrigin origin) => _pageActive && ReferenceEquals(_source, origin.Source)
+            && origin.Revision == _sourceRevision && origin.SessionId == _selectedSessionId;
+        if (!Owns(pending.Origin) || HasPendingNativeAction()) return;
+        SessionRevertResult result;
+        try { result = await _sessionControls.ResolveRevertAsync(pending, Owns); }
+        catch (Exception) { return; }
+        if (!Owns(pending.Origin)) return;
+        if (result.Status != SessionRevertStatus.Unknown) DismissRollbackUnknownNotice(); // It has its answer now.
+        await PublishRollbackAsync(pending.Request, result, target, writeText: null);
+        if (_pageActive) UpdateComposerButtons();
+    }
+
+    private Task? _retainedRollbackSettlement;
+    private (Guid OperationId, int SessionGeneration)? _rollbackUnknownShown;
+
+    /// <summary>
+    /// An unknown outcome must never stay invisible. A 撤回 / 恢复 whose reply was lost while this page showed another
+    /// session (or while the app was offline) leaves its protection in the gate, and with it the session cannot
+    /// send. Every time the page reads this session's messages it looks for such a protection (a probe, no request)
+    /// and, when there is one, makes the one read that settles it: the boundary found is shown, or, when that read
+    /// fails too, the "结果未知" notice with its button, once per visit of the session. Nothing here sends a request
+    /// that changes the session.
+    /// </summary>
+    partial void OnMessageHistoryReadStarting(string sessionId)
+    {
+        if (!_pageActive || sessionId != _selectedSessionId || _source is not { IsRevoked: false } source) return;
+        if (_nativeActionOwner is not null || _retainedRollbackSettlement is { IsCompleted: false } || _rollbackReread is { IsCompleted: false }) return;
+        if (!OpenCodeInteractionGate.Shared.TryPeekRevertUnknown(source.Identity, sessionId, out var retained) || retained is null) return;
+        _retainedRollbackSettlement = SettleRetainedRollbackAsync(
+            new SessionControlOrigin(source, _sourceRevision, sessionId, ++_nativeActionSequence));
+    }
+
+    private async Task SettleRetainedRollbackAsync(SessionControlOrigin origin)
+    {
+        bool Owns(SessionControlOrigin candidate) => _pageActive && ReferenceEquals(_source, candidate.Source)
+            && candidate.Revision == _sourceRevision && candidate.SessionId == _selectedSessionId;
+        SessionRevertSettlement? settlement;
+        try { settlement = await _sessionControls.SettleRetainedRevertAsync(origin, Owns); }
+        catch (Exception) { return; }
+        if (settlement is null || !Owns(origin) || _nativeActionOwner is not null) return;
+        var (request, result) = (settlement.Request, settlement.Result);
+        if (result.Status == SessionRevertStatus.Unknown)
+        {
+            // Said once per visit of the session; the next read of its messages tries again without a word.
+            if (_rollbackUnknownShown == (result.OperationId, _sessionGeneration)) return;
+        }
+        else DismissRollbackUnknownNotice();
+        var target = result.Status == SessionRevertStatus.Done && request.MessageId is { } staged ? DescribeRollbackTarget(staged) : null;
+        await PublishRollbackAsync(request, result, target, writeText: null);
+        if (_pageActive) UpdateComposerButtons();
+    }
+
+    /// <summary>UI seam: the notice with its one button (Pages/OpenCodePage.TranscriptMenu.cs).</summary>
+    partial void ShowRollbackUnknownNotice(string title, string message, Func<Task> reread);
+    partial void ObserveRollbackRun(bool working);
+    partial void ObserveRevertBarRun(bool working);
+    partial void DismissRollbackUnknownNotice();
+    /// <summary>The stage the server reported for an accepted 撤回 (its file list), or null after 恢复.</summary>
+    partial void OnRollbackStageObserved(SessionControlRevert? stage);
 
     private bool TryApplyNativeText(NativeActionOwner owner, string text)
     {
@@ -380,60 +542,36 @@ public sealed partial class OpenCodePage
             ShowNativeTextCandidate(retained);
     }
 
-    // A notice only when the text could not go back into the input box. It shows the text so it stays in view;
-    // whether it can be copied from there is up to the notice's presentation. 恢复撤回 also brings the message back.
-    private void ShowNativeTextCandidate(string text, bool undone = false)
+    // A notice only when the text could not go back into the input box (the draft changed under the act, or a
+    // command is selected). It shows the text so it stays in view; 恢复 also brings the message back.
+    private void ShowNativeTextCandidate(string text, bool undone = false, bool hadAttachments = false)
     {
         if (!undone) { ShowMessage(InfoBarSeverity.Warning, "保留的文字候选（未写入草稿）", text); return; }
-        if (text.Length == 0) { Motion.ActionFeedback.Announce(Composer, "已撤回"); return; }
-        ShowMessage(InfoBarSeverity.Warning, "已撤回，文字没有放回输入框", text);
+        if (text.Length == 0)
+        {
+            Motion.ActionFeedback.Announce(Composer, OpenCodeRollbackCopy.DoneUndo);
+            if (hadAttachments) ShowMessage(InfoBarSeverity.Informational, OpenCodeRollbackCopy.AttachmentsTitle, OpenCodeRollbackCopy.AttachmentsBody);
+            return;
+        }
+        // One notice: a second one would replace the text before it could be read.
+        ShowMessage(InfoBarSeverity.Warning, OpenCodeRollbackCopy.TextNotRestored,
+            hadAttachments ? text + "\n\n" + OpenCodeRollbackCopy.AttachmentsBody : text);
     }
 
     private void ReportNativeControlStatus(SessionControlStatus status)
         => ShowMessage(InfoBarSeverity.Warning, "操作未执行或尚未确认", status switch
         {
             SessionControlStatus.ConfirmationRequired => "会话、目标、模型或草稿已变化；请重新打开并明确确认，不会自动改选或重试。",
-            SessionControlStatus.InsufficientHistory => "历史不完整，无法安全确定目标；未执行。",
-            SessionControlStatus.NothingToUndo => "没有可撤回的用户消息。",
-            SessionControlStatus.NoStage => "当前没有撤回状态。",
             SessionControlStatus.OutcomeUnknown => "结果未知，保护已保留；不会自动重试或解除。",
             SessionControlStatus.DefinitivelyRejected => "服务器明确拒绝了此次操作；草稿保持不变。",
             _ => "当前来源、执行状态或保护不允许操作；草稿保持不变。",
         });
 
-    // 撤回 / 恢复: at most one notice, and only when it did not happen or its outcome is not known.
-    // Nothing here implies success, and nothing is retried.
-    private void ReportRollbackStatus(bool undo, SessionControlStatus status, SessionControlErrorKind? error = null,
-        bool draftEmpty = true)
+    /// <summary>The server (its reply, or its state read afterwards) said where the session is staged: show that.</summary>
+    private void ApplyRollbackBoundary(string? boundary)
     {
-        var verb = undo ? "撤回" : "恢复";
-        var (title, message) = status switch
-        {
-            SessionControlStatus.OutcomeUnknown => (verb + "结果未知",
-                "没有收到服务器的确认，不确定是否已" + verb + "。不会自动重试，会话的保护也不会自动解除；请先核对会话内容。"),
-            SessionControlStatus.DefinitivelyRejected => ("服务器拒绝了" + verb, error switch
-            {
-                SessionControlErrorKind.Unauthorized => "认证没有通过，请检查连接设置。会话没有变化。",
-                SessionControlErrorKind.SessionNotFound => "找不到这个会话或它的目录。",
-                SessionControlErrorKind.MessageNotFound => "这条消息已不存在。会话没有变化。",
-                SessionControlErrorKind.SessionBusy => "会话正在运行，请等它结束后再试。",
-                _ => "会话没有变化。",
-            }),
-            SessionControlStatus.ConfirmationRequired => ("没有" + verb, "会话内容刚刚有变化，请再试一次。"),
-            SessionControlStatus.InsufficientHistory => ("没有" + verb, "会话历史没有读全，无法确定要" + verb + "的消息。"),
-            SessionControlStatus.NothingToUndo => ("没有撤回", "这个会话里没有可以撤回的消息。"),
-            SessionControlStatus.NoStage => ("没有恢复", "当前没有已撤回的消息。"),
-            _ => ("暂时无法" + verb, undo && !draftEmpty ? "输入框里还有内容，请先发送或清空。"
-                : "会话正在运行、有待处理的请求，或连接不可用。请稍后再试。"),
-        };
-        ShowMessage(InfoBarSeverity.Warning, title, message);
-    }
-
-    private void ApplyNativeHistoryChange(NativeActionOwner owner, string? boundary, SessionControlState? observed)
-    {
-        if (!CanPublishNativeOperation(owner)) return;
-        ResetAcceptedHistoryProjection(observed is null ? boundary : observed.Revert?.MessageId, observed is not null);
-        _messageHistoryNeedsState = observed is null;
+        ResetAcceptedHistoryProjection(boundary);
+        _messageHistoryNeedsState = false;
     }
 
     // Accepted undo/redo, or owned staged-send effects (accepted OR unresolved). A reset does not

@@ -65,6 +65,9 @@ FluentCode 客户端接入了以下 OpenCode V2 核心端点：
 | `GET` | `api/session/{id}/inbox` | — | `{ data: Inbox.Info[] }` | 查询当前排队中尚未处理的输入条目 |
 | `GET` | `api/session/{id}/permission` | — | `{ data: Permission.Request[] }` | 查询当前等待用户审批的敏感权限请求 |
 | `POST` | `api/session/{id}/command` | `{ name, text }` | `204 No Content` | 执行斜杠命令或自定义扩展指令 |
+| `POST` | `api/session/{id}/revert/stage` | `{ messageID }`（不带 `files`，由服务器把该消息之后改动的文件改回去） | `{ data: revert }`，其中 `revert = { messageID, snapshot?, files? }` | 把会话撤回到这条消息之前；可以在已有撤回的基础上再往前撤，不需要先清除。会话运行中返回 `409 SessionBusyError`；消息不存在返回 `404 MessageNotFoundError`（查找在改文件之前，会话和文件都没有变化）。`snapshot` 缺失表示目录没有文件快照，`files` 为空 |
+| `DELETE` | `api/session/{id}/revert` | — | `204 No Content` | 清除撤回：消息和文件全部恢复。运行中返回 `409` |
+| `POST` | `api/experimental/session/{id}/wait` | — | `204 No Content` | 会话不在运行时返回（空闲时立即返回）；服务器不设超时，客户端用一次请求的超时（默认 30 秒）作为上限。实验性接口：没有这个路由的服务器返回的 404 与“会话不存在”的 404 按错误体区分 |
 
 ### 服务端产品识别与 QoL 独享功能
 
@@ -232,6 +235,8 @@ OpenCode 目前没有正式发布的会话链接；上游三个未合并的 PR�
 - 只有收到服务端明确的 `204 No Content`，操作才标记为 `Succeeded`。
 - 如果请求发生超时、网络中断或未明确的 HTTP 5xx 错误，操作状态被严格判定为 `OutcomeUnknown`（结局未知）。
 - **禁止盲目重试**：处于 `OutcomeUnknown` 状态的操作在客户端本地锁定，绝不发起自动重发。只有用户显式确认风险并触发重新核对后，才允许重新决策。
+- **撤回 / 恢复是例外中的一种，但同样不重发**：`revert/stage` 与 `DELETE revert` 的结果可以从会话状态里直接读出来（`GET api/session/{id}` 的 `revert.messageID` 是否等于目标消息；清除之后是否已没有 `revert`）。所以回复丢失、超时或读不懂时，`OpenCodeSessionControlCoordinator.RevertAsync` 不保留未知状态，而是读一次状态并据此判定“已生效 / 未生效”，随即解除保护；请求本身绝不再发一次。只有这次读取也失败才保留 `OutcomeUnknown`，此后每次读取该会话的消息时页面都会用 `TryPeekRevertUnknown`（只读探测，不发请求）发现它并再读一次状态（`SettleRetainedRevertAsync`），或由用户点“重新读取”。发现它的页面不一定知道当时撤回的是哪条消息，因此用开始操作时记下的指纹判断服务器上的撤回是不是这一次的。`Lease.ResolveRevertUnknown` 只解除这两类保护，其他操作（发送、停止、切换模型等）的未知状态保持原样。
+- 停止运行（interrupt）与等待空闲（wait）不是撤回本身：它们失败时没有发出过撤回请求，保护直接解除，通知里说明运行是否已被停止。
 
 ---
 

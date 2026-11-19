@@ -10,7 +10,7 @@ namespace FluentCode.Pages.OpenCode;
 
 /// <summary>
 /// Transcript message context menu in the app's shared shape (<see cref="OpenCodeContextMenu"/>): list
-/// 复制整段 · 复制代码 | 撤回 · 恢复撤回, bottom row 复制 · 全选. Right-click, menu key and touch press-and-hold all
+/// 复制整段 · 复制代码 | 撤回这条及之后 · 恢复已撤回的内容, bottom row 复制 · 全选. Right-click, menu key and touch press-and-hold all
 /// open this one flyout; it is rebuilt on Opening so selection and undo state are never stale.
 /// </summary>
 internal static class OpenCodeMessageContextMenu
@@ -125,14 +125,20 @@ internal static class OpenCodeMessageContextMenu
         {
             commands.Add(null);
             if (state.UndoVisible)
-                commands.Add(new("撤回", "\uE7A7", () => rollbackRequested(true))
+                commands.Add(new(state.UndoLabel, "\uE7A7", () => rollbackRequested(true))
                 {
                     Enabled = state.UndoEnabled,
-                    Tooltip = "撤回（/undo）",
+                    Tooltip = state.UndoTooltip,
                     Description = state.UndoEnabled ? null : state.UndoHint,
                 });
             if (state.RedoVisible)
-                commands.Add(new("恢复撤回", "\uE7A7", () => rollbackRequested(false)) { Enabled = state.RedoEnabled, Mirrored = true, Tooltip = "恢复撤回（/redo）" });
+                commands.Add(new(OpenCodeRollbackCopy.MenuRedo, "\uE7A7", () => rollbackRequested(false))
+                {
+                    Enabled = state.RedoEnabled,
+                    Mirrored = true,
+                    Tooltip = OpenCodeRollbackCopy.MenuRedoTooltip,
+                    Description = state.RedoEnabled ? null : state.RedoHint,
+                });
         }
         return commands;
     }

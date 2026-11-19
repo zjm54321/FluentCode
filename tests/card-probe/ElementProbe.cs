@@ -12,6 +12,12 @@
 //   browser   OpenCodeBrowserOverlay with no page bound: the toolbar as the constructor builds it, every command
 //             enabled, the address field empty. No WebView2 is created.
 //   tile      the >_ quick-access tile of the same inventory (its running dot), alone on the page background.
+//   revertbar OpenCodeRevertBar, the bar under the transcript while a revert is staged, alone on the page background at
+//             the width of the conversation column (w). It draws what the product's own
+//             OpenCodeRevertBarPresentation.Describe says about a stage parsed by the product's own
+//             SessionControlJson.Revert: files=3 (one put back, one changed back with a long path, one removed), 120,
+//             0 (a snapshot that changed no file) or nosnapshot; messages=N withdrawn; running=1 (恢复 refused);
+//             open=1 opens the file list the way its link does. Scenes: tests/card-probe/revert-bar.elements.
 //   dots      NOT a view of the product: an experiment of this probe. The same 6- and 8-DIP dot built six ways (see Dots),
 //             to learn which construction changes the pixels of a rounded dot.
 // What is not the product's: the size given to the card (w, h below), the page around it, and the states: a pointer
@@ -19,8 +25,9 @@
 // the pointer enters it (the side list shows × instead of the status dot), the row's own flag and paint method are
 // used, as its PointerEntered handler does. Keyboard focus is never moved, so focus rectangles are not covered.
 //
-// The job file (*.elements, one scene per line):  name surface=terminal|browser|tile|dots [w=760] [h=320] [list=0|1]
-//   [over=target] [press=target] [inside=target] [disable=target,target]
+// The job file (*.elements, one scene per line):  name surface=terminal|browser|tile|revertbar|dots [w=760] [h=320]
+//   [list=0|1] [over=target] [press=target] [inside=target] [disable=target,target]
+//   revertbar only: [messages=3] [files=3|120|0|nosnapshot] [open=1] [running=1]
 // over, press: the control's visual state PointerOver or Pressed, plus what "inside" does. inside: only what the product
 // itself keeps when the pointer enters (see PointerInside), for a control whose pointer state cannot be set from outside.
 // target: an AutomationId, glyph:E72C (the command whose icon is that glyph) or name:text (the accessible name starts
@@ -65,6 +72,7 @@ internal static class ElementProbe
                 "terminal" => Terminal(width, height, Option("list", "")),
                 "browser" => Browser(width, height),
                 "tile" => Tile(),
+                "revertbar" => RevertBar(width, int.Parse(Option("messages", "3")), Option("files", "3"), Option("open", "0") == "1", Option("running", "0") == "1"),
                 "dots" => Dots(),
                 _ => throw new ArgumentException("unknown surface in: " + line),
             };
@@ -150,6 +158,38 @@ internal static class ElementProbe
         var inventory = Inventory();
         var tile = (FrameworkElement)inventory.GetType().GetProperty("Button", Any)!.GetValue(inventory)!;
         return (new Border { Padding = new Thickness(12), HorizontalAlignment = HorizontalAlignment.Left, Child = tile }, tile);
+    }
+
+    /// <summary>
+    /// The staged-revert bar as the page hosts it: the product's control, its model and its parser; only the stage's
+    /// JSON (what a server would answer to revert/stage) and the column width are the probe's.
+    /// </summary>
+    private static (FrameworkElement Root, FrameworkElement Frame) RevertBar(double width, int messages, string files, bool open, bool running)
+    {
+        (string File, string Status, int Additions, int Deletions)[] rows = files switch
+        {
+            "3" =>
+            [
+                ("README.md", "added", 12, 0),
+                ("src/FluentCode/Pages/OpenCode/a-folder-with-a-long-name-for-the-probe/another-long-folder-name/and-one-more-level/OpenCodeConversationViewWithALongFileName.cs", "modified", 42, 17),
+                ("docs/draft-notes.md", "deleted", 0, 128),
+            ],
+            "120" => Enumerable.Range(1, 120).Select(index => ($"src/module{index % 7}/File{index:000}.cs", index % 9 == 0 ? "added" : index % 5 == 0 ? "deleted" : "modified", index * 3 % 97, index * 7 % 41)).ToArray(),
+            _ => [],
+        };
+        var json = files == "nosnapshot" ? """{"messageID":"msg_probe"}""" : JsonSerializer.Serialize(new
+        {
+            messageID = "msg_probe", snapshot = "snapshot",
+            files = rows.Select(row => new { file = row.File, patch = "", additions = row.Additions, deletions = row.Deletions, status = row.Status }),
+        });
+        using var document = JsonDocument.Parse(json);
+        var stage = ProbeApp.Product.GetType("FluentCode.Services.OpenCode.SessionControlJson", true)!.GetMethod("Revert", Any)!.Invoke(null, [document.RootElement]);
+        var model = Kind("OpenCodeRevertBarPresentation").GetMethod("Describe", Any)!.Invoke(null, [messages, stage, running]);
+        var bar = (FrameworkElement)Create("OpenCodeRevertBar");
+        Listen(bar);
+        Call(bar, "Update", model);
+        if (open) Call(bar, "SetFilesExpanded", true); // What a click on the file count does.
+        return (new Grid { Width = width, HorizontalAlignment = HorizontalAlignment.Left, Children = { bar } }, bar);
     }
 
     /// <summary>

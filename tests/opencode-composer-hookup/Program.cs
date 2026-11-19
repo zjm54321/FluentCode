@@ -1258,6 +1258,10 @@ namespace WinRT.Interop
 namespace FluentCode.Pages.OpenCode
 {
     public sealed class OpenCodeConversationView {
+        // Double of the view's own bubble decision (the real one is proven against the real view in
+        // opencode-session-return): a row of type user that this host's notice readers do not claim.
+        internal static bool IsUserBubble(OpenCodeMessage message)
+            => message.Type == "user" && !message.IsInternalInitiator && !OpenCodeManualBackgroundIndex.TryReadNotice(message, out _);
         public void PreserveReadingAnchor(Microsoft.UI.Xaml.Controls.ScrollViewer viewport, Func<bool> ownerCurrent) { }
         public bool IsFollowingBottom => false;
         public event EventHandler? SubagentSessionRequested;

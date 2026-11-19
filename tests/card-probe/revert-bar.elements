@@ -1,0 +1,14 @@
+# The staged-revert bar (Pages/OpenCode/OpenCodeRevertBar.cs) in five states, at the conversation column's full width
+# (808) and at a narrow one (340). One scene per line; the format is at the top of ElementProbe.cs.
+#   element-probe.ps1 -Surface revertbar    or    -Scenes tests/card-probe/revert-bar.elements
+# The two tall scenes (120 files, list open) come last.
+bar-files-808 surface=revertbar w=808 messages=3 files=3
+bar-files-open-808 surface=revertbar w=808 messages=3 files=3 open=1
+bar-nosnapshot-808 surface=revertbar w=808 messages=3 files=nosnapshot
+bar-running-808 surface=revertbar w=808 messages=3 files=3 running=1
+bar-files-340 surface=revertbar w=340 messages=3 files=3
+bar-files-open-340 surface=revertbar w=340 messages=3 files=3 open=1
+bar-nosnapshot-340 surface=revertbar w=340 messages=3 files=nosnapshot
+bar-running-340 surface=revertbar w=340 messages=3 files=3 running=1
+bar-120-open-808 surface=revertbar w=808 messages=3 files=120 open=1
+bar-120-open-340 surface=revertbar w=340 messages=3 files=120 open=1

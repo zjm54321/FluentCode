@@ -3913,6 +3913,7 @@ public sealed partial class OpenCodePage : Page
         var hasSession = _pageActive && hasClient && (_selectedSessionId is not null || _newSessionDraftActive) && !_sessionMissing;
         var snapshot = GetComposerSnapshot();
         var isWorking = hasSession && _selectedSessionId is { } selected && IsComposerSessionWorking(selected);
+        ObserveRollbackRun(isWorking);
 
         // 权限遮罩盖住输入区时输入框仍留在可视树中（保留草稿/输入法状态），仅禁用（重设计 v3 §5）。
         Composer.IsEnabled = _pageActive && (_draftRecoveryPending || hasClient && !ComposerCoveredByOverlay);
@@ -3946,6 +3947,7 @@ public sealed partial class OpenCodePage : Page
         {
             text = _messagesLoadError ?? (_firstMessagesLoading ? MessagesLoadingText()
                 : _messagesResponseEmpty ? "该会话暂无消息。"
+                : IsSeekingRevertBoundary ? "正在读取更早的消息…"
                 : "暂无可显示的消息");
         }
 

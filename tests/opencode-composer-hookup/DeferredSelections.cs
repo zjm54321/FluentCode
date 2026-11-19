@@ -254,9 +254,9 @@ internal static class DeferredSelectionTests
 
     private static async Task ParallelRecoveryReads()
     {
-        foreach (var recovery in new[] { false, true })
+        using (var f = new NativeTests.Fixture())
         {
-            using var f = new NativeTests.Fixture();
+            // An agent switch of unknown outcome is still reconciled behind all five idle guard reads, in parallel.
             var release = Program.Signal<bool>();
             var allStarted = Program.Signal<bool>();
             var respond = f.Http.Respond;
@@ -270,31 +270,29 @@ internal static class DeferredSelectionTests
                 }
                 return await respond(request, ct);
             };
-            Task<bool> operation;
-            if (recovery)
+            var id = Guid.NewGuid();
+            using (var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test"))
             {
-                var id = Guid.NewGuid();
-                using (var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test"))
-                {
-                    lease.BeginAgentSwitch(id, "next_agent");
-                    lease.CompleteAgentSwitch(id, NotificationInteractionStatus.OutcomeUnknown);
-                }
-                async Task<bool> Recover() => (await new AgentSwitchCoordinator(OpenCodeInteractionGate.Shared)
-                    .ReconcileAsync(new(f.Source, f.Source.Revision, "ses_test", 1), id, _ => true)).Status == AgentSwitchStatus.Reconciled;
-                operation = Recover();
+                lease.BeginAgentSwitch(id, "next_agent");
+                lease.CompleteAgentSwitch(id, NotificationInteractionStatus.OutcomeUnknown);
             }
-            else
-            {
-                async Task<bool> Rollback() => (await new OpenCodeSessionControlCoordinator(OpenCodeInteractionGate.Shared)
-                    .PreviewAsync(new(f.Source, f.Source.Revision, "ses_test", 1), new(SessionControlKind.StageRevert),
-                        new("empty", true), _ => true)).Status == SessionControlStatus.Ready;
-                operation = Rollback();
-            }
+            async Task<bool> Recover() => (await new AgentSwitchCoordinator(OpenCodeInteractionGate.Shared)
+                .ReconcileAsync(new(f.Source, f.Source.Revision, "ses_test", 1), id, _ => true)).Status == AgentSwitchStatus.Reconciled;
+            var operation = Recover();
             await allStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
-            Program.Check(!operation.IsCompleted && count == 5 && f.Http.Posts == 0,
-                "rollback/recovery retain all five parallel idle guard reads: recovery=" + recovery);
+            Program.Check(!operation.IsCompleted && count == 5 && f.Http.Posts == 0, "recovery retains all five parallel idle guard reads");
             release.SetResult(true);
-            Program.Check(await operation && f.Http.Posts == 0, "read-only recovery/rollback guard settlement retains conservative checks");
+            Program.Check(await operation && f.Http.Posts == 0, "read-only recovery guard settlement retains conservative checks");
+        }
+        using (var f = new NativeTests.Fixture())
+        {
+            // r29-u: 撤回 is not behind those reads any more. The server needs a message and an idle session; the one
+            // read before the request is the queue (prompts waiting there would be lost or started without a word).
+            var result = await new OpenCodeSessionControlCoordinator(OpenCodeInteractionGate.Shared).RevertAsync(
+                new(f.Source, f.Source.Revision, "ses_test", 1), new(SessionControlKind.StageRevert, "msg_newer"), Guid.NewGuid(), _ => true);
+            Program.Check(result.Status == SessionRevertStatus.Done
+                && f.Http.Calls.SequenceEqual(new[] { "GET /api/session/ses_test/inbox", "POST /api/session/ses_test/revert/stage" }),
+                "撤回 costs one queue read and one request, with no history, permission, question or activity read: " + string.Join(" ", f.Http.Calls));
         }
     }
 

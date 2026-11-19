@@ -228,95 +228,12 @@ internal static class OpenCodeModelPickerDialog
 }
 
 /// <summary>
-/// The one prompt of a 撤回 / 恢复: a compact confirmation in the shape of the app's other dialogs (delete session,
-/// continue sending). It shows the message that goes back to the input box, one sentence about what happens, the
-/// opt-in file restoration, and caution lines only when a fact calls for one. Both undo choices (text only / with
-/// files) were read before it opened, so the result names the confirmed one and no second prompt follows.
+/// One caution line, one look. 撤回 / 恢复 ask nothing any more (they act at once, as the TUI does), so the
+/// confirmation dialog that used to live here is gone; the line stays for the send-after-undo confirmation.
 /// </summary>
-internal static class OpenCodeRollbackConfirmationDialog
+internal static class OpenCodeDialogCaution
 {
-    internal static async Task<OpenCodeRollbackConfirmationResult> ShowAsync(XamlRoot? owner, OpenCodeRollbackPreviewPresentation preview)
-    {
-        ArgumentNullException.ThrowIfNull(preview);
-        if (owner is null) return new(OpenCodeRollbackOutcome.OwnerUnavailable, null, false);
-        var state = new OpenCodeRollbackConfirmationState(preview);
-        var undo = preview.Kind == OpenCodeRollbackKind.Undo;
-        var body = new StackPanel { Spacing = 12, MinWidth = 320, MaxWidth = 480 };
-        // A card click is quoted by its sentence, as its bubble shows it. What returns to the input box is still
-        // preview.TargetText, the full message with its card data.
-        if (undo && !string.IsNullOrEmpty(preview.TargetText))
-            body.Children.Add(Excerpt(FluentCode.Services.NativeUi.NativeUiCardSelectionText.Sentence(preview.TargetText) ?? preview.TargetText));
-        body.Children.Add(OpenCodeInteractionUi.StyledText(state.Summary, OpenCodeInteractionUi.BodyStyleKey));
-        if (state.OffersFileRestoration)
-        {
-            // Off by default. The risk sits under the box all the time: read before ticking, and no layout jump.
-            var files = new CheckBox { Content = OpenCodeRollbackConfirmationState.RestoreFilesLabel, IsChecked = false };
-            AutomationProperties.SetAutomationId(files, "OpenCodeRollbackRestoreFiles");
-            files.Checked += (_, _) => state.SetRestoreFiles(true);
-            files.Unchecked += (_, _) => state.SetRestoreFiles(false);
-            var note = OpenCodeInteractionUi.StyledText(OpenCodeRollbackConfirmationState.RestoreFilesNote,
-                OpenCodeInteractionUi.CaptionSubtleStyleKey);
-            note.Margin = new Thickness(28, 0, 0, 0); // 20 px box + 8 px gap of the default CheckBox: meant to sit under its label.
-            // The risk is also the box's help text, so assistive technology can give it with the box, not only as a separate line.
-            AutomationProperties.SetHelpText(files, OpenCodeRollbackConfirmationState.RestoreFilesNote);
-            var choice = new StackPanel { Spacing = 0 };
-            choice.Children.Add(files);
-            choice.Children.Add(note);
-            body.Children.Add(choice);
-        }
-        var cautions = state.Cautions();
-        foreach (var caution in cautions)
-            body.Children.Add(CautionLine(caution, caution == state.TextOnlyNote ? "OpenCodeRollbackTextOnly" : null));
-        if (state.BlockingReason is { } reason)
-            body.Children.Add(OpenCodeInteractionUi.StyledText(reason, OpenCodeInteractionUi.QuestionCautionStyleKey));
-        var dialog = new ContentDialog
-        {
-            XamlRoot = owner,
-            Title = state.Title,
-            Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
-            PrimaryButtonText = state.PrimaryText,
-            CloseButtonText = "取消",
-            // 撤回 is the default button (accent, Enter) only in the plain case; otherwise 取消 is (see ConfirmIsDefault).
-            DefaultButton = state.ConfirmIsDefault ? ContentDialogButton.Primary : ContentDialogButton.Close,
-            IsPrimaryButtonEnabled = state.CanConfirm,
-            Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
-        };
-        AutomationProperties.SetAutomationId(dialog, "OpenCodeRollbackDialog");
-        try
-        {
-            return await dialog.ShowAsync() == ContentDialogResult.Primary ? state.Confirm()
-                : new(OpenCodeRollbackOutcome.Cancelled, null, false);
-        }
-        catch (Exception)
-        {
-            return new(OpenCodeRollbackOutcome.OwnerUnavailable, null, false); // e.g. another dialog is already open.
-        }
-    }
-
-    private static Border Excerpt(string text)
-    {
-        var excerpt = new TextBlock
-        {
-            Text = text,
-            TextWrapping = TextWrapping.Wrap,
-            MaxLines = 4,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            IsTextSelectionEnabled = true,
-        };
-        // The name keeps the message itself: a bare label here would replace the text a screen reader reads.
-        AutomationProperties.SetName(excerpt, "要撤回的消息：" + text);
-        return new Border
-        {
-            Child = excerpt,
-            Padding = new Thickness(12, 8, 12, 8),
-            CornerRadius = new CornerRadius(6),
-            BorderThickness = new Thickness(1),
-            Style = OpenCodeInteractionUi.TryStyle("OpenCodeSubtleCardChromeStyle"),
-        };
-    }
-
-    // Shared with the send-after-undo confirmation (OpenCodeComposerContinuationDialog): one caution line, one look.
-    internal static Grid CautionLine(string text, string? automationId)
+    internal static Grid Line(string text, string? automationId)
     {
         var line = new Grid { ColumnSpacing = 8 };
         line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });

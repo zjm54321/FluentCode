@@ -117,14 +117,14 @@ internal sealed class OpenCodeContinuationConfirmationState
     internal bool ConfirmIsDefault => false;
 
     private string Files => Presentation.RestoredFileCount > 0
-        ? $"，撤回时恢复的 {Presentation.RestoredFileCount} 个文件保持现在的样子" : string.Empty;
+        ? $"，撤回时改回的 {Presentation.RestoredFileCount} 个文件保持现在的样子" : string.Empty;
 
     /// <summary>The one sentence that says what happens.</summary>
     internal string Summary => !Presentation.HasStagedRevert
         ? $"这次撤回已经不存在了，可能已在其他窗口或设备上被恢复，或已成为最终结果。{Subject}会照常发送。"
         : Presentation.IsServerCommand
-            ? $"发出这条命令后，已撤回的消息可能被永久删除{Files}，不能再用“恢复撤回”还原。"
-            : $"发送后，已撤回的消息会被永久删除{Files}，不能再用“恢复撤回”还原。";
+            ? $"发出这条命令后，已撤回的消息可能被永久删除{Files}，不能再恢复。"
+            : $"发送后，已撤回的消息会被永久删除{Files}，不能再恢复。";
 
     /// <summary>The pending undo is not known to be the one on screen. Null when it does not apply.</summary>
     internal string? StageNote => !Presentation.HasStagedRevert ? null : Presentation.StageView switch

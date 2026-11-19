@@ -1087,21 +1087,27 @@ public sealed class OpenCodeConversationView : StackPanel
 
     internal Action<OpenCodeToolDetailOptions, string?, Func<string, bool>>? ConfigureToolDetail { get; set; }
 
-    /// <summary>Main page supplies busy/draft/revert facts; null (child or read-only windows) hides 撤回 / 恢复.</summary>
+    /// <summary>Main page supplies running/revert facts; null (child or read-only windows) hides 撤回 / 恢复.</summary>
     internal Func<OpenCodeRollbackContext?>? RollbackContext { get; set; }
 
-    /// <summary>Message menu 撤回 (true = /undo) or 恢复 (false = /redo); the page runs the confirmed native flow.</summary>
-    internal event EventHandler<bool>? RollbackRequested;
+    /// <summary>Message menu 撤回 (back to that bubble's message) or 恢复; the page runs the native flow.</summary>
+    internal event EventHandler<OpenCodeRollbackRequest>? RollbackRequested;
 
-    private void RequestRollback(bool undo) => RollbackRequested?.Invoke(this, undo);
+    private void RequestRollback(bool undo, string? messageId) => RollbackRequested?.Invoke(this, new(undo, undo ? messageId : null));
 
-    private OpenCodeRollbackMenuState? RollbackMenuState(string? userKey)
-    {
-        if (RollbackContext?.Invoke() is not { } context) return null;
-        var target = userKey is not null && OpenCodeMessageRollbackPolicy.IsUndoTarget(
-            _entries.Select(entry => (entry.Key, entry.MessageType)).ToList(), userKey);
-        return OpenCodeMessageRollbackPolicy.Evaluate(context, target);
-    }
+    /// <summary>
+    /// The view's own answer to "is this row drawn as a bubble of a message the user sent himself", taken from the
+    /// projection it draws from. A user-type row drawn as an instruction notice, an async completion, a 转入后台 notice
+    /// or an internal-initiator chip is not one. /undo asks this, so it can never take a row that has no bubble.
+    /// </summary>
+    internal static bool IsUserBubble(OpenCodeMessage message)
+        => message is { Type: OpenCodeMessageTypes.User }
+            && ProjectMessage(message) is { Instruction: false, Completion: null, Manual: false, Initiator: false };
+
+    // Only CreateUserEntry passes an id: a bubble of a message the user sent himself. Notices and chips drawn for
+    // machine rows of type "user" never reach it (see CreateEntry), so they never offer 撤回.
+    private OpenCodeRollbackMenuState? RollbackMenuState(string? userMessageId)
+        => OpenCodeMessageRollbackPolicy.Evaluate(RollbackContext?.Invoke(), userMessageId is { Length: > 0 });
 
     /// <summary>Selected-session authoritative turn activity, not an individual message/tool completion.
     /// Call after applying a snapshot; null restores message-based inference. ClearMessages resets the binding.</summary>
@@ -2278,7 +2284,8 @@ public sealed class OpenCodeConversationView : StackPanel
         // The menu keeps the message as it was sent: 复制整段 and 撤回 use the full text, card data included.
         var text = message.Text;
         // One menu for right-click, menu key and touch press-and-hold: copy, 复制整段, 撤回 / 恢复.
-        var menu = OpenCodeMessageContextMenu.Create(() => text, () => RollbackMenuState(key), RequestRollback);
+        var messageId = message.Id;
+        var menu = OpenCodeMessageContextMenu.Create(() => text, () => RollbackMenuState(messageId), undo => RequestRollback(undo, messageId));
         presenter.TextContextFlyout = menu;
         bubble.Element.ContextFlyout = menu;
 
@@ -3233,7 +3240,7 @@ public sealed class OpenCodeConversationView : StackPanel
                 var presenter = new OpenCodeRichTextPresenter { SessionLinks = SessionLinks };
                 presenter.Render(part.Text, OpenCodeRichTextStyle.Body);
                 var text = part.Text;
-                var menu = OpenCodeMessageContextMenu.Create(() => text, () => RollbackMenuState(null), RequestRollback);
+                var menu = OpenCodeMessageContextMenu.Create(() => text, () => RollbackMenuState(null), undo => RequestRollback(undo, null));
                 presenter.TextContextFlyout = menu;
                 return new PartEntry
                 {
