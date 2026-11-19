@@ -32,6 +32,7 @@ internal static class Program
         await Wire(); Console.WriteLine("PASS group 1: strict wire, model alias/variant/default/null, typed errors, guarded zero HTTP.");
         await Controls(); Console.WriteLine("PASS group 2: model preview/confirmation/source, acceptance vs refresh, fail-closed protection.");
         await Revert(); Console.WriteLine("PASS group 2b: 撤回/恢复 by message id: no history read, stop-wait-stage, queue refusal, every reply settled by one state read, no retained lock.");
+        await GeneralRetainedGate(); Console.WriteLine("PASS group 2c: exact retained control/composer resolution, paired evidence and read-only cross-page probe.");
         await GateAndContinuation(); Console.WriteLine("PASS group 3: exact lease and paired continuation, existing request isolation, one prompt/zero explicit commit.");
         await ContinuationWithoutAsking(); Console.WriteLine("PASS group 3b: a prompt after a files-free undo the page was showing is permitted unasked; every other stage, kind or observation still asks or is refused.");
         await Background(); Console.WriteLine("PASS group 4: session background wire, rejection/unknown gate and guarded origin.");
@@ -841,6 +842,66 @@ internal static class Program
                 await Throws<ArgumentException>(() => coordinator.RevertAsync(origin, bad, Guid.NewGuid(), Current), "invalid revert request " + bad);
             await Throws<ArgumentException>(() => coordinator.RevertAsync(origin, Undo(), Guid.Empty, Current), "operation id required");
             Check(server.Requests.Count == 0, "argument errors precede every request");
+        }
+    }
+
+    private static async Task GeneralRetainedGate()
+    {
+        var gate = new OpenCodeInteractionGate(); string hash = new('B', 64);
+        var prompt = new PromptSubmissionIdentity("msg_client", hash);
+        foreach (var kind in Enum.GetValues<SessionControlKind>())
+        {
+            var id = Guid.NewGuid(); var session = "ses_exact_" + kind;
+            RetainedSessionOperation retained;
+            using (var lease = await gate.EnterAsync("endpoint", session))
+            {
+                lease.BeginSessionControl(id, kind, hash, kind == SessionControlKind.RevertContinuation ? prompt : null);
+                retained = lease.GetRetainedOperation()!;
+                Check(!lease.TryResolveRetainedOperation(retained), "in-flight control cannot be released: " + kind);
+                lease.CompleteSessionControl(id, NotificationInteractionStatus.OutcomeUnknown);
+            }
+            Check(gate.TryPeekRetainedOperation("endpoint", session, out var found) && found == retained,
+                "later-page probe carries exact ID/kind/fingerprint: " + kind);
+            Check(gate.TryPeekRetainedOperation("other_endpoint", session, out var foreign) && foreign is null,
+                "another endpoint is not this retained scope");
+            using (var lease = await gate.EnterAsync("endpoint", session))
+            {
+                Check(!gate.TryPeekRetainedOperation("endpoint", session, out _), "busy probe is unreadable");
+                Check(!lease.TryResolveRetainedOperation(retained with { Control = retained.Control! with { OperationId = Guid.NewGuid() } }), "wrong operation ID stays protected");
+                Check(!lease.TryResolveRetainedOperation(retained with { Control = retained.Control! with { Kind = kind == SessionControlKind.Interrupt ? SessionControlKind.Background : SessionControlKind.Interrupt } }), "wrong kind stays protected");
+                Check(!lease.TryResolveRetainedOperation(retained with { Control = retained.Control! with { TargetFingerprint = new string('C', 64) } }), "wrong target evidence stays protected");
+                Check(lease.GetRetainedOperation() == retained && !lease.CanControlSession(), "failed settlement leaves exact operation untouched");
+                Check(lease.TryResolveRetainedOperation(retained) && lease.CanControlSession() && lease.CanSubmitComposer(), "own exact snapshot releases " + kind);
+                Check(!lease.TryResolveRetainedOperation(retained), "settlement is one-use");
+            }
+            Check(gate.TryPeekRetainedOperation("endpoint", session, out var cleared) && cleared is null, "settled state retires");
+        }
+        foreach (var kind in Enum.GetValues<ComposerSubmissionKind>())
+        foreach (bool paired in new[] { false, true })
+        {
+            using var lease = await gate.EnterAsync("endpoint", "ses_composer_" + kind + paired);
+            var id = Guid.NewGuid(); var identity = kind == ComposerSubmissionKind.Prompt ? prompt : null;
+            if (paired) lease.BeginComposerContinuation(id, kind, hash, identity);
+            else lease.BeginComposerSubmission(id, kind, identity);
+            var retained = lease.GetRetainedOperation()!;
+            Check(retained.Prompt == identity && !lease.TryResolveRetainedOperation(retained), "prompt metadata is retained without releasing in-flight operation");
+            if (paired) lease.CompleteComposerContinuation(id, NotificationInteractionStatus.OutcomeUnknown, NotificationInteractionStatus.OutcomeUnknown);
+            else lease.CompleteComposerSubmission(id, NotificationInteractionStatus.OutcomeUnknown);
+            if (paired)
+                Check(!lease.TryResolveRetainedOperation(retained with { Control = null })
+                    && !lease.TryResolveRetainedOperation(retained with { Composer = null }), "paired slots cannot settle independently");
+            lease.BeginMutation("frm_unrelated", NotificationNavigationKind.Form);
+            lease.CompleteMutation(NotificationInteractionStatus.OutcomeUnknown);
+            Check(lease.TryResolveRetainedOperation(retained) && lease.GetRetainedOperation() is null
+                && lease.GetProtectionStatus("frm_unrelated", NotificationNavigationKind.Form) == NotificationInteractionStatus.OutcomeUnknown,
+                "exact composer/control settlement leaves another kind's question unknown untouched");
+        }
+        Check(!gate.TryPeekRetainedOperation("illegal identity!", "ses_control", out _), "illegal probe is unreadable");
+        using (var lease = await gate.EnterAsync("endpoint", "ses_agent"))
+        {
+            var id = Guid.NewGuid(); lease.BeginAgentSwitch(id, "agent"); lease.CompleteAgentSwitch(id, NotificationInteractionStatus.OutcomeUnknown);
+            Check(lease.GetRetainedOperation() is null && !lease.TryResolveRetainedOperation(new(null, null))
+                && lease.GetAgentSwitchProtection()?.OperationId == id, "general resolver never releases agent unknown");
         }
     }
 
