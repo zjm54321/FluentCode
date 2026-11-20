@@ -40,11 +40,27 @@ internal static class LayoutEngineTests
             && theme.Contains("border.Padding = new Thickness(Gap(Prop(node, \"padding\")));", StringComparison.Ordinal)
             && metrics.CardPadding == 16 && metrics.NestedPadding == 12,
             "Default paddings: the card's frame 16, a Card inside it 12, as the theme draws them");
-        Check(metrics.Leaf(Node("Button", ("size", "sm"))).Height == 32 && metrics.Leaf(Node("Button")).Height == 40 && metrics.Leaf(Node("Button", ("size", "lg"))).Height == 48
-            && metrics.Leaf(Node("Button")) is { Min: 0, Pref: 0, Max: 0 },
-            "Default Button: 32, 40 or 48 high, the heights of 1.2611.26, width from its label");
-        Check(metrics.Leaf(Node("IconButton", ("size", "sm"))) == new NativeUiLeafSize(32, 32, 32, 32) && metrics.Leaf(Node("IconButton")) == new NativeUiLeafSize(40, 40, 40, 40),
+        // A button's sizes are the theme's (NativeUiTokens): the layout keeps no table of its own.
+        Check(metrics.Leaf(Node("Button", ("size", "sm"))).Height == 24 && metrics.Leaf(Node("Button")).Height == 32 && metrics.Leaf(Node("Button", ("size", "lg"))).Height == 40
+            && metrics.Leaf(Node("Button", ("size", "md"))).Height == 32 && metrics.Leaf(Node("Button")) is { Min: 0, Pref: 0, Max: 0 },
+            "Default Button: 24, 32 or 40 high, the heights the theme draws, width from its label");
+        Check(new[] { "sm", "", "md", "lg" }.All(size => metrics.Leaf(Node("Button", ("size", size))).Height == NativeUiTokens.ButtonOf(size).Height
+                && metrics.Leaf(Node("IconButton", ("size", size))).Height == NativeUiTokens.ButtonOf(size).Height),
+            "The height the layout gives a button is the token the theme sets as its minimum height, for every size");
+        var keypad = Node("Grid", ("children", new object?[] { Node("Button", ("label", "7")), Node("Button", ("label", "8")) }));
+        var words = Node("Grid", ("children", new object?[] { Node("Button", ("label", "7")), Node("Button", ("label", "清空存储")) }));
+        Check(metrics.Leaf(Node("Button", ("label", "7")), keypad).Height == 40 && metrics.Leaf(Node("Button", ("label", "7")), words).Height == 32
+            && metrics.Leaf(Node("Button", ("label", "7")), Node("Row")).Height == 32 && metrics.Leaf(Node("IconButton"), keypad).Height == 32,
+            "A key of a keypad is 40 high, as the theme draws it; the same button anywhere else is a control of 32");
+        Check(metrics.Leaf(Node("IconButton", ("size", "sm"))) == new NativeUiLeafSize(24, 24, 24, 24) && metrics.Leaf(Node("IconButton")) == new NativeUiLeafSize(32, 32, 32, 32)
+            && metrics.Leaf(Node("IconButton", ("size", "lg"))) == new NativeUiLeafSize(40, 40, 40, 40),
             "Default IconButton: a square of the button height");
+        var metricsSource = Source("Layout/NativeUiMetrics.cs"); var tableSource = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Services/NativeUi/NativeUiTableLayout.cs"));
+        Check(metricsSource.Contains("NativeUiTokens.ButtonOf(NativeUiValues.Text(node.Props.GetValueOrDefault(\"size\")), key).Height", StringComparison.Ordinal)
+            && !Regex.IsMatch(metricsSource, "\"(sm|lg)\" => \\d") && tableSource.Contains("var size = Tokens.ButtonOf(Prop(\"size\"), key);", StringComparison.Ordinal)
+            && tableSource.Contains("case \"IconButton\": case \"Button\": return (Button(element), false);", StringComparison.Ordinal)
+            && Source("Layout/NativeUiCardWidth.cs").Contains("NativeUiTokens.TextButtonPadding.Left + NativeUiTokens.TextButtonPadding.Right + 2 * NativeUiTokens.ButtonStroke", StringComparison.Ordinal),
+            "The metrics, the table plan and the card's width read a button's sizes from the tokens: one table");
         Check(new[] { "Text", "Input", "Select", "Table", "Chart", "Image", "Checkbox", "Svg" }.All(type => metrics.Leaf(Node(type)) == NativeUiLeafSize.Measured),
             "Every other leaf is measured: the default fixes no size the control did not have");
         // ---------------------------------------------------------------- one panel for the stacks, the Row and the Box

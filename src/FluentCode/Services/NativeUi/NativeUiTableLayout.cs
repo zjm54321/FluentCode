@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using Tokens = FluentCode.Pages.OpenCode.NativeUiTokens;
 
 namespace FluentCode.Services.NativeUi;
 
@@ -165,18 +166,30 @@ internal static class NativeUiTableLayout
                     _ => TextWidth(NativeUiValues.Text(part), size) * (Prop("weight") is "medium" or "semibold" ? Semibold : 1),
                 };
                 return (Inline(element.Props.GetValueOrDefault("text")), true);
-            case "Title": return (TextWidth(Prop("text"), FluentCode.Pages.OpenCode.NativeUiTokens.TitleStep(Prop("size")).Size) * Semibold, true);
+            case "Title": return (TextWidth(Prop("text"), Tokens.TitleStep(Prop("size")).Size) * Semibold, true);
             case "Caption": return (TextWidth(Prop("text"), 12), true);
             case "Label": case "Markdown": case "Quote": return (TextWidth(Prop("text"), 14), true);
             case "Math": return (TextWidth(Prop("tex"), 14), true);
             case "Icon": return (Prop("size") switch { "sm" => 14, "lg" => 24, "xl" => 32, _ => 16 }, false);
-            case "IconButton": return (Prop("size") switch { "sm" => 32, "lg" => 48, _ => 40 }, false);
-            case "Button": return (TextWidth(Prop("label"), 14) + 24 + (Prop("icon").Length > 0 ? 24 : 0), false);
+            case "IconButton": case "Button": return (Button(element), false);
             case "Link": return (TextWidth(Prop("text"), 14) + 24, false);
             case "Checkbox": return (TextWidth(Prop("label"), 14) + 28, false);
             // Anything else is sized by the control from the real cell; this number only stands in for it while planning.
             default: return (Math.Max(120, TextWidth(Prop("label") + Prop("text") + Prop("title"), 14) + 48), false);
         }
+    }
+
+    /// <summary>
+    /// The width of a Button or an IconButton, from the sizes the theme draws it with (<c>NativeUiTokens.ButtonOf</c>,
+    /// applied by <c>NativeUiTheme.Button</c>): an IconButton is a square of its height; a Button is its label at
+    /// the size's text step with the size's padding, outline and icon around it. <paramref name="key"/>: the
+    /// button is a key of a keypad, whose padding is a key's.
+    /// </summary>
+    internal static double Button(NativeUiElement element, bool key = false)
+    {
+        string Prop(string name) => NativeUiValues.Text(element.Props.GetValueOrDefault(name));
+        var size = Tokens.ButtonOf(Prop("size"), key);
+        return element.TypeName == "IconButton" ? size.Height : TextWidth(Prop("label"), size.Text.Size) + size.Around(Prop("icon").Length > 0);
     }
 
     /// <summary>

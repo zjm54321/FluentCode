@@ -76,6 +76,23 @@ internal static class CardWidthTests
         // ---------------------------------------------------------------- what cannot wrap, and fields
         Check(Near(Part(Node("Button", ("label", "确定"))), 52) && Near(Part(Node("Badge", ("text", "进行中"))), Table.Content(Node("Badge", ("text", "进行中"))).Width),
             "A button and a badge ask for their own width, by the estimate the table plan uses");
+        // A button's width is its label at the size's text step and what the theme draws around it (NativeUiTokens).
+        Check(Near(Part(Node("Button", ("label", "确定"), ("size", "sm"))), 42) && Near(Part(Node("Button", ("label", "确定"), ("size", "md"))), 52) && Near(Part(Node("Button", ("label", "确定"), ("size", "lg"))), 62)
+            && Near(Part(Node("Button", ("label", "确定"), ("icon", "add"))), 76) && Near(Part(Node("Button", ("label", "确定"), ("icon", "add"), ("size", "sm"))), 60)
+            && Near(Part(Node("Button", ("label", "确定"), ("icon", "add"), ("size", "lg"))), 86),
+            "A button asks for its label and its padding, outline and icon: 18 around a small one (12px label), 24 around the default, 34 around a large one; an icon adds 18 or 24");
+        Check(new[] { "sm", "", "lg" }.All(size => Near(Table.Button(Node("Button", ("label", "确定"), ("icon", "add"), ("size", size))),
+                Table.TextWidth("确定", NativeUiTokens.ButtonOf(size).Text.Size) + NativeUiTokens.ButtonOf(size).Around(true))
+                && Near(NativeUiTokens.ButtonOf(size).Around(false), NativeUiTokens.ButtonOf(size).Padding.Left + NativeUiTokens.ButtonOf(size).Padding.Right + 2)
+                && Near(NativeUiTokens.ButtonOf(size).Around(true) - NativeUiTokens.ButtonOf(size).Around(false), NativeUiTokens.ButtonOf(size).Icon + NativeUiTokens.ButtonOf(size).IconGap)),
+            "What is around a button's label is the size's padding, a border of 1 each side, and the icon with its gap: the values the theme sets");
+        Check(Part(Node("IconButton", ("size", "sm"))) == 24 && Part(Node("IconButton")) == 32 && Part(Node("IconButton", ("size", "lg"))) == 40 && !Table.Content(Node("IconButton")).Wraps && !Table.Content(Node("Button", ("label", "确定"))).Wraps,
+            "An IconButton asks for a square of its height: 24, 32 or 40; no button wraps");
+        Check(Near(Part(Node("Grid", ("children", Of(Node("Button", ("label", "7")), Node("Button", ("label", "确定")))))), 2 * 38 + 12)
+            && Near(Part(Node("Grid", ("children", Of(Node("Button", ("label", "确定")), Node("Button", ("label", "清空存储")))))), 2 * 80 + 12),
+            "In a keypad a cell asks for a key (its label and 10 around it); the same buttons in any other Grid ask as buttons");
+        Check(Near(Part(Node("Popover", ("trigger", Text("详情")), ("content", Of(Fixed(900))))), 28 + 24) && Near(Part(Node("Popover", ("trigger", Fixed(100)))), 124),
+            "A Popover asks for its trigger and the button drawn around it (24); what it opens asks for nothing");
         Check(Part(Node("Input")) == 320 && Part(Node("Input", ("type", "number"))) == 160 && Part(Node("TextArea")) == 320 && Part(Node("Slider")) == 320 && Part(Node("DatePicker")) == 200,
             "Fields ask for their usual width: a text field, a text area and a slider 320, a number 160, a date 200");
         Check(Part(Node("Select")) == 160 && Near(Part(Node("Select", ("options", Of(Chinese(10), "短")))), 188)
