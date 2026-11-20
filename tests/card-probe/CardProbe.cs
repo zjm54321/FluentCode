@@ -33,6 +33,7 @@
 //
 // CardProbe.exe --out directory --cards list.txt [--theme light|dark] [--scale 125] [--width 808] [--error-paths]
 //               [--display-timeout seconds] [--popover-content] [--table-quiet milliseconds] [--passive]
+//               [--px-sweep]   no card: whether a length of whole device pixels survives layout at this scale (PxSweep.cs)
 // list.txt: one .oui file per line. Per card: name-theme-scale.png and one DATA line in probe-theme-scale.log (the
 // numbers and the faults a picture would show; see Describe). --error-paths: see ErrorPaths. --popover-content: see
 // LayOutPopovers. --passive: the probe never asks for a layout pass itself, so an error in one reaches the
@@ -265,6 +266,18 @@ internal sealed class ProbeWindow
             Log($"scale={_root.XamlRoot.RasterizationScale} dpi={Native.GetDpiForWindow(_hwnd)} theme={_root.RequestedTheme} width={_width} window=({rect.Left},{rect.Top})-({rect.Right},{rect.Bottom}) product={ProbeApp.Product.GetName().Version} cards={_cards.Length} mode={(_island is null ? "window" : "island")} display-timeout={_displayTimeout} idle={Native.IdleSeconds():F0}");
             if (_cards is [var job] && job.EndsWith(".elements", StringComparison.OrdinalIgnoreCase)) { await ElementProbe.Run(job, _page, _host, _suffix, _island is null ? Blank : null, Settle, Capture, Describe, Log); return; } // Element mode: ElementProbe.cs.
             var viewType = ProbeApp.Product.GetType("FluentCode.Pages.OpenCode.OpenCodeNativeUiPartView", true)!;
+            if (Program.Arguments.Contains("--flex-harness"))
+            {
+                _scroll.Visibility = Visibility.Collapsed;
+                FlexHarness.Run(_root, Log); // See FlexHarness.cs.
+                Log("DONE"); Native.ShowWindow(_hwnd, Native.SwHide); Environment.Exit(0);
+            }
+            if (Program.Arguments.Contains("--px-sweep"))
+            {
+                _scroll.Visibility = Visibility.Collapsed;
+                PxSweep.Run(_root, Log); // See PxSweep.cs.
+                Log("DONE"); Native.ShowWindow(_hwnd, Native.SwHide); Environment.Exit(0);
+            }
             if (Program.Arguments.Contains("--focus-jump"))
             {
                 await FocusJump();
@@ -282,6 +295,7 @@ internal sealed class ProbeWindow
                 var card = (FrameworkElement)viewType.GetProperty("Element", Any)!.GetValue(view)!;
                 _host.Children.Clear();
                 if (_island is null) await Blank();
+                FlexZero(); _passes = 0; _sizes.Clear(); _root.LayoutUpdated += CountPass; card.SizeChanged += NoteSize;
                 _host.Children.Add(card);
                 // The final tool state the server sends for a native_ui part.
                 using var state = JsonDocument.Parse(JsonSerializer.Serialize(new { status = "completed", input = new { source = File.ReadAllText(path), title = name } }));
@@ -292,6 +306,8 @@ internal sealed class ProbeWindow
                 if (Program.Arguments.Contains("--popover-content")) LayOutPopovers(view);
                 if (media.Length > 0) await MediaWait();
                 await Report(name, view, card);
+                if (Program.Arguments.Contains("--resize") && !_broken) await Resize(name, view, card);
+                _root.LayoutUpdated -= CountPass; card.SizeChanged -= NoteSize;
                 if (media.Length > 0) MediaReport(name, card);
                 if (Program.Arguments.Contains("--error-paths") && !_broken) await ErrorPaths(name, view, card, Send);
                 (view as IDisposable)?.Dispose();
@@ -601,6 +617,89 @@ internal sealed class ProbeWindow
         }).ToArray();
     }
 
+    // What the card's layout cost until it came to rest. "passes": layout passes XAML completed on the page between
+    // the card going in and its report (LayoutUpdated; a page at rest completes none), so it counts every pass the
+    // card caused, whichever element asked for it. "sizes": each size the card itself took, in order; more than one
+    // entry means the card was laid out again at another size, and a size that comes back means it went to and fro.
+    // Both are read before the picture is taken. Named methods, removed after each card.
+    private int _passes;
+    private readonly List<double[]> _sizes = new();
+    private void CountPass(object? sender, object e) => _passes++;
+    private void NoteSize(object sender, SizeChangedEventArgs e) => _sizes.Add([Math.Round(e.NewSize.Width, 1), Math.Round(e.NewSize.Height, 1)]);
+
+    // ---- the same card at other widths, in one process (--resize) ---------------------------------------------------------
+
+    /// <summary>
+    /// What a person does who drags the window's edge: the card that was laid out at the first width gets 511, 340
+    /// and 240 and then the first width again, without being built anew, and is reported after each step (boxes,
+    /// flags, counters, cycle detection). A layout that keeps sizes from an earlier width shows here: name+back must
+    /// have the boxes of name, and name+340 those of a card laid out at 340 in a process of its own. With a given
+    /// scale the island is then told 100% and the first scale again (the move between two monitors): name+s100,
+    /// name+sback.
+    /// </summary>
+    private async Task Resize(string name, object view, FrameworkElement card)
+    {
+        var first = _host.Width;
+        foreach (var (label, width) in new[] { ("+511", 511d), ("+340", 340d), ("+240", 240d), ("+back", first) })
+        {
+            if (_broken) return;
+            _host.Width = width; _tables.ForEach(entry => { entry.Widths.Clear(); entry.At.Clear(); });
+            await Report(name + label, view, card);
+        }
+        if (_island is null || _broken) return;
+        var scale = _island.SiteBridge.OverrideScale;
+        foreach (var (label, value) in new[] { ("+s100", 1f), ("+sback", scale) })
+        {
+            if (_broken) return;
+            _island.SiteBridge.OverrideScale = value;
+            await Settle();
+            Log($"RESCALE {name}{label}: island told {value}, XAML reports {_root.XamlRoot.RasterizationScale}");
+            await Report(name + label, view, card);
+        }
+    }
+
+    // ---- the flex panel's counters and the automation tree ---------------------------------------------------------------
+    private static readonly Type? FlexType = ProbeApp.Product.GetType("FluentCode.Pages.OpenCode.NativeUiFlex");
+    private static readonly string[] FlexFields = ["Measures", "Arranges", "Replans", "Narrower", "AutoWraps"];
+    private static void FlexZero() { if (FlexType is not null) foreach (var field in FlexFields) FlexType.GetField(field, BindingFlags.Static | BindingFlags.NonPublic)?.SetValue(null, 0); }
+    /// <summary>
+    /// With the switch on: how often the card's flex panels were measured and arranged, how often one was arranged at
+    /// another size than it asked for (it then plans again from its children's measured sizes), how often at a
+    /// narrower one, and per nesting depth of flex panels: the panels there, the most often one was measured, and the sum.
+    /// </summary>
+    private static object? FlexCounts(FrameworkElement card)
+    {
+        if (FlexType is not { } flexType) return null;
+        var depths = new SortedDictionary<int, (int Panels, int Most, int Sum)>();
+        void Walk(DependencyObject node, int depth)
+        {
+            if (flexType.IsInstanceOfType(node))
+            {
+                var count = (int)flexType.GetField("Count", Any)!.GetValue(node)!; depth++;
+                depths[depth] = depths.TryGetValue(depth, out var seen) ? (seen.Panels + 1, Math.Max(seen.Most, count), seen.Sum + count) : (1, count, count);
+            }
+            for (int index = 0, count = VisualTreeHelper.GetChildrenCount(node); index < count; index++) Walk(VisualTreeHelper.GetChild(node, index), depth);
+        }
+        Walk(card, 0);
+        if (depths.Count == 0) return null;
+        int Read(string field) => (int)flexType.GetField(field, BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+        return new { measures = Read("Measures"), arranges = Read("Arranges"), replans = Read("Replans"), narrower = Read("Narrower"), autoWraps = Read("AutoWraps"), depths = depths.Select(entry => new[] { entry.Key, entry.Value.Panels, entry.Value.Most, entry.Value.Sum }).ToArray() };
+    }
+    /// <summary>What a screen reader is given: control type, class and the first words of the name, in order, indented by depth.</summary>
+    private static void Automation(DependencyObject node, StringBuilder text, int depth)
+    {
+        if (node is UIElement { Visibility: Visibility.Collapsed }) return;
+        // Layout panels and borders have no peer; every element that has one is a line, nested as the elements are.
+        if (node is UIElement element && Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(element) is { } peer)
+        {
+            var name = peer.GetName() ?? ""; if (name.Length > 24) name = name[..24];
+            text.Append(' ', depth).Append(peer.GetAutomationControlType()).Append(' ').Append(peer.GetClassName()).Append(" '").Append(name.Replace('\n', ' ')).Append('\'')
+                .Append(peer.IsControlElement() ? "" : " raw").Append(peer.IsKeyboardFocusable() ? " focusable" : "").Append(element is Control { IsTabStop: true } ? " tabstop" : "").Append('\n');
+            depth++;
+        }
+        for (int index = 0, count = VisualTreeHelper.GetChildrenCount(node); index < count; index++) Automation(VisualTreeHelper.GetChild(node, index), text, depth);
+    }
+
     /// <summary>The data line and the picture of what the card shows now.</summary>
     private async Task Report(string name, object view, FrameworkElement card)
     {
@@ -619,6 +718,14 @@ internal sealed class ProbeWindow
         Directory.CreateDirectory(System.IO.Path.Combine(_out, "shape"));
         File.WriteAllText(System.IO.Path.Combine(_out, "shape", name + "-" + _suffix + ".txt"), boxes.ToString(), Encoding.UTF8);
         var shape = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(boxes.ToString())))[..12];
+        var layout = new { passes = _passes, sizes = _sizes.ToArray(), flex = FlexCounts(card) };
+        if (Program.Arguments.Contains("--automation"))
+        {
+            var tree = new StringBuilder();
+            Automation(card, tree, 0);
+            Directory.CreateDirectory(System.IO.Path.Combine(_out, "automation"));
+            File.WriteAllText(System.IO.Path.Combine(_out, "automation", name + "-" + _suffix + ".txt"), tree.ToString(), Encoding.UTF8);
+        }
         // No picture of a card whose layout did not come to rest: XAML's own render would wait for it for ever.
         object? picture = _broken ? null : await Capture(name + "-" + _suffix);
         var now = Clock.ElapsedMilliseconds;
@@ -634,7 +741,7 @@ internal sealed class ProbeWindow
             settled = entry.At.Count == 0 || now - entry.At[^1] >= TableQuiet,
             columns = Columns(entry.Table),
         }).ToArray();
-        Log("DATA " + JsonSerializer.Serialize(new { card = name, rendered, size = new[] { Math.Round(card.ActualWidth, 2), Math.Round(card.ActualHeight, 2) }, shape, elements, picture, faults = ProbeApp.Faults.ToArray(), unhandled = ProbeApp.Unhandled, live, tables, trimmed, parts }));
+        Log("DATA " + JsonSerializer.Serialize(new { card = name, rendered, size = new[] { Math.Round(card.ActualWidth, 2), Math.Round(card.ActualHeight, 2) }, shape, elements, picture, faults = ProbeApp.Faults.ToArray(), unhandled = ProbeApp.Unhandled, live, layout, tables, trimmed, parts }));
     }
 
     /// <summary>
@@ -741,7 +848,7 @@ internal sealed class ProbeWindow
     /// are, a checkbox's label, the width of each table column and the height of each row, the bar a failed card shows,
     /// and every text that reports it was cut. And what a picture would show as a fault:
     /// past-parent    a child that reaches more than 1 DIP past its parent where it is drawn (canvases are meant to, and
-    ///                what a scrolled area cuts off is not drawn);
+    ///                what a scrolled area or an element's own clip rectangle cuts off is not drawn);
     /// overlap        two children of a stack that cover each other by more than 1 DIP in both directions;
     /// glyph-at-edge  an icon (its drawn square), a radio circle or a check box less than 4 DIP from the border of the
     ///                control that frames it;
@@ -799,13 +906,15 @@ internal sealed class ProbeWindow
                 var over = box.IsEmpty ? 0 : Math.Max(Math.Max(frame.X - box.X, frame.Y - box.Y), Math.Max(box.Right - frame.Right, box.Bottom - frame.Bottom));
                 if (over > 1) Flag("past-parent", over, kid, parent);
             }
-            if (node is StackPanel || node.GetType().Name == "NativeUiFlexPanel")
+            if (node is StackPanel || node.GetType().Name is "NativeUiFlex")
                 for (var a = 0; a < kids.Length; a++) for (var b = a + 1; b < kids.Length; b++)
                 {
                     var one = In(kids[a], card); one.Intersect(In(kids[b], card));
                     if (!one.IsEmpty && one.Width > 1 && one.Height > 1) Flag("overlap", Math.Min(one.Width, one.Height), kids[a], kids[b]);
                 }
         }
+        // An element that cuts what it holds to a rectangle (the table's host) is a window like a scrolled area.
+        if (node is FrameworkElement { Clip: { Transform: null } cut_ } clipped) { var inner = clipped.TransformToVisual(card).TransformBounds(cut_.Rect); if (seen is { } outer) inner.Intersect(outer); seen = inner; }
         if (node is ScrollContentPresenter { ActualWidth: > 0 } viewport) { var inner = In(viewport, card); if (seen is { } outer) inner.Intersect(outer); seen = inner; }
         for (int index = 0, count = VisualTreeHelper.GetChildrenCount(node); index < count; index++) Describe(VisualTreeHelper.GetChild(node, index), card, parts, trimmed, tile, seen);
     }

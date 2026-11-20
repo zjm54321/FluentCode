@@ -31,9 +31,15 @@ internal sealed partial class NativeUiRenderer : IDisposable
     private NativeUiElement? _lastRoot;
     private bool _disposed;
     internal FrameworkElement Element => _root;
+    /// <summary>
+    /// The card's width class in DIP (NativeUiCardWidth), from the models rendered so far. Content that changes when
+    /// the reader clicks may ask for a wider card; a card never gets narrower under his eyes. A new source is a new
+    /// renderer and starts again.
+    /// </summary>
+    internal int Class { get; private set; }
     internal NativeUiRenderer(NativeUiRuntime runtime)
     {
-        _runtime = runtime; NativeUiTheme.Host(_root); _runtime.OpenUrl = ConfirmUrlAsync;
+        _runtime = runtime; _runtime.OpenUrl = ConfirmUrlAsync;
         _root.ActualThemeChanged += (_, _) => _root.DispatcherQueue.TryEnqueue(() =>
         {
             if (_disposed || _lastRoot is not { } root) return;
@@ -57,7 +63,7 @@ internal sealed partial class NativeUiRenderer : IDisposable
     {
         _lastRoot = root;
         _seen.Clear(); _budget = new(NativeUiCatalog.Default.Limits);
-        NativeUiTheme.Surface(_root, root);
+        NativeUiTheme.Surface(_root, root); Class = NativeUiCardWidth.Grow(Class, root, NativeUiMetrics.Current);
         var element = Node(root, "root", 0);
         if (!ReferenceEquals(_root.Child, element)) { Detach(element); _root.Child = element; }
         foreach (var key in _visuals.Keys.Where(key => !_seen.Contains(key)).ToArray()) { var old = _visuals[key]; old.Disposed = true; old.Cleanup?.Invoke(); _visuals.Remove(key); }
@@ -111,21 +117,10 @@ internal sealed partial class NativeUiRenderer : IDisposable
     }
     private Visual Create(string type, string key, int depth)
     {
+        // Containers (Card, Col, Row, Box, Grid, Form, Spacer, Carousel) are in NativeUiRenderer.Containers.cs.
+        if (CreateContainer(type, key, depth) is { } container) return container;
         switch (type)
         {
-            case "Card":
-                var cardPanel = new StackPanel(); var card = new Border { Child = cardPanel }; var cardVisual = new Visual(card);
-                cardVisual.Apply = node => { Sync(cardPanel, Children(NativeUiTheme.Prop(node, "children"), key + "/children", depth + 1).Cast<UIElement>().ToArray()); NativeUiTheme.Card(card, cardPanel, node); };
-                return cardVisual;
-            case "Col":
-                var col = new StackPanel(); var colVisual = new Visual(col);
-                colVisual.Apply = node => { Sync(col, Children(NativeUiTheme.Prop(node, "children"), key + "/children", depth + 1).Cast<UIElement>().ToArray()); NativeUiTheme.Column(col, node); };
-                return colVisual;
-            case "Row":
-                var row = new Grid(); var rowVisual = new Visual(row);
-                row.SizeChanged += (_, _) => { if (!rowVisual.Disposed) { NativeUiTheme.Row(row, rowVisual.Model); ApplySpacers(row); } };
-                rowVisual.Apply = node => { Sync(row, Children(NativeUiTheme.Prop(node, "children"), key + "/children", depth + 1).Cast<UIElement>().ToArray()); NativeUiTheme.Row(row, node); ApplySpacers(row); };
-                return rowVisual;
             case "Title": case "Caption":
                 var title = new TextBlock(); var titleVisual = new Visual(title);
                 titleVisual.Apply = node => { title.Text = NativeUiTheme.String(node, "text"); NativeUiTheme.Text(title, node); };

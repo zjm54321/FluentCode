@@ -26,19 +26,6 @@ internal sealed partial class NativeUiRenderer
         try { _contrastProbe ??= new(); return _contrastProbe.HighContrast ? _contrastProbe.HighContrastScheme ?? "on" : ""; }
         catch { return ""; }
     }
-    // Spacers and flex Boxes take the Row's free space (OIU `flex: N 1 0%`), in proportion to flex.
-    private static void ApplySpacers(Grid row)
-    {
-        foreach (var child in row.Children.OfType<FrameworkElement>())
-        {
-            // Text fields fill the rest of a Row like OIU's width:100% inputs, instead of shrinking to their placeholder.
-            var flex = Equals(child.Tag, "native-ui-spacer") || child is TextBox or ComboBox or CalendarDatePicker ? 1 : child.Tag is NativeUiElement node ? Math.Min(N(node, "flex"), 1000) : 0;
-            if (flex <= 0) continue;
-            var column = Grid.GetColumn(child);
-            if (column < row.ColumnDefinitions.Count) row.ColumnDefinitions[column].Width = new(flex, GridUnitType.Star);
-            row.HorizontalAlignment = HorizontalAlignment.Stretch;
-        }
-    }
     private static object? P(NativeUiElement node, string key) => NativeUiTheme.Prop(node, key);
     private static string S(NativeUiElement node, string key) => NativeUiTheme.String(node, key);
     private static double N(NativeUiElement node, string key, double fallback = 0) => NativeUiComponentTheme.Number(node, key, fallback);
@@ -53,72 +40,6 @@ internal sealed partial class NativeUiRenderer
         if (specialized is not null) return specialized;
         switch (type)
         {
-            case "Box":
-                var panel = new NativeUiFlexPanel(); var border = new Border { Child = panel }; var boxHost = new NativeUiBoxHost { Children = { border } }; var box = new Visual(boxHost);
-                // CSS clamps an oversized radius ("full" = 1000) to a pill; WinUI draws a distorted outline, so clamp to half the short side.
-                var radius = 0d; void FitRadius() => border.CornerRadius = new(NativeUiStyleMath.FitRadius(radius, border.ActualWidth, border.ActualHeight));
-                border.SizeChanged += (_, _) => { if (!box.Disposed) FitRadius(); };
-                box.Apply = node =>
-                {
-                    Sync(panel, Children(P(node, "children"), key + "/children", depth + 1).Cast<UIElement>().ToArray());
-                    panel.Model = node; panel.InvalidateMeasure();
-                    border.Padding = new(NativeUiTheme.Gap(P(node, "padding"), 0)); radius = NativeUiComponentTheme.Radius(P(node, "radius")).TopLeft; FitRadius();
-                    border.Background = S(node, "background").Length > 0 ? ComponentBrush(S(node, "background"), true) : null;
-                    // Raw colours do not follow the app theme; text on them switches to the legible ramp (OIU onColor).
-                    border.RequestedTheme = NativeUiTheme.ContrastTheme(S(node, "background"));
-                    border.BorderBrush = ComponentBrush("faint"); border.BorderThickness = new(B(node, "border") ? 1 : 0);
-                    NativeUiComponentTheme.Length(border, P(node, "width")); NativeUiComponentTheme.Length(border, P(node, "height"), true);
-                    boxHost.Tag = node; boxHost.InvalidateMeasure();
-                }; return box;
-            case "Grid":
-                var grid = new Grid(); var gridVisual = new Visual(grid);
-                void Layout()
-                {
-                    var node = gridVisual.Model; var columns = (int)Math.Clamp(N(node, "columns", 2), 1, 12); var min = N(node, "minChildWidth"); var gap = NativeUiTheme.Gap(P(node, "gap"));
-                    if (min > 0 && grid.ActualWidth > 0) columns = Math.Max(1, Math.Min(columns, (int)((grid.ActualWidth + gap) / (min + gap))));
-                    grid.ColumnSpacing = grid.RowSpacing = gap; grid.ColumnDefinitions.Clear(); grid.RowDefinitions.Clear();
-                    for (var i = 0; i < columns; i++) grid.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
-                    for (var i = 0; i < (grid.Children.Count + columns - 1) / columns; i++) grid.RowDefinitions.Add(new() { Height = GridLength.Auto });
-                    for (var i = 0; i < grid.Children.Count; i++) { Grid.SetRow((FrameworkElement)grid.Children[i], i / columns); Grid.SetColumn((FrameworkElement)grid.Children[i], i % columns); if (grid.Children[i] is Button button) button.HorizontalAlignment = HorizontalAlignment.Stretch; }
-                }
-                grid.SizeChanged += (_, _) => { if (!gridVisual.Disposed) Layout(); };
-                gridVisual.Apply = node => { Sync(grid, Children(P(node, "children"), key + "/children", depth + 1).Cast<UIElement>().ToArray()); Layout(); }; return gridVisual;
-            case "Form":
-                var form = new StackPanel { Spacing = NativeUiTheme.Gap(3) }; var formVisual = new Visual(form);
-                formVisual.Apply = node => Sync(form, Children(P(node, "children"), key + "/children", depth + 1).Cast<UIElement>().ToArray()); return formVisual;
-            case "Spacer": return new(new Border { MinWidth = 0, HorizontalAlignment = HorizontalAlignment.Stretch, Tag = "native-ui-spacer" });
-            case "Carousel":
-                // Comes to rest on item edges through the scroller's own snap points; NativeUiCarouselSnap says why the gap sits in
-                // the items' margins. The type is Optional on purpose. With a mandatory type the platform replaces every ChangeView
-                // target by a snap point inside the scrollable range (microsoft/microsoft-ui-xaml, tag winui3/release/2.6.5,
-                // src/dxaml/xcp/dxaml/lib/ScrollViewer_Partial.cpp, ScrollViewer::AdjustOffsetWithMandatorySnapPoints). The far end
-                // of the track is not an item edge, so the next button could then never show the last item completely. With an
-                // optional type that function does nothing, and the points only go to DirectManipulation, as places to come to
-                // rest for the input it handles. The scroll bar never consults them (ScrollViewer::HandleHorizontalScroll).
-                var track = new StackPanel { Orientation = Orientation.Horizontal }; var scroll = new ScrollViewer { Content = track, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, HorizontalScrollMode = ScrollMode.Enabled, VerticalScrollMode = ScrollMode.Disabled, HorizontalSnapPointsType = SnapPointsType.Optional, HorizontalSnapPointsAlignment = Microsoft.UI.Xaml.Controls.Primitives.SnapPointsAlignment.Near };
-                var previous = new Button { Content = NativeUiTheme.Icon("chevron-left"), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Width = 32, Height = 32, Padding = new Thickness(0), Margin = new Thickness(4) };
-                var next = new Button { Content = NativeUiTheme.Icon("chevron-right"), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Width = 32, Height = 32, Padding = new Thickness(0), Margin = new Thickness(4) };
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(previous, "上一组"); Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(next, "下一组");
-                var carousel = new Visual(new Grid { Children = { scroll, previous, next } }); var itemGap = 0d; var margins = new Dictionary<FrameworkElement, (Thickness Own, Thickness Given)>();
-                void Edges() { previous.Visibility = scroll.HorizontalOffset > 1 ? Visibility.Visible : Visibility.Collapsed; next.Visibility = scroll.ScrollableWidth - scroll.HorizontalOffset > 1 ? Visibility.Visible : Visibility.Collapsed; }
-                double[] Extents() => track.Children.Select(child => child.DesiredSize.Width).ToArray();
-                previous.Click += (_, _) => scroll.ChangeView(NativeUiCarouselSnap.Previous(Extents(), itemGap, scroll.HorizontalOffset, scroll.ViewportWidth), null, null);
-                next.Click += (_, _) => scroll.ChangeView(NativeUiCarouselSnap.Next(Extents(), itemGap, scroll.HorizontalOffset, scroll.ViewportWidth, scroll.ScrollableWidth), null, null);
-                scroll.ViewChanged += (_, _) => Edges(); scroll.SizeChanged += (_, _) => Edges();
-                carousel.Apply = node =>
-                {
-                    var items = Children(P(node, "children"), key + "/children", depth + 1).ToArray(); var width = Math.Clamp(N(node, "itemWidth", 240), 80, 640); itemGap = NativeUiTheme.Gap(P(node, "gap"));
-                    foreach (var item in items)
-                    {
-                        // The gap follows every item, added to whatever margin the item set for itself; the track takes the last one back.
-                        var own = margins.TryGetValue(item, out var known) && item.Margin.Equals(known.Given) ? known.Own : item.Margin;
-                        var given = new Thickness(own.Left, own.Top, own.Right + itemGap, own.Bottom);
-                        item.Width = width; item.Margin = given; margins[item] = (own, given);
-                    }
-                    foreach (var gone in margins.Keys.Where(element => !items.Contains(element)).ToArray()) margins.Remove(gone);
-                    track.Margin = new Thickness(0, 0, -itemGap, 0); Sync(track, items.Cast<UIElement>().ToArray()); Edges();
-                };
-                return carousel;
             case "Popover":
                 var triggerContent = new StackPanel { Spacing = NativeUiTheme.Gap(2) }; var popoverContent = new StackPanel { Spacing = NativeUiTheme.Gap(2) };
                 var trigger = new Button { Content = triggerContent }; var flyout = new Flyout { Content = popoverContent }; var popover = new Visual(trigger); trigger.Flyout = flyout;

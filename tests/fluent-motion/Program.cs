@@ -639,6 +639,20 @@ internal static class Program
         var vendorAdapters = new[] { "CommunityTextBadge.cs", "NativeUiCommunityEffects.cs" };
         var vendorOwners = sources.Where(path => StripComments(File.ReadAllText(path)).Contains("DevWinUI") && !vendorAdapters.Contains(Path.GetFileName(path))).Select(Path.GetFileName).ToArray();
         Check(vendorOwners.Length == 0, "STATIC only the badge and effects adapters name DevWinUI in C# (found: " + string.Join(", ", vendorOwners) + ")");
+        // Uno Toolkit: one layout panel, behind one file. Nothing else of the package is used: no other C# file names
+        // its namespaces, no XAML does, no dictionary of it is merged, and its Material and Cupertino looks are not referenced.
+        var unoOwners = sources.Where(path => System.Text.RegularExpressions.Regex.IsMatch(StripComments(File.ReadAllText(path)), @"\bUno\s*\.") && Path.GetFileName(path) != "NativeUiFlex.cs").Select(Path.GetFileName).ToArray();
+        Check(unoOwners.Length == 0, "STATIC only Layout/NativeUiFlex.cs names an Uno namespace in C# (found: " + string.Join(", ", unoOwners) + ")");
+        var unoXaml = Directory.GetFiles(Path.Combine(repo, "src/FluentCode"), "*.xaml", SearchOption.AllDirectories)
+            .Where(path => !path.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) && !path.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar))
+            .Where(path => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(path), @"using:Uno|ms-appx:///Uno")).Select(Path.GetFileName).ToArray();
+        Check(unoXaml.Length == 0, "STATIC no XAML file names an Uno namespace or merges an Uno dictionary (found: " + string.Join(", ", unoXaml) + ")");
+        var unoProject = File.ReadAllText(Path.Combine(repo, "src/FluentCode/FluentCode.csproj"));
+        Check(unoProject.Contains("Uno.Toolkit.WinUI\" Version=\"11.0.1\"") && System.Text.RegularExpressions.Regex.Matches(unoProject, "PackageReference Include=\"Uno\\.").Count == 1,
+            "STATIC Uno.Toolkit.WinUI is pinned at 11.0.1 and is the only Uno package referenced (no Material, no Cupertino)");
+        Check(unoProject.Contains("<UnoPlatformTelemetryOptOut>true</UnoPlatformTelemetryOptOut>"), "STATIC the Uno build telemetry opt-out is set");
+        Check(File.Exists(Path.Combine(repo, "src/FluentCode/ThirdPartyNotices/UnoToolkit.txt")) && unoProject.Contains("ThirdPartyNotices\\UnoToolkit.txt"),
+            "STATIC the notices of the Uno packages and of the Yoga port ship with the app");
         var xamlVendor = Directory.GetFiles(Path.Combine(repo, "src/FluentCode"), "*.xaml", SearchOption.AllDirectories)
             .Where(path => !path.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
             .Where(path => File.ReadAllText(path).Contains("using:DevWinUI")).Select(Path.GetFileName).ToArray();

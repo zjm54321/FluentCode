@@ -16,17 +16,16 @@ namespace FluentCode.Services.NativeUi;
 /// <item>Rows are as tall as their tallest cell, so text that does not fit on one line wraps instead of being cut.</item>
 /// <item>A column of numbers, badges or other components is as wide as its content: the control measures the real
 /// cells (<c>Auto</c>), so nothing in it is ever cut or wrapped. It is never wider than that either.</item>
-/// <item>When every column fits on one line, the text columns share the room that is left in proportion to their
-/// text, so the table fills the card as it did before.</item>
-/// <item>When they do not fit, short text columns keep their one line and the long ones share what is left, again
+/// <item>When every column fits at the width it would like, every column is as wide as its content and the table
+/// is as wide as its columns: it does not fill the card, and no column is stretched. A text column would like its
+/// text on one line, but no more than <see cref="Cap"/>; longer text wraps inside that.</item>
+/// <item>When they do not fit, the table fills what it is offered: short text columns keep their one line and the long ones share what is left, again
 /// in proportion to their text, each at least <see cref="Floor"/> wide. A text column counts as short while giving
 /// it its full width still leaves the longer ones at least an equal share.</item>
 /// <item>Only when even that is not enough the columns keep their minimum and the control scrolls sideways.</item>
 /// <item>The width the rule plans for is the one the table's parent offers, never the table's own: a table whose
 /// width comes from its columns would otherwise change the width that the plan was made for. A parent that offers
-/// no limit (a Row, a Box laid out as a row) gets the plan of item 3. The control gives a sharing column its least
-/// width when nothing sets the table's width, so every wrapping column is then <see cref="Floor"/> wide, or as wide
-/// as its text when that is less, and the table is as narrow as this rule lets it be.</item>
+/// no limit (a Row, a Box laid out as a row) gets the plan of item 3.</item>
 /// </list>
 /// A column the user resized is not planned again: it keeps its width and the others share the rest.
 /// The widths of text are estimated from the characters, not measured: the estimate decides who is short, who is
@@ -43,6 +42,8 @@ internal static class NativeUiTableLayout
     internal const double CellChrome = 4;
     /// <summary>The narrowest a wrapping text column gets: about five Chinese characters or ten Latin letters per line.</summary>
     internal const double Floor = 96;
+    /// <summary>The widest a text column asks for: about 21 Chinese characters on a line. Longer text wraps.</summary>
+    internal const double Cap = 320;
     /// <summary>One line of body text (20) plus the padding above and below it.</summary>
     internal const double RowMinHeight = 36;
     /// <summary>
@@ -77,8 +78,15 @@ internal static class NativeUiTableLayout
     /// <param name="Floor">The least a wrapping column may get.</param>
     /// <param name="Taken">Set for a column the user resized: the width it keeps. Such a column is not planned.</param>
     internal readonly record struct Spec(Kind Kind, double Natural, double Floor, double? Taken = null);
-    /// <summary>What to set on the column: content width (<see cref="Auto"/>) or a share of the rest (<see cref="Star"/>, at least <see cref="Min"/>).</summary>
-    internal readonly record struct Width(bool Planned, bool Auto, double Star, double Min);
+    /// <summary>
+    /// What to set on the column: content width (<see cref="Auto"/>, at most <see cref="Max"/> when that is not 0) or
+    /// a share of the rest (<see cref="Star"/>, at least <see cref="Min"/>).
+    /// </summary>
+    internal readonly record struct Width(bool Planned, bool Auto, double Star, double Min, double Max = 0);
+    /// <summary>The most a column asks for: a text column stops at <see cref="Cap"/>, or at the widest thing in it that cannot wrap.</summary>
+    internal static double Preferred(Spec column) => column.Kind == Kind.Text ? Math.Min(column.Natural, Math.Max(Cap, column.Floor)) : column.Natural;
+    /// <summary>Whether a plan leaves the table as wide as its columns: no column shares, so there is no rest to hand out.</summary>
+    internal static bool Hugs(IReadOnlyList<Width> plan) => plan.All(width => !width.Planned || width.Auto);
 
     /// <summary>The room for the columns of a table whose parent offers it <paramref name="offer"/>; no limit stays no limit.</summary>
     internal static double Available(double offer) => double.IsFinite(offer) ? Math.Max(0, offer - Slack) : double.PositiveInfinity;
@@ -92,11 +100,10 @@ internal static class NativeUiTableLayout
         static Width Content() => new(true, true, 0, 0);
         Width Share(int index) => new(true, false, Math.Max(1, Math.Round(columns[index].Natural)), Math.Min(columns[index].Natural, columns[index].Floor));
         foreach (var index in planned) result[index] = Content();
-        if (planned.Sum(index => columns[index].Natural) <= free)
+        if (planned.Sum(index => Preferred(columns[index])) <= free)
         {
-            // Everything fits. The room left over goes to the text columns; a table without any gives it to its number columns.
-            var spread = text.Length > 0 ? text : planned.Where(index => columns[index].Kind == Kind.Number).ToArray();
-            foreach (var index in spread) result[index] = Share(index) with { Min = columns[index].Kind == Kind.Number ? columns[index].Natural : Math.Min(columns[index].Natural, columns[index].Floor) };
+            // Everything fits: content widths, the text columns capped. Nothing is left to share and nobody gets it.
+            foreach (var index in text) result[index] = Content() with { Max = Math.Max(Cap, columns[index].Floor) };
             return result;
         }
         var left = free - planned.Where(index => columns[index].Kind != Kind.Text).Sum(index => columns[index].Natural);
@@ -139,8 +146,9 @@ internal static class NativeUiTableLayout
     /// <summary>Estimates run a little wide, so a column judged to fit on one line does.</summary>
     private const double Margin = 1.05;
 
-    // The estimated one-line width of a cell's content and whether it can wrap.
-    private static (double Width, bool Wraps) Content(object? value)
+    // The estimated one-line width of a cell's content and whether it can wrap. The card's width class reads it too
+    // (NativeUiCardWidth), so a text has one estimate.
+    internal static (double Width, bool Wraps) Content(object? value)
     {
         if (value is not NativeUiElement element) return (TextWidth(CellText(value), 14), true);
         string Prop(string name) => NativeUiValues.Text(element.Props.GetValueOrDefault(name));

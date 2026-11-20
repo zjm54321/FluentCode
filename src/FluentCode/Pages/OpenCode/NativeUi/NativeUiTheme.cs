@@ -27,25 +27,19 @@ namespace FluentCode.Pages.OpenCode;
 
 internal static class NativeUiTheme
 {
+    /// <summary>The widest a drawing without a width of its own is shown. The card's own widths are in INativeUiMetrics.</summary>
     internal const double MaximumWidth = 640;
-    /// <summary>Forms, calculators and pickers: a compact card left-aligned under the assistant text.</summary>
-    internal const double CompactWidth = 480;
-    /// <summary>Tables, charts, carousels and multi-column rows use the full transcript column.</summary>
-    internal const double WideWidth = 808;
-    internal const double WrapCellWidth = 144;
     internal const string PlaceholderTag = "native-ui-placeholder";
     // Mapsui draws through Skia, which does not apply XAML's CJK font fallback.
     internal const string MapLabelFont = "Microsoft YaHei UI";
     private const double SmallRadius = 4;
     private const string Xmlns = " xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"";
-    private static readonly HashSet<string> WideTypes = new(StringComparer.Ordinal) { "Table", "Chart", "Carousel", "Map", "Grid", "Image", "ImageGallery", "Video" };
     private static readonly string[] LightPalette = { "", "#FF038387", "#FFCA5010", "#FF8764B8", "#FFC239B3", "#FF8A8A8A" };
     private static readonly string[] DarkPalette = { "", "#FF00B7C3", "#FFF7894A", "#FFB4A0FF", "#FFEE8BDD", "#FF9D9D9D" };
     private static readonly Dictionary<string, Style?> TextStyles = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> AliasXaml = new(StringComparer.Ordinal);
     private static readonly ConditionalWeakTable<NativeUiElement, object> SurfaceCards = new();
     private static readonly ConditionalWeakTable<FrameworkElement, string> AppliedAliases = new();
-    private static readonly ConditionalWeakTable<FrameworkElement, FitState> Fits = new();
     private static readonly ConditionalWeakTable<Slider, SliderParts> Sliders = new();
     private static readonly ConditionalWeakTable<Button, KeycapState> Keycaps = new();
     private static readonly object Marker = new();
@@ -55,49 +49,27 @@ internal static class NativeUiTheme
     internal static double Gap(object? value, double fallback = 3) => 4 * Math.Clamp(value is int integer ? integer : value is double n && double.IsFinite(n) ? n : fallback, 0, 16);
     private static double Number(string resource, double fallback) => Application.Current.Resources.TryGetValue(resource, out var value) && value is double number ? number : fallback;
     private static Style? Style(string name) => Application.Current.Resources.TryGetValue(name, out var style) ? style as Style : null;
-    internal static void Host(FrameworkElement element) { element.MaxWidth = WideWidth; element.HorizontalAlignment = HorizontalAlignment.Stretch; }
     internal static object? Prop(NativeUiElement node, string name) => node.Props.GetValueOrDefault(name);
     internal static string String(NativeUiElement node, string name) => NativeUiValues.Text(Prop(node, name));
     internal static bool Flag(NativeUiElement node, string name) => Prop(node, name) is true;
 
-    // ---------------------------------------------------------------- surface & width
+    // ---------------------------------------------------------------- surface
 
     /// <summary>
     /// Called before the tree is realized. Layout-level Cards (reached through Col/Row only) become the transcript
     /// surface; otherwise the renderer root itself is framed and every Card inside renders as a nested card.
+    /// How wide the surface is, is not decided here: NativeUiCardWidth chooses the class from the same model and
+    /// NativeUiCardHost gives the card that width.
     /// </summary>
     internal static void Surface(Border root, NativeUiElement tree)
     {
-        var leaves = new List<NativeUiElement>(); var wide = false;
-        void Layout(object? value, int depth)
+        var cards = NativeUiCardWidth.Frames(tree);
+        if (cards.Count > 0)
         {
-            if (depth > 24) return;
-            if (value is IReadOnlyList<object?> list) { foreach (var item in list) Layout(item, depth + 1); return; }
-            if (value is not NativeUiElement element) { if (value is not null) leaves.Add(new("Text", new Dictionary<string, object?>())); return; }
-            if (element.TypeName is "Col" or "Row")
-            {
-                if (element.TypeName == "Row" && Prop(element, "children") is IReadOnlyList<object?> row && row.Count(child => child is NativeUiElement { TypeName: "Card" or "Col" }) >= 2) wide = true;
-                Layout(Prop(element, "children"), depth + 1);
-            }
-            else leaves.Add(element);
-        }
-        Layout(tree, 0);
-        wide |= Contains(tree, 0);
-        var cards = leaves.Count > 0 && leaves.All(leaf => leaf.TypeName == "Card");
-        if (cards)
-        {
-            foreach (var leaf in leaves) SurfaceCards.AddOrUpdate(leaf, Marker);
+            foreach (var card in cards) SurfaceCards.AddOrUpdate(card, Marker);
             root.Style = null; root.BorderThickness = new Thickness(0); root.Padding = new Thickness(0); root.CornerRadius = new CornerRadius(0);
         }
         else Frame(root);
-        Fit(root, wide);
-    }
-    private static bool Contains(object? value, int depth)
-    {
-        if (depth > 48) return false;
-        if (value is IReadOnlyList<object?> list) return list.Any(item => Contains(item, depth + 1));
-        if (value is not NativeUiElement element) return false;
-        return WideTypes.Contains(element.TypeName) || element.Props.Values.Any(prop => Contains(prop, depth + 1));
     }
     private static void Frame(Border border, double padding = 16)
     {
@@ -105,37 +77,6 @@ internal static class NativeUiTheme
         border.BorderThickness = new Thickness(Number("CardBorderThemeThickness", 1));
         border.CornerRadius = new CornerRadius(Number("OverlayCornerRadius", 8));
         border.Padding = new Thickness(padding);
-    }
-
-    private sealed class FitState { internal bool Wide; internal FrameworkElement? Parent; internal SizeChangedEventHandler? Handler; }
-    /// <summary>
-    /// Compact surfaces sit left-aligned at min(480, column); Stretch+MaxWidth would centre them instead.
-    /// Wide surfaces stretch to the transcript column (capped by <see cref="WideWidth"/>).
-    /// </summary>
-    internal static void Fit(FrameworkElement element, bool wide)
-    {
-        if (!Fits.TryGetValue(element, out var state))
-        {
-            state = new(); Fits.Add(element, state);
-            var owned = state; owned.Handler = (_, _) => Resize(element, owned);
-            element.Loaded += (_, _) => { Attach(element, owned); Resize(element, owned); };
-        }
-        state.Wide = wide; Attach(element, state); Resize(element, state);
-    }
-    private static void Attach(FrameworkElement element, FitState state)
-    {
-        if (element.Parent is not FrameworkElement parent || ReferenceEquals(parent, state.Parent)) return;
-        if (state.Parent is { } old) old.SizeChanged -= state.Handler;
-        state.Parent = parent; parent.SizeChanged += state.Handler;
-    }
-    private static void Resize(FrameworkElement element, FitState state)
-    {
-        element.MaxWidth = WideWidth;
-        if (state.Wide) { element.HorizontalAlignment = HorizontalAlignment.Stretch; element.Width = double.NaN; return; }
-        element.HorizontalAlignment = HorizontalAlignment.Left;
-        var available = state.Parent?.ActualWidth ?? 0;
-        var width = available > 0 ? Math.Min(CompactWidth, available) : CompactWidth;
-        if (double.IsNaN(element.Width) || Math.Abs(element.Width - width) > 0.5) element.Width = width;
     }
 
     // ---------------------------------------------------------------- typography
@@ -237,7 +178,9 @@ internal static class NativeUiTheme
 
     // ---------------------------------------------------------------- containers
 
-    internal static void Card(Border border, StackPanel content, NativeUiElement node)
+    /// <summary>Whether this Card is the card's own frame (and not a Card inside it).</summary>
+    internal static bool Framed(NativeUiElement node) => SurfaceCards.TryGetValue(node, out _);
+    internal static void Card(Border border, NativeUiElement node)
     {
         if (SurfaceCards.TryGetValue(node, out _)) Frame(border, Gap(Prop(node, "padding"), 4));
         else
@@ -249,41 +192,9 @@ internal static class NativeUiTheme
             border.CornerRadius = new CornerRadius(SmallRadius);
             border.Padding = new Thickness(Gap(Prop(node, "padding")));
         }
-        content.Spacing = Gap(Prop(node, "gap"));
     }
     internal static void Divider(Border divider)
     { divider.Style = OpenCodeThemedXaml.BrushStyle("Border", ("Background", "DividerStrokeColorDefaultBrush")); divider.Height = Number("CardBorderThemeThickness", 1); }
-    internal static void Column(StackPanel panel, NativeUiElement node)
-    {
-        panel.Spacing = Gap(Prop(node, "gap"));
-        foreach (var child in panel.Children.OfType<FrameworkElement>()) child.HorizontalAlignment = String(node, "align") switch
-        { "start" => HorizontalAlignment.Left, "center" => HorizontalAlignment.Center, "end" => HorizontalAlignment.Right, _ => HorizontalAlignment.Stretch };
-    }
-    internal static void Row(Grid panel, NativeUiElement node)
-    {
-        panel.ColumnSpacing = panel.RowSpacing = Gap(Prop(node, "gap"), 2);
-        var count = panel.Children.Count;
-        // Buttons keep their natural width unless they are block (OIU Row is a flex row). Wrapped cells are at least as
-        // wide as the widest child, so a long label wraps to the next line instead of being clipped by an equal column.
-        var cell = WrapCellWidth;
-        if (Flag(node, "wrap") && panel.ActualWidth > 0)
-            foreach (var child in panel.Children) { child.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity)); cell = Math.Max(cell, child.DesiredSize.Width + panel.ColumnSpacing); }
-        var columns = Flag(node, "wrap") && panel.ActualWidth > 0 ? Math.Max(1, Math.Min(count, (int)((panel.ActualWidth + panel.ColumnSpacing) / cell))) : Math.Max(1, count);
-        panel.ColumnDefinitions.Clear(); panel.RowDefinitions.Clear();
-        var block = panel.Children.OfType<Button>().Any(button => button.HorizontalAlignment == HorizontalAlignment.Stretch);
-        var justify = String(node, "justify");
-        panel.HorizontalAlignment = block || Flag(node, "wrap") || justify == "between" ? HorizontalAlignment.Stretch : justify switch { "center" => HorizontalAlignment.Center, "end" => HorizontalAlignment.Right, _ => HorizontalAlignment.Left };
-        for (var i = 0; i < columns; i++) panel.ColumnDefinitions.Add(new ColumnDefinition { Width = block || Flag(node, "wrap") || justify == "between" && i == 0 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
-        for (var i = 0; i < (count + columns - 1) / columns; i++) panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        for (var i = 0; i < count; i++)
-        {
-            if (panel.Children[i] is FrameworkElement child)
-            {
-                Grid.SetColumn(child, i % columns); Grid.SetRow(child, i / columns);
-                child.VerticalAlignment = String(node, "align") switch { "start" => VerticalAlignment.Top, "end" => VerticalAlignment.Bottom, "stretch" => VerticalAlignment.Stretch, _ => VerticalAlignment.Center };
-            }
-        }
-    }
 
     // ---------------------------------------------------------------- badge & button
 
@@ -621,7 +532,8 @@ internal static class NativeUiTheme
         // The bar opens on Loaded, when it is in the tree and a screen reader can be told about it. A second Loaded
         // changes nothing and announces nothing. Starting closed adds no gap: this is the host's only child.
         bar.Loaded += (_, _) => bar.IsOpen = true;
-        Fit(bar, wide: false); return bar;
+        // As wide as its place: the part view gives a notice of its own the narrowest card's width.
+        return bar;
     }
     /// <summary>Streaming state: the card surface with a progress ring, the tool title and the skeleton bars.</summary>
     internal static Border Placeholder(string? title)
@@ -637,7 +549,7 @@ internal static class NativeUiTheme
             Tag = PlaceholderTag,
             Child = new StackPanel { Spacing = 12, Children = { new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { ring, heading } }, bars, hint } },
         };
-        Frame(border); Fit(border, wide: false);
+        Frame(border);
         AutomationProperties.SetName(border, caption);
         return border;
     }

@@ -57,6 +57,9 @@ if ($UnpackedDirectory) {
     foreach ($relative in @('DevWinUI.dll', 'DevWinUI.Base.dll', 'Microsoft.Graphics.Canvas.dll', 'Microsoft.Graphics.Canvas.Interop.dll', 'Microsoft.Graphics.Canvas.winmd', 'ThirdPartyNotices/DevWinUI.txt')) {
         Assert (Test-Path -LiteralPath (Join-Path $UnpackedDirectory $relative) -PathType Leaf) "Missing DevWinUI/Win2D payload: $relative"
     }
+    foreach ($relative in @('Uno.Toolkit.WinUI.dll', 'Uno.Toolkit.dll', 'Uno.UI.Extras.dll', 'ThirdPartyNotices/UnoToolkit.txt')) {
+        Assert (Test-Path -LiteralPath (Join-Path $UnpackedDirectory $relative) -PathType Leaf) "Missing Uno Toolkit payload (the card layout panel): $relative"
+    }
     $win2DClasses = @($manifest.SelectNodes('//f:Extension[@Category="windows.activatableClass.inProcessServer"]/f:InProcessServer[f:Path="Microsoft.Graphics.Canvas.dll"]/f:ActivatableClass', $ns))
     foreach ($class in @('Microsoft.Graphics.Canvas.CanvasDevice', 'Microsoft.Graphics.Canvas.CanvasBitmap', 'Microsoft.Graphics.Canvas.UI.Xaml.CanvasControl')) {
         Assert ($class -in $win2DClasses.ActivatableClassId) "Missing Win2D activatable-class registration: $class"

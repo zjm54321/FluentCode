@@ -29,6 +29,17 @@
 #   -FocusJump  no card is drawn (-Cards is still needed, any file): where the focus goes and whether the view moves
 #           when a stock ScrollView gets what an unhandled click gives it, Focus(Pointer); FOCUS lines in the log.
 #           The window is disabled first, so it cannot become active; no input is sent
+#   -PxSweep  no card is drawn (-Cards is still needed, any file): for 1 to 2000 device pixels, whether the length
+#           px / scale comes back as the same pixel from measure, arrange and placement (SWEEP and HEAD lines in the
+#           log; tests/card-probe/PxSweep.cs). Give -Scale: one process is one scale
+#   -FlexHarness  no card is drawn (-Cards is still needed, any file): the three candidate flex panels (Uno Toolkit's,
+#           DevWinUI's, a stock StackPanel as the yardstick) in the cases a card's boxes cannot show: nesting depth,
+#           measured at one width and arranged at another, a long text beside a button (DEPTH, SQUEEZE and ROW lines;
+#           tests/card-probe/FlexHarness.cs). The record of why the Uno panel was chosen; run it again on an upgrade
+#   -Automation  also writes automation/name-theme-scale.txt: every element that has an automation peer, in order
+#   -Resize  after a card is reported at -Width, its host is set to 511, 340, 240 and back to the first width in the
+#           same process, then the scale to 100% and back (given -Scale only), and the card is reported after each
+#           step as name+511, name+340, name+240, name+back, name+s100, name+sback. Use -Batch 2
 #   -RequireAwake  do nothing and exit 5 unless the last input is more recent than the display's idle timeout
 #   -Batch  cards per probe process (16; use 8 with -Scale 0, where tall cards are captured page by page)
 #   -App    the product's publish folder (default: the newest artifacts/native-debug-*/publish of this clone)
@@ -56,6 +67,10 @@ param(
     [switch]$PopoverContent,
     [ValidateSet('','on','off')][string]$Media = '',
     [switch]$FocusJump,
+    [switch]$PxSweep,
+    [switch]$Resize,
+    [switch]$FlexHarness,
+    [switch]$Automation,
     [ValidateRange(0,20000)][int]$TableQuiet = 0,
     [ValidateRange(1,16)][int]$Batch = 16
 )
@@ -198,6 +213,10 @@ while ($next -lt $files.Count) {
     if ($PopoverContent) { $arguments += ' --popover-content' }
     if ($Media) { $arguments += ' --media ' + $Media }
     if ($FocusJump) { $arguments += ' --focus-jump' }
+    if ($PxSweep) { $arguments += ' --px-sweep' }
+    if ($FlexHarness) { $arguments += ' --flex-harness' }
+    if ($Automation) { $arguments += ' --automation' }
+    if ($Resize) { $arguments += ' --resize' }
     if ($TableQuiet -gt 0) { $arguments += ' --table-quiet ' + $TableQuiet }
     $processId = 0; $forced = $false; $started = [DateTime]::UtcNow
     $code = [CardProbeLauncher]::Run($exe, $arguments, $mirror, 60000, [ref]$processId, [ref]$forced)

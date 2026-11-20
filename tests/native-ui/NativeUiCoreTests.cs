@@ -161,7 +161,7 @@ internal static class NativeUiCoreTests
         Check(derived.Length == 0, "No class of the native UI derives from InfoBar: " + string.Join(",", derived));
         var notice = Between(theme, "internal static FrameworkElement Notice(string title, string message, bool error = false)", "internal static Border Placeholder(string? title)");
         const string Open = "bar.Loaded += (_, _) => bar.IsOpen = true;";
-        Check(notice.Contains(Open) && notice.IndexOf(Open, StringComparison.Ordinal) < notice.IndexOf("Fit(bar, wide: false); return bar;", StringComparison.Ordinal)
+        Check(notice.Contains(Open) && notice.IndexOf(Open, StringComparison.Ordinal) < notice.IndexOf("return bar;", StringComparison.Ordinal)
             && !Regex.IsMatch(notice, @"\bIsOpen\s*=\s*true\s*,"),
             "The bar opens on Loaded, not in its initializer, and the handler is attached before hosting");
         Check(!notice.Contains("RaiseNotificationEvent") && !notice.Contains("OnCreateAutomationPeer") && !notice.Contains("CreatePeerForElement"),
@@ -205,9 +205,9 @@ internal static class NativeUiCoreTests
             "The only font literal left in the Native UI folder is the Math formula font (C17), which is not a user font slot: " + string.Join(" | ", remainingFonts));
 
         // ---- Geometry and identity this lane must not move ----
-        Check(theme.Contains("internal const double CompactWidth = 480;") && theme.Contains("internal const double WideWidth = 808;")
-            && theme.Contains("internal const double MaximumWidth = 640;") && theme.Contains("internal const double WrapCellWidth = 144;"),
-            "Card sizing is unchanged: 480 compact, 808 wide, 640 maximum, 144 wrap cell");
+        Check(NativeUiMetrics.Current is { CardCompact: 480, CardMedium: 640, CardWide: 808 } && !theme.Contains("CompactWidth") && !theme.Contains("WideWidth")
+            && theme.Contains("internal const double MaximumWidth = 640;"),
+            "Card sizing: 480 compact and 808 wide as before, 640 between them, held by the metrics; a drawing without a width is at most 640");
         // ---- C06: one badge implementation — the shared pill adapter, with or without an icon ----
         var badgeAdapter = Source("src/FluentCode/Controls/CommunityTextBadge.cs");
         var badgeCase = Between(renderer, "case \"Badge\":", "case \"Divider\":");
@@ -391,8 +391,9 @@ internal static class NativeUiCoreTests
             "The structural-path cache key is untouched, so hosts keep their identity across a re-render");
         Check(partView.Contains("is not FrameworkElement { Tag: NativeUiTheme.PlaceholderTag }"),
             "The streaming placeholder host is reused across updates instead of being rebuilt");
-        Check(theme.Contains("Fit(bar, wide: false); return bar;"),
-            "The notice keeps the compact 480px fit, so the error card cannot widen past a normal card");
+        Check(partView.Contains("private void Compact() => _root.Class = NativeUiMetrics.Current.CardCompact;") && Regex.Matches(partView, @"(?<!void )\bCompact\(\);").Count == 2
+            && Between(partView, "private void Error(string message)", "private void ClearRuntime()").Contains("Compact();"),
+            "The notice and the placeholder are as wide as the narrowest card, so the error card cannot widen past a normal card");
 
         Console.WriteLine($"PASS native-ui core: airspace lease contract, InfoBar error card, monospace font route and card geometry; {checks} checks");
     }

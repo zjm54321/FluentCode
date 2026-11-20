@@ -1,0 +1,214 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The card's own width (Pages/OpenCode/NativeUi/Layout/NativeUiCardWidth.cs). A card is 480, 640 or 808 wide and
+// never wider than the transcript column; which of the three is a function of the card's model alone, so it runs
+// here without WinUI. These checks hold the three numbers, the width each kind of part would like, the rule that a
+// card never narrows within its life, and the way the result reaches the layout (a panel, no size handler). The
+// last block prints the class of every card among the fixtures, so a change of the rule shows in the runner's log.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using FluentCode.Pages.OpenCode;
+using FluentCode.Services.NativeUi;
+using Table = FluentCode.Services.NativeUi.NativeUiTableLayout;
+using Width = FluentCode.Pages.OpenCode.NativeUiCardWidth;
+
+internal static class CardWidthTests
+{
+    internal static void Run(string repo, Action<bool, string> require)
+    {
+        var checks = 0;
+        void Check(bool condition, string message) { checks++; require(condition, message); }
+        var metrics = NativeUiMetrics.Current;
+        static NativeUiElement Node(string type, params (string Key, object? Value)[] props)
+            => new(type, props.ToDictionary(prop => prop.Key, prop => prop.Value));
+        static object?[] Of(params object?[] items) => items;
+        static NativeUiElement Text(string text) => Node("Text", ("text", text));
+        static NativeUiElement Fixed(double width) => Node("Box", ("width", width));
+        static NativeUiElement Card(params object?[] children) => Node("Card", ("children", children));
+        static NativeUiElement Row(params object?[] children) => Node("Row", ("children", children));
+        static NativeUiElement Col(params object?[] children) => Node("Col", ("children", children));
+        int Class(NativeUiElement root) => Width.Class(root, metrics);
+        double Part(object? part) => Width.Part(part, metrics);
+        double Preferred(NativeUiElement root) => Width.Preferred(root, metrics);
+        static bool Near(double actual, double expected) => Math.Abs(actual - expected) < 0.001;
+        static string Chinese(int count) => new('字', count);
+
+        // ---------------------------------------------------------------- the three numbers
+        Check(metrics is { CardCompact: 480, CardMedium: 640, CardWide: 808 }, "A card is 480, 640 or 808 wide; the three numbers are the look's");
+        Check(Width.Class(0, metrics) == 480 && Width.Class(480, metrics) == 480 && Width.Class(480.01, metrics) == 640 && Width.Class(640, metrics) == 640
+            && Width.Class(640.01, metrics) == 808 && Width.Class(5000, metrics) == 808,
+            "The class is the narrowest of the three that holds what the content would like; the widest when none does");
+        Check(Width.Inside(480, metrics) == 446 && Width.Inside(640, metrics) == 606 && Width.Inside(808, metrics) == 774,
+            "Inside its frame (16 padding and a hairline each side) a card has 446, 606 or 774");
+
+        // ---------------------------------------------------------------- the frame
+        var plain = Text("好的");
+        Check(Width.Frames(plain).Count == 0 && Near(Preferred(plain), Part(plain) + 34), "A root that is no Card is framed by the renderer: 34 around its content");
+        var single = Card(Fixed(100));
+        Check(Width.Frames(single).Count == 1 && ReferenceEquals(Width.Frames(single)[0], single) && Near(Preferred(single), 134),
+            "A root Card is the frame itself: its 16 padding and hairline are counted once");
+        Check(Near(Preferred(Node("Card", ("children", Of(Fixed(100))), ("padding", 6d))), 150), "A frame Card with a padding of its own counts that padding");
+        var pair = Col(Card(Fixed(100)), Card(Fixed(300)));
+        Check(Width.Frames(pair).Count == 2 && Near(Preferred(pair), 334), "Cards one under the other are each a frame; the widest decides");
+        var mixed = Col(Card(Fixed(100)), Text("好的"));
+        Check(Width.Frames(mixed).Count == 0 && Near(Preferred(mixed), 100 + 26 + 34), "A Card beside other content is a Card inside the frame: 12 padding and a hairline, inside the frame's 34");
+        Check(Near(Part(Card(Fixed(100))), 126) && Near(Part(Node("Card", ("children", Of(Fixed(100))), ("variant", "soft"))), 124), "A soft Card inside has no outline");
+        Check(Class(Card()) == 480 && Class(Node("Card")) == 480 && Class(Node("Divider")) == 480 && Class(Node("NotInTheCatalog", ("children", Of(Fixed(900))))) == 480,
+            "An empty card, and a part with no wish of its own, is compact");
+
+        // ---------------------------------------------------------------- text
+        Check(Near(Part(Text(Chinese(10))), 140) && Class(Card(Text(Chinese(31)))) == 480 && Class(Card(Text(Chinese(32)))) == 640,
+            "Text would like one line: up to 31 Chinese characters of body text fit a compact card, 32 take a medium one");
+        Check(Near(Part(Text(Chinese(500))), 606) && Class(Card(Text(Chinese(500)))) == 640 && Class(Card(Node("Title", ("text", Chinese(500)), ("size", "3xl")))) == 640
+            && Class(Card(Node("Markdown", ("text", Chinese(500))))) == 640 && Class(Card(Node("Code", ("code", new string('x', 500))))) == 640,
+            "Text never asks for more than a medium card holds (43 Chinese characters a line), however long it is");
+        Check(Near(Part(Node("Markdown", ("text", Chinese(5) + "\n" + Chinese(12) + "\n" + Chinese(3)))), 168), "Text of several lines asks for its longest line");
+        Check(Class(Card(Node("List", ("items", Of(Chinese(10), Node("ListItem", ("title", Chinese(8)), ("description", Chinese(20)))))))) == 480
+            && Near(Part(Node("List", ("items", Of(Chinese(10))))), 164) && Class(Card(Node("List", ("items", Of(Chinese(90)))))) == 640,
+            "A list asks for its longest item and the marker beside it");
+        Check(Near(Part(Of(Chinese(10), Chinese(4))), 140) && Near(Part(Of(Chinese(10), Text(Chinese(12)))), 168) && Near(Part(Of(Fixed(32), Fixed(24))), 32) && Part(Of()) == 0 && Part(null) == 0,
+            "The cells of a Grid ask together for their widest: a cell that is a bare string counts as text, small boxes ask for the largest box, no cells for nothing");
+
+        // ---------------------------------------------------------------- what cannot wrap, and fields
+        Check(Near(Part(Node("Button", ("label", "确定"))), 52) && Near(Part(Node("Badge", ("text", "进行中"))), Table.Content(Node("Badge", ("text", "进行中"))).Width),
+            "A button and a badge ask for their own width, by the estimate the table plan uses");
+        Check(Part(Node("Input")) == 320 && Part(Node("Input", ("type", "number"))) == 160 && Part(Node("TextArea")) == 320 && Part(Node("Slider")) == 320 && Part(Node("DatePicker")) == 200,
+            "Fields ask for their usual width: a text field, a text area and a slider 320, a number 160, a date 200");
+        Check(Part(Node("Select")) == 160 && Near(Part(Node("Select", ("options", Of(Chinese(10), "短")))), 188)
+            && Part(Node("Select", ("options", Of(Node("x"), new Dictionary<string, object?> { ["label"] = Chinese(60), ["value"] = "a" })))) == 400,
+            "A Select asks for its longest option and 48, between 160 and 400");
+        var form = Card(Node("Title", ("text", "报名")), Node("Form", ("children", Of(Node("Input", ("label", "姓名")), Node("Select", ("options", Of("甲", "乙"))), Node("DatePicker"),
+            Node("Slider"), Node("TextArea"), Node("Checkbox", ("label", "同意条款")), Node("RadioGroup", ("options", Of("甲", "乙")))))), Node("Button", ("label", "提交")));
+        Check(Class(form) == 480, "A form is a compact card");
+        Check(Class(Card(Row(Node("Input", ("type", "number")), Node("Input", ("type", "number"))))) == 480, "Two number fields side by side fit a compact card");
+        Check(Near(Part(Node("SegmentedControl", ("options", Of("日", "周", "月")))), 3 * 48 + 4) && Part(Node("SegmentedControl")) == 48,
+            "A SegmentedControl asks for its segments, each as wide as the widest and at least 48");
+        Check(Near(Part(Node("Checkbox", ("label", Chinese(4)))), 84) && Near(Part(Node("RadioGroup", ("options", Of(Chinese(4))))), 84)
+            && Near(Part(Node("RadioGroup", ("variant", "cards"), ("options", Of(new Dictionary<string, object?> { ["label"] = Chinese(4), ["description"] = Chinese(10) })))), 172),
+            "A check box and a radio option ask for the box and the text; a radio tile for its padding and its longer line");
+
+        // ---------------------------------------------------------------- data and media
+        foreach (var type in new[] { "Chart", "Map", "Image", "SearchImage", "ImageGallery", "Video", "YouTube" })
+            Check(Part(Node(type)) == 606 && Class(Card(Node("Title", ("text", "标题")), Node(type))) == 640, "A " + type + " takes a medium card");
+        Check(Part(Node("Audio")) == 446 && Class(Card(Node("Audio"))) == 480 && Class(Card(Node("Timer"))) == 480 && Class(Card(Node("Flashcard"))) == 480,
+            "A player, a timer and a flashcard take a compact card");
+        Check(Class(Card(Node("Card", ("children", Of(Node("Chart")))))) == 808, "A chart in a Card of its own inside the card asks for the wide card: the inner frame comes on top");
+        Check(Part(Node("Svg", ("width", 200d))) == 200 && Part(Node("Svg", ("width", "200px"))) == 200 && Part(Node("Svg", ("width", "100%"), ("viewBox", "0 0 300 120"))) == 300
+            && Part(Node("Svg", ("viewBox", "0 0 300 120"))) == 450 && Part(Node("Svg")) == 280 && Part(Node("Svg", ("viewBox", "0 0 2000 100"))) == 640,
+            "A drawing asks for the width it is given; as a share of its place for its own width; without a width for what the renderer draws it at (one and a half times, 280 to 640)");
+        Check(Part(Fixed(500)) == 500 && Part(Node("Box", ("width", "500px"), ("children", Of(Fixed(900))))) == 500 && Part(Node("Box", ("width", "50%"), ("children", Of(Fixed(300))))) == 300
+            && Part(Node("Box", ("padding", 2d), ("border", true), ("children", Of(Fixed(300))))) == 318,
+            "A Box with a width of its own asks for it; otherwise for its content, its padding and its border");
+        var headers = new[] { "分组", "项数", "你会看到什么", "建议" };
+        var rows = new object?[][]
+        {
+            ["外观不变", 5d, "状态小圆点、工具行和思考行的按钮。静止时一样，鼠标悬停时底色略有不同", Node("Badge", ("text", "做"))],
+            ["有实际好处，但会变样", 6d, "工具详情弹窗、浏览器和终端的工具栏、终端标签与切换列表、GitLab 和 Codeberg 图标", Node("Badge", ("text", "先给你看对比"))],
+        };
+        var table = Node("Table", ("columns", headers), ("rows", rows));
+        var columns = headers.Select((header, c) => Table.Preferred(Table.Measure(header, rows.Select(row => row[c]), c, headers.Length))).ToArray();
+        Check(Near(Part(table), columns.Sum() + Table.Slack) && Table.Plan(headers.Select((header, c) => Table.Measure(header, rows.Select(row => row[c]), c, headers.Length)).ToArray(), Table.Available(Part(table)))
+                .All(width => width.Auto) && columns[2] == Table.Cap,
+            "A table asks for the width at which its plan gives every column its content, the long text column capped at 320");
+        Check(Class(Card(table)) == 808 && Class(Card(Node("Table", ("columns", Of("月份", "收入")), ("rows", Of(Of("一月", 12000d), Of("二月", 9000d)))))) == 480,
+            "A table of two short columns is a compact card; four columns with a long one take the wide card");
+        Check(Part(Node("Table")) == Table.Slack && Class(Card(Node("Table", ("columns", "not a list"), ("rows", 3d)))) == 480, "A table without columns asks for nothing");
+
+        // ---------------------------------------------------------------- side by side
+        Check(Near(Part(Row(Node("Button", ("label", "确定")), Node("Button", ("label", "取消")))), 52 + 8 + 52)
+            && Near(Part(Node("Row", ("gap", 4d), ("children", Of(Fixed(100), Fixed(100))))), 216),
+            "A Row asks for the sum of its parts and the gaps between them: 8, or the card's own");
+        Check(Class(Card(Row(Node("Icon"), Text(Chinese(500))))) == 640 && Near(Part(Row(Node("Icon"), Text(Chinese(500)))), 606) && Class(Card(Row(Node("Icon"), Text(Chinese(10))))) == 480
+            && Class(Card(Row(Text(Chinese(40)), Text(Chinese(40)), Node("Button", ("label", "确定"))))) == 640,
+            "Text in a Row gives way: an icon or a button beside a paragraph is no reason for a wide card");
+        Check(Near(Part(Row(Node("Svg", ("width", 400d)), Node("Svg", ("width", 300d)), Text(Chinese(500)))), 400 + 8 + 300 + 8 + 48) && Class(Card(Row(Node("Svg", ("width", 400d)), Node("Svg", ("width", 300d))))) == 808,
+            "What cannot give way in a Row still adds up, and the text beside it keeps its floor of 48");
+        Check(Near(Part(Row(Col(Text(Chinese(30))), Col(Text(Chinese(30))))), 420 + 8 + 420) && Class(Card(Row(Col(Text(Chinese(30))), Col(Text(Chinese(30)))))) == 808
+            && Near(Part(Row(Col(Text(Chinese(30))), Text(Chinese(30)))), 606),
+            "Two columns the card sets side by side ask for both their widths; one column beside text does not");
+        Check(Near(Part(Row(Node("Image"), Text(Chinese(10)))), 200 + 16 + 140) && Near(Part(Row(Node("Box", ("children", Of(Node("Image")))), Text(Chinese(10)))), 200 + 16 + 140)
+            && Near(Part(Node("Box", ("direction", "row"), ("children", Of(Node("Image"), Fixed(10))))), 606 + 12 + 10),
+            "A picture in a Row asks for its 200 and the Row's 16; in a Box laid out as a row it is a picture like any other");
+        Check(Class(Card(Row(Node("Chart"), Node("Chart")))) == 808 && Class(Card(Row(table, Node("Chart")))) == 808, "Two charts, or a table and a chart, side by side take the wide card");
+
+        // ---------------------------------------------------------------- Grid and Carousel
+        Check(Near(Part(Node("Grid", ("columns", 3d), ("children", Of(Fixed(100), Fixed(80), Fixed(90))))), 3 * 100 + 2 * 12)
+            && Near(Part(Node("Grid", ("children", Of(Fixed(100), Fixed(80), Fixed(90))))), 2 * 100 + 12)
+            && Near(Part(Node("Grid", ("columns", 4d), ("children", Of(Fixed(100), Fixed(80))))), 2 * 100 + 12)
+            && Near(Part(Node("Grid", ("columns", 3d), ("minChildWidth", 140d), ("gap", 2d), ("children", Of(Fixed(100), Fixed(80), Fixed(90))))), 3 * 140 + 2 * 8)
+            && Part(Node("Grid", ("columns", 3d))) == 0,
+            "A Grid asks for its columns (2 without a number, never more than it has cells), each as wide as its widest cell or its least width, and the gaps");
+        var tiles = Enumerable.Range(0, 4).Select(_ => (object?)Card(Node("Caption", ("text", "收入")), Node("Title", ("text", "¥12,800"), ("size", "xl")))).ToArray();
+        Check(Class(Card(Node("Grid", ("columns", 4d), ("children", tiles)))) is 480 or 640, "Four small tiles in a Grid do not need the wide card");
+        static NativeUiElement Carousel(int count, params (string Key, object? Value)[] props)
+            => Node("Carousel", props.Append(("children", (object?)Enumerable.Range(0, count).Select(_ => (object?)Fixed(10)).ToArray())).ToArray());
+        Check(Part(Carousel(2)) == 2 * 240 + 12 && Class(Card(Carousel(2))) == 640 && Part(Carousel(4, ("itemWidth", 180d), ("gap", 3d))) == 4 * 180 + 3 * 12
+            && Part(Carousel(12)) == 774 && Class(Card(Carousel(12))) == 808 && Part(Carousel(1, ("itemWidth", 2000d))) == 640 && Part(Carousel(0)) == 0,
+            "A Carousel asks for its items side by side (240 each without a number) and never for more than the wide card holds");
+
+        // ---------------------------------------------------------------- never narrower within one card's life
+        var compact = Card(Text("好的")); var medium = Card(Node("Chart")); var wide = Card(Carousel(12));
+        Check(Width.Grow(0, compact, metrics) == 480 && Width.Grow(0, wide, metrics) == 808 && Width.Grow(480, medium, metrics) == 640
+            && Width.Grow(808, compact, metrics) == 808 && Width.Grow(640, compact, metrics) == 640 && Width.Grow(640, wide, metrics) == 808,
+            "A card that is drawn again keeps the wider of its class so far and the class of its new content");
+        var life = new[] { compact, medium, compact, wide, medium, compact }; var soFar = 0; var widths = new List<int>();
+        foreach (var model in life) widths.Add(soFar = Width.Grow(soFar, model, metrics));
+        Check(widths.SequenceEqual(new[] { 480, 640, 640, 808, 808, 808 }), "Within one card's life the width grows and never shrinks: " + string.Join(", ", widths));
+        var random = new Random(28); var pool = new[] { compact, medium, wide, form, Card(table) }; var monotone = true;
+        for (var round = 0; round < 200; round++)
+        {
+            var previous = 0;
+            for (var step = 0; step < 12; step++) { var next = Width.Grow(previous, pool[random.Next(pool.Length)], metrics); monotone &= next >= previous && next is 480 or 640 or 808; previous = next; }
+        }
+        Check(monotone, "No order of contents makes a card narrower than it was");
+
+        // ---------------------------------------------------------------- robust against any model
+        NativeUiElement deep = Text("底"); for (var level = 0; level < 300; level++) deep = level % 2 == 0 ? Col(deep) : Card(deep);
+        Check(Class(deep) is 480 or 640 or 808 && Class(Card(null, Of(null, Of(Of(Text("好")))), 7d, "字")) == 480
+            && Class(Card(Node("Grid", ("columns", double.NaN), ("minChildWidth", double.PositiveInfinity), ("gap", -5d), ("children", Of(Fixed(10)))))) == 480
+            && Class(Card(Node("Svg", ("viewBox", "a b c d")), Node("Box", ("width", double.NaN)), Node("Carousel", ("children", "x"), ("itemWidth", double.NaN)))) == 480,
+            "A model nested very deep, with gaps, lists in lists, bare values and numbers that are none, still gets one of the three classes");
+
+        // ---------------------------------------------------------------- how the width reaches the layout
+        var folder = Path.Combine(repo, "src/FluentCode/Pages/OpenCode/NativeUi");
+        string Source(string name) => File.ReadAllText(Path.Combine(folder, name));
+        var rule = Source("Layout/NativeUiCardWidth.cs"); var host = Source("Layout/NativeUiCardHost.cs"); var theme = Source("NativeUiTheme.cs");
+        var view = Source("OpenCodeNativeUiPartView.cs"); var renderer = Source("NativeUiRenderer.cs");
+        Check(!rule.Contains("Microsoft.UI", StringComparison.Ordinal) && !rule.Contains("Windows.", StringComparison.Ordinal), "The rule names no WinUI or Windows type");
+        Check(host.Contains("var width = Math.Min(availableSize.Width, _class);", StringComparison.Ordinal) && host.Contains("child.Measure(new Size(width, double.PositiveInfinity));", StringComparison.Ordinal)
+            && host.Contains("HorizontalAlignment = HorizontalAlignment.Left;", StringComparison.Ordinal)
+            && new[] { "SizeChanged", "LayoutUpdated", "Loaded", "DispatcherQueue", "Timer" }.All(word => !host.Contains(word, StringComparison.Ordinal)),
+            "The card's place gives the card min(what the transcript offers, its class) in its measure pass, at the start; it listens to nothing");
+        Check(renderer.Contains("Class = NativeUiCardWidth.Grow(Class, root, NativeUiMetrics.Current);", StringComparison.Ordinal)
+            && renderer.IndexOf("Class = NativeUiCardWidth.Grow(", StringComparison.Ordinal) < renderer.IndexOf("var element = Node(root, \"root\", 0);", StringComparison.Ordinal)
+            && view.Contains("_renderer.Render(root);", StringComparison.Ordinal) && view.Contains("_root.Class = _renderer.Class;", StringComparison.Ordinal)
+            && view.IndexOf("_renderer.Render(root);", StringComparison.Ordinal) < view.IndexOf("_root.Class = _renderer.Class;", StringComparison.Ordinal)
+            && view.Contains("private readonly NativeUiCardHost _root = new();", StringComparison.Ordinal),
+            "The class is set from the model in the call that renders it, before anything is measured; the renderer keeps it for the card's life");
+        Check(new[] { "FitState", "WideTypes", "internal static void Fit(", "internal static void Host(", "CompactWidth", "WideWidth" }.All(word => !theme.Contains(word, StringComparison.Ordinal))
+            && theme.Contains("var cards = NativeUiCardWidth.Frames(tree);", StringComparison.Ordinal),
+            "The rule of two widths by the kinds of parts and its size handler are gone; the theme asks the rule which Cards are the frame");
+
+        // ---------------------------------------------------------------- every card among the fixtures
+        var catalog = NativeUiCatalog.Default; var parser = new NativeUiParser(catalog); var fixtures = Path.Combine(repo, "tests/native-ui/fixtures");
+        var files = Directory.GetFiles(fixtures, "demo-*.oui").Concat(Directory.GetFiles(fixtures, "reference-*.oui")).Concat(Directory.GetFiles(Path.Combine(fixtures, "upstream"), "*.oui"))
+            .Append(Path.Combine(repo, "tests/card-probe/layout-slice.oui")).OrderBy(file => file, StringComparer.Ordinal).ToArray();
+        var classes = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        foreach (var file in files)
+        {
+            using var runtime = new NativeUiRuntime(parser.Parse(File.ReadAllText(file)), catalog);
+            NativeUiElement? evaluated; try { evaluated = runtime.EvaluateRoot(); } catch (NativeUiLimitException) { continue; }
+            if (evaluated is not { } root) continue;
+            var first = Class(root); var wanted = Preferred(root);
+            Check(first is 480 or 640 or 808 && first == Class(root) && double.IsFinite(wanted) && wanted >= 0 && first == Width.Class(wanted, metrics),
+                Path.GetFileName(file) + " has one class, the same each time it is asked");
+            classes[Path.GetFileNameWithoutExtension(file)] = first;
+        }
+        Check(classes.Count >= 100, "The fixtures were read: " + classes.Count);
+        foreach (var size in new[] { 480, 640, 808 })
+            Console.WriteLine($"INFO card width {size}: " + string.Join(" ", classes.Where(pair => pair.Value == size).Select(pair => pair.Key)));
+
+        Console.WriteLine($"PASS card width: three classes from the model alone, never narrower within a life, handed to the layout by a panel ({checks} checks)");
+    }
+}

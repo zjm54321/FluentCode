@@ -55,28 +55,30 @@ internal static class NativeUiStyleMath
     // "50%" -> 0.5 (clamped to 0..1); anything else is not a percentage.
     internal static double? Percent(string text)
         => text.EndsWith('%') && double.TryParse(text[..^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value) ? Math.Clamp(value, 0, 100) / 100 : null;
-    // CSS `flex: N 1 0%`: with basis 0 the free space is split in proportion to the flex weights.
-    internal static double[] FlexShares(double free, IReadOnlyList<double> flex)
+    /// <summary>
+    /// The columns of a Grid <paramref name="width"/> wide, as upstream's stylesheet lays them out. Without
+    /// <paramref name="minChildWidth"/>: <c>repeat(columns, minmax(0, 1fr))</c>. With it:
+    /// <c>repeat(auto-fill, minmax(min(100%, max(minChildWidth, (100% - (columns - 1) * gap) / columns)), 1fr))</c>,
+    /// as many columns as fit at that least width and never more than <paramref name="columns"/>, then widened
+    /// to share the whole width. Columns are clamped to 1..12.
+    /// Two additions of ours, both off by default. <paramref name="floor"/>: a Grid without
+    /// <paramref name="minChildWidth"/> has this least width instead, so it drops columns too rather than squeeze its
+    /// cells (upstream keeps `columns` at any width). <paramref name="items"/>, the number of cells: when columns were
+    /// dropped and the cells take more than one row, the rows are filled evenly: the same number of rows with the
+    /// fewest columns that still gives it, so 4 cells in room for 3 are 2 + 2 and 5 in room for 4 are 3 + 2.
+    /// </summary>
+    internal static (int Count, double Track) GridTracks(double width, int columns, double minChildWidth, double gap, int items = 0, double floor = 0)
     {
-        var total = flex.Where(weight => weight > 0).Sum();
-        return flex.Select(weight => weight > 0 && total > 0 ? Math.Max(0, free) * weight / total : 0).ToArray();
-    }
-    // The same split for children that are already measured: none gets less than the size it was measured at
-    // (`floors`). One that would is kept at that size and the others share what is left. With room for every floor
-    // these are the shares above; with exactly the room the floors need (a Box as wide as its content) the floors.
-    internal const double FlexSlack = 0.01;
-    internal static double[] FlexShares(double free, IReadOnlyList<double> flex, IReadOnlyList<double> floors)
-    {
-        var shares = new double[flex.Count]; var open = Enumerable.Range(0, flex.Count).Where(i => flex[i] > 0).ToList();
-        while (open.Count > 0)
+        columns = Math.Clamp(columns, 1, 12); width = Math.Max(0, width); gap = Math.Max(0, gap); var count = columns;
+        var min = minChildWidth > 0 ? minChildWidth : Math.Max(0, floor);
+        if (min > 0)
         {
-            var total = open.Sum(i => flex[i]); var space = Math.Max(0, free);
-            // FlexSlack: a share that differs from its floor only by a float's rounding is not "less".
-            var kept = open.Where(i => space * flex[i] / total < floors[i] - FlexSlack).ToList();
-            if (kept.Count == 0) { foreach (var i in open) shares[i] = space * flex[i] / total; break; }
-            foreach (var i in kept) { shares[i] = floors[i]; free -= floors[i]; open.Remove(i); }
+            var least = Math.Min(width, Math.Max(min, (width - (columns - 1) * gap) / columns));
+            // 0.01: the division above and the one below must agree that `columns` columns of that width fit.
+            count = least > 0 ? Math.Clamp((int)Math.Floor((width + gap + 0.01) / (least + gap)), 1, columns) : 1;
         }
-        return shares;
+        if (count < columns && items > count) { var rows = (items + count - 1) / count; count = (items + rows - 1) / rows; }
+        return (count, Math.Max(0, (width - (count - 1) * gap) / count));
     }
     [Flags] internal enum InlineStyle { None = 0, Bold = 1, Italic = 2, Strike = 4, Code = 8 }
     internal sealed record InlineSpan(string Text, InlineStyle Style);
