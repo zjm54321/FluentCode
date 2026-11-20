@@ -65,7 +65,7 @@ FluentCode 客户端接入了以下 OpenCode V2 核心端点：
 | `GET` | `api/session/{id}/inbox` | — | `{ data: Inbox.Info[] }` | 查询当前排队中尚未处理的输入条目 |
 | `GET` | `api/session/{id}/permission` | — | `{ data: Permission.Request[] }` | 查询当前等待用户审批的敏感权限请求 |
 | `POST` | `api/session/{id}/command` | `{ name, text }` | `204 No Content` | 执行斜杠命令或自定义扩展指令 |
-| `POST` | `api/session/{id}/revert/stage` | `{ messageID }`（不带 `files`，由服务器把该消息之后改动的文件改回去） | `{ data: revert }`，其中 `revert = { messageID, snapshot?, files? }` | 把会话撤回到这条消息之前；可以在已有撤回的基础上再往前撤，不需要先清除。会话运行中返回 `409 SessionBusyError`；消息不存在返回 `404 MessageNotFoundError`（查找在改文件之前，会话和文件都没有变化）。`snapshot` 缺失表示目录没有文件快照，`files` 为空 |
+| `POST` | `api/session/{id}/revert/stage` | `{ messageID }`（不带 `files`，由服务器把该消息之后改动的文件改回去）；用户选了“只撤回消息”时为 `{ messageID, files: false }`（跳过这一次的文件改回，但上一次撤回已改回的文件仍会被服务器改回，见 composer.md） | `{ data: revert }`，其中 `revert = { messageID, snapshot?, files? }` | 把会话撤回到这条消息之前；可以在已有撤回的基础上再往前撤，不需要先清除。会话运行中返回 `409 SessionBusyError`；消息不存在返回 `404 MessageNotFoundError`（查找在改文件之前，会话和文件都没有变化）。`snapshot` 缺失表示目录没有文件快照，`files` 为空 |
 | `DELETE` | `api/session/{id}/revert` | — | `204 No Content` | 清除撤回：消息和文件全部恢复。运行中返回 `409` |
 | `POST` | `api/experimental/session/{id}/wait` | — | `204 No Content` | 会话不在运行时返回（空闲时立即返回）；服务器不设超时，客户端用一次请求的超时（默认 30 秒）作为上限。实验性接口：没有这个路由的服务器返回的 404 与“会话不存在”的 404 按错误体区分 |
 
