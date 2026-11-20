@@ -154,6 +154,7 @@ internal static class Program
         PickerEscapeTests.Run(args[0]);
         await ComposerActivityTests.Run();
         await PromptRecoveryTests.Run();
+        await ExplicitPageReleaseTests.Run();
         ComposerStatusHost.Run();
         await SideQuestionTests.Run();
         await DeferredSelectionTests.Run();

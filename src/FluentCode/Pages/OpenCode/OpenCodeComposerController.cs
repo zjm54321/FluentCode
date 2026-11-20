@@ -923,7 +923,7 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
                             });
                         }
                         catch (Exception) { /* Acceptance and unresolved protection are independent facts. */ }
-                        if (command is null && lease.GetRetainedOperation() is { } retained && OpenCodeOperationRecovery.IsPrompt(retained))
+                        if (lease.GetRetainedOperation() is { } retained && OpenCodeOperationRecovery.CanRead(retained))
                         {
                             OpenCodeClient? reader = null;
                             binding.Source.TryExecute(CancellationToken.None, () => reader = binding.Source.CreateClient());

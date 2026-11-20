@@ -12,7 +12,10 @@ public enum PluginMutationStatus { NotStarted, Rejected, Accepted, OutcomeUnknow
 /// <summary>OperationId is process-local correlation only, never an RPC input or idempotency key.</summary>
 public sealed record PluginMutationResult(PluginMutationStatus Status, bool RequestStarted,
     bool ProtectionRetained, OpenCodeSessionPresetState? Preset, ClearEncryptedResult? Clear,
-    string? FailureCode, string? SafeReason, Guid OperationId = default);
+    string? FailureCode, string? SafeReason, Guid OperationId = default)
+{
+    public OpenCodeOperationRecoveryResult? Recovery { get; init; }
+}
 
 /// <summary>Local, queryable acknowledgement metadata. This is not remote status or proof of success.</summary>
 public sealed record PluginMutationProtection(Guid OperationId, SessionControlKind Kind, PluginMutationResult Outcome);

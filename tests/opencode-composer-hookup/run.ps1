@@ -47,6 +47,13 @@ $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeHomeProjection
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeModelPresentation.cs"
 $sources += Get-Item (Join-Path $PSScriptRoot 'ComposerActivity.cs')
 $sources += Get-Item (Join-Path $PSScriptRoot 'PromptRecovery.cs')
+$sources += Get-Item (Join-Path $PSScriptRoot 'ExplicitRelease.cs')
+$feedback = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCodePage.RuntimeFeedback.cs")
+$background = [regex]::Match($feedback, '(?ms)^    private async Task BackgroundForegroundToolsAsync\(.*?^    \}\r?$')
+if (!$background.Success) { throw 'Missing production background mutation method.' }
+$backgroundSource = Join-Path $output 'ActualBackgroundAction.cs'
+"using System;using System.Text;using System.Threading;using System.Threading.Tasks;using System.Security.Cryptography;using System.Text.Json;using FluentCode.Services.OpenCode;using FluentCode.Services.Notifications;using Microsoft.UI.Xaml.Controls;namespace FluentCode.Pages;public sealed partial class OpenCodePage {`n" + $background.Value + "`n}" | Set-Content -Encoding UTF8 $backgroundSource
+$sources += Get-Item $backgroundSource
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCodePage.AgentIntegration.cs"
 $sources += Get-Item "$repo/src/FluentCode/Services/NativeUi/NativeUiHostContracts.cs"
 foreach ($name in @('NativeUiAssistantRequestedEventArgs.cs', 'NativeUiBrowserRequestedEventArgs.cs')) {

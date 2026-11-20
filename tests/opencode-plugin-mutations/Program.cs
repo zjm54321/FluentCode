@@ -33,6 +33,7 @@ internal static class Program
         internal string Reply = Clear;
         internal HttpStatusCode Status = HttpStatusCode.OK;
         internal int Sends;
+        internal int Reads;
         internal bool Block;
         internal bool Disconnect;
         internal bool Chunked;
@@ -43,11 +44,16 @@ internal static class Program
         internal readonly TaskCompletionSource Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
+            var uri = request.RequestUri!;
+            if (request.Method == HttpMethod.Get && uri.AbsolutePath == "/prefix/api/session/ses_fixture")
+            {
+                Reads++;
+                return FailRefresh ? new(HttpStatusCode.InternalServerError) { Content = new StringContent("fixture secret failed refresh") }
+                    : new(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(new { data = new {
+                        id = "ses_fixture", projectID = "project", cost = 0, tokens = new { }, time = new { created = 1, updated = 2 }, location = new { directory = Directory } } })) };
+            }
             Sends++;
             SentToken = ct;
-            var uri = request.RequestUri!;
-            if (FailRefresh && request.Method == HttpMethod.Get && uri.AbsolutePath == "/prefix/api/session/ses_fixture")
-                return new(HttpStatusCode.InternalServerError) { Content = new StringContent("fixture secret failed refresh") };
             Check(request.Method == HttpMethod.Post && uri.Host == "127.0.0.1" && uri.Port == 43100
                 && uri.AbsolutePath == (IsPreset ? ApplyRoute : ClearRoute), "exact mutation endpoint and configured source prefix");
             Check(uri.Query == "?" + Uri.EscapeDataString("location[directory]") + "=" + Uri.EscapeDataString(Directory), "captured directory is exact deepObject query");
@@ -394,10 +400,17 @@ internal static class Program
                 "different endpoint cannot inspect or release");
             foreignSource.Revoke();
             await Protection(rig, true); // Lookup/refresh alone never acknowledges.
+            var readCount = rig.Wire.Reads;
+            rig.Wire.FailRefresh = true;
+            Check(await rig.Coordinator.AcknowledgeUnknownAsync(rig.Current, result.OperationId, rig.CanStart) is null
+                && rig.Wire.Reads == readCount + 1 && rig.Wire.Sends == before, "failed fresh read cannot acknowledge or replay plugin mutation");
+            await Protection(rig, true);
+            rig.Wire.FailRefresh = false; readCount = rig.Wire.Reads;
             var acknowledged = await rig.Coordinator.AcknowledgeUnknownAsync(rig.Current, result.OperationId, rig.CanStart);
             Check(acknowledged is { Status: PluginMutationStatus.OutcomeUnknown, ProtectionRetained: false }
-                && result.ProtectionRetained && acknowledged.OperationId == result.OperationId && rig.Wire.Sends == before,
-                "exact acknowledgement releases protection, retains recorded unknown and sends zero RPC");
+                && result.ProtectionRetained && acknowledged.OperationId == result.OperationId && rig.Wire.Sends == before
+                && rig.Wire.Reads == readCount + 1 && acknowledged.Recovery?.Status == OpenCodeOperationRecoveryStatus.ReleasedUnknown,
+                "fresh read then exact explicit acknowledgement releases protection, retains recorded unknown and sends zero mutation RPC");
             Check(await rig.Coordinator.GetProtectionAsync(rig.Current, rig.CanStart) is null, "acknowledged protection no longer reported");
             await Protection(rig, false);
             var later = preset
@@ -475,7 +488,7 @@ internal static class Program
             var acknowledged = await rig.Coordinator.AcknowledgeUnknownAsync(rig.Current, original.OperationId, rig.CanStart);
             Check(acknowledged is { Status: PluginMutationStatus.OutcomeUnknown, ProtectionRetained: false }
                 && acknowledged.OperationId == original.OperationId && original.ProtectionRetained && rig.Wire.Sends == before,
-                "explicit current-owner acknowledgement after reconnect releases only old exact token without RPC or success claim");
+                "explicit current-owner acknowledgement after reconnect first reads then releases only old exact token without mutation RPC or success claim");
             await Protection(rig, false);
             var newer = await rig.Coordinator.ClearEncryptedAsync(rig.Current, rig.CanStart);
             var afterNewer = rig.Wire.Sends;

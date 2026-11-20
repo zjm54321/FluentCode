@@ -33,6 +33,7 @@ internal static class Program
         await Controls(); Console.WriteLine("PASS group 2: model preview/confirmation/source, acceptance vs refresh, fail-closed protection.");
         await ModelRecovery(); Console.WriteLine("PASS model recovery: one bounded current-model read, match/difference release, read failure/later-page recovery, no replay or wrong-kind settlement.");
         await InterruptRecovery(); Console.WriteLine("PASS stop recovery: one current foreground read, stopped/running release, failed/unknown-type read retained, later exact recovery, no replay.");
+        await ExplicitReleaseTests.Run();
         await RootRecovery(); Console.WriteLine("PASS root recovery: exact title/archive/typed missing-session read, match/difference release, unreadable/wrong-kind retention, later one-read recovery.");
         await Revert(); Console.WriteLine("PASS group 2b: 撤回/恢复 by message id: no history read, stop-wait-stage, queue refusal, every reply settled by one state read, no retained lock.");
         await GeneralRetainedGate(); Console.WriteLine("PASS group 2c: exact retained control/composer resolution, paired evidence and read-only cross-page probe.");

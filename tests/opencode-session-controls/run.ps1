@@ -48,6 +48,7 @@ $selectorSource = Join-Path $EvidenceRoot 'ActualSelectorState.cs'
 $sources += $selectorSource
 $sources += Join-Path $PSScriptRoot 'SelectorState.cs'
 $sources += Join-Path $PSScriptRoot 'Program.cs'
+$sources += Join-Path $PSScriptRoot 'ExplicitRelease.cs'
 $assembly = Join-Path $EvidenceRoot 'SessionControlTests.dll'
 $arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $assembly + '"'))
 $arguments += $refs | ForEach-Object { '/reference:"' + $_.FullName + '"' }

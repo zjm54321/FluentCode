@@ -927,9 +927,18 @@ namespace FluentCode.Pages
         partial void ShowOperationRecoveryNotice(string title, string message, Func<Task> reread) { Messages.Add(title + message); OperationReread = reread; }
         internal Func<Task<bool>>? CanPromptResend;
         internal Func<Task>? PromptResend;
-        partial void ShowPromptRecoveryNotice(string title, string message, Func<Task> reread, Func<Task<bool>> canResend, Func<Task> resend)
-        { Messages.Add(title + message); OperationReread = reread; CanPromptResend = canResend; PromptResend = resend; }
-        partial void DismissOperationRecoveryNotice() => OperationReread = null;
+        internal Func<Task>? OperationRelease;
+        internal bool ReleaseConfirmed;
+        internal int ReleaseConfirmations;
+        internal Action? OnReleaseConfirmation;
+        internal string? ReleaseRiskText;
+        partial void ShowPromptRecoveryNotice(string title, string message, Func<Task> reread, Func<Task<bool>> canResend, Func<Task> resend, Func<Task>? release)
+        { Messages.Add(title + message); OperationReread = reread; CanPromptResend = canResend; PromptResend = resend; OperationRelease = release; }
+        partial void ShowUnknownOperationRecoveryNotice(string title, string message, Func<Task> reread, Func<Task>? release)
+        { Messages.Add(title + message); OperationReread = reread; OperationRelease = release; }
+        private partial Task<bool> ConfirmOperationReleaseAsync(string risk, CancellationToken ct)
+        { ReleaseConfirmations++; ReleaseRiskText = risk; OnReleaseConfirmation?.Invoke(); return Task.FromResult(ReleaseConfirmed && !ct.IsCancellationRequested); }
+        partial void DismissOperationRecoveryNotice() { OperationReread = null; OperationRelease = null; }
         internal int UnknownDismissals;
         internal SessionControlRevert? ObservedStage;
         partial void ShowRollbackUnknownNotice(string title, string message, Func<Task> reread) { Messages.Add(title + message); Reread = reread; }

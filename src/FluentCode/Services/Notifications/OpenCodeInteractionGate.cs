@@ -21,6 +21,7 @@ public enum SessionControlKind { SwitchModel, StageRevert, ClearRevert, RevertCo
 public sealed record SessionControlProtection(Guid OperationId, SessionControlKind Kind, string TargetFingerprint)
 {
     public PromptSubmissionIdentity? Prompt { get; init; }
+    public ComposerSubmissionKind? ContinuationKind { get; init; }
 }
 /// <summary>The exact retained slots of one operation, including a prompt paired with a revert continuation.</summary>
 public sealed record RetainedSessionOperation(ComposerSubmissionProtection? Composer, SessionControlProtection? Control)
@@ -317,7 +318,8 @@ public sealed class OpenCodeInteractionGate
             ValidateControl(operationId, kind, targetFingerprint);
             ValidatePrompt(prompt, kind == SessionControlKind.RevertContinuation);
             if (!CanControlSession()) throw new InvalidOperationException("Session control protected.");
-            State.ControlUnknown = new(operationId, kind, targetFingerprint) { Prompt = prompt };
+            State.ControlUnknown = new(operationId, kind, targetFingerprint) { Prompt = prompt,
+                ContinuationKind = kind == SessionControlKind.RevertContinuation && prompt is not null ? ComposerSubmissionKind.Prompt : null };
             _sessionControl = operationId;
         }
 
@@ -365,7 +367,7 @@ public sealed class OpenCodeInteractionGate
             if (kind is not (ComposerSubmissionKind.Prompt or ComposerSubmissionKind.Command)) throw new ArgumentOutOfRangeException(nameof(kind));
             ValidatePrompt(prompt, kind == ComposerSubmissionKind.Prompt);
             if (!CanControlSession()) throw new InvalidOperationException("Session control protected.");
-            State.ControlUnknown = new(operationId, SessionControlKind.RevertContinuation, stageFingerprint) { Prompt = prompt };
+            State.ControlUnknown = new(operationId, SessionControlKind.RevertContinuation, stageFingerprint) { Prompt = prompt, ContinuationKind = kind };
             State.ComposerUnknown = new(operationId, kind) { Prompt = prompt };
             _sessionControl = _composerSubmission = operationId;
             _pairedContinuation = true;

@@ -11,8 +11,12 @@ public static class OpenCodeOperationRecoveryCopy
     public const string ResendButton = "再发一次";
     public const string CancelButton = "取消";
     public const string ChangedDraft = "草稿已改动，不能把它当成刚才那条消息再发一次。";
+    public const string ReleaseButton = "解除保护";
+    public const string OperationOptionsButton = "操作结果";
     public static (string Title, string Body) Notice(OpenCodeOperationRecoveryResult result)
-        => OpenCodeOperationRecovery.IsPrompt(result.Operation) ? Prompt(result) : result.Operation.Control?.Kind switch
+        => result.Status == OpenCodeOperationRecoveryStatus.ReleasedUnknown ? ("已解除保护", Released(result.Operation))
+        : OpenCodeOperationRecovery.IsPrompt(result.Operation) ? Prompt(result)
+        : OpenCodeOperationRecovery.CanExplicitlyRelease(result.Operation) ? Unknown(result) : result.Operation.Control?.Kind switch
     {
         SessionControlKind.Interrupt => Stop(result.Status),
         SessionControlKind.RenameRoot => Rename(result.Status),
@@ -20,6 +24,59 @@ public static class OpenCodeOperationRecoveryCopy
         SessionControlKind.ArchiveRoot => Archive(result.Status),
         _ => Model(result.Status),
     };
+
+    private static ComposerSubmissionKind? SubmissionKind(RetainedSessionOperation operation)
+        => operation.Composer?.Kind ?? operation.Control?.ContinuationKind;
+
+    public static string ReleaseRisk(RetainedSessionOperation operation) => SubmissionKind(operation) switch
+    {
+        ComposerSubmissionKind.Prompt => "不能确认这条消息有没有发出。它还可能到达，如果你之后再撤回，它可能让那次撤回变成最终结果，删掉你想保留的消息。解除保护不代表没发出。",
+        ComposerSubmissionKind.Command => "不能确认命令有没有执行，草稿会保留。它仍可能执行，让你之后的撤回变成最终结果。解除保护不代表命令没有执行。",
+        _ => operation.Control?.Kind switch
+        {
+            SessionControlKind.Background => "不能确认有没有转入后台。解除保护后它仍可能继续运行，不代表任务已经完成。",
+            SessionControlKind.ApplySessionPreset => "不能确认有没有应用预设，解除保护不代表预设已经应用。",
+            SessionControlKind.ClearEncryptedContents => "不能确认有没有清空加密内容，解除保护不代表内容已经清空。",
+            _ => "不能确认刚才的命令或消息有没有执行，草稿会保留。它仍可能到达，让你之后的撤回变成最终结果。",
+        },
+    };
+
+    private static string Released(RetainedSessionOperation operation) => SubmissionKind(operation) switch
+    {
+        ComposerSubmissionKind.Prompt => "这条消息有没有发出仍不知道，草稿已保留。刚才的消息仍可能到达，让你之后的撤回变成最终结果。",
+        ComposerSubmissionKind.Command => "命令有没有执行仍不知道，草稿已保留。刚才的命令仍可能执行，让你之后的撤回变成最终结果。",
+        _ => operation.Control?.Kind switch
+        {
+            SessionControlKind.Background => "有没有转入后台仍不知道，不代表任务已经完成。",
+            SessionControlKind.ApplySessionPreset => "有没有应用预设仍不知道，不代表预设已经应用。",
+            SessionControlKind.ClearEncryptedContents => "有没有清空加密内容仍不知道，不代表内容已经清空。",
+            _ => "刚才的操作有没有完成仍不知道，草稿已保留，不会自动重发。",
+        },
+    };
+
+    private static (string Title, string Body) Unknown(OpenCodeOperationRecoveryResult result)
+    {
+        var title = SubmissionKind(result.Operation) switch
+        {
+            ComposerSubmissionKind.Prompt => "不知道有没有发出",
+            ComposerSubmissionKind.Command => "不知道命令有没有执行",
+            _ => result.Operation.Control?.Kind switch
+            {
+                SessionControlKind.Background => "不知道有没有转入后台",
+                SessionControlKind.ApplySessionPreset => "不知道有没有应用预设",
+                SessionControlKind.ClearEncryptedContents => "不知道有没有清空加密内容",
+                _ => "不知道操作有没有完成",
+            },
+        };
+        if (result.Status != OpenCodeOperationRecoveryStatus.ReleaseAvailable)
+            return (title, "没能读到会话现在的状态，这个会话暂时不能操作。连接恢复后点“重新读取”，不会自动重发。");
+        var body = "只能读到会话现在的状态，不能确认刚才的操作。你可以解除保护，不会自动重发。";
+        if (result.Operation.Control?.Kind == SessionControlKind.RevertContinuation)
+            body = result.State?.Revert is null
+                ? "会话现在没有待确认的撤回，但刚才的命令或消息有没有执行仍不知道。你可以解除保护，草稿会保留，不会自动重发。"
+                : "会话现在还有待确认的撤回，但刚才的命令或消息有没有执行仍不知道。你可以解除保护，草稿会保留，不会自动重发。";
+        return (title, body);
+    }
 
     private static (string Title, string Body) Prompt(OpenCodeOperationRecoveryResult result) => result.Status switch
     {

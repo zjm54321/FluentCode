@@ -8,7 +8,7 @@ using FluentCode.Services.Notifications;
 
 namespace FluentCode.Services.OpenCode;
 
-public enum OpenCodeOperationRecoveryStatus { Matched, NotMatched, Unconfirmed, ReadFailed, NotApplicable }
+public enum OpenCodeOperationRecoveryStatus { Matched, NotMatched, Unconfirmed, ReleaseAvailable, ReleasedUnknown, ReadFailed, NotApplicable }
 /// <summary>A current authoritative observation, not a replay or a claim about a late request's future arrival.</summary>
 public sealed record OpenCodeOperationRecoveryResult(RetainedSessionOperation Operation,
     OpenCodeOperationRecoveryStatus Status, bool ProtectionRetained, SessionControlState? State = null)
@@ -17,6 +17,22 @@ public sealed record OpenCodeOperationRecoveryResult(RetainedSessionOperation Op
     public bool ReceiptInInbox { get; init; }
     public bool RevertReadSucceeded { get; init; }
 }
+
+/// <summary>A single-use fresh read, valid only with its still-held original lease. Not mutation success proof.</summary>
+public sealed class OpenCodeOperationReleaseRead
+{
+    internal OpenCodeOperationReleaseRead(OpenCodeInteractionGate.Lease lease, string endpoint, string session,
+        OpenCodeOperationRecoveryResult observation, CancellationToken revocation)
+    { Lease = lease; Endpoint = endpoint; Session = session; Observation = observation; Revocation = revocation; }
+    internal OpenCodeInteractionGate.Lease Lease { get; }
+    internal string Endpoint { get; }
+    internal string Session { get; }
+    internal CancellationToken Revocation { get; }
+    private int _used;
+    public OpenCodeOperationRecoveryResult Observation { get; }
+    internal bool Consume() => Interlocked.Exchange(ref _used, 1) == 0;
+}
+public sealed record OpenCodeOperationReleaseReview(OpenCodeOperationRecoveryResult Observation, OpenCodeOperationReleaseRead? Read);
 
 /// <summary>One bounded read while the caller holds the exact session lease. Page navigation cannot settle it;
 /// source revocation can cancel the read. The read never starts a mutation or releases another operation.</summary>
@@ -29,8 +45,15 @@ public static class OpenCodeOperationRecovery
             Model = model with { Variant = model.Variant ?? "default" } });
 
     public static bool CanRead(RetainedSessionOperation operation)
-        => IsPrompt(operation) || operation is { Composer: null, Control.Kind: SessionControlKind.SwitchModel or SessionControlKind.Interrupt
+        => CanExplicitlyRelease(operation) || operation is { Composer: null, Control.Kind: SessionControlKind.SwitchModel or SessionControlKind.Interrupt
             or SessionControlKind.RenameRoot or SessionControlKind.DeleteRoot or SessionControlKind.ArchiveRoot };
+
+    public static bool CanExplicitlyRelease(RetainedSessionOperation operation)
+        => (operation.Composer is null || operation.Control is null || operation.Composer.OperationId == operation.Control.OperationId)
+        && (operation.Composer is { Kind: ComposerSubmissionKind.Prompt or ComposerSubmissionKind.Command }
+                && operation.Control is null or { Kind: SessionControlKind.RevertContinuation }
+            || operation.Composer is null && operation.Control is { Kind: SessionControlKind.RevertContinuation or SessionControlKind.Background
+                or SessionControlKind.ApplySessionPreset or SessionControlKind.ClearEncryptedContents });
 
     public static bool IsPrompt(RetainedSessionOperation operation)
         => operation.Prompt is { TextFingerprint: not null }
@@ -49,6 +72,8 @@ public static class OpenCodeOperationRecovery
             return new(operation, OpenCodeOperationRecoveryStatus.NotApplicable, lease.GetRetainedOperation() is not null);
         if (IsPrompt(operation))
             return await ReadPromptAsync(lease, client, sessionId, operation, sourceRevocation, protectedOperation: true).ConfigureAwait(false);
+        if (CanExplicitlyRelease(operation))
+            return await ReadUnknownStateAsync(client, sessionId, operation, sourceRevocation).ConfigureAwait(false);
         using var bound = CancellationTokenSource.CreateLinkedTokenSource(sourceRevocation);
         bound.CancelAfter(ReadBound); // Read timeout only: it never expires a protection.
         try
@@ -91,6 +116,40 @@ public static class OpenCodeOperationRecovery
             or InvalidOperationException or ObjectDisposedException)
         { return new(operation, OpenCodeOperationRecoveryStatus.ReadFailed, true); }
     }
+
+    private static async Task<OpenCodeOperationRecoveryResult> ReadUnknownStateAsync(OpenCodeClient client, string sessionId,
+        RetainedSessionOperation operation, CancellationToken revocation)
+    {
+        using var bound = CancellationTokenSource.CreateLinkedTokenSource(revocation);
+        bound.CancelAfter(ReadBound);
+        try
+        {
+            var state = await client.GetSessionControlStateAsync(sessionId, bound.Token).ConfigureAwait(false);
+            bound.Token.ThrowIfCancellationRequested();
+            return new(operation, OpenCodeOperationRecoveryStatus.ReleaseAvailable, true, state);
+        }
+        catch (Exception error) when (error is OpenCodeException or HttpRequestException or OperationCanceledException
+            or InvalidOperationException or ObjectDisposedException)
+        { return new(operation, OpenCodeOperationRecoveryStatus.ReadFailed, true); }
+    }
+
+    public static async Task<OpenCodeOperationReleaseReview> ReadForExplicitReleaseAsync(OpenCodeInteractionGate.Lease lease,
+        OpenCodeClient client, string endpointIdentity, string sessionId, RetainedSessionOperation operation,
+        CancellationToken sourceRevocation = default)
+    {
+        if (!CanExplicitlyRelease(operation) || !lease.MatchesScope(endpointIdentity, sessionId) || lease.GetRetainedOperation() != operation)
+            return new(new(operation, OpenCodeOperationRecoveryStatus.NotApplicable, true), null);
+        var observation = await ReadAndResolveAsync(lease, client, endpointIdentity, sessionId, operation, sourceRevocation).ConfigureAwait(false);
+        var available = observation.Status is OpenCodeOperationRecoveryStatus.ReleaseAvailable or OpenCodeOperationRecoveryStatus.Unconfirmed
+            && observation.State is not null && !sourceRevocation.IsCancellationRequested && lease.GetRetainedOperation() == operation;
+        return new(observation, available ? new(lease, endpointIdentity, sessionId, observation, sourceRevocation) : null);
+    }
+
+    /// <summary>Called only for the user's explicit risk confirmation, never for a read completion or navigation.</summary>
+    public static bool TryReleaseUnknown(OpenCodeInteractionGate.Lease lease, OpenCodeOperationReleaseRead read)
+        => ReferenceEquals(lease, read.Lease) && !read.Revocation.IsCancellationRequested
+        && lease.MatchesScope(read.Endpoint, read.Session) && lease.GetRetainedOperation() == read.Observation.Operation
+        && read.Consume() && lease.TryResolveRetainedOperation(read.Observation.Operation);
 
     /// <summary>The legacy plaintext sender deliberately has no retained slot. Its read cannot release any other protection.</summary>
     public static Task<OpenCodeOperationRecoveryResult> ReadUnprotectedPromptAsync(OpenCodeInteractionGate.Lease lease,
@@ -138,7 +197,7 @@ public static class OpenCodeOperationRecovery
             if (receipt is null)
             {
                 SessionControlState? current = null;
-                if (operation.Control is not null)
+                if (protectedOperation)
                     try { current = await client.GetSessionControlStateAsync(sessionId, bound.Token).ConfigureAwait(false); }
                     catch (Exception error) when (error is OpenCodeException or HttpRequestException or OperationCanceledException or InvalidOperationException) { }
                 return new(operation, OpenCodeOperationRecoveryStatus.Unconfirmed, protectedOperation, current) { RevertReadSucceeded = current is not null };

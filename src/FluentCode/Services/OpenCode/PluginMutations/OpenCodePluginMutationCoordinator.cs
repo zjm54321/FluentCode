@@ -56,7 +56,7 @@ public sealed class OpenCodePluginMutationCoordinator(OpenCodeInteractionGate? g
             && current.SessionId == original.SessionId && current.Directory == original.Directory;
 
     /// <summary>Explicit acknowledgement only: current owner at the same protected scope and exact operation,
-    /// including a replacement view generation. Zero RPC, no retry or success/reconciliation inference.
+    /// including a replacement view generation. One fresh session read, no mutation RPC, retry or success inference.
     /// A non-null return retains OutcomeUnknown and changes only ProtectionRetained to false.</summary>
     public async Task<PluginMutationResult?> AcknowledgeUnknownAsync(PluginMutationOrigin origin, Guid operationId,
         Func<PluginMutationOrigin, bool> canStart, CancellationToken cancellationToken = default)
@@ -67,15 +67,29 @@ public sealed class OpenCodePluginMutationCoordinator(OpenCodeInteractionGate? g
         try
         {
             using var lease = await _gate.EnterAsync(origin.Source.Identity, origin.SessionId, cancellationToken).ConfigureAwait(false);
+            var operation = lease.GetRetainedOperation();
+            if (operation is not { Composer: null, Control: not null } || operation.OperationId != operationId
+                || operation.Control.Kind != recorded.Kind || operation.Control.TargetFingerprint != recorded.Fingerprint) return null;
+            OpenCodeClient? reader = null;
+            origin.Source.TryExecute(cancellationToken, () =>
+            {
+                if (origin.Revision == origin.Source.Revision && canStart(origin)) reader = origin.Source.CreateClient();
+            });
+            if (reader is null) return null;
+            OpenCodeOperationReleaseReview review;
+            using (reader) review = await OpenCodeOperationRecovery.ReadForExplicitReleaseAsync(lease, reader, origin.Source.Identity,
+                origin.SessionId, operation, origin.Source.RevocationToken).ConfigureAwait(false);
+            if (review.Read is null || review.Observation.State?.Directory != origin.Directory) return null;
             var released = false;
             origin.Source.TryExecute(cancellationToken, () =>
             {
                 if (origin.Revision != origin.Source.Revision || !canStart(origin)) return;
-                released = lease.TryAcknowledgePluginMutation(operationId, recorded.Kind, recorded.Fingerprint);
+                released = OpenCodeOperationRecovery.TryReleaseUnknown(lease, review.Read);
             });
             if (!released) return null;
             _unknown.TryRemove(operationId, out _);
-            return recorded.Result with { ProtectionRetained = false };
+            return recorded.Result with { ProtectionRetained = false,
+                Recovery = review.Observation with { Status = OpenCodeOperationRecoveryStatus.ReleasedUnknown, ProtectionRetained = false } };
         }
         catch (OperationCanceledException) { return null; }
     }
@@ -170,7 +184,15 @@ public sealed class OpenCodePluginMutationCoordinator(OpenCodeInteractionGate? g
                     PluginMutationStatus.Rejected => NotificationInteractionStatus.Failed,
                     _ => NotificationInteractionStatus.OutcomeUnknown,
                 });
-                if (result.ProtectionRetained) _unknown[operationId] = new(origin, kind, fingerprint, result);
+                if (result.ProtectionRetained)
+                {
+                    OpenCodeClient? reader = null;
+                    origin.Source.TryExecute(CancellationToken.None, () => reader = origin.Source.CreateClient());
+                    if (reader is not null)
+                        using (reader) result = result with { Recovery = await OpenCodeOperationRecovery.ReadAndResolveAsync(lease, reader,
+                            origin.Source.Identity, origin.SessionId, lease.GetRetainedOperation()!, origin.Source.RevocationToken).ConfigureAwait(false) };
+                    _unknown[operationId] = new(origin, kind, fingerprint, result);
+                }
             }
             finally { lease!.Dispose(); }
         }
