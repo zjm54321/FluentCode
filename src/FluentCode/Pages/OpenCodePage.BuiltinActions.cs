@@ -258,6 +258,11 @@ public sealed partial class OpenCodePage
         var result = await _sessionControls.ConfirmAsync(preview, owner.OperationId, owner.Draft,
             o => CanStartNativeAction(owner, o), o => OwnsNativeOperation(owner, o), ct);
         if (!CanPublishNativeOperation(owner)) return;
+        if (result.Recovery is { } recovery)
+        {
+            ShowSessionOperationRecovery(owner.Origin, recovery);
+            return;
+        }
         if (result.AcceptanceKnown)
         {
             Motion.ActionFeedback.Announce(_agentSelector, variantOnly ? "推理强度选择已接纳，仅影响之后的回合" : "模型选择已接纳，仅影响之后的回合");
@@ -476,6 +481,7 @@ public sealed partial class OpenCodePage
     {
         if (!_pageActive || sessionId != _selectedSessionId || _source is not { IsRevoked: false } source) return;
         if (_nativeActionOwner is not null || _retainedRollbackSettlement is { IsCompleted: false } || _rollbackReread is { IsCompleted: false }) return;
+        OnRetainedOperationReadStarting(sessionId);
         if (!OpenCodeInteractionGate.Shared.TryPeekRevertUnknown(source.Identity, sessionId, out var retained) || retained is null) return;
         _retainedRollbackSettlement = SettleRetainedRollbackAsync(
             new SessionControlOrigin(source, _sourceRevision, sessionId, ++_nativeActionSequence));
@@ -503,6 +509,7 @@ public sealed partial class OpenCodePage
 
     /// <summary>UI seam: the notice with its one button (Pages/OpenCodePage.TranscriptMenu.cs).</summary>
     partial void ShowRollbackUnknownNotice(string title, string message, Func<Task> reread);
+    partial void OnRetainedOperationReadStarting(string sessionId);
     partial void ObserveRollbackRun(bool working);
     partial void ObserveRevertBarRun(bool working);
     partial void DismissRollbackUnknownNotice();

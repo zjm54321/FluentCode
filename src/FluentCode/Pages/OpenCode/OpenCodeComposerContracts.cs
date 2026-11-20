@@ -57,11 +57,15 @@ internal sealed record OpenCodeComposerSendContext(
     SessionControlOrigin Origin, OpenCodeComposerDraftBasis Basis,
     SessionControlContinuationConsent? Consent,
     Func<SessionControlOrigin, bool> CanStart,
-    Func<SessionControlOrigin, bool> OwnsOperation);
+    Func<SessionControlOrigin, bool> OwnsOperation)
+{
+    // Only the explicit resend gesture supplies this exact retained operation. Ordinary Send never does.
+    internal RetainedSessionOperation? ResendOperation { get; init; }
+}
 internal sealed record OpenCodeComposerContinuationQuestion(
     SessionControlOrigin Origin, OpenCodeComposerDraftBasis Basis,
     SessionControlState ObservedState, SessionControlContinuationConsent? ConsentToUse);
-internal enum OpenCodeComposerRevertEvidence { NoStageObserved, StagedPromptAccepted, Unresolved }
+internal enum OpenCodeComposerRevertEvidence { NoStageObserved, StagedPromptAccepted, StageStillPresent, Unresolved }
 internal sealed record OpenCodeComposerSendEffects(
     OpenCodeComposerRevertEvidence Revert, string? ConsentedStageFingerprint, bool ProtectionRetained);
 
@@ -172,6 +176,7 @@ public sealed class OpenCodeComposerSubmitRequestedEventArgs(OpenCodeComposerTok
 }
 internal abstract record OpenCodeComposerSubmitOutcome
 {
+    internal OpenCodeOperationRecoveryResult? Recovery { get; init; }
     public bool MutationStarted { get; init; }
     public OpenCodeComposerSendEffects? Effects { get; init; }
     public sealed record ConfirmationRequired(OpenCodeComposerContinuationQuestion Question) : OpenCodeComposerSubmitOutcome;

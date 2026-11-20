@@ -96,7 +96,7 @@ internal static class DeferredSelectionTests
             if (rejected)
                 Program.Check(f.Page.Snapshot.HasDraft, "failed send retains draft without undoing accepted session choices");
         }
-        foreach (var scenario in new[] { "unavailable", "revoked", "unknown" })
+        foreach (var scenario in new[] { "unavailable", "revoked", "unknown", "unknown-read-fails" })
         {
             using var f = new NativeTests.Fixture();
             using var selection = new DeferredSelectionHost(f.Source);
@@ -110,15 +110,16 @@ internal static class DeferredSelectionTests
                     return response;
                 };
             }
-            if (scenario == "unknown") f.Mutation = _ => throw new OpenCodeTransportException("test-only unknown");
+            if (scenario.StartsWith("unknown", StringComparison.Ordinal)) f.Mutation = _ => throw new OpenCodeTransportException("test-only unknown");
+            if (scenario == "unknown-read-fails") f.OnGet = path => { if (f.Http.Posts != 0 && path == "/api/session/ses_test") throw new OpenCodeTransportException("test-only read failed"); };
             selection.ChooseModelOnly();
-            Program.Check(!await selection.ApplyPendingSelectionAsync(forNextSend: true) && selection.Pending,
-                "PF1 single-shot selection retains pending choices on " + scenario);
-            Program.Check(f.Http.Posts == (scenario == "unknown" ? 1 : 0), "PF1 no mutation after stale origin/catalog; unknown is attempted once");
-            if (scenario == "unknown")
+            Program.Check(!await selection.ModelApplication && selection.Pending == (scenario != "unknown"),
+                "PF1 an answered differing model clears the pending replay choice; a failed read keeps it protected: " + scenario);
+            Program.Check(f.Http.Posts == (scenario.StartsWith("unknown", StringComparison.Ordinal) ? 1 : 0), "PF1 no mutation after stale origin/catalog; unknown is attempted once");
+            if (scenario.StartsWith("unknown", StringComparison.Ordinal))
             {
-                Program.Check(!await selection.ApplyPendingSelectionAsync(forNextSend: true) && f.Http.Posts == 1,
-                    "PF1 unknown model switch protection prevents a later automatic retry");
+                Program.Check(await selection.ApplyPendingSelectionAsync(forNextSend: true) == (scenario == "unknown") && f.Http.Posts == 1,
+                    "PF1 a successful current-state read releases without replay; a failed read continues to refuse a later send");
             }
         }
         foreach (var variantOnly in new[] { false, true })
@@ -332,6 +333,7 @@ namespace FluentCode.Pages.OpenCode
         private bool _localSubmissionPending = false;
         private Guid? _retainedUnknownOperationId;
         private Task<bool>? _pendingApplication;
+        internal event EventHandler<SessionControlRecoveryReportedEventArgs>? OperationRecoveryReported;
         private long _displayReadVersion;
         private string? CurrentModelDisplay { get; set; }
         private OpenCodeSessionInfo? CurrentSessionInfo { get; set; }
@@ -348,6 +350,7 @@ namespace FluentCode.Pages.OpenCode
         internal string? Agent => CurrentAgentDisplay;
         internal OpenCodeModelRef? Model => _pendingModel ?? _observedModel;
         internal bool Pending => HasPendingSelection;
+        internal Task<bool> ModelApplication => _pendingApplication!;
         internal DeferredSelectionHost(OpenCodePageSource source)
         {
             _currentOrigin = new(source, source.Revision, "ses_test", 1);

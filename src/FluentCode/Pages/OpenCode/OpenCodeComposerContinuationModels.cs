@@ -138,10 +138,11 @@ internal sealed class OpenCodeContinuationConfirmationState
     /// <summary>
     /// Why a server command after an undo still asks. The server's reply to a command does not say whether the
     /// command went on to send a message (which makes the undo final), so the app keeps this session protected
-    /// afterwards, and nothing but a restart releases that protection. Null when it does not apply.
+    /// afterwards. A fresh session read enables explicit unknown release, never a retry or success claim.
+    /// Null when it does not apply.
     /// </summary>
     internal string? CommandNote => Presentation.HasStagedRevert && Presentation.IsServerCommand
-        ? "命令发出后，FluentCode 无法确认这次撤回是否已成为最终结果，会停用这个会话的发送、撤回和模型切换，重启 FluentCode 后恢复。"
+        ? "命令的回复不会说明这次撤回有没有变成最终结果。发出后这个会话暂时不能发送、撤回和切换模型，重新读取会话后可以解除保护。"
         : null;
 
     /// <summary>Caution lines, in display order. Empty for an ordinary message whose undo is the one on screen.</summary>

@@ -24,6 +24,7 @@ $arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enabl
 $arguments += Get-ChildItem (Join-Path $pack.FullName 'ref/net10.0/*.dll') | ForEach-Object { '/reference:"' + $_.FullName + '"' }
 $sources = @(Get-ChildItem "$repo/src/FluentCode/Services/OpenCode/*.cs" | Where-Object Name -NE 'OpenCodePairingService.cs')
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerController.BrowserAttachments.cs"
+$sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerController.PromptRecovery.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerDocument.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerCharTriggers.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeAgentMentionScope.cs"
@@ -45,12 +46,22 @@ $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerActivi
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeHomeProjection.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeModelPresentation.cs"
 $sources += Get-Item (Join-Path $PSScriptRoot 'ComposerActivity.cs')
+$sources += Get-Item (Join-Path $PSScriptRoot 'PromptRecovery.cs')
+$sources += Get-Item (Join-Path $PSScriptRoot 'ExplicitRelease.cs')
+$feedback = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCodePage.RuntimeFeedback.cs")
+$background = [regex]::Match($feedback, '(?ms)^    private async Task BackgroundForegroundToolsAsync\(.*?^    \}\r?$')
+if (!$background.Success) { throw 'Missing production background mutation method.' }
+$backgroundSource = Join-Path $output 'ActualBackgroundAction.cs'
+"using System;using System.Text;using System.Threading;using System.Threading.Tasks;using System.Security.Cryptography;using System.Text.Json;using FluentCode.Services.OpenCode;using FluentCode.Services.Notifications;using Microsoft.UI.Xaml.Controls;namespace FluentCode.Pages;public sealed partial class OpenCodePage {`n" + $background.Value + "`n}" | Set-Content -Encoding UTF8 $backgroundSource
+$sources += Get-Item $backgroundSource
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCodePage.AgentIntegration.cs"
 $sources += Get-Item "$repo/src/FluentCode/Services/NativeUi/NativeUiHostContracts.cs"
 foreach ($name in @('NativeUiAssistantRequestedEventArgs.cs', 'NativeUiBrowserRequestedEventArgs.cs')) {
     $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/NativeUi/$name"
 }
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCodePage.BuiltinActions.cs"
+$sources += Get-Item "$repo/src/FluentCode/Pages/OpenCodePage.OperationRecovery.cs"
+$sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeOperationRecoveryCopy.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCodePage.MessagePagination.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCodePage.MessageBinding.cs"
 $sources += Get-Item (Join-Path $PSScriptRoot 'Program.cs')
@@ -114,14 +125,21 @@ foreach ($name in $names) {
     $members += $block.Value
 }
 $generated = Join-Path $output 'PageMembers.cs'
+$browser = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCodePage.Browser.cs")
+$browserStop = [regex]::Match($browser, '(?ms)^    private async Task InterruptBrowserTurnAsync\([^\r\n]*\).*?^    \}\r?$')
+if (!$browserStop.Success) { throw 'Missing production browser Stop member.' }
+$members += $browserStop.Value
 @'
 using System;
 using System.Collections.Generic;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Pages.OpenCode;
 using FluentCode.Services.Notifications;
 using FluentCode.Services.OpenCode;
+using FluentCode.Services.OpenCode.Browser;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;

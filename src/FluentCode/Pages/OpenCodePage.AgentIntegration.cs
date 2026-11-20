@@ -69,6 +69,7 @@ public sealed partial class OpenCodePage
         AutomationProperties.SetAutomationId(_agentSelector, "OpenCodeAgentSelector");
         AutomationProperties.SetName(_agentSelector, "当前智能体与模型");
         _agentSelector.SwitchReported += OnAgentSwitchReported;
+        _agentSelector.OperationRecoveryReported += OnSessionControlRecoveryReported;
         AgentSelectorHost.Children.Add(_agentSelector);
     }
 

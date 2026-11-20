@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Services.OpenCode;
@@ -71,10 +72,19 @@ internal static class Program
     private sealed class Handler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send) : HttpMessageHandler
     {
         public int Calls { get; private set; }
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             Calls++;
-            return send(request, token);
+            var response = await send(request, token);
+            if (request.Method == HttpMethod.Post && request.RequestUri!.AbsolutePath.EndsWith("/prompt", StringComparison.Ordinal)
+                && response.IsSuccessStatusCode && response.Content is StringContent && await response.Content.ReadAsStringAsync(token) == Receipt)
+            {
+                var body = JsonNode.Parse(await request.Content!.ReadAsStringAsync(token))!;
+                var reply = JsonNode.Parse(Receipt)!;
+                reply["data"]!["id"] = body["id"]!.DeepClone(); reply["data"]!["payload"]!["text"] = body["text"]!.DeepClone();
+                response.Content = new StringContent(reply.ToJsonString(), Encoding.UTF8, "application/json");
+            }
+            return response;
         }
     }
 
@@ -327,21 +337,23 @@ internal static class Program
         using (var document = JsonDocument.Parse(requests[^1].Body))
             Check(document.RootElement.GetProperty("name").GetString() == new string('x', 256), "exact 256-character command name remains valid");
         var ack = await client.SendPromptAsync("ses_test", "hello", files, default);
-        Check(ack.Id == "msg_ack" && ack.SessionId == "ses_test", "attachment prompt preserves accepted receipt");
+        Check(ack.Id == JsonDocument.Parse(requests[^1].Body).RootElement.GetProperty("id").GetString() && ack.SessionId == "ses_test", "attachment prompt returns the echoed client admission ID");
         using (var document = JsonDocument.Parse(requests[^1].Body))
-            Check(document.RootElement.EnumerateObject().Count() == 2, "attachment prompt only text and files");
+            Check(document.RootElement.EnumerateObject().Count() == 3, "attachment prompt contains text, files and client id only");
         Check(requests.All(r => !Encoding.UTF8.GetString(r.Body).Contains(PathSentinel)
             && !Encoding.UTF8.GetString(r.Body).Contains("file:")), "neither command nor prompt sends path sentinel");
 
         // Literal baseline, not a test-side reimplementation of PromptBody. Also compile legacy default literal.
         const string legacyText = "line\n\"quoted\" + < & 中";
-        var expected = Encoding.UTF8.GetBytes("{\"text\":\"line\\n\\u0022quoted\\u0022 \\u002B \\u003C \\u0026 \\u4E2D\"}");
+        var expected = Encoding.UTF8.GetBytes("{\"text\":\"line\\n\\u0022quoted\\u0022 \\u002B \\u003C \\u0026 \\u4E2D\",\"id\":\"msg_baseline\"}");
         await client.SendPromptAsync("ses_test", legacyText, default);
-        Check(requests[^1].Body.SequenceEqual(expected), "old three-argument prompt bytes unchanged");
-        await client.SendPromptAsync("ses_test", legacyText, null, default);
-        Check(requests[^1].Body.SequenceEqual(expected), "null files delegates byte-identical legacy prompt");
-        await client.SendPromptAsync("ses_test", legacyText, Array.Empty<PromptFileAttachment>(), default);
-        Check(requests[^1].Body.SequenceEqual(expected), "empty files delegates byte-identical legacy prompt");
+        using (var baseline = JsonDocument.Parse(requests[^1].Body))
+            Check(baseline.RootElement.EnumerateObject().Count() == 2 && baseline.RootElement.GetProperty("text").GetString() == legacyText
+                && baseline.RootElement.GetProperty("id").GetString()!.Length == 30, "three-argument plaintext prompt adds a generated id, preserving exact text and no files");
+        await client.SendPromptAsync("ses_test", legacyText, null, default, "msg_baseline");
+        Check(requests[^1].Body.SequenceEqual(expected), "null files preserve id-bearing plaintext encoding");
+        await client.SendPromptAsync("ses_test", legacyText, Array.Empty<PromptFileAttachment>(), default, "msg_baseline");
+        Check(requests[^1].Body.SequenceEqual(expected), "empty files preserve id-bearing plaintext encoding");
 
         var before = handler.Calls;
         foreach (var name in new[] { null!, "", " ", "/review", "review/", "nested//docs", "nested/./docs", "nested/../docs",
@@ -451,7 +463,7 @@ internal static class Program
         Check(handler.Calls == 0, "all invalid attachment batches rejected atomically at send boundary with zero requests");
 
         var empty = new[] { new PromptFileAttachment("data:text/plain;base64,", "empty.txt") };
-        var overhead = JsonSerializer.SerializeToUtf8Bytes(new OpenCodeAttachedPromptBody("", empty), OpenCodeJson.Options).Length;
+        var overhead = (await client.PreparePromptAsync("ses_test", "", empty, default)).Body.Length;
         var exactText = new string('x', OpenCodeAttachment.MaxRequestBytes - overhead);
         await client.SendPromptAsync("ses_test", exactText, empty, default);
         Check(handler.Calls == 1, "exact 28 MiB serialized prompt accepted");

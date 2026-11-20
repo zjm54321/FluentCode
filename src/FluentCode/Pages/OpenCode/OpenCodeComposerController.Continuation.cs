@@ -72,7 +72,7 @@ internal sealed partial class OpenCodeComposerController
             lock (_sync)
             {
                 if (!heldLease.MatchesScope(context.Origin.Source.Identity, context.Origin.SessionId)
-                    || heldLease.GetSessionControlProtection() is not null || Busy || HasClientAction
+                    || context.ResendOperation is null && heldLease.GetSessionControlProtection() is not null || Busy || HasClientAction
                     || !MatchesBasis(context.Basis) || _command is not null || _files.Count != 0
                     || string.IsNullOrWhiteSpace(_text) || !context.OwnsOperation(context.Origin)
                     || !context.CanStart(context.Origin) || _legacyStarts.TryGetValue(context.Origin, out _)) return;

@@ -11,6 +11,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Pages;
@@ -63,25 +64,40 @@ internal static class Program
                 : r.RequestUri!.AbsolutePath.EndsWith("/command", StringComparison.Ordinal)
                     ? new(HttpStatusCode.NoContent) : r.RequestUri!.AbsolutePath.EndsWith("/interrupt", StringComparison.Ordinal)
                          ? Json("{\"interrupted\":true}") : Receipt(r.RequestUri!.AbsolutePath.Split('/')[3]));
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             if (request.Method == HttpMethod.Get) Gets++; else Posts++;
             if (request.RequestUri!.AbsolutePath.EndsWith("/interrupt", StringComparison.Ordinal)) Interrupts++;
             Path = request.RequestUri!.AbsolutePath;
             Calls.Add(request.Method.Method + " " + Path);
             Body = request.Content?.ReadAsStringAsync(ct).GetAwaiter().GetResult();
+            var sentBody = Body;
+            var sentPath = Path;
             // Legacy fixture callbacks below intentionally control mutation responses only.
             // Give the current continuation preflight its own authoritative no-stage GET,
             // without intercepting NativeTests' independently controlled stage/state reads.
-            if (NoStagePreflight && request.Method == HttpMethod.Get && Path.StartsWith("/api/session/",StringComparison.Ordinal)
+            if (NoStagePreflight && request.Method == HttpMethod.Get && Path.StartsWith("/api/session/ses_",StringComparison.Ordinal)
                 && !Path["/api/session/".Length..].Contains('/'))
-                return Task.FromResult(Json("{\"data\":{\"id\":\"" + Path["/api/session/".Length..]
-                     + "\",\"projectID\":\"p\",\"cost\":0,\"tokens\":{},\"time\":{\"created\":1,\"updated\":3},\"location\":{\"directory\":\"/synthetic\"}}}"));
+                return Json("{\"data\":{\"id\":\"" + Path["/api/session/".Length..]
+                     + "\",\"projectID\":\"p\",\"cost\":0,\"tokens\":{},\"time\":{\"created\":1,\"updated\":3},\"location\":{\"directory\":\"/synthetic\"}}}");
             // A7 slotted command send must ALSO perform a fresh real command catalog GET.
             // These callbacks control mutations only; native/explicit catalog fixtures leave this flag false.
             if (NoStagePreflight && request.Method == HttpMethod.Get && Path == "/api/command")
-                return Task.FromResult(Json("{\"data\":[{\"name\":\"review\",\"description\":\"Review\"}]}"));
-            return Respond(request, ct);
+                return Json("{\"data\":[{\"name\":\"review\",\"description\":\"Review\"}]}");
+            var response = await Respond(request, ct);
+            if (request.Method == HttpMethod.Post && sentPath.EndsWith("/prompt", StringComparison.Ordinal)
+                && response.IsSuccessStatusCode && response.Content is StringContent)
+            {
+                var raw = await response.Content.ReadAsStringAsync(ct);
+                if (raw == "{\"data\":{\"id\":\"msg_real\",\"sessionID\":\"" + sentPath.Split('/')[3] + "\",\"type\":\"user\",\"payload\":{\"text\":\"accepted\"}}}")
+                {
+                    var body = JsonNode.Parse(sentBody!)!; var reply = JsonNode.Parse(raw)!;
+                    reply["data"]!["id"] = body["id"]!.DeepClone();
+                    reply["data"]!["payload"]!["text"] = body["text"]!.DeepClone();
+                    response.Content = new StringContent(reply.ToJsonString(), Encoding.UTF8, "application/json");
+                }
+            }
+            return response;
         }
     }
     internal sealed class Fixture : IDisposable
@@ -137,6 +153,8 @@ internal static class Program
         if (args.Length > 2 && args[2] == "True") return;
         PickerEscapeTests.Run(args[0]);
         await ComposerActivityTests.Run();
+        await PromptRecoveryTests.Run();
+        await ExplicitPageReleaseTests.Run();
         ComposerStatusHost.Run();
         await SideQuestionTests.Run();
         await DeferredSelectionTests.Run();
@@ -630,10 +648,15 @@ internal static class Program
     {
         foreach (var enhanced in new[] { false, true })
         {
-            using var f = new Fixture(); if (enhanced) await f.Page.File(); f.Page.Text("steer now");
-            f.Http.Respond = (_, _) => Task.FromResult(Json("{\"data\":{\"id\":\"msg_admitted\",\"sessionID\":\"ses_test\",\"type\":\"user\",\"delivery\":\"steer\",\"payload\":{\"text\":\"  admitted\\nraw  \",\"files\":[{\"name\":\"image.png\"}]}}}"));
+            using var f = new Fixture(); if (enhanced) await f.Page.File(); f.Page.Text("  admitted\nraw  ");
+            string? admitted = null;
+            f.Http.Respond = (r, _) =>
+            {
+                admitted = JsonNode.Parse(r.Content!.ReadAsStringAsync().GetAwaiter().GetResult())!["id"]!.GetValue<string>();
+                return Task.FromResult(Json("{\"data\":{\"id\":\"" + admitted + "\",\"sessionID\":\"ses_test\",\"type\":\"user\",\"delivery\":\"steer\",\"payload\":{\"text\":\"  admitted\\nraw  \",\"files\":[{\"name\":\"image.png\"}]}}}"));
+            };
             await f.Page.Send();
-            Check(f.Page.SteerProjection is { Count: 1 } && f.Page.SteerProjection[0].Id == "msg_admitted"
+            Check(f.Page.SteerProjection is { Count: 1 } && f.Page.SteerProjection[0].Id == admitted
                 && f.Page.SteerProjection[0].Payload!.Value.GetProperty("text").GetString() == "  admitted\nraw  ",
                 "actual plain/enhanced durable steer receipt immediately projects exact admitted payload before inbox refresh");
             f.Page.ReprojectSteer(null);
@@ -1280,6 +1303,7 @@ namespace FluentCode.Pages.OpenCode
     public sealed class OpenCodeAgentSelector
     {
         public event EventHandler<OpenCodeAgentSwitchReportedEventArgs>? SwitchReported;
+        public event EventHandler<SessionControlRecoveryReportedEventArgs>? OperationRecoveryReported { add { } remove { } }
         public event EventHandler? DisplayChanged { add { } remove { } }
         public bool HasPendingSelection { get; set; }
         internal Func<Task<bool>> ApplySelection = () => Task.FromResult(true);

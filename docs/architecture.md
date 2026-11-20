@@ -176,7 +176,12 @@ WinUI 3 应用具有严格的线程亲和性（Thread Affinity）：
 ```
 
 - **排他执行**：同一会话下的并发操作被串行化，防止界面与通知双入口重复提交。
-- **未知状态保护**：如果请求在网络传输中途断开或超时，操作被标记为 `OutcomeUnknown` 并保持会话保护，绝不自动重试，直至用户显式确认并重新核对服务端权威状态。
+- **未知状态保护**：断网、超时、未明确 5xx 或读不懂的确认仍是 `OutcomeUnknown`，绝不自动重发。权限/表单/智能体的已有契约不变；新增会话操作恢复不借用其未知结果。
+- **精确会话恢复**：gate 留存完整操作 ID、typed kind、目标指纹及必要 prompt ID/内容指纹；成对 composer/continuation 原子结算。只读 `TryPeekRetainedOperation` 不创建状态或授予写权限。`TryResolveRetainedOperation` 仅在同一租约下接受匹配快照，没有 TTL/到期、导航解除或并发写结算。
+- **读取能回答的操作**：`OpenCodeOperationRecovery.ReadAndResolveAsync` 在持有 lease 时做一次有界读取：规范化 model（空 variant = default）、目标前台 active、精确 title、匹配本会话 typed 404 或 `time.archived`。当前相符/不同都解除该 readable kind 并说明；失败保留“重新读取”，下次消息历史读取再只读一次。Stop 缺席不是后台任务完成，model/rename 未匹配提示迟到覆盖风险。
+- **prompt admission**：客户端 ID 与服务端生成规则相同，顺序仍用服务器响应/seq 和不透明游标。成功收据须回显 ID/原文；未知时 inbox-first 再精确 message-by-ID，严格匹配用户消息和 text 指纹，不用有限历史页的缺席作证明。找到才解除/原 token 清稿；找不到是“未确认发出”，带保护的增强/staged 发送继续锁定。只有用户同内容/同 ID 重发、重新读取或新鲜缺席加会话读取后的风险解除；当前 revert 另读，不能从 admission/command204 推断提交。
+- **读不出因果关系的操作**：无 ID command/continuation、后台与插件回调的新鲜会话 GET 只启用显式未知解除，不能证明 effect。`ReadForExplicitReleaseAsync` 产生同一仍持有的 lease/快照/作用域/源撤销令牌绑定的一次性证明；默认取消的确认后才能 `TryReleaseUnknown`，保留草稿和未知结果。源撤销、换页、取消、错误 kind/scope 或失败读取均不解除；automatic history 恢复只读取。插件已有 acknowledgement 也要求这次读取，没有恢复已退役的 mutation UI。
+- **来源与页面分工**：原有效来源/精确操作完成后端结算；旧页面不能改动新页面、草稿或 HWND。恢复 dialog 使用已有 STA/airspace 规则，不增定时器或后台 mutation。普通纯文本仍不新增共享锁，私有待查 ID/token 不是 mutation capability；迟到 prompt 提交后来撤回的既有风险保持记录，带保护的未确认发送仍拒绝 Stop。
 
 ### 5.3 打开会话：保留的消息窗口、首页与预取
 目标是点击会话后立即看到它最新的消息。相关代码：`Pages/OpenCodePage.MessageBinding.cs`（保留）、`OpenCodePage.MessagePagination.cs`（接收与分页）、`OpenCodePage.MessagePrefetch.cs`（预取）、`Services/OpenCode/OpenCodeMessageWindowConnection.cs`（能否接上的规则）。

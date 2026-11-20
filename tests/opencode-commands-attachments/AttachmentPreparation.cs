@@ -35,7 +35,9 @@ internal static class AttachmentPreparation
             using var body = JsonDocument.Parse(await request.Content!.ReadAsByteArrayAsync());
             if (body.RootElement.GetProperty("files")[0].GetProperty("uri").GetString() != encoded[0].Uri)
                 throw new InvalidOperationException("Transport must use the validated snapshot.");
-            return new(HttpStatusCode.OK) { Content = new StringContent("{\"data\":{\"id\":\"msg_ack\",\"sessionID\":\"ses_test\",\"type\":\"user\",\"payload\":{\"text\":\"ok\"}}}", Encoding.UTF8, "application/json") };
+            return new(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(new { data = new {
+                id = body.RootElement.GetProperty("id").GetString(), sessionID = "ses_test", type = "user",
+                payload = new { text = body.RootElement.GetProperty("text").GetString() } } }), Encoding.UTF8, "application/json") };
         }));
         using var client = new OpenCodeClient(http, new() { BaseUrl = "https://offline.invalid" }, true);
         var watched = new WatchedFiles(encoded);

@@ -156,6 +156,8 @@ internal sealed class OpenCodeAgentSelector : StackPanel
         return _pendingApplication = ApplyPendingSelectionCoreAsync(forNextSend);
     }
 
+    internal event EventHandler<SessionControlRecoveryReportedEventArgs>? OperationRecoveryReported;
+
     private async Task<bool> ApplyPendingSelectionCoreAsync(bool forNextSend)
     {
         if (!HasPendingSelection) return true;
@@ -191,9 +193,18 @@ internal sealed class OpenCodeAgentSelector : StackPanel
                     result = await controls.ConfirmAsync(preview.Preview, Guid.NewGuid(), draft, Current, Current, ct).ConfigureAwait(true);
                 }
                 if (!IsOriginCurrent(origin)) return false;
+                if (result.Recovery is { } recovery)
+                {
+                    if (!result.ProtectionRetained && _pendingModel == model) _pendingModel = null; // A read is not permission to replay this choice on Send.
+                    if (recovery.State is { } state)
+                        ApplyModel(state.Model is { } observed ? new() { Id = observed.Id, ProviderId = observed.ProviderId, Variant = observed.Variant } : null);
+                    SavePendingSelection();
+                    OperationRecoveryReported?.Invoke(this, new(controlOrigin, recovery));
+                }
                 if (!result.AcceptanceKnown)
                 {
-                    SetStatus(result.ProtectionRetained ? "选择结果未知；保护已保留，未自动重试。"
+                    SetStatus(result.Recovery is { } observedRecovery ? OpenCodeOperationRecoveryCopy.Notice(observedRecovery).Body
+                        : result.ProtectionRetained ? "不知道选择有没有生效，这个会话暂时不能操作，不会自动重发。"
                         : "选择尚未接纳；请检查连接、模型与会话状态。未自动重试。");
                     return false;
                 }

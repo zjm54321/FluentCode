@@ -8,7 +8,7 @@ internal sealed partial class OpenCodeComposerController
 {
     // Copies the ordered reference list, not payloads. StoredFile and its bytes remain private and immutable.
     private sealed record SlotContents(Guid Draft, OpenCodeComposerDocument Document, OpenCodeComposerSelection Selection,
-        string? Command, StoredFile[] Files, DocumentFrame[] Undo, DocumentFrame[] Redo);
+        string? Command, StoredFile[] Files, DocumentFrame[] Undo, DocumentFrame[] Redo, StoredPromptAttempt? PendingPrompt = null);
 
     internal OpenCodeComposerSlotData CreateEmptySlotData()
         => OpenCodeComposerSlotData.Wrap(new SlotContents(Guid.NewGuid(), OpenCodeComposerDocument.Empty, default,
@@ -22,7 +22,7 @@ internal sealed partial class OpenCodeComposerController
             // Read-only data recovery is allowed even after source revocation. This is NOT CaptureDraft authority.
             if (expected != Token) return false;
             data = OpenCodeComposerSlotData.Wrap(new SlotContents(_draft, _document, _selection, _command,
-                _files.ToArray(), _undo.ToArray(), _redo.ToArray()));
+                _files.ToArray(), _undo.ToArray(), _redo.ToArray(), _pendingPrompt));
             return true;
         }
     }
@@ -57,6 +57,7 @@ internal sealed partial class OpenCodeComposerController
                 _document = contents?.Document ?? OpenCodeComposerDocument.Empty;
                 _selection = contents?.Selection ?? default;
                 _command = contents?.Command;
+                _pendingPrompt = contents?.PendingPrompt;
                 if (contents is not null) _draft = contents.Draft;
                 _files.Clear();
                 if (contents is not null) _files.AddRange(contents.Files);

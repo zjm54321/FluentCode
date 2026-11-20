@@ -20,8 +20,8 @@ internal static partial class OpenCodeRollbackCopy
         string stopped = result.Stopped ? "运行已经停止。" : "";
         return result.Cause switch
         {
-            // It does not pass by itself: the gate keeps another kind's unknown until the app closes, and says so.
-            SessionRevertCause.Protected => ("无法" + verb, "这个会话之前有一个操作没有收到结果，在确认之前不能" + verb + "。重启 FluentCode 后可以再试。"),
+            // The narrow revert resolver never settles another kind; use that operation's read/release route.
+            SessionRevertCause.Protected => ("无法" + verb, "这个会话还有一个操作没有收到结果，请先重新读取会话，核对那次操作后再试。"),
             SessionRevertCause.Queued => (title, "还有 " + result.Queued + " 条消息在排队。先在队列里撤回或发出它们，再来撤回。"),
             SessionRevertCause.StopFailed => (title, "没能停止运行，会话没有变化。"),
             SessionRevertCause.StopUnanswered => (title, "没有收到停止运行的回复，运行可能已经停下。消息没有撤回，请再试一次。"),

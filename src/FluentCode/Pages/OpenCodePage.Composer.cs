@@ -342,7 +342,8 @@ public sealed partial class OpenCodePage
     private Task SubmitEnhancedComposerAsync(OpenCodeComposerToken token, string? delivery = null)
         => RunComposerSendWorkflowAsync(token, enhanced: true, delivery);
 
-    private async Task RunComposerSendWorkflowAsync(OpenCodeComposerToken token, bool enhanced, string? delivery = null)
+    private async Task RunComposerSendWorkflowAsync(OpenCodeComposerToken token, bool enhanced, string? delivery = null,
+        RetainedSessionOperation? resendOperation = null)
     {
         var controller = _composerController;
         var view = _composerView;
@@ -352,7 +353,7 @@ public sealed partial class OpenCodePage
         if (!input.IsClean || controller.Snapshot.Token != token) return;
         var capturedBinding = _composerBinding;
         if (capturedBinding is null || !OwnsComposerBinding(capturedBinding)) return;
-        if (_agentSelector.HasPendingSelection)
+        if (_agentSelector.HasPendingSelection && resendOperation is null)
         {
             _composerAgentApplyPending = true;
             try
@@ -382,12 +383,12 @@ public sealed partial class OpenCodePage
         var eventCoverage = CaptureHealthyEventStream();
         try
         {
-            var basis = controller.CaptureDraft(token, delivery ?? RequestedComposerDelivery);
+            var basis = controller.CaptureDraft(token, resendOperation is not null ? resendOperation.Prompt?.Delivery : delivery ?? RequestedComposerDelivery);
             if (basis is null) return;
             var binding = basis.Binding;
             var recentSource = binding.Source.Identity;
             if ((basis.ServerCommand is not null || basis.HasFiles) != enhanced) return;
-            context = CreateComposerSendContext(controller, view, basis, input, localOwner);
+            context = CreateComposerSendContext(controller, view, basis, input, localOwner) with { ResendOperation = resendOperation };
             var origin = context.Origin;
             if (!HasLiveComposerSendOrigin(context) || !context.CanStart(origin)) return;
             BeginMessageHistoryWorkflow(localOwner);
@@ -445,7 +446,9 @@ public sealed partial class OpenCodePage
             switch (outcome)
             {
                 case OpenCodeComposerSubmitOutcome.PromptAccepted accepted:
-                    PublishComposerReceipt(binding.SessionId, accepted.Receipt);
+                    if (outcome.Recovery is { ReceiptInInbox: false })
+                        SetConnectionState(ConnectionState.Connected); // A durable message may already have completed; admission never invents running/completion from history.
+                    else PublishComposerReceipt(binding.SessionId, accepted.Receipt);
                     break;
                 case OpenCodeComposerSubmitOutcome.CommandAcknowledged:
                     Motion.ActionFeedback.Success(SendStopButton, "服务器已确认命令回调；不代表模型执行完成");
@@ -457,11 +460,12 @@ public sealed partial class OpenCodePage
                     ShowMessage(InfoBarSeverity.Informational, "未发送", "提交未开始；请检查当前会话与保护状态，草稿已保留。");
                     break;
                 case OpenCodeComposerSubmitOutcome.Unknown:
-                    ShowMessage(InfoBarSeverity.Warning, "提交结果未知", "草稿已保留；不会自动重试，也不会解除未确认结果的保护。");
+                    if (outcome.Recovery is null) ShowMessage(InfoBarSeverity.Warning, "提交结果未知", "草稿已保留，不会自动重发。这个会话暂时不能操作。");
                     break;
             }
-            if (outcome.Effects?.Revert == OpenCodeComposerRevertEvidence.Unresolved)
-                ShowMessage(InfoBarSeverity.Warning, "撤回影响尚未确认", "提交结果与撤回影响分别记录；需要重新读取会话。读取不会解除未知结果保护，不会自动重试。");
+            if (outcome.Recovery is { } recovery) ShowSessionOperationRecovery(origin, recovery);
+            if (outcome.Effects?.Revert == OpenCodeComposerRevertEvidence.Unresolved && outcome.Recovery is null)
+                ShowMessage(InfoBarSeverity.Warning, "撤回影响还不知道", "这次提交对撤回的影响还不知道，请重新读取会话，按提示核对或解除保护。不会自动重发。");
             // Native session.inbox.enqueued/delivered invalidate the authoritative history;
             // permission/form events invalidate their snapshots. The stream owns that refresh,
             // rather than racing a second identical action-triggered request against it.
@@ -496,39 +500,51 @@ public sealed partial class OpenCodePage
     {
         var origin = context.Origin;
         var basis = context.Basis;
-        var operation = Guid.NewGuid();
+        var controller = _composerController;
+        if (controller is null) return new OpenCodeComposerSubmitOutcome.NotStarted();
+        var operation = context.ResendOperation?.OperationId ?? Guid.NewGuid();
         var started = false;
         var settled = false;
         var retained = false;
         SessionControlContinuationPermit? permit = null;
+        OpenCodeOperationRecoveryResult? recovery = null;
+        RetainedSessionOperation? sentOperation = null;
+        var invalidIdentity = false;
         OpenCodeComposerSubmitOutcome outcome = new OpenCodeComposerSubmitOutcome.NotStarted();
         try
         {
+            var preparedPrompt = await controller.PrepareDraftPromptAsync(basis, ct, context.ResendOperation);
+            if (preparedPrompt is null) return outcome;
+            var identity = new PromptSubmissionIdentity(preparedPrompt.Id, preparedPrompt.PayloadFingerprint)
+                { TextFingerprint = preparedPrompt.TextFingerprint, Delivery = preparedPrompt.Delivery };
             // This is the actual shared gate, not merely a foreign same-scope lease.
             using var lease = await OpenCodeInteractionGate.Shared.EnterAsync(origin.Source.Identity, origin.SessionId, ct);
             bool CanStart(SessionControlOrigin o) => context.OwnsOperation(o) && context.CanStart(o);
             if (!CanStart(origin)) return outcome;
-            var prepared = await _sessionControls.PrepareContinuationAsync(origin, lease, basis.Draft,
-                context.Consent, CanStart, ct, ComposerSubmissionKind.Prompt);
+            var prepared = context.ResendOperation is null
+                ? await _sessionControls.PrepareContinuationAsync(origin, lease, basis.Draft,
+                    context.Consent, CanStart, ct, ComposerSubmissionKind.Prompt)
+                : new SessionControlContinuationPreparation(SessionControlStatus.NoStage, null, null, null);
             permit = prepared.Permit;
             if (prepared.Status == SessionControlStatus.ConfirmationRequired && prepared.State is not null)
                 return new OpenCodeComposerSubmitOutcome.ConfirmationRequired(new(origin, basis, prepared.State, prepared.RequiredConsent));
             if (!(prepared.Status == SessionControlStatus.NoStage || prepared.Status == SessionControlStatus.Ready && permit is not null)
-                || lease.GetAgentSwitchProtection() is not null || lease.GetComposerSubmissionProtection() is not null
-                || lease.GetSessionControlProtection() is not null) return outcome;
+                || (context.ResendOperation is { } resend ? !lease.CanBeginPromptResend(resend, identity)
+                    : lease.GetAgentSwitchProtection() is not null || lease.GetComposerSubmissionProtection() is not null
+                        || lease.GetSessionControlProtection() is not null)) return outcome;
             try
             {
                 var sentModel = prepared.State?.Model;
-                var receipt = await basis.Binding.Client.SendPromptGuardedAsync(origin.SessionId, basis.SendText, null, Start, ct, basis.Delivery, basis.SendContexts);
+                var receipt = await basis.Binding.Client.SendPreparedPromptGuardedAsync(preparedPrompt, Start, ct);
                 outcome = new OpenCodeComposerSubmitOutcome.PromptAccepted(receipt);
                 try { promptAccepted?.Invoke(sentModel); }
                 catch (Exception) { /* Local usage tracking cannot rewrite admission. */ }
             }
             catch (OpenCodeApiException error) when (started && error.StatusCode is 400 or 401 or 403 or 404 or 409)
-            { outcome = new OpenCodeComposerSubmitOutcome.Rejected(); }
+            { outcome = new OpenCodeComposerSubmitOutcome.Rejected(); invalidIdentity = error.StatusCode == 409; }
             catch (Exception)
             { outcome = started ? new OpenCodeComposerSubmitOutcome.Unknown() : new OpenCodeComposerSubmitOutcome.NotStarted(); }
-            if (started && permit is not null)
+            if (started && sentOperation?.Control is not null)
             {
                 try
                 {
@@ -536,22 +552,57 @@ public sealed partial class OpenCodePage
                     // permits successful continuation settlement; all other staged results stay unknown.
                     var status = outcome is OpenCodeComposerSubmitOutcome.PromptAccepted
                         ? NotificationInteractionStatus.Succeeded : NotificationInteractionStatus.OutcomeUnknown;
-                    settled = _sessionControls.CompleteContinuation(permit, lease, operation, status, status, context.OwnsOperation);
+                    origin.Source.TryExecute(CancellationToken.None, () =>
+                    {
+                        if (sentOperation.Composer is not null) lease.CompleteComposerContinuation(operation, status, status);
+                        else lease.CompleteSessionControl(operation, status);
+                        if (invalidIdentity) lease.InvalidatePromptIdentity(operation);
+                        settled = true;
+                    });
                 }
                 catch (Exception) { /* Keep acceptance separate from unresolved protection. */ }
             }
+            if (started && outcome is OpenCodeComposerSubmitOutcome.Unknown
+                || started && lease.GetRetainedOperation() is { } pending && OpenCodeOperationRecovery.IsPrompt(pending))
+            {
+                var readOperation = lease.GetRetainedOperation() ?? sentOperation;
+                OpenCodeClient? reader = null;
+                origin.Source.TryExecute(CancellationToken.None, () => reader = origin.Source.CreateClient());
+                if (reader is not null && readOperation is not null && OpenCodeOperationRecovery.IsPrompt(readOperation))
+                {
+                    using (reader) recovery = lease.GetRetainedOperation() is null
+                        ? await OpenCodeOperationRecovery.ReadUnprotectedPromptAsync(lease, reader, origin.Source.Identity, origin.SessionId, readOperation, origin.Source.RevocationToken)
+                        : await OpenCodeOperationRecovery.ReadAndResolveAsync(lease, reader, origin.Source.Identity, origin.SessionId, readOperation, origin.Source.RevocationToken);
+                    if (recovery.Status == OpenCodeOperationRecoveryStatus.Matched && recovery.Receipt is { } observed)
+                    { outcome = new OpenCodeComposerSubmitOutcome.PromptAccepted(observed); settled = true; }
+                }
+            }
             retained = started && lease.GetSessionControlProtection() is not null;
+            if (started && (invalidIdentity || outcome is OpenCodeComposerSubmitOutcome.PromptAccepted
+                || outcome is OpenCodeComposerSubmitOutcome.Rejected && !retained)) controller.CompletePromptIdentity(operation);
             if (started && !context.OwnsOperation(origin)) outcome = new OpenCodeComposerSubmitOutcome.OriginLost();
 
-            bool Start(Action transport) => _composerController!.TryStartLegacySend(context, lease, () =>
+            bool Start(Action transport) => controller.TryStartLegacySend(context, lease, () =>
             {
-                if (started || lease.GetAgentSwitchProtection() is not null || lease.GetComposerSubmissionProtection() is not null
+                if (started) return false;
+                if (context.ResendOperation is { } resendOperation)
+                {
+                    if (!lease.TryBeginPromptResend(resendOperation, identity)) return false;
+                    Send(); return true;
+                }
+                if (lease.GetAgentSwitchProtection() is not null || lease.GetComposerSubmissionProtection() is not null
                     || lease.GetSessionControlProtection() is not null) return false;
                 if (permit is not null)
-                    return _sessionControls.TryStartContinuation(permit, lease, operation, basis.Draft, null, CanStart, Send, ct);
+                    return _sessionControls.TryStartContinuation(permit, lease, operation, basis.Draft, null, CanStart, Send, ct, identity);
                 Send(); // Original unstaged legacy policy: NO newly installed shared protection.
                 return true;
-                void Send() { started = true; transport(); }
+                void Send()
+                {
+                    started = true;
+                    controller.RememberPrompt(basis, preparedPrompt, lease, operation);
+                    sentOperation = lease.GetRetainedOperation() ?? new(new(operation, ComposerSubmissionKind.Prompt) { Prompt = identity }, null);
+                    transport();
+                }
             }, ct);
         } // Lease always ends before returning a question, UI, handoff, receipt or refresh.
         catch (Exception)
@@ -560,8 +611,9 @@ public sealed partial class OpenCodePage
                 outcome = started ? new OpenCodeComposerSubmitOutcome.Unknown() : new OpenCodeComposerSubmitOutcome.NotStarted();
             if (started && permit is not null) retained = true;
         }
-        return outcome with { MutationStarted = started,
-            Effects = OpenCodeComposerController.DescribeSendEffects(permit, started, outcome, settled, retained) };
+        return outcome with { MutationStarted = started, Recovery = recovery,
+            Effects = OpenCodeComposerController.PromptReadEffects(recovery,
+                OpenCodeComposerController.DescribeSendEffects(permit, started, outcome, settled, retained)) };
     }
 
     private Task SendPromptAsync(string? delivery = null)

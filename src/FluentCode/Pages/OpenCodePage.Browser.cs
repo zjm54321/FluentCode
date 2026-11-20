@@ -245,6 +245,7 @@ public sealed partial class OpenCodePage
         bool Owns() => _pageActive && ReferenceEquals(_composerBinding, binding) && ReferenceEquals(_client, client)
             && _selectedSessionId == binding.SessionId && !binding.Source.IsRevoked;
         OpenCodeInteractionGate.Lease? lease = null; var operationId = Guid.NewGuid();
+        var activityVersion = _liveStatusVersion;
         try
         {
             lease = await OpenCodeInteractionGate.Shared.EnterAsync(binding.Source.Identity, binding.SessionId, ct);
@@ -254,7 +255,8 @@ public sealed partial class OpenCodePage
             {
                 if (!Owns() || !lease.CanControlSession()) return;
                 var started = false;
-                BeginComposerInterruptProtection(lease, operationId, "browser-stop:" + page.Id + ":" + operationId, ref started);
+                var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("browser-stop:" + page.Id + ":" + operationId)));
+                BeginComposerInterruptProtection(lease, operationId, fingerprint, ref started);
                 if (started) pending = client.InterruptGuardedAsync(binding.SessionId, start => { start(); return true; }, ct);
             });
             if (pending is null) return;
@@ -265,13 +267,28 @@ public sealed partial class OpenCodePage
         catch (OpenCodeSessionControlException ex) when (ex.VerifiedPreEffect)
         {
             if (lease is not null) binding.Source.TryExecute(CancellationToken.None, () => lease.CompleteSessionControl(operationId, NotificationInteractionStatus.Failed));
-            if (Owns()) ShowMessage(InfoBarSeverity.Error, "无法中断", ex.Message);
+            if (Owns()) ShowMessage(InfoBarSeverity.Error, "无法停止", "服务端没有接受停止请求。");
         }
         catch (Exception ex) when (ex is OpenCodeException or OperationCanceledException)
         {
-            // Unknown outcomes retain the existing interaction protection; never automatically retry.
-            if (Owns()) ShowMessage(InfoBarSeverity.Error, "中断结果未知", "请求可能已经执行；不会自动重试。");
+            // One source-owned authoritative read below, never an automatic retry of Interrupt.
         }
-        finally { lease?.Dispose(); }
+        finally
+        {
+            try
+            {
+                if (lease is not null)
+                {
+                    var recovery = await SettleInterruptReplyAsync(lease, binding, operationId);
+                    if (recovery is not null && Owns())
+                        ShowSessionOperationRecovery(new(binding.Source, binding.Revision, binding.SessionId, 0), recovery, activityVersion);
+                }
+            }
+            finally
+            {
+                lease?.Dispose();
+                if (Owns()) UpdateComposerButtons();
+            }
+        }
     }
 }

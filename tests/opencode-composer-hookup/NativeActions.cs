@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -165,10 +166,72 @@ internal static class NativeTests
         }
         await ModelLoadOwnership();
         await NormalVariantChoices();
+        await ModelLostReplyRecovery();
+    }
+
+    private static async Task ModelLostReplyRecovery()
+    {
+        foreach (var state in new[] { "matched", "different", "read-fails" })
+        {
+            using var f = new Fixture(); bool offline = state == "read-fails";
+            f.Mutation = _ => { if (state == "matched") f.Model = "{\"id\":\"catalog-id\",\"providerID\":\"provider\",\"variant\":\"fast\"}"; throw new OpenCodeTransportException("test-only missing reply"); };
+            f.OnGet = path => { if (offline && f.Http.Posts != 0 && path == "/api/session/ses_test") throw new OpenCodeTransportException("test-only read unavailable"); };
+            OpenCodeModelPickerDialog.Next = p => Task.FromResult(new OpenCodeModelPickerResult(OpenCodeModelPickerOutcome.Confirmed, new("provider", "catalog-id", "fast"), p));
+            await f.Page.StageNative(OpenCodeComposerClientActionKind.ChooseModel, "models");
+            await f.Page.RunNative();
+            Check(f.Http.Posts == 1 && await Unprotected(f) == !offline, "model lost reply is sent once; answered current match/difference releases, failed read retains");
+            Check(f.Page.Messages.Single().StartsWith(state == "matched" ? "已切换模型" : state == "different" ? "模型没有切换" : "不知道模型有没有切换", StringComparison.Ordinal), "model result uses current-state copy: " + state);
+            if (!offline) continue;
+            Check(f.Page.OperationReread is not null, "failed model read offers the existing-style reread button");
+            f.Page.Messages.Clear(); f.Page.TouchHistory(); await f.Page.OperationSettlement!;
+            Check(f.Page.Messages.Count == 0 && !await Unprotected(f) && f.Http.Posts == 1, "later failed automatic read is silent within the visit and never replays model switch");
+            offline = false; f.Model = "{\"id\":\"catalog-id\",\"providerID\":\"provider\",\"variant\":\"fast\"}";
+            f.Page.TouchHistory(); await f.Page.OperationSettlement!;
+            Check(await Unprotected(f) && f.Http.Posts == 1 && f.Page.Messages.Single().StartsWith("已切换模型", StringComparison.Ordinal), "next message-read automatically settles the exact retained model choice");
+        }
+        using (var f = new Fixture())
+        {
+            using (var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test"))
+            { lease.BeginMutation("frm_not_model", NotificationNavigationKind.Form); lease.CompleteMutation(NotificationInteractionStatus.OutcomeUnknown); }
+            int reads = f.Http.Gets; f.Page.TouchHistory();
+            Check(f.Http.Gets == reads && f.Page.OperationSettlement is null && !await Unprotected(f), "general control/composer auto-recovery never reads or releases a Form unknown");
+        }
+    }
+
+    private static async Task RootReadRecovery()
+    {
+        foreach (var kind in new[] { SessionControlKind.RenameRoot, SessionControlKind.DeleteRoot, SessionControlKind.ArchiveRoot })
+        foreach (var observation in new[] { "matched", "different", "failed" })
+        {
+            using var f = new Fixture(); f.Page.Text("keep this draft through root recovery");
+            bool failed = observation == "failed", matched = observation == "matched";
+            f.Http.Respond = (_, _) => Task.FromResult(failed ? new HttpResponseMessage(HttpStatusCode.InternalServerError)
+                : kind == SessionControlKind.DeleteRoot && matched
+                    ? new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{\"_tag\":\"SessionNotFoundError\",\"message\":\"not displayed\",\"sessionID\":\"ses_test\"}", Encoding.UTF8, "application/json") }
+                    : Program.Json("{\"data\":{\"id\":\"ses_test\",\"projectID\":\"p\",\"cost\":0,\"tokens\":{},\"title\":\"" + (matched ? "new title" : "actual title")
+                        + "\",\"time\":{\"created\":1,\"updated\":3" + (kind == SessionControlKind.ArchiveRoot && matched ? ",\"archived\":4" : "")
+                        + "},\"location\":{\"directory\":\"/synthetic\"}}}"));
+            using (var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test"))
+            {
+                var id = Guid.NewGuid(); lease.BeginSessionControl(id, kind, OpenCodeOperationRecovery.RootFingerprint("ses_test", kind, "new title"));
+                lease.CompleteSessionControl(id, NotificationInteractionStatus.OutcomeUnknown);
+            }
+            int from = f.Http.Calls.Count; f.Page.TouchHistory(); await f.Page.OperationSettlement!;
+            Check(f.Http.Calls.Skip(from).SequenceEqual(new[] { "GET /api/session/ses_test" }) && f.Http.Posts == 0
+                && await Unprotected(f) == !failed && f.Page.Messages.Single().StartsWith(matched ? "已" : failed ? "不知道" : "没有", StringComparison.Ordinal),
+                "next message read settles only the retained root operation with one exact read and notice: " + kind + "/" + observation);
+            Check(f.Page.Snapshot.Text == "keep this draft through root recovery", "root recovery never clears or rebinds an unrelated composer draft");
+            if (!failed) continue;
+            Check(f.Page.OperationReread is not null, "failed automatic root read retains read-again action");
+            failed = false; matched = true; f.Page.Messages.Clear(); f.Page.TouchHistory(); await f.Page.OperationSettlement!;
+            Check(await Unprotected(f) && f.Http.Posts == 0 && f.Page.Messages.Single().StartsWith("已", StringComparison.Ordinal),
+                "later automatic root read releases exact ID/kind without replay");
+        }
     }
 
     private static async Task NormalVariantChoices()
     {
+        await RootReadRecovery();
         // Independent strength dialog returns the existing model-choice contract. Exercise that
         // contract through the REAL normal Page preview/fingerprint/confirm/transport path;
         // native dialog gestures/rendering remain explicit doubles, not claimed as UI evidence.
@@ -580,16 +643,28 @@ internal static class NativeTests
         }
         using (var f = new Fixture())
         {
-            // Another kind's unknown is not this lane's to settle: 撤回 is refused and says why.
+            // 撤回 never settles a model operation. The general message-read recovery does, not the narrow revert path.
             f.Page.ApplyHistory(Usual.ToList());
+            var modelOperation = Guid.NewGuid();
             using (var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test"))
-            { var id = Guid.NewGuid(); lease.BeginSessionControl(id, SessionControlKind.SwitchModel, new string('A', 64)); lease.CompleteSessionControl(id, NotificationInteractionStatus.OutcomeUnknown); }
+            {
+                lease.BeginSessionControl(modelOperation, SessionControlKind.SwitchModel, new string('A', 64));
+                lease.CompleteSessionControl(modelOperation, NotificationInteractionStatus.OutcomeUnknown);
+                lease.BeginMutation("frm_beside_model", NotificationNavigationKind.Form);
+                lease.CompleteMutation(NotificationInteractionStatus.OutcomeUnknown);
+            }
             await f.MenuUndo("msg_newer");
-            Check(f.Http.Posts == 0 && !f.Since.Any() && f.Page.Messages.Single() == "无法撤回这个会话之前有一个操作没有收到结果，在确认之前不能撤回。重启 FluentCode 后可以再试。",
+            Check(f.Http.Posts == 0 && !f.Since.Any() && f.Page.Messages.Single() == "无法撤回这个会话还有一个操作没有收到结果，请先重新读取会话，核对那次操作后再试。",
                 "an unresolved operation of another kind still blocks 撤回, and the text does not promise that it passes: " + Notices(f));
-            // Not a revert's unknown: reading the session's messages does not try to settle it.
-            f.Page.Messages.Clear(); f.Page.TouchHistory();
-            Check(f.Page.RetainedSettlement is null && f.Page.Messages.Count == 0, "the page settles only a 撤回 / 恢复 it finds retained");
+            f.Page.Messages.Clear(); int from = f.Http.Calls.Count;
+            f.Page.TouchHistory(); await f.Page.OperationSettlement!;
+            Check(f.Page.RetainedSettlement is null && f.Http.Calls.Skip(from).SequenceEqual(new[] { "GET /api/session/ses_test" })
+                && f.Page.Messages.Single() == "模型没有切换现在用的还是原来的模型。如果刚才的请求稍后才到，会盖掉你之后的选择。",
+                "history settles a retained model by one general current-model read and notice, never by the narrow revert path");
+            using var settled = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test");
+            Check(settled.GetSessionControlProtection() is null && !settled.CanControlSession()
+                && settled.GetProtectionStatus("frm_beside_model", NotificationNavigationKind.Form) == NotificationInteractionStatus.OutcomeUnknown,
+                "general history recovery releases the exact model operation and leaves the neighboring Form unknown and its control refusal untouched");
         }
         await UnknownWhileAway();
         RevertBarModel();
@@ -847,6 +922,23 @@ namespace FluentCode.Pages
         }
         // UI seams of the "结果未知" notice and of the staged-revert bar: recorded, not drawn.
         internal Func<Task>? Reread;
+        internal Func<Task>? OperationReread;
+        internal Task? OperationSettlement => _operationRecoveryRead;
+        partial void ShowOperationRecoveryNotice(string title, string message, Func<Task> reread) { Messages.Add(title + message); OperationReread = reread; }
+        internal Func<Task<bool>>? CanPromptResend;
+        internal Func<Task>? PromptResend;
+        internal Func<Task>? OperationRelease;
+        internal bool ReleaseConfirmed;
+        internal int ReleaseConfirmations;
+        internal Action? OnReleaseConfirmation;
+        internal string? ReleaseRiskText;
+        partial void ShowPromptRecoveryNotice(string title, string message, Func<Task> reread, Func<Task<bool>> canResend, Func<Task> resend, Func<Task>? release)
+        { Messages.Add(title + message); OperationReread = reread; CanPromptResend = canResend; PromptResend = resend; OperationRelease = release; }
+        partial void ShowUnknownOperationRecoveryNotice(string title, string message, Func<Task> reread, Func<Task>? release)
+        { Messages.Add(title + message); OperationReread = reread; OperationRelease = release; }
+        private partial Task<bool> ConfirmOperationReleaseAsync(string risk, CancellationToken ct)
+        { ReleaseConfirmations++; ReleaseRiskText = risk; OnReleaseConfirmation?.Invoke(); return Task.FromResult(ReleaseConfirmed && !ct.IsCancellationRequested); }
+        partial void DismissOperationRecoveryNotice() { OperationReread = null; OperationRelease = null; }
         internal int UnknownDismissals;
         internal SessionControlRevert? ObservedStage;
         partial void ShowRollbackUnknownNotice(string title, string message, Func<Task> reread) { Messages.Add(title + message); Reread = reread; }

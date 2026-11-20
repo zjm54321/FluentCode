@@ -784,7 +784,7 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
         string text;
         string? command;
         IReadOnlyList<PromptFileAttachment>[] attachments;
-        var operation = Guid.NewGuid();
+        var operation = context.ResendOperation?.OperationId ?? Guid.NewGuid();
         lock (_sync)
         {
             if (!MatchesBasis(context.Basis) || Busy || !HasDraft || HasClientAction
@@ -796,6 +796,7 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
             var browserContext = string.Join("\n\n", _files.Select(f => f.Presentation?.Context).Where(s => !string.IsNullOrWhiteSpace(s)));
             text = SendText(_text) + (browserContext.Length == 0 ? "" : (_text.Length == 0 ? "" : "\n\n") + browserContext);
             command = _command;
+            if (command is not null && context.ResendOperation is not null) return new OpenCodeComposerSubmitOutcome.NotStarted();
             attachments = OrderedFiles().Select(f => f.Encoded).ToArray();
             _submissionOwner = operation;
             _note = null;
@@ -805,12 +806,17 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
         var settled = false;
         var protectionRetained = false;
         SessionControlContinuationPermit? permit = null;
+        OpenCodeOperationRecoveryResult? recovery = null;
+        var invalidIdentity = false;
         OpenCodeComposerSubmitOutcome outcome = new OpenCodeComposerSubmitOutcome.NotStarted();
         try
         {
             Publish();
             // Reuse immutable validated payloads from the picker; no repeat Base64 work on submit.
             var encoded = OpenCodeAttachment.Combine(attachments);
+            var preparedPrompt = command is null ? await PrepareDraftPromptAsync(context.Basis, linked.Token, context.ResendOperation).ConfigureAwait(false) : null;
+            if (command is null && preparedPrompt is null) return outcome;
+            var promptIdentity = preparedPrompt is null ? null : PromptIdentity(preparedPrompt);
             if (command is not null && binding.Slot is not null)
             {
                 var directory = binding.Slot?.Directory ?? binding.ConfirmedDirectory;
@@ -829,9 +835,11 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
             {
                 // The coordinator decides whether a staged undo may be committed without asking; it is told
                 // what is sent, never that the user agreed.
-                var preparation = await _sessionControls.PrepareContinuationAsync(context.Origin, lease,
-                    context.Basis.Draft, context.Consent, CanStart, linked.Token,
-                    command is null ? ComposerSubmissionKind.Prompt : ComposerSubmissionKind.Command).ConfigureAwait(false);
+                var preparation = context.ResendOperation is null
+                    ? await _sessionControls.PrepareContinuationAsync(context.Origin, lease,
+                        context.Basis.Draft, context.Consent, CanStart, linked.Token,
+                        command is null ? ComposerSubmissionKind.Prompt : ComposerSubmissionKind.Command).ConfigureAwait(false)
+                    : new SessionControlContinuationPreparation(SessionControlStatus.NoStage, null, null, null);
                 permit = preparation.Permit;
                 if (preparation.Status == SessionControlStatus.ConfirmationRequired && preparation.State is not null)
                 {
@@ -840,7 +848,7 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
                 }
                 else if ((preparation.Status == SessionControlStatus.NoStage
                         || preparation.Status == SessionControlStatus.Ready && permit is not null)
-                    && lease.CanSubmitComposer())
+                    && (context.ResendOperation is { } resend ? lease.CanBeginPromptResend(resend, promptIdentity!) : lease.CanSubmitComposer()))
                 {
                     var status = NotificationInteractionStatus.OutcomeUnknown;
                     var startUsed = false;
@@ -849,7 +857,7 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
                         if (command is null)
                         {
                             var sentModel = preparation.State?.Model;
-                            var receipt = await binding.Client.SendPromptGuardedAsync(binding.SessionId, text, encoded, Start, linked.Token, context.Basis.Delivery, context.Basis.SendContexts).ConfigureAwait(false);
+                            var receipt = await binding.Client.SendPreparedPromptGuardedAsync(preparedPrompt!, Start, linked.Token).ConfigureAwait(false);
                             outcome = new OpenCodeComposerSubmitOutcome.PromptAccepted(receipt);
                             // Admission remains real even when settlement/UI ownership subsequently goes stale.
                             try { promptAccepted?.Invoke(sentModel); }
@@ -869,6 +877,7 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
                     {
                         status = ex.StatusCode is 404 or 409 ? NotificationInteractionStatus.Expired : NotificationInteractionStatus.Failed;
                         outcome = new OpenCodeComposerSubmitOutcome.Rejected();
+                        invalidIdentity = command is null && ex.StatusCode == 409;
                     }
                     catch (Exception)
                     {
@@ -880,7 +889,23 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
                         // settles only composer rejection; it is NOT evidence of pre-effect rollback rejection.
                         try
                         {
-                            if (permit is not null)
+                            if (command is null)
+                            {
+                                binding.Source.TryExecute(CancellationToken.None, () =>
+                                {
+                                    var paired = lease.GetRetainedOperation();
+                                    if (paired?.OperationId != operation) return;
+                                    var continuationStatus = outcome is OpenCodeComposerSubmitOutcome.PromptAccepted
+                                        ? NotificationInteractionStatus.Succeeded : NotificationInteractionStatus.OutcomeUnknown;
+                                    if (paired.Composer is not null && paired.Control is not null)
+                                        lease.CompleteComposerContinuation(operation, status, continuationStatus);
+                                    else if (paired.Control is not null) lease.CompleteSessionControl(operation, continuationStatus);
+                                    else lease.CompleteComposerSubmission(operation, status);
+                                    if (invalidIdentity) lease.InvalidatePromptIdentity(operation);
+                                    settled = true;
+                                });
+                            }
+                            else if (permit is not null)
                             {
                                 settled = _sessionControls.CompleteContinuation(permit, lease, operation, status,
                                     outcome is OpenCodeComposerSubmitOutcome.PromptAccepted
@@ -898,6 +923,23 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
                             });
                         }
                         catch (Exception) { /* Acceptance and unresolved protection are independent facts. */ }
+                        if (lease.GetRetainedOperation() is { } retained && OpenCodeOperationRecovery.CanRead(retained))
+                        {
+                            OpenCodeClient? reader = null;
+                            binding.Source.TryExecute(CancellationToken.None, () => reader = binding.Source.CreateClient());
+                            if (reader is not null)
+                            {
+                                using (reader) recovery = await OpenCodeOperationRecovery.ReadAndResolveAsync(lease, reader,
+                                    binding.Source.Identity, binding.SessionId, retained, binding.Source.RevocationToken).ConfigureAwait(false);
+                                if (recovery.Status == OpenCodeOperationRecoveryStatus.Matched && recovery.Receipt is { } observed)
+                                {
+                                    outcome = new OpenCodeComposerSubmitOutcome.PromptAccepted(observed);
+                                    settled = true;
+                                }
+                            }
+                        }
+                        if (command is null && (invalidIdentity || outcome is OpenCodeComposerSubmitOutcome.PromptAccepted
+                            || outcome is OpenCodeComposerSubmitOutcome.Rejected && lease.GetRetainedOperation() is null)) CompletePromptIdentity(operation);
                         var owned = false;
                         binding.Source.TryExecute(CancellationToken.None, () => owned = OwnsOperation(context.Origin));
                         if (!owned) outcome = new OpenCodeComposerSubmitOutcome.OriginLost();
@@ -911,15 +953,22 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
                             lock (_sync)
                             {
                                 if (startUsed || !CanStart(context.Origin) || linked.IsCancellationRequested
-                                    || !lease.CanSubmitComposer()) return;
+                                    || !(context.ResendOperation is { } candidateResend
+                                        ? lease.CanBeginPromptResend(candidateResend, promptIdentity!) : lease.CanSubmitComposer())) return;
                                 startUsed = true;
                                 var kind = command is null ? ComposerSubmissionKind.Prompt : ComposerSubmissionKind.Command;
-                                if (permit is not null)
+                                if (context.ResendOperation is { } resendOperation)
+                                {
+                                    if (!lease.TryBeginPromptResend(resendOperation, promptIdentity!)) return;
+                                    Send();
+                                    didStart = true;
+                                }
+                                else if (permit is not null)
                                     didStart = _sessionControls.TryStartContinuation(permit, lease, operation,
-                                        context.Basis.Draft, kind, CanStart, Send, linked.Token);
+                                        context.Basis.Draft, kind, CanStart, Send, linked.Token, promptIdentity);
                                 else
                                 {
-                                    lease.BeginComposerSubmission(operation, kind);
+                                    lease.BeginComposerSubmission(operation, kind, promptIdentity);
                                     Send();
                                     didStart = true;
                                 }
@@ -927,6 +976,7 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
                                 void Send()
                                 {
                                     started = true; // Mark before synchronous initiation, including a throwing transport.
+                                    if (preparedPrompt is not null) RememberPrompt(context.Basis, preparedPrompt, lease, operation);
                                     transport();
                                 }
                             }
@@ -961,6 +1011,8 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
                     _submissionOwner = null;
                     _note = outcome switch
                     {
+                        OpenCodeComposerSubmitOutcome.Unknown when command is null => recovery?.Status == OpenCodeOperationRecoveryStatus.Unconfirmed
+                            ? "未确认发出，草稿已保留，不会自动重发。" : "不知道有没有发出，草稿已保留，不会自动重发。",
                         OpenCodeComposerSubmitOutcome.Unknown => "提交结果未知；禁止自动重试。",
                         OpenCodeComposerSubmitOutcome.Rejected => "服务器未接纳提交；草稿已保留。",
                         OpenCodeComposerSubmitOutcome.NotStarted => "未发送；草稿已保留。",
@@ -971,8 +1023,8 @@ internal sealed partial class OpenCodeComposerController : IOpenCodeComposerCont
             try { Publish(); }
             catch (Exception) { /* A display callback cannot rewrite transport acceptance or cause a retry. */ }
         }
-        return outcome with { MutationStarted = started,
-            Effects = DescribeSendEffects(permit, started, outcome, settled, protectionRetained) };
+        return outcome with { MutationStarted = started, Recovery = recovery,
+            Effects = PromptReadEffects(recovery, DescribeSendEffects(permit, started, outcome, settled, protectionRetained)) };
 
         bool OwnsOperation(SessionControlOrigin candidate)
         {

@@ -1305,7 +1305,7 @@ public sealed partial class OpenCodePage : Page
 
     /// <summary>
     /// 中断当前选中会话（单按钮停止分支）：只捕获点击时的选中会话 ID，绝不涉及根会话/家族/其他会话；
-    /// 只转述服务端 interrupted 结果，不推断执行状态、不自动重发。
+    /// 转述已核实的 interrupted 结果；回复丢失时读取一次前台执行状态，绝不自动重发。
     /// </summary>
     private async Task InterruptSelectedSessionAsync(bool childStop = false)
     {
@@ -1325,6 +1325,7 @@ public sealed partial class OpenCodePage : Page
         var sessionId = binding.SessionId;
         if (!string.Equals(sessionId, _selectedSessionId, StringComparison.Ordinal)) return;
         var historyEpoch = _messageHistoryEpoch;
+        var activityVersion = _liveStatusVersion;
         var submitted = _composerController.Snapshot.Token;
         var input = _composerView.InputEvidence;
         if (!childStop && !input.IsClean) return;
@@ -1361,13 +1362,13 @@ public sealed partial class OpenCodePage : Page
             });
             if (pending is null) return;
             var interrupted = await pending;
-            // Only a verified boolean response settles the exact operation. Cancellation, transport errors,
-            // source/session loss and malformed responses leave gate protection intact (no automatic retry).
+            // A verified response settles its original source-owned operation, even if the page has moved.
             binding.Source.TryExecute(CancellationToken.None, () =>
             {
-                if (Owns()) lease.CompleteSessionControl(operationId, NotificationInteractionStatus.Succeeded);
+                lease.CompleteSessionControl(operationId, NotificationInteractionStatus.Succeeded);
             });
             lease.Dispose();
+            interruptLease = null;
             if (!Owns() || binding.Source.IsRevoked)
             {
                 return;
@@ -1390,17 +1391,17 @@ public sealed partial class OpenCodePage : Page
             {
                 binding.Source.TryExecute(CancellationToken.None, () =>
                 {
-                    if (Owns() && lease.GetSessionControlProtection() is { } protection
+                    if (lease.GetSessionControlProtection() is { } protection
                         && protection.OperationId == operationId && protection.Kind == SessionControlKind.Interrupt)
                         lease.CompleteSessionControl(operationId, NotificationInteractionStatus.Failed);
                 });
             }
-            if (Owns() && !binding.Source.IsRevoked)
+            if (ex.VerifiedPreEffect && Owns() && !binding.Source.IsRevoked)
                 HandleApiException(new OpenCodeApiException(ex.StatusCode, null, null, "Session interrupt request failed."), "中断");
         }
         catch (OpenCodeApiException ex)
         {
-            if (Owns() && !binding.Source.IsRevoked)
+            if (interruptLease?.GetSessionControlProtection() is null && Owns() && !binding.Source.IsRevoked)
             {
                 HandleApiException(ex, "中断");
             }
@@ -1408,39 +1409,40 @@ public sealed partial class OpenCodePage : Page
         catch (OpenCodeTransportException)
         {
             if (Owns() && !binding.Source.IsRevoked)
-            {
                 SetConnectionState(ConnectionState.Failed);
-                ShowMessage(InfoBarSeverity.Error, "无法连接 OpenCode 服务", "中断结果未知；不会自动重试。");
-            }
         }
         catch (OpenCodeTimeoutException)
         {
-            if (Owns() && !binding.Source.IsRevoked)
-            {
-                ShowMessage(InfoBarSeverity.Error, "中断超时", "客户端 30 秒内未收到中断结果。");
-            }
         }
         catch (OpenCodeProtocolException)
         {
-            if (Owns() && !binding.Source.IsRevoked)
-            {
-                ShowMessage(InfoBarSeverity.Error, "响应不符合契约", "中断响应不符合已核实的 V2 契约。");
-            }
         }
         catch (Exception)
         {
-            if (Owns() && !binding.Source.IsRevoked)
+            if (interruptLease?.GetSessionControlProtection() is null && Owns() && !binding.Source.IsRevoked)
             {
                 ShowMessage(InfoBarSeverity.Error, "中断失败", "发生未预期错误。");
             }
         }
         finally
         {
-            interruptLease?.Dispose();
-            if (EndLocalAgentSubmission(owner))
+            try
             {
-                _isSending = false;
-                if (_pageActive) UpdateComposerButtons();
+                if (interruptLease is { } lease)
+                {
+                    var recovery = await SettleInterruptReplyAsync(lease, binding, operationId);
+                    if (recovery is not null && Owns())
+                        ShowSessionOperationRecovery(new(binding.Source, binding.Revision, sessionId, owner), recovery, activityVersion);
+                }
+            }
+            finally
+            {
+                interruptLease?.Dispose();
+                if (EndLocalAgentSubmission(owner))
+                {
+                    _isSending = false;
+                    if (_pageActive) UpdateComposerButtons();
+                }
             }
         }
     }

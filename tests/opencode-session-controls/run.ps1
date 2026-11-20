@@ -27,6 +27,7 @@ foreach ($name in @('OpenCodeInteractionGate.cs', 'OpenCodePageSource.cs', 'Open
     $sources += Join-Path $repo "src/FluentCode/Services/Notifications/$name"
 }
 $sources += Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeSessionControlCoordinator.cs'
+$sources += Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeOperationRecoveryCopy.cs'
 $sources += Join-Path $repo 'src/FluentCode/Services/Notifications/AgentSwitchCoordinator.cs'
 # Source-link the selector's actual state/transport methods; native layout and picker UI are boundaries.
 function Extract([string]$text, [string]$name) {
@@ -47,6 +48,7 @@ $selectorSource = Join-Path $EvidenceRoot 'ActualSelectorState.cs'
 $sources += $selectorSource
 $sources += Join-Path $PSScriptRoot 'SelectorState.cs'
 $sources += Join-Path $PSScriptRoot 'Program.cs'
+$sources += Join-Path $PSScriptRoot 'ExplicitRelease.cs'
 $assembly = Join-Path $EvidenceRoot 'SessionControlTests.dll'
 $arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $assembly + '"'))
 $arguments += $refs | ForEach-Object { '/reference:"' + $_.FullName + '"' }

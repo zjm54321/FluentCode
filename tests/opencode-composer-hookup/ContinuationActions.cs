@@ -61,7 +61,8 @@ internal static class ContinuationTests
         var command = new OpenCodeContinuationConfirmationState(new(true, 0, basis));
         Check(command.Title == "发送这条命令？" && command.Summary.Contains("可能被永久删除", StringComparison.Ordinal)
             && command.Cautions().Count == 1 && command.Cautions()[0] == command.CommandNote
-            && command.CommandNote!.Contains("无法确认", StringComparison.Ordinal) && command.CommandNote.Contains("重启 FluentCode", StringComparison.Ordinal)
+            && command.CommandNote!.Contains("重新读取", StringComparison.Ordinal) && command.CommandNote.Contains("解除保护", StringComparison.Ordinal)
+            && !command.CommandNote.Contains("重启 FluentCode", StringComparison.Ordinal)
             && !command.ConfirmIsDefault,
             "a server command: one caution line that names its own consequence: " + command.CommandNote);
 
@@ -313,7 +314,9 @@ internal static class ContinuationTests
             using (var lease = await OpenCodeInteractionGate.Shared.EnterAsync(f.Source.Identity, "ses_test"))
                 Check(lease.GetSessionControlProtection() is not null && lease.GetComposerSubmissionProtection() is null, "command204/generic4xx/unknown retain honest rollback protection separately");
             Check(f.Http.Posts == 1 && f.Page.HistoryNeedsState && f.Page.Receipts == 0 && f.Page.Working == 0, "unresolved effects reset history, no fabricated receipt/Working");
-            if (failure == "command204") Check(FluentCode.Motion.ActionFeedback.LastSuccessAnnouncement is { } acknowledgement && acknowledgement.Contains("命令回调") && f.Page.Messages.Any(m => m.Contains("撤回影响")), "command identity retained alongside unresolved rollback evidence");
+            if (failure == "command204") Check(FluentCode.Motion.ActionFeedback.LastSuccessAnnouncement is { } acknowledgement && acknowledgement.Contains("命令回调")
+                && f.Page.Messages.Any(m => m.Contains("待确认的撤回") && m.Contains("解除保护")) && f.Page.OperationRelease is not null,
+                "command callback acknowledgement stays separate from current rollback read and explicit unknown-release choice");
             f.Page.Discard(); f.Page.Text("must not retry"); await f.Page.Send(); Check(f.Http.Posts == 1, "retained control protection cannot be bypassed by another Send");
         }
     }

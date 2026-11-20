@@ -151,7 +151,7 @@ public sealed partial class OpenCodePage
             // Settle request admission only; never mutate the part/background/completion UI from 204.
             source.TryExecute(CancellationToken.None, () =>
             {
-                if (IsCurrentMessageHistoryRead(read)) lease.CompleteSessionControl(operationId, NotificationInteractionStatus.Succeeded);
+                if (lease.GetSessionControlProtection()?.OperationId == operationId) lease.CompleteSessionControl(operationId, NotificationInteractionStatus.Succeeded);
             });
         }
         catch (OpenCodeSessionControlException ex)
@@ -159,26 +159,41 @@ public sealed partial class OpenCodePage
             if (ex.VerifiedPreEffect && lease is not null)
                 source.TryExecute(CancellationToken.None, () =>
                 {
-                    if (!IsCurrentMessageHistoryRead(read) || lease.GetSessionControlProtection()?.OperationId != operationId) return;
+                    if (lease.GetSessionControlProtection()?.OperationId != operationId) return;
                     lease.CompleteSessionControl(operationId, NotificationInteractionStatus.Failed);
                     _backgroundAttempt = null;
                 });
-            if (IsCurrentMessageHistoryRead(read))
-                ShowMessage(InfoBarSeverity.Warning, "转后台请求被拒绝", "服务端返回 HTTP " + ex.StatusCode + "；未自动重试。");
+            if (ex.VerifiedPreEffect && IsCurrentMessageHistoryRead(read))
+                ShowMessage(InfoBarSeverity.Warning, "无法转入后台", "服务端没有接受转入后台的请求。");
         }
         catch (OperationCanceledException) { }
-        catch (OpenCodeException)
-        {
-            if (IsCurrentMessageHistoryRead(read))
-                ShowMessage(InfoBarSeverity.Warning, "转后台结果未知", "未收到符合契约的确认；保留会话保护，不会自动重试。");
-        }
+        catch (OpenCodeException) { }
+        catch (System.Net.Http.HttpRequestException) { }
         finally
         {
-            lease?.Dispose();
-            if (IsCurrentMessageHistoryRead(read))
+            try
             {
-                UpdateComposerButtons();
-                RefreshComposerView();
+                if (lease is not null && lease.GetSessionControlProtection()?.OperationId == operationId)
+                {
+                    OpenCodeClient? reader = null;
+                    source.TryExecute(CancellationToken.None, () =>
+                    {
+                        lease.CompleteSessionControl(operationId, NotificationInteractionStatus.OutcomeUnknown);
+                        reader = source.CreateClient();
+                    });
+                    if (reader is not null)
+                    {
+                        OpenCodeOperationRecoveryResult result;
+                        using (reader) result = await OpenCodeOperationRecovery.ReadAndResolveAsync(lease, reader, source.Identity,
+                            read.SessionId, lease.GetRetainedOperation()!, source.RevocationToken);
+                        if (IsCurrentMessageHistoryRead(read)) ShowSessionOperationRecovery(new(source, _sourceRevision, read.SessionId, ++_nativeActionSequence), result);
+                    }
+                }
+            }
+            finally
+            {
+                lease?.Dispose();
+                if (IsCurrentMessageHistoryRead(read)) { UpdateComposerButtons(); RefreshComposerView(); }
             }
         }
         if (IsCurrentMessageHistoryRead(read)) await RefreshMessagesAsync();

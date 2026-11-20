@@ -7,9 +7,28 @@ namespace FluentCode.Services.Notifications;
 
 public sealed record AgentSwitchProtection(Guid OperationId, string TargetAgentId);
 public enum ComposerSubmissionKind { Prompt, Command }
-public sealed record ComposerSubmissionProtection(Guid OperationId, ComposerSubmissionKind Kind);
+/// <summary>Opaque admission ID and exact transmitted-content hash; no draft or attachment bytes are retained.</summary>
+public sealed record PromptSubmissionIdentity(string MessageId, string PayloadFingerprint)
+{
+    public string? TextFingerprint { get; init; }
+    public string? Delivery { get; init; }
+}
+public sealed record ComposerSubmissionProtection(Guid OperationId, ComposerSubmissionKind Kind)
+{
+    public PromptSubmissionIdentity? Prompt { get; init; }
+}
 public enum SessionControlKind { SwitchModel, StageRevert, ClearRevert, RevertContinuation, Interrupt, Background, DeleteRoot, RenameRoot, ArchiveRoot, ApplySessionPreset, ClearEncryptedContents }
-public sealed record SessionControlProtection(Guid OperationId, SessionControlKind Kind, string TargetFingerprint);
+public sealed record SessionControlProtection(Guid OperationId, SessionControlKind Kind, string TargetFingerprint)
+{
+    public PromptSubmissionIdentity? Prompt { get; init; }
+    public ComposerSubmissionKind? ContinuationKind { get; init; }
+}
+/// <summary>The exact retained slots of one operation, including a prompt paired with a revert continuation.</summary>
+public sealed record RetainedSessionOperation(ComposerSubmissionProtection? Composer, SessionControlProtection? Control)
+{
+    public Guid OperationId => Control?.OperationId ?? Composer?.OperationId ?? Guid.Empty;
+    public PromptSubmissionIdentity? Prompt => Composer?.Prompt ?? Control?.Prompt;
+}
 
 /// <summary>Process-local shared page/toast arbitration. Hold a lease across recheck, mutation AND result.
 /// No automatic expiry/eviction of unknown outcomes. All writers must participate.</summary>
@@ -135,6 +154,26 @@ public sealed class OpenCodeInteractionGate
         }
     }
 
+    /// <summary>Read-only display probe for a retained control/composer operation. Busy means unreadable, not free.
+    /// It creates no state, authorizes no mutation and never settles anything.</summary>
+    public bool TryPeekRetainedOperation(string endpointIdentity, string sessionId, out RetainedSessionOperation? operation)
+    {
+        operation = null;
+        if (!NotificationArgumentCodec.IsValidRequestId(endpointIdentity) || !NotificationArgumentCodec.IsValidRequestId(sessionId)) return false;
+        lock (_sync)
+        {
+            if (!_sessions.TryGetValue((endpointIdentity, sessionId), out var state)) return true;
+            if (!state.Mutex.Wait(0)) return false;
+            try
+            {
+                if (state.ComposerUnknown is not null || state.ControlUnknown is not null)
+                    operation = new(state.ComposerUnknown, state.ControlUnknown);
+                return true;
+            }
+            finally { state.Mutex.Release(); }
+        }
+    }
+
     public sealed class Lease : IDisposable
     {
         private SessionState? _state;
@@ -185,17 +224,66 @@ public sealed class OpenCodeInteractionGate
         public AgentSwitchProtection? GetAgentSwitchProtection() => State.AgentSwitchUnknown;
         public ComposerSubmissionProtection? GetComposerSubmissionProtection() => State.ComposerUnknown;
         public SessionControlProtection? GetSessionControlProtection() => State.ControlUnknown;
+        public RetainedSessionOperation? GetRetainedOperation()
+            => State.ComposerUnknown is null && State.ControlUnknown is null ? null : new(State.ComposerUnknown, State.ControlUnknown);
+
+        /// <summary>After an authoritative read (or its explicit risk acknowledgement), release exactly the
+        /// retained operation ID, kinds and evidence. Paired slots settle atomically; permission/form/agent
+        /// protection is untouched. No in-flight mutation, stale snapshot or partial paired settlement is allowed.</summary>
+        public bool TryResolveRetainedOperation(RetainedSessionOperation operation)
+        {
+            ArgumentNullException.ThrowIfNull(operation);
+            if (_mutation is not null || _agentSwitch is not null || _composerSubmission is not null || _sessionControl is not null
+                || operation.OperationId == Guid.Empty || operation.Composer != State.ComposerUnknown || operation.Control != State.ControlUnknown
+                || operation.Composer is { } composer && operation.Control is { } control && composer.OperationId != control.OperationId)
+                return false;
+            State.ComposerUnknown = null;
+            State.ControlUnknown = null;
+            return true;
+        }
 
         public bool CanSubmitComposer() => _mutation is null && _agentSwitch is null && _composerSubmission is null
             && _sessionControl is null && State.SessionUnknown is null && State.AgentSwitchUnknown is null
             && State.ComposerUnknown is null && State.ControlUnknown is null;
 
-        public void BeginComposerSubmission(Guid operationId, ComposerSubmissionKind kind)
+        /// <summary>User-started resend of the identical prompt, not a general self-bypass. Other refusal rules remain.</summary>
+        public bool CanBeginPromptResend(RetainedSessionOperation operation, PromptSubmissionIdentity prompt)
+        {
+            if (_mutation is not null || _agentSwitch is not null || _composerSubmission is not null || _sessionControl is not null
+                || State.SessionUnknown is not null || State.AgentSwitchUnknown is not null || GetRetainedOperation() != operation
+                || operation.OperationId == Guid.Empty || operation.Prompt != prompt || prompt.TextFingerprint is null
+                || operation.Composer is { Kind: not ComposerSubmissionKind.Prompt }
+                || operation.Control is { Kind: not SessionControlKind.RevertContinuation }) return false;
+            if (operation.Control is not null)
+                foreach (var status in State.Results.Values) if (status == NotificationInteractionStatus.OutcomeUnknown) return false;
+            return true;
+        }
+
+        public bool TryBeginPromptResend(RetainedSessionOperation operation, PromptSubmissionIdentity prompt)
+        {
+            if (!CanBeginPromptResend(operation, prompt)) return false;
+            _composerSubmission = operation.Composer is null ? null : operation.OperationId;
+            _sessionControl = operation.Control is null ? null : operation.OperationId;
+            _pairedContinuation = operation.Composer is not null && operation.Control is not null;
+            return true;
+        }
+
+        /// <summary>A 409 invalidates this admission ID. A remaining continuation keeps its exact protection, without a resend identity.</summary>
+        public void InvalidatePromptIdentity(Guid operationId)
+        {
+            if (State.ComposerUnknown is { } composer && composer.OperationId == operationId)
+                State.ComposerUnknown = composer with { Prompt = null };
+            if (State.ControlUnknown is { } control && control.OperationId == operationId)
+                State.ControlUnknown = control with { Prompt = null };
+        }
+
+        public void BeginComposerSubmission(Guid operationId, ComposerSubmissionKind kind, PromptSubmissionIdentity? prompt = null)
         {
             if (operationId == Guid.Empty) throw new ArgumentException("Operation ID must not be empty.", nameof(operationId));
             if (kind is not (ComposerSubmissionKind.Prompt or ComposerSubmissionKind.Command)) throw new ArgumentOutOfRangeException(nameof(kind));
+            ValidatePrompt(prompt, kind == ComposerSubmissionKind.Prompt);
             if (!CanSubmitComposer()) throw new InvalidOperationException("Session protected; explicit reconciliation required.");
-            State.ComposerUnknown = new(operationId, kind);
+            State.ComposerUnknown = new(operationId, kind) { Prompt = prompt };
             _composerSubmission = operationId;
         }
 
@@ -225,11 +313,13 @@ public sealed class OpenCodeInteractionGate
 
         public bool CanControlSession() => CanSwitchAgent() && CanSubmitComposer();
 
-        public void BeginSessionControl(Guid operationId, SessionControlKind kind, string targetFingerprint)
+        public void BeginSessionControl(Guid operationId, SessionControlKind kind, string targetFingerprint, PromptSubmissionIdentity? prompt = null)
         {
             ValidateControl(operationId, kind, targetFingerprint);
+            ValidatePrompt(prompt, kind == SessionControlKind.RevertContinuation);
             if (!CanControlSession()) throw new InvalidOperationException("Session control protected.");
-            State.ControlUnknown = new(operationId, kind, targetFingerprint);
+            State.ControlUnknown = new(operationId, kind, targetFingerprint) { Prompt = prompt,
+                ContinuationKind = kind == SessionControlKind.RevertContinuation && prompt is not null ? ComposerSubmissionKind.Prompt : null };
             _sessionControl = operationId;
         }
 
@@ -255,7 +345,7 @@ public sealed class OpenCodeInteractionGate
             if (operationId == Guid.Empty || State.ControlUnknown is not { } protection || protection.OperationId != operationId
                 || protection.Kind is not (SessionControlKind.StageRevert or SessionControlKind.ClearRevert))
                 throw new InvalidOperationException("No unresolved revert to settle.");
-            State.ControlUnknown = null;
+            if (!TryResolveRetainedOperation(GetRetainedOperation()!)) throw new InvalidOperationException("No unresolved revert to settle.");
         }
 
         /// <summary>Explicit local acknowledgement of exactly one plugin operation. Not success/retry proof.</summary>
@@ -266,19 +356,19 @@ public sealed class OpenCodeInteractionGate
                 || _composerSubmission is not null || _sessionControl is not null
                 || State.ControlUnknown is not { } protection || protection.OperationId != operationId
                 || protection.Kind != kind || protection.TargetFingerprint != targetFingerprint) return false;
-            State.ControlUnknown = null;
-            return true;
+            return TryResolveRetainedOperation(GetRetainedOperation()!);
         }
 
         /// <summary>Atomic same-operation protection for enhanced prompt/command plus implicit revert effects.
         /// Caller already holds this lease and enters captured Source.TryExecute. No self-bypass flag.</summary>
-        public void BeginComposerContinuation(Guid operationId, ComposerSubmissionKind kind, string stageFingerprint)
+        public void BeginComposerContinuation(Guid operationId, ComposerSubmissionKind kind, string stageFingerprint, PromptSubmissionIdentity? prompt = null)
         {
             ValidateControl(operationId, SessionControlKind.RevertContinuation, stageFingerprint);
             if (kind is not (ComposerSubmissionKind.Prompt or ComposerSubmissionKind.Command)) throw new ArgumentOutOfRangeException(nameof(kind));
+            ValidatePrompt(prompt, kind == ComposerSubmissionKind.Prompt);
             if (!CanControlSession()) throw new InvalidOperationException("Session control protected.");
-            State.ControlUnknown = new(operationId, SessionControlKind.RevertContinuation, stageFingerprint);
-            State.ComposerUnknown = new(operationId, kind);
+            State.ControlUnknown = new(operationId, SessionControlKind.RevertContinuation, stageFingerprint) { Prompt = prompt, ContinuationKind = kind };
+            State.ComposerUnknown = new(operationId, kind) { Prompt = prompt };
             _sessionControl = _composerSubmission = operationId;
             _pairedContinuation = true;
         }
@@ -301,8 +391,23 @@ public sealed class OpenCodeInteractionGate
 
         private static void ValidateControl(Guid operationId, SessionControlKind kind, string fingerprint)
         {
-            ArgumentNullException.ThrowIfNull(fingerprint);
             if (operationId == Guid.Empty || !Enum.IsDefined(kind)) throw new ArgumentException("Invalid session control operation.");
+            ValidateFingerprint(fingerprint);
+        }
+
+        private static void ValidatePrompt(PromptSubmissionIdentity? prompt, bool permitted)
+        {
+            if (prompt is null) return;
+            if (!permitted || !prompt.MessageId.StartsWith("msg_", StringComparison.Ordinal)
+                || !NotificationArgumentCodec.IsValidRequestId(prompt.MessageId)) throw new ArgumentException("Invalid prompt identity.");
+            ValidateFingerprint(prompt.PayloadFingerprint);
+            if (prompt.TextFingerprint is not null) ValidateFingerprint(prompt.TextFingerprint);
+            if (prompt.Delivery is not (null or "steer" or "queue")) throw new ArgumentException("Invalid prompt delivery.");
+        }
+
+        private static void ValidateFingerprint(string fingerprint)
+        {
+            ArgumentNullException.ThrowIfNull(fingerprint);
             if (fingerprint.Length != 64) throw new ArgumentException("Expected SHA-256 target/stage fingerprint.", nameof(fingerprint));
             foreach (var ch in fingerprint) if (!Uri.IsHexDigit(ch)) throw new ArgumentException("Invalid fingerprint.", nameof(fingerprint));
         }

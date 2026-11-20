@@ -12,6 +12,7 @@ $arguments += Get-ChildItem "$($pack.FullName)/ref/net10.0/*.dll" | ForEach-Obje
 @(
  'OpenCodeAuthenticationMode.cs','OpenCodeClientOptions.cs','OpenCodeSocketTransport.cs','OpenCodeExceptions.cs','OpenCodeJson.cs','OpenCodeConstants.cs',
  'OpenCodeClient.cs','OpenCodeClient.Interactions.cs','OpenCodeClient.Agents.cs','OpenCodeClient.SessionControls.cs',
+ 'OpenCodeClient.Prompts.cs','OpenCodeClient.Attachments.cs','OpenCodeClient.Skills.cs','OpenCodeAttachment.cs','OpenCodeDtos.Commands.cs',
  'OpenCodeDtos.SessionControls.cs','OpenCodeDtos.Common.cs','OpenCodeDtos.Location.cs','OpenCodeDtos.Sessions.cs',
  'OpenCodeDtos.Messages.cs','OpenCodeDtos.Inbox.cs','OpenCodeDtos.Permissions.cs','OpenCodeDtos.Forms.cs','OpenCodeDtos.Agents.cs',
  'OpenCodeInstructionNotice.cs','OpenCodeInstructionSource.cs','OpenCodeClient.Projects.cs','OpenCodeDtos.Projects.cs','OpenCodeClient.ServerInfo.cs',

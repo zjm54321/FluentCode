@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Pages.OpenCode;
 using Microsoft.UI.Xaml.Controls;
@@ -57,6 +58,137 @@ public sealed partial class OpenCodePage
     {
         if (MessageBar.ActionButton is not Button button
             || Microsoft.UI.Xaml.Automation.AutomationProperties.GetAutomationId(button) != RollbackRereadAutomationId) return;
+        MessageBar.ActionButton = null;
+        MessageBar.IsOpen = false;
+    }
+
+    private const string OperationRereadAutomationId = "OpenCodeOperationReread";
+
+    partial void ShowOperationRecoveryNotice(string title, string message, Func<Task> reread)
+    {
+        ShowMessage(InfoBarSeverity.Warning, title, message);
+        if (!MessageBar.IsOpen || MessageBar.Title != title || MessageBar.Message != message) return;
+        var button = new Button { Content = OpenCodeOperationRecoveryCopy.RereadButton };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(button, OperationRereadAutomationId);
+        button.Click += async (_, _) =>
+        {
+            button.IsEnabled = false;
+            try { await reread(); } catch (Exception) { /* The read reports through its own notice. */ }
+            button.IsEnabled = true;
+        };
+        MessageBar.ActionButton = button;
+    }
+
+    partial void ShowPromptRecoveryNotice(string title, string message, Func<Task> reread, Func<Task<bool>> canResend, Func<Task> resend, Func<Task>? release)
+    {
+        ShowMessage(InfoBarSeverity.Warning, title, message);
+        if (!MessageBar.IsOpen || MessageBar.Title != title || MessageBar.Message != message) return;
+        var button = new Button { Content = OpenCodeOperationRecoveryCopy.PromptOptionsButton };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(button, OperationRereadAutomationId);
+        button.Click += async (_, _) =>
+        {
+            if (_nativeDialogPending || !_pageActive || _source is not { IsRevoked: false } source) return;
+            button.IsEnabled = false;
+            try
+            {
+                var available = await canResend();
+                using var lifetime = CreateOperationToken(source);
+                var dialog = new ContentDialog
+                {
+                    XamlRoot = XamlRoot, Title = title,
+                    Content = OpenCodeInteractionUi.StyledText(message + (available ? "" : "\n" + OpenCodeOperationRecoveryCopy.ChangedDraft), OpenCodeInteractionUi.BodyStyleKey),
+                    PrimaryButtonText = available ? OpenCodeOperationRecoveryCopy.ResendButton : "",
+                    SecondaryButtonText = OpenCodeOperationRecoveryCopy.RereadButton,
+                    CloseButtonText = OpenCodeOperationRecoveryCopy.CancelButton,
+                    DefaultButton = ContentDialogButton.Close,
+                    Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
+                };
+                var releaseChosen = false;
+                if (release is not null)
+                {
+                    var content = new StackPanel { Spacing = 8 };
+                    content.Children.Add((Microsoft.UI.Xaml.UIElement)dialog.Content);
+                    var releaseButton = new Button { Content = OpenCodeOperationRecoveryCopy.ReleaseButton };
+                    releaseButton.Click += (_, _) => { releaseChosen = true; dialog.Hide(); };
+                    content.Children.Add(releaseButton);
+                    dialog.Content = content;
+                }
+                _nativeDialogPending = true;
+                using var airspace = NativeUiAirspace.Begin(XamlRoot?.Content);
+                using var cancellation = lifetime.Token.Register(() => DispatcherQueue.TryEnqueue(() => dialog.Hide()));
+                ContentDialogResult choice;
+                try { choice = await dialog.ShowAsync(); }
+                finally { _nativeDialogPending = false; }
+                if (lifetime.IsCancellationRequested) return;
+                if (releaseChosen && release is not null) await release();
+                else if (choice == ContentDialogResult.Primary && available) await resend();
+                else if (choice == ContentDialogResult.Secondary) await reread();
+            }
+            catch (Exception) { /* State/owner failure preserves protection and never chooses another action. */ }
+            finally { button.IsEnabled = true; }
+        };
+        MessageBar.ActionButton = button;
+    }
+
+    partial void ShowUnknownOperationRecoveryNotice(string title, string message, Func<Task> reread, Func<Task>? release)
+    {
+        if (release is null) { ShowOperationRecoveryNotice(title, message, reread); return; }
+        ShowMessage(InfoBarSeverity.Warning, title, message);
+        if (!MessageBar.IsOpen || MessageBar.Title != title || MessageBar.Message != message) return;
+        var button = new Button { Content = OpenCodeOperationRecoveryCopy.OperationOptionsButton };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(button, OperationRereadAutomationId);
+        button.Click += async (_, _) =>
+        {
+            if (_nativeDialogPending || !_pageActive || _source is not { IsRevoked: false } source) return;
+            button.IsEnabled = false;
+            try
+            {
+                using var lifetime = CreateOperationToken(source);
+                var dialog = new ContentDialog
+                {
+                    XamlRoot = XamlRoot, Title = title,
+                    Content = OpenCodeInteractionUi.StyledText(message, OpenCodeInteractionUi.BodyStyleKey),
+                    PrimaryButtonText = OpenCodeOperationRecoveryCopy.ReleaseButton,
+                    SecondaryButtonText = OpenCodeOperationRecoveryCopy.RereadButton,
+                    CloseButtonText = OpenCodeOperationRecoveryCopy.CancelButton, DefaultButton = ContentDialogButton.Close,
+                    Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
+                };
+                _nativeDialogPending = true;
+                using var airspace = NativeUiAirspace.Begin(XamlRoot?.Content);
+                using var cancellation = lifetime.Token.Register(() => DispatcherQueue.TryEnqueue(() => dialog.Hide()));
+                ContentDialogResult choice;
+                try { choice = await dialog.ShowAsync(); } finally { _nativeDialogPending = false; }
+                if (lifetime.IsCancellationRequested) return;
+                if (choice == ContentDialogResult.Primary) await release();
+                else if (choice == ContentDialogResult.Secondary) await reread();
+            }
+            catch (Exception) { /* No confirmation means no release. */ }
+            finally { button.IsEnabled = true; }
+        };
+        MessageBar.ActionButton = button;
+    }
+
+    private async partial Task<bool> ConfirmOperationReleaseAsync(string risk, CancellationToken ct)
+    {
+        if (_nativeDialogPending || ct.IsCancellationRequested) return false;
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot, Title = OpenCodeOperationRecoveryCopy.ReleaseButton,
+            Content = OpenCodeInteractionUi.StyledText(risk, OpenCodeInteractionUi.BodyStyleKey),
+            PrimaryButtonText = OpenCodeOperationRecoveryCopy.ReleaseButton, CloseButtonText = OpenCodeOperationRecoveryCopy.CancelButton,
+            DefaultButton = ContentDialogButton.Close, Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
+        };
+        _nativeDialogPending = true;
+        using var airspace = NativeUiAirspace.Begin(XamlRoot?.Content);
+        using var cancellation = ct.Register(() => DispatcherQueue.TryEnqueue(() => dialog.Hide()));
+        try { return await dialog.ShowAsync() == ContentDialogResult.Primary && !ct.IsCancellationRequested; }
+        finally { _nativeDialogPending = false; }
+    }
+
+    partial void DismissOperationRecoveryNotice()
+    {
+        if (MessageBar.ActionButton is not Button button
+            || Microsoft.UI.Xaml.Automation.AutomationProperties.GetAutomationId(button) != OperationRereadAutomationId) return;
         MessageBar.ActionButton = null;
         MessageBar.IsOpen = false;
     }
