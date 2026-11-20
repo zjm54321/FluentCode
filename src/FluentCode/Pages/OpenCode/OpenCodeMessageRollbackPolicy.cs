@@ -112,13 +112,22 @@ internal static class OpenCodeRevertBarPresentation
 internal static partial class OpenCodeRollbackCopy
 {
     internal const string MenuUndo = "撤回这条及之后";
-    internal const string MenuUndoTooltip = "这条消息和它之后的内容都会撤回，AI 改动的文件会改回去（/undo）";
+    internal const string MenuUndoTooltip = "这条消息和它之后的内容都会撤回；可能改回文件时，先让你选择（/undo）";
     internal const string MenuUndoRunning = "停止运行并撤回";
-    internal const string MenuUndoRunningTooltip = "先停止当前运行，再撤回这条消息和它之后的内容，AI 改动的文件会改回去（/undo）";
+    internal const string MenuUndoRunningTooltip = "先选择是否改回文件，再停止当前运行并撤回这条消息和它之后的内容（/undo）";
     internal const string MenuRedo = "恢复已撤回的内容";
     internal const string MenuRedoTooltip = "已撤回的消息全部回到会话里，改回的文件也恢复（/redo）";
     internal const string MenuRedoRunning = "先停止运行";
     internal const string MenuActionPending = "另一操作进行中";
+
+    internal const string ConfirmationTitle = "撤回这条及之后？";
+    internal const string ConfirmationRestoreFiles = "撤回并改回文件";
+    internal const string ConfirmationKeepFiles = "只撤回消息";
+    internal const string ConfirmationCancel = "取消";
+    internal const string ConfirmationUnknown = "这条消息和它之后的内容会一起撤回。现在不知道会不会改回文件。";
+    internal const string ConfirmationFilesHeading = "可能改回的文件：";
+    internal const string ConfirmationKeepFilesNote = "选“只撤回消息”，文件保持现在的样子。";
+    internal static string ConfirmationFiles(int count) => "这条消息和它之后的内容会一起撤回，可能会改回 " + count + " 个文件。";
 
     internal const string BarNoCount = "已撤回这之后的内容";
     internal const string BarNoSnapshot = "这个目录没有文件快照，文件没有改回";

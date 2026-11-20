@@ -49,6 +49,10 @@ public sealed record SessionControlState(string SessionId, string Directory, Ses
 public sealed record SessionRevertFileEvidence(bool TailComplete, bool RunningOrUnfinished,
     ImmutableArray<string> CandidatePaths, bool PreviousStageKnown, ImmutableArray<string> PreviousStagePaths);
 
+/// <summary>Metadata only, read newest first for the withdrawal file plan; no text, attachments or patches are retained.</summary>
+public sealed record SessionRevertFileMessage(string MessageId, string Type, bool Completed, bool HasSnapshot, ImmutableArray<string> Files);
+public sealed record SessionRevertFilePage(ImmutableArray<SessionRevertFileMessage> Messages, string? NextCursor);
+
 public enum SessionRevertFileKnowledge { NoFiles, PossibleFiles, Unknown }
 public enum SessionRevertFileChoice { RestoreFiles, KeepFiles, Cancelled }
 
@@ -197,6 +201,43 @@ internal static class SessionControlJson
             }
         return new(id, part, snapshot, files.Count, Fingerprint(value)) { Files = files.ToImmutable() };
     }
+
+    internal static SessionRevertFilePage RevertFilePage(JsonElement root)
+    {
+        var data = Array(Required(root, "data"));
+        if (data.GetArrayLength() > 100) throw Invalid();
+        var messages = ImmutableArray.CreateBuilder<SessionRevertFileMessage>();
+        foreach (var row in data.EnumerateArray())
+        {
+            var id = Nonempty(Required(row, "id")); Id(id, "msg_");
+            var type = Nonempty(Required(row, "type"));
+            if (type is not (OpenCodeMessageTypes.AgentSwitched or OpenCodeMessageTypes.ModelSwitched
+                or OpenCodeMessageTypes.LocationSwitched or OpenCodeMessageTypes.User or OpenCodeMessageTypes.Synthetic
+                or OpenCodeMessageTypes.System or OpenCodeMessageTypes.Skill or OpenCodeMessageTypes.Shell
+                or OpenCodeMessageTypes.Assistant or OpenCodeMessageTypes.Compaction or OpenCodeMessageTypes.Idle)) throw Invalid();
+            bool completed = true, hasSnapshot = false;
+            var files = ImmutableArray.CreateBuilder<string>();
+            if (type == "assistant")
+            {
+                var time = Required(row, "time"); Number(Required(time, "created"));
+                completed = time.TryGetProperty("completed", out var end);
+                if (completed) Number(end);
+                if (row.TryGetProperty("snapshot", out var snapshot))
+                {
+                    Object(snapshot);
+                    hasSnapshot = snapshot.TryGetProperty("start", out var start);
+                    if (hasSnapshot) Nonempty(start);
+                    if (snapshot.TryGetProperty("files", out var paths))
+                        foreach (var path in Array(paths).EnumerateArray()) files.Add(Nonempty(path));
+                }
+            }
+            messages.Add(new(id, type, completed, hasSnapshot, files.ToImmutable()));
+        }
+        var cursor = Required(root, "cursor"); Object(cursor);
+        var next = cursor.TryGetProperty("next", out var nextValue) && nextValue.ValueKind != JsonValueKind.Null ? Nonempty(nextValue) : null;
+        return new(messages.ToImmutable(), next);
+    }
+
     internal static SessionControlState State(JsonElement root, string sessionId)
     {
         var value = Required(root, "data");

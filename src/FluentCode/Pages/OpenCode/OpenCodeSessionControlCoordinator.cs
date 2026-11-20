@@ -65,8 +65,11 @@ public sealed class SessionControlRecoveryReportedEventArgs(SessionControlOrigin
 /// <param name="StopFirst">The session is running as far as the Page knows: interrupt and wait for idle before the stage.</param>
 /// <param name="StopIfBusy">When the server says "busy" to a stage that was sent without a stop, stop and stage once
 /// more (the TUI's <c>/undo</c> always stops; a message menu only stops a run its label announced).</param>
-public sealed record SessionRevertRequest(SessionControlKind Kind, string? MessageId = null, bool StopFirst = false, bool StopIfBusy = false);
-public enum SessionRevertStatus { Done, NotDone, Unknown, OriginLost }
+public sealed record SessionRevertRequest(SessionControlKind Kind, string? MessageId = null, bool StopFirst = false, bool StopIfBusy = false)
+{
+    internal bool RestoreFiles { get; init; } = true;
+}
+public enum SessionRevertStatus { Done, NotDone, Unknown, OriginLost, Cancelled }
 /// <summary>Why a 撤回 / 恢复 did not happen. Every value is a row of the notice table; none of them leaves a lock.</summary>
 public enum SessionRevertCause
 {
@@ -75,6 +78,8 @@ public enum SessionRevertCause
     Protected,
     /// <summary>User prompts wait in the inbox. The next send would delete them and a 恢复 would start them.</summary>
     Queued,
+    /// <summary>The chosen files:false path is no longer known to preserve files. Nothing is staged.</summary>
+    CannotKeepFiles,
     /// <summary>The server said the session runs.</summary>
     Busy,
     SessionNotFound, MessageNotFound, Unauthorized,
@@ -300,6 +305,8 @@ public sealed class OpenCodeSessionControlCoordinator
 
     /// <summary>How long the state read that settles a missing reply may take. It is not tied to the Page's token.</summary>
     public static readonly TimeSpan SettlementReadBound = TimeSpan.FromSeconds(10);
+    public static readonly TimeSpan RevertFileReadBound = TimeSpan.FromSeconds(10);
+    public const int RevertFilePageBudget = 4;
 
     /// <summary>The explicit re-read and next-message-read route. A stale/wrong-kind snapshot sends nothing;
     /// a fresh readable observation settles exactly that operation, independent of the page that started it.</summary>
@@ -321,15 +328,18 @@ public sealed class OpenCodeSessionControlCoordinator
     }
 
     /// <summary>
-    /// 撤回 / 恢复, as the TUI does them: the server needs a message id and a session that is not running, and that
-    /// is all that is checked. One lease is held from the first read to the settlement, and one protection covers
-    /// the stop and the stage. No request that may have reached the server is sent a second time: a missing, late or
+    /// Withdraw directly only when fresh snapshot metadata proves no file restoration; otherwise ask before stopping
+    /// or staging. One lease is held across reads, the choice, and settlement; one protection covers the stop and
+    /// the stage. No request that may have reached the server is sent a second time: a missing, late or
     /// unreadable reply is answered by reading the session's <c>revert</c> field, and the protection is released as
     /// soon as that read has answered. <paramref name="owns"/> is the Page's operation owner (source, session, tab);
     /// it gates every start but not the settlement of the gate.
+    /// <paramref name="chooseFiles"/> runs only when files may change or are unknown. It must marshal its dialog to
+    /// the owning UI thread. An absent callback or cancellation sends no mutation. 恢复 never calls it.
     /// </summary>
     public async Task<SessionRevertResult> RevertAsync(SessionControlOrigin origin, SessionRevertRequest request,
-        Guid operationId, Func<SessionControlOrigin, bool> owns, CancellationToken ct = default)
+        Guid operationId, Func<SessionControlOrigin, bool> owns, CancellationToken ct = default,
+        Func<SessionRevertFileDecision, CancellationToken, Task<SessionRevertFileChoice>>? chooseFiles = null)
     {
         ArgumentNullException.ThrowIfNull(origin); ArgumentNullException.ThrowIfNull(request); ArgumentNullException.ThrowIfNull(owns);
         bool stage = request.Kind == SessionControlKind.StageRevert;
@@ -369,14 +379,14 @@ public sealed class OpenCodeSessionControlCoordinator
                 if (!begun)
                 {
                     if (!lease.CanControlSession()) throw new InvalidOperationException("Session control protected.");
-                    lease.BeginSessionControl(operationId, request.Kind, RevertFingerprint(origin.SessionId, request.Kind, request.MessageId));
+                    lease.BeginSessionControl(operationId, request.Kind, RevertFingerprint(origin.SessionId, request.Kind, request.MessageId, request.RestoreFiles));
                     begun = true;
                 }
                 send();
             });
             if (stage)
             {
-                // The one preflight read. Prompts that wait in the queue are deleted by the send that makes this
+                // Prompts that wait in the queue are deleted by the send that makes this
                 // revert final, and started by a 恢复; neither may happen without a word, so the act is refused
                 // here, before anything is stopped.
                 int queued;
@@ -389,6 +399,36 @@ public sealed class OpenCodeSessionControlCoordinator
                 catch (Exception e) when (e is OpenCodeException or System.Net.Http.HttpRequestException) { return NotDone(SessionRevertCause.Transport); }
                 if (queued != 0) return NotDone(SessionRevertCause.Queued, queued: queued);
             }
+
+            SessionRevertFileDecision? fileDecision = null;
+            async Task<SessionRevertResult?> ChooseFilesAsync(bool running)
+            {
+                fileDecision = await ReadRevertFilesAsync(origin, request.MessageId!, running, client, owns, linked.Token).ConfigureAwait(false);
+                if (!Fence(origin, owns, linked.Token, () => { })) throw new Lost();
+                var choice = !fileDecision.RequiresConfirmation ? SessionRevertFileChoice.RestoreFiles
+                    : chooseFiles is null ? SessionRevertFileChoice.Cancelled
+                    : await chooseFiles(fileDecision, linked.Token).ConfigureAwait(false);
+                if (!Fence(origin, owns, linked.Token, () => { })) throw new Lost();
+                if (choice == SessionRevertFileChoice.Cancelled || fileDecision.RequiresConfirmation && !fileDecision.Choices.Contains(choice))
+                {
+                    Settle(NotificationInteractionStatus.Failed);
+                    return new(operationId, SessionRevertStatus.Cancelled, SessionRevertCause.None, null, false, stopped);
+                }
+                request = request with { RestoreFiles = choice != SessionRevertFileChoice.KeepFiles };
+                return null;
+            }
+            async Task<SessionRevertResult?> CheckKeepFilesAsync()
+            {
+                try
+                {
+                    var state = await Read(origin, owns, linked.Token, () => client.GetSessionControlStateAsync(origin.SessionId, linked.Token)).ConfigureAwait(false);
+                    if (state.Revert is null || state.Revert.FileCount == 0) return null;
+                }
+                catch (Exception e) when (e is OpenCodeException or System.Net.Http.HttpRequestException) { }
+                Settle(NotificationInteractionStatus.Failed);
+                return NotDone(SessionRevertCause.CannotKeepFiles);
+            }
+            if (stage && await ChooseFilesAsync(request.StopFirst).ConfigureAwait(false) is { } cancelled) return cancelled;
 
             // Interrupt, then wait until the server runs nothing. Neither is a revert: when one of them fails, no
             // revert request has been sent, so the protection is released and the notice says what happened to the run.
@@ -427,6 +467,7 @@ public sealed class OpenCodeSessionControlCoordinator
             bool afterStop = false;
             if (stage && request.StopFirst)
             {
+                if (!request.RestoreFiles && await CheckKeepFilesAsync().ConfigureAwait(false) is { } cannotKeep) return cannotKeep;
                 if (await StopAsync().ConfigureAwait(false) is { } failed) return failed;
                 afterStop = true;
             }
@@ -438,7 +479,11 @@ public sealed class OpenCodeSessionControlCoordinator
                 try
                 {
                     SessionControlRevert? accepted = null;
-                    if (stage) accepted = await client.StageRevertGuardedAsync(origin.SessionId, request.MessageId!, Send, sentLifetime).ConfigureAwait(false);
+                    if (stage)
+                    {
+                        if (!request.RestoreFiles && await CheckKeepFilesAsync().ConfigureAwait(false) is { } cannotKeep) return cannotKeep;
+                        accepted = await client.StageRevertGuardedAsync(origin.SessionId, request.MessageId!, request.RestoreFiles, Send, sentLifetime).ConfigureAwait(false);
+                    }
                     else await client.ClearRevertGuardedAsync(origin.SessionId, Send, sentLifetime).ConfigureAwait(false);
                     Settle(NotificationInteractionStatus.Succeeded);
                     return new(operationId, SessionRevertStatus.Done, SessionRevertCause.None, accepted, true, stopped);
@@ -449,6 +494,12 @@ public sealed class OpenCodeSessionControlCoordinator
                     // The server looked and refused before it changed anything: a plain answer, never an unknown.
                     if (e.Kind == SessionControlErrorKind.SessionBusy && stage && !afterStop && request.StopIfBusy)
                     {
+                        Settle(NotificationInteractionStatus.Failed); // The refused stage had no effect.
+                        // A run the page had not seen can change more files than the idle preview. Ask before stopping it;
+                        // a choice already made on unknown/running evidence covers that same uncertainty, so do not ask twice.
+                        if (fileDecision?.Knowledge != SessionRevertFileKnowledge.Unknown
+                            && await ChooseFilesAsync(running: true).ConfigureAwait(false) is { } cancelledWhileBusy) return cancelledWhileBusy;
+                        if (!request.RestoreFiles && await CheckKeepFilesAsync().ConfigureAwait(false) is { } cannotKeep) return cannotKeep;
                         if (await StopAsync().ConfigureAwait(false) is { } failed) return failed;
                         afterStop = true;
                         continue; // The refused stage did not happen, so this is not a second send of it.
@@ -484,6 +535,47 @@ public sealed class OpenCodeSessionControlCoordinator
         catch (Lost) { Settle(NotificationInteractionStatus.Failed); return new(operationId, SessionRevertStatus.OriginLost, SessionRevertCause.None, null, false, stopped); }
         catch (OperationCanceledException) { Settle(NotificationInteractionStatus.Failed); return new(operationId, SessionRevertStatus.OriginLost, SessionRevertCause.None, null, false, stopped); }
         finally { lease?.Dispose(); }
+    }
+
+    private static async Task<SessionRevertFileDecision> ReadRevertFilesAsync(SessionControlOrigin origin, string messageId,
+        bool running, OpenCodeClient client, Func<SessionControlOrigin, bool> owns, CancellationToken ct)
+    {
+        using var bound = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        bound.CancelAfter(RevertFileReadBound);
+        bool previousKnown = false, unfinished = running;
+        var previous = ImmutableArray<string>.Empty;
+        var candidates = new HashSet<string>(StringComparer.Ordinal);
+        SessionRevertFileDecision Decide(bool complete) => SessionRevertFilePolicy.Evaluate(new(complete, unfinished,
+            candidates.ToImmutableArray(), previousKnown, previous));
+        try
+        {
+            var state = await Read(origin, owns, bound.Token, () => client.GetSessionControlStateAsync(origin.SessionId, bound.Token)).ConfigureAwait(false);
+            previousKnown = true;
+            previous = state.Revert is null ? ImmutableArray<string>.Empty : state.Revert.Files.Select(file => file.Path).ToImmutableArray();
+            // Nothing read before an announced stop proves the final file list. Do not load a transcript only to discard it.
+            if (running) return Decide(complete: false);
+            var seenMessages = new HashSet<string>(StringComparer.Ordinal);
+            var seenCursors = new HashSet<string>(StringComparer.Ordinal);
+            string? cursor = null;
+            for (var pageNumber = 0; pageNumber < RevertFilePageBudget; pageNumber++)
+            {
+                var page = await Read(origin, owns, bound.Token, () => client.GetRevertFilePageAsync(origin.SessionId, cursor, bound.Token)).ConfigureAwait(false);
+                foreach (var message in page.Messages)
+                {
+                    if (!seenMessages.Add(message.MessageId)) return Decide(complete: false);
+                    if (message.MessageId == messageId) return Decide(complete: message.Type == "user");
+                    if (message.Type != "assistant") continue;
+                    unfinished |= !message.Completed;
+                    if (message.HasSnapshot) candidates.UnionWith(message.Files);
+                }
+                if (page.Messages.IsEmpty || page.NextCursor is null || !seenCursors.Add(page.NextCursor)) return Decide(complete: false);
+                cursor = page.NextCursor;
+            }
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
+        catch (Lost) when (bound.IsCancellationRequested && !ct.IsCancellationRequested) { }
+        catch (Exception e) when (e is OpenCodeException or System.Net.Http.HttpRequestException) { }
+        return Decide(complete: false);
     }
 
     /// <summary>The action behind "结果未知 · 重新读取": one read of the session state, no request that changes anything.
@@ -545,16 +637,18 @@ public sealed class OpenCodeSessionControlCoordinator
             : new(pending.OperationId, SessionRevertStatus.NotDone, pending.Cause, state.Revert, true, pending.Stopped, pending.HttpStatus);
     }
 
-    private static string RevertFingerprint(string sessionId, SessionControlKind kind, string? messageId)
-        => SessionControlJson.Hash(new { SessionId = sessionId, kind = kind.ToString(), MessageId = messageId });
+    private static string RevertFingerprint(string sessionId, SessionControlKind kind, string? messageId, bool restoreFiles = true)
+        => restoreFiles ? SessionControlJson.Hash(new { SessionId = sessionId, kind = kind.ToString(), MessageId = messageId })
+            : SessionControlJson.Hash(new { SessionId = sessionId, kind = kind.ToString(), MessageId = messageId, files = false });
 
     /// <summary>A stage happened when the session is staged at exactly that message; a clear when no stage is left.
     /// When the message is not known (an act found retained in the gate), the fingerprint it was begun under decides.</summary>
     private static bool Happened(SessionRevertRequest request, string? fingerprint, SessionControlState state)
         => request.Kind != SessionControlKind.StageRevert ? state.Revert is null
-            : request.MessageId is { } target ? state.Revert?.MessageId == target
+            : request.MessageId is { } target ? state.Revert is { } current && current.MessageId == target && (request.RestoreFiles || current.FileCount == 0)
             : state.Revert is { } staged && fingerprint is not null
-                && string.Equals(RevertFingerprint(state.SessionId, request.Kind, staged.MessageId), fingerprint, StringComparison.Ordinal);
+                && (string.Equals(RevertFingerprint(state.SessionId, request.Kind, staged.MessageId), fingerprint, StringComparison.Ordinal)
+                    || staged.FileCount == 0 && string.Equals(RevertFingerprint(state.SessionId, request.Kind, staged.MessageId, false), fingerprint, StringComparison.Ordinal));
 
     private static async Task<SessionControlState?> ReadStateForSettlementAsync(SessionControlOrigin origin, OpenCodeClient client)
     {

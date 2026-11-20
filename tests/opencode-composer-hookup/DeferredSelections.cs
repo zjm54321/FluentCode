@@ -287,13 +287,12 @@ internal static class DeferredSelectionTests
         }
         using (var f = new NativeTests.Fixture())
         {
-            // r29-u: 撤回 is not behind those reads any more. The server needs a message and an idle session; the one
-            // read before the request is the queue (prompts waiting there would be lost or started without a word).
+            // 撤回 does not use the five execution guards. Queue and file evidence are read; a files-free tail is direct.
             var result = await new OpenCodeSessionControlCoordinator(OpenCodeInteractionGate.Shared).RevertAsync(
                 new(f.Source, f.Source.Revision, "ses_test", 1), new(SessionControlKind.StageRevert, "msg_newer"), Guid.NewGuid(), _ => true);
             Program.Check(result.Status == SessionRevertStatus.Done
-                && f.Http.Calls.SequenceEqual(new[] { "GET /api/session/ses_test/inbox", "POST /api/session/ses_test/revert/stage" }),
-                "撤回 costs one queue read and one request, with no history, permission, question or activity read: " + string.Join(" ", f.Http.Calls));
+                && f.Http.Calls.SequenceEqual(new[] { "GET /api/session/ses_test/inbox", "GET /api/session/ses_test", "GET /api/session/ses_test/message", "POST /api/session/ses_test/revert/stage" }),
+                "撤回 reads queue and file evidence, not permission, question or activity: " + string.Join(" ", f.Http.Calls));
         }
     }
 
