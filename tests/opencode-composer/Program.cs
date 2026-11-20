@@ -5,6 +5,8 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Pages.OpenCode;
@@ -33,19 +35,33 @@ internal static partial class Program
             Task.FromResult(ControlState(r.RequestUri!.Segments.Last()));
         internal string? LastBody;
         internal string? LastPath;
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Paths.Enqueue(request.Method + " " + request.RequestUri!.AbsolutePath);
             if (request.Method == HttpMethod.Get) Gets++; else Posts++;
             LastPath = request.RequestUri!.AbsolutePath;
             LastBody = request.Content?.ReadAsStringAsync(ct).GetAwaiter().GetResult();
+            var sentBody = LastBody;
             if (request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath.StartsWith("/api/session/", StringComparison.Ordinal)
                 && request.RequestUri.Segments.Length == 4)
             {
                 StateReads++;
-                return ReadState(request, ct);
+                return await ReadState(request, ct);
             }
-            return Send(request, ct);
+            var response = await Send(request, ct);
+            if (request.Method == HttpMethod.Post && request.RequestUri!.AbsolutePath.EndsWith("/prompt", StringComparison.Ordinal)
+                && response.IsSuccessStatusCode && response.Content is StringContent)
+            {
+                var raw = await response.Content.ReadAsStringAsync(ct);
+                if (raw == Receipt)
+                {
+                    var body = JsonNode.Parse(sentBody!)!; var reply = JsonNode.Parse(raw)!;
+                    reply["data"]!["id"] = body["id"]!.DeepClone();
+                    reply["data"]!["payload"]!["text"] = body["text"]!.DeepClone();
+                    response.Content = new StringContent(reply.ToJsonString(), Encoding.UTF8, "application/json");
+                }
+            }
+            return response;
         }
     }
     private sealed class Fixture : IDisposable
@@ -120,6 +136,7 @@ internal static partial class Program
         DocumentProtocol();
         await Ownership();
         await Outcomes();
+        await PromptRecovery();
         await FilesAndDraft();
         await BrowserCaptures();
         await ClipboardAttachments();
@@ -373,7 +390,7 @@ internal static partial class Program
             f.Text("/review is literal");
             await f.File();
             var outcome = await f.SubmitAsync(f.Core.Snapshot.Token, () => true);
-            Check(outcome is OpenCodeComposerSubmitOutcome.PromptAccepted p && p.Receipt.Id == "msg_real", "real prompt receipt surfaced");
+            Check(outcome is OpenCodeComposerSubmitOutcome.PromptAccepted p && p.Receipt.Id == JsonDocument.Parse(f.Handler.LastBody!).RootElement.GetProperty("id").GetString(), "echoed client prompt ID is surfaced, not a fixed server-generated ID");
             Check(f.Handler.LastPath!.EndsWith("/prompt", StringComparison.Ordinal) && f.Handler.LastBody!.Contains("/review is literal"), "unselected slash text remains literal prompt");
             Check(await f.Protection() is null && !f.Core.Snapshot.HasDraft, "prompt accepted settles and clears");
         }
@@ -511,7 +528,7 @@ internal static partial class Program
         {
             // Retained old text-only API remains completely outside new composer protection policy.
             var receipt = await f.Client.SendPromptAsync("ses_test", "legacy", default);
-            Check(receipt.Id == "msg_real" && await f.Protection() is null, "legacy plain prompt creates no composer protection");
+            Check(receipt.Id == JsonDocument.Parse(f.Handler.LastBody!).RootElement.GetProperty("id").GetString() && await f.Protection() is null, "legacy plain prompt carries the echoed client id and creates no composer protection");
             using var lease = await f.Gate.EnterAsync(f.Source.Identity, "ses_test");
             lease.BeginMutation("permission_pending", NotificationNavigationKind.Permission);
             lease.CompleteMutation(NotificationInteractionStatus.OutcomeUnknown);

@@ -24,6 +24,7 @@ $arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enabl
 $arguments += Get-ChildItem (Join-Path $pack.FullName 'ref/net10.0/*.dll') | ForEach-Object { '/reference:"' + $_.FullName + '"' }
 $sources = @(Get-ChildItem "$repo/src/FluentCode/Services/OpenCode/*.cs" | Where-Object Name -NE 'OpenCodePairingService.cs')
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerController.BrowserAttachments.cs"
+$sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerController.PromptRecovery.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerDocument.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerCharTriggers.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeAgentMentionScope.cs"
@@ -45,6 +46,7 @@ $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerActivi
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeHomeProjection.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeModelPresentation.cs"
 $sources += Get-Item (Join-Path $PSScriptRoot 'ComposerActivity.cs')
+$sources += Get-Item (Join-Path $PSScriptRoot 'PromptRecovery.cs')
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCodePage.AgentIntegration.cs"
 $sources += Get-Item "$repo/src/FluentCode/Services/NativeUi/NativeUiHostContracts.cs"
 foreach ($name in @('NativeUiAssistantRequestedEventArgs.cs', 'NativeUiBrowserRequestedEventArgs.cs')) {

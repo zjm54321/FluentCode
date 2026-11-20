@@ -8,7 +8,11 @@ namespace FluentCode.Services.Notifications;
 public sealed record AgentSwitchProtection(Guid OperationId, string TargetAgentId);
 public enum ComposerSubmissionKind { Prompt, Command }
 /// <summary>Opaque admission ID and exact transmitted-content hash; no draft or attachment bytes are retained.</summary>
-public sealed record PromptSubmissionIdentity(string MessageId, string PayloadFingerprint);
+public sealed record PromptSubmissionIdentity(string MessageId, string PayloadFingerprint)
+{
+    public string? TextFingerprint { get; init; }
+    public string? Delivery { get; init; }
+}
 public sealed record ComposerSubmissionProtection(Guid OperationId, ComposerSubmissionKind Kind)
 {
     public PromptSubmissionIdentity? Prompt { get; init; }
@@ -241,6 +245,37 @@ public sealed class OpenCodeInteractionGate
             && _sessionControl is null && State.SessionUnknown is null && State.AgentSwitchUnknown is null
             && State.ComposerUnknown is null && State.ControlUnknown is null;
 
+        /// <summary>User-started resend of the identical prompt, not a general self-bypass. Other refusal rules remain.</summary>
+        public bool CanBeginPromptResend(RetainedSessionOperation operation, PromptSubmissionIdentity prompt)
+        {
+            if (_mutation is not null || _agentSwitch is not null || _composerSubmission is not null || _sessionControl is not null
+                || State.SessionUnknown is not null || State.AgentSwitchUnknown is not null || GetRetainedOperation() != operation
+                || operation.OperationId == Guid.Empty || operation.Prompt != prompt || prompt.TextFingerprint is null
+                || operation.Composer is { Kind: not ComposerSubmissionKind.Prompt }
+                || operation.Control is { Kind: not SessionControlKind.RevertContinuation }) return false;
+            if (operation.Control is not null)
+                foreach (var status in State.Results.Values) if (status == NotificationInteractionStatus.OutcomeUnknown) return false;
+            return true;
+        }
+
+        public bool TryBeginPromptResend(RetainedSessionOperation operation, PromptSubmissionIdentity prompt)
+        {
+            if (!CanBeginPromptResend(operation, prompt)) return false;
+            _composerSubmission = operation.Composer is null ? null : operation.OperationId;
+            _sessionControl = operation.Control is null ? null : operation.OperationId;
+            _pairedContinuation = operation.Composer is not null && operation.Control is not null;
+            return true;
+        }
+
+        /// <summary>A 409 invalidates this admission ID. A remaining continuation keeps its exact protection, without a resend identity.</summary>
+        public void InvalidatePromptIdentity(Guid operationId)
+        {
+            if (State.ComposerUnknown is { } composer && composer.OperationId == operationId)
+                State.ComposerUnknown = composer with { Prompt = null };
+            if (State.ControlUnknown is { } control && control.OperationId == operationId)
+                State.ControlUnknown = control with { Prompt = null };
+        }
+
         public void BeginComposerSubmission(Guid operationId, ComposerSubmissionKind kind, PromptSubmissionIdentity? prompt = null)
         {
             if (operationId == Guid.Empty) throw new ArgumentException("Operation ID must not be empty.", nameof(operationId));
@@ -364,6 +399,8 @@ public sealed class OpenCodeInteractionGate
             if (!permitted || !prompt.MessageId.StartsWith("msg_", StringComparison.Ordinal)
                 || !NotificationArgumentCodec.IsValidRequestId(prompt.MessageId)) throw new ArgumentException("Invalid prompt identity.");
             ValidateFingerprint(prompt.PayloadFingerprint);
+            if (prompt.TextFingerprint is not null) ValidateFingerprint(prompt.TextFingerprint);
+            if (prompt.Delivery is not (null or "steer" or "queue")) throw new ArgumentException("Invalid prompt delivery.");
         }
 
         private static void ValidateFingerprint(string fingerprint)

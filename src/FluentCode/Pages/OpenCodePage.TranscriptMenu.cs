@@ -78,6 +78,46 @@ public sealed partial class OpenCodePage
         MessageBar.ActionButton = button;
     }
 
+    partial void ShowPromptRecoveryNotice(string title, string message, Func<Task> reread, Func<Task<bool>> canResend, Func<Task> resend)
+    {
+        ShowMessage(InfoBarSeverity.Warning, title, message);
+        if (!MessageBar.IsOpen || MessageBar.Title != title || MessageBar.Message != message) return;
+        var button = new Button { Content = OpenCodeOperationRecoveryCopy.PromptOptionsButton };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(button, OperationRereadAutomationId);
+        button.Click += async (_, _) =>
+        {
+            if (_nativeDialogPending || !_pageActive || _source is not { IsRevoked: false } source) return;
+            button.IsEnabled = false;
+            try
+            {
+                var available = await canResend();
+                using var lifetime = CreateOperationToken(source);
+                var dialog = new ContentDialog
+                {
+                    XamlRoot = XamlRoot, Title = title,
+                    Content = OpenCodeInteractionUi.StyledText(message + (available ? "" : "\n" + OpenCodeOperationRecoveryCopy.ChangedDraft), OpenCodeInteractionUi.BodyStyleKey),
+                    PrimaryButtonText = available ? OpenCodeOperationRecoveryCopy.ResendButton : "",
+                    SecondaryButtonText = OpenCodeOperationRecoveryCopy.RereadButton,
+                    CloseButtonText = OpenCodeOperationRecoveryCopy.CancelButton,
+                    DefaultButton = ContentDialogButton.Close,
+                    Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
+                };
+                _nativeDialogPending = true;
+                using var airspace = NativeUiAirspace.Begin(XamlRoot?.Content);
+                using var cancellation = lifetime.Token.Register(() => DispatcherQueue.TryEnqueue(() => dialog.Hide()));
+                ContentDialogResult choice;
+                try { choice = await dialog.ShowAsync(); }
+                finally { _nativeDialogPending = false; }
+                if (lifetime.IsCancellationRequested) return;
+                if (choice == ContentDialogResult.Primary && available) await resend();
+                else if (choice == ContentDialogResult.Secondary) await reread();
+            }
+            catch (Exception) { /* State/owner failure preserves protection and never chooses another action. */ }
+            finally { button.IsEnabled = true; }
+        };
+        MessageBar.ActionButton = button;
+    }
+
     partial void DismissOperationRecoveryNotice()
     {
         if (MessageBar.ActionButton is not Button button

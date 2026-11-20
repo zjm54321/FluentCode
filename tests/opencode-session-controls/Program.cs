@@ -1374,7 +1374,11 @@ internal sealed class Server : HttpMessageHandler
                 return Json(200, "{\"data\":" + Stage + "}");
             }
             if (uri.AbsolutePath.EndsWith("/prompt"))
-                return Json(200, "{\"data\":{\"id\":\"inb_test\",\"sessionID\":\"ses_control\",\"type\":\"user\",\"payload\":{\"text\":\"continue\"}}}");
+            {
+                using var body = JsonDocument.Parse(LastBody);
+                return Json(200, JsonSerializer.Serialize(new { data = new { id = body.RootElement.GetProperty("id").GetString(),
+                    sessionID = "ses_control", type = "user", payload = new { text = body.RootElement.GetProperty("text").GetString() } } }));
+            }
             if (uri.AbsolutePath.EndsWith("/revert")) Stage = null;
             if (uri.AbsolutePath.EndsWith("/model")) { using var body = JsonDocument.Parse(LastBody); Model = body.RootElement.GetProperty("model").GetRawText(); }
             return Json(204, "");

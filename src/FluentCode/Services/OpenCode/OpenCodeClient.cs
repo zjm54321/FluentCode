@@ -214,23 +214,20 @@ public sealed partial class OpenCodeClient : IDisposable
 
     /// <summary>
     /// POST api/session/{sessionID}/prompt：持久接纳一条会话输入并排程执行。
-    /// 已核实请求体仅发送 { text }；响应为 { data: Session.Inbox.User }。
+    /// 请求体发送 text 和客户端 id；响应为 { data: Session.Inbox.User }，id 与文本必须一致。
     /// 该成功仅表示“已被接受并排程”，不代表助手已完成——不要据此推断成功。
     /// </summary>
     /// <param name="sessionId">会话 id（模式 ^ses；客户端做非空校验并做路径编码）。</param>
     /// <param name="text">提示文本（必填，可为空字符串）。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>接纳回执（含 inbox 条目 id，可用于在 inbox 中跟踪是否仍待投递）。</returns>
-    public async Task<OpenCodeInboxUser> SendPromptAsync(string sessionId, string text, CancellationToken cancellationToken)
+    public async Task<OpenCodeInboxUser> SendPromptAsync(string sessionId, string text, CancellationToken cancellationToken, string? messageId = null)
     {
         ValidateSessionId(sessionId);
         ArgumentNullException.ThrowIfNull(text);
 
-        var endpoint = "api/session/" + Uri.EscapeDataString(sessionId) + "/prompt";
-
-        using var content = CreateJsonContent(BuildPromptBody(text));
-        using var document = await SendForJsonAsync(HttpMethod.Post, endpoint, query: null, content: content, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return ParsePromptReceipt(document, sessionId);
+        return await SendPromptGuardedAsync(sessionId, text, null, action => { action(); return true; },
+            cancellationToken, messageId: messageId).ConfigureAwait(false);
     }
 
     /// <summary>

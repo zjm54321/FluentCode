@@ -42,7 +42,7 @@ internal static partial class Program
                     Check(finalize() == OpenCodeComposerDraftFinalization.Cleared && finalize() == OpenCodeComposerDraftFinalization.AlreadyFinalized,
                         "legacy plain/bound-text uses existing single-use clear capability");
                 });
-            Check(receipt.Id == "msg_real" && !f.Core.Snapshot.HasDraft && eventsOutsideLocks && f.Handler.Posts == 1 && await f.Protection() is null,
+            Check(receipt.Id!.StartsWith("msg_", StringComparison.Ordinal) && !f.Core.Snapshot.HasDraft && eventsOutsideLocks && f.Handler.Posts == 1 && await f.Protection() is null,
                 "legacy receipt remains accepted; clear publishes outside source/controller locks without extra HTTP/protection");
         }
         using (var f = new Fixture())
@@ -83,7 +83,7 @@ internal static partial class Program
                 "real Source.TryExecute rejects clear in committed-revocation/cancellation gap");
             return Task.CompletedTask;
         });
-        Check(receipt.Id == "msg_real" && f.Core.Snapshot.Text == "accepted before revoke" && f.Handler.Posts == 1 && await f.Protection() is null,
+        Check(receipt.Id!.StartsWith("msg_", StringComparison.Ordinal) && f.Core.Snapshot.Text == "accepted before revoke" && f.Handler.Posts == 1 && await f.Protection() is null,
             "revoked legacy clear returns normally, retains input and does not manufacture send failure/protection/HTTP");
     }
 

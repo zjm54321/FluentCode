@@ -222,7 +222,7 @@ internal static partial class Program
         Check(basis.Contexts.Count == 2 && f.Core.Snapshot.IsBoundDraft, "mention draft binds to source and captures both typed identities");
         var submitted = await f.Client.SendPromptGuardedAsync("ses_test", basis.Text, null, send => { send(); return true; }, CancellationToken.None, contexts: basis.Contexts);
         using var body = System.Text.Json.JsonDocument.Parse(f.Handler.LastBody!);
-        Check(submitted.Id == "msg_real"
+        Check(submitted.Id == body.RootElement.GetProperty("id").GetString()
             && body.RootElement.GetProperty("agents")[0].GetProperty("name").GetString() == "explorer"
             && body.RootElement.GetProperty("skills")[0].GetProperty("id").GetString() == "review"
             && body.RootElement.GetProperty("agents")[0].GetProperty("mention").GetProperty("start").GetInt32() == 8

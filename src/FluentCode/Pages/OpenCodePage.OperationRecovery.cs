@@ -21,8 +21,13 @@ public sealed partial class OpenCodePage
     {
         if (!_pageActive || sessionId != _selectedSessionId || _source is not { IsRevoked: false } source
             || _nativeActionOwner is not null || _isSending || _operationRecoveryRead is { IsCompleted: false }) return;
-        if (!OpenCodeInteractionGate.Shared.TryPeekRetainedOperation(source.Identity, sessionId, out var operation)
-            || operation is null || !OpenCodeOperationRecovery.CanRead(operation)) return;
+        if (!OpenCodeInteractionGate.Shared.TryPeekRetainedOperation(source.Identity, sessionId, out var operation)) return;
+        if (operation is null && _composerBinding is { } binding && _composerController?.GetPendingUnprotectedPrompt(binding) is { } plain)
+        {
+            _operationRecoveryRead = RereadUnprotectedPromptAsync(new(source, _sourceRevision, sessionId, ++_nativeActionSequence), plain);
+            return;
+        }
+        if (operation is null || !OpenCodeOperationRecovery.CanRead(operation)) return;
         _operationRecoveryRead = RereadSessionOperationAsync(new(source, _sourceRevision, sessionId, ++_nativeActionSequence), operation, automatic: true);
     }
 
@@ -40,7 +45,18 @@ public sealed partial class OpenCodePage
             && (!_liveSessionStatuses.TryGetValue(origin.SessionId, out var live) || live.Version <= version))
             _liveSessionStatuses[origin.SessionId] = (result.Status == OpenCodeOperationRecoveryStatus.NotMatched, ++_liveStatusVersion);
         var (title, body) = OpenCodeOperationRecoveryCopy.Notice(result);
-        if (result.ProtectionRetained)
+        if (OpenCodeOperationRecovery.IsPrompt(result.Operation)
+            && result.Status is OpenCodeOperationRecoveryStatus.Unconfirmed or OpenCodeOperationRecoveryStatus.ReadFailed)
+        {
+            _operationUnknownShown = (result.Operation.OperationId, _sessionGeneration);
+            Func<Task> reread = () => result.ProtectionRetained
+                ? RereadSessionOperationAsync(origin, result.Operation) : RereadUnprotectedPromptAsync(origin, result.Operation);
+            if (result.ProtectionRetained)
+                ShowPromptRecoveryNotice(title, body, reread, () => CanResendPromptAsync(origin, result.Operation),
+                    () => ResendPromptAsync(origin, result.Operation));
+            else ShowOperationRecoveryNotice(title, body, reread);
+        }
+        else if (result.ProtectionRetained)
         {
             _operationUnknownShown = (result.Operation.OperationId, _sessionGeneration);
             ShowOperationRecoveryNotice(title, body, () =>
@@ -68,9 +84,53 @@ public sealed partial class OpenCodePage
         try { result = await _sessionControls.SettleRetainedControlAsync(origin, operation, OwnsOperationRecovery); }
         catch (Exception) { return; }
         if (result is null || !OwnsOperationRecovery(origin) || _nativeActionOwner is not null) return;
+        if (result.Status == OpenCodeOperationRecoveryStatus.Matched && OpenCodeOperationRecovery.IsPrompt(operation)
+            && _composerBinding is { } binding && _composerController is { } controller && _composerView is { } view)
+        {
+            using var lifetime = CreateOperationToken(origin.Source);
+            await controller.FinalizeReadPromptAsync(binding, result, view.HandoffAcceptedDraftAsync, lifetime.Token);
+            if (!OwnsOperationRecovery(origin)) return;
+        }
         if (!automatic || !result.ProtectionRetained || _operationUnknownShown != (operation.OperationId, _sessionGeneration))
             ShowSessionOperationRecovery(origin, result, activityVersion);
         UpdateComposerButtons();
+    }
+
+    private async Task RereadUnprotectedPromptAsync(SessionControlOrigin origin, RetainedSessionOperation operation)
+    {
+        if (!OwnsOperationRecovery(origin) || HasPendingNativeAction()) return;
+        OpenCodeClient? reader = null;
+        origin.Source.TryExecute(CancellationToken.None, () => reader = origin.Source.CreateClient());
+        if (reader is null) return;
+        OpenCodeOperationRecoveryResult result;
+        using (reader)
+        using (var lease = await OpenCodeInteractionGate.Shared.EnterAsync(origin.Source.Identity, origin.SessionId, origin.Source.RevocationToken))
+            result = await OpenCodeOperationRecovery.ReadUnprotectedPromptAsync(lease, reader, origin.Source.Identity, origin.SessionId, operation, origin.Source.RevocationToken);
+        if (!OwnsOperationRecovery(origin)) return;
+        if (result.Status == OpenCodeOperationRecoveryStatus.Matched && _composerBinding is { } binding
+            && _composerController is { } controller && _composerView is { } view)
+        {
+            using var lifetime = CreateOperationToken(origin.Source);
+            await controller.FinalizeReadPromptAsync(binding, result, view.HandoffAcceptedDraftAsync, lifetime.Token);
+        }
+        if (OwnsOperationRecovery(origin)) { ShowSessionOperationRecovery(origin, result); UpdateComposerButtons(); }
+    }
+
+    private async Task<bool> CanResendPromptAsync(SessionControlOrigin origin, RetainedSessionOperation operation)
+    {
+        if (!OwnsOperationRecovery(origin) || _composerController is not { } controller || _composerView?.PrepareSubmission() != true
+            || controller.Snapshot.IsBusy || _isSending || HasPendingNativeAction()) return false;
+        var basis = controller.CaptureDraft(controller.Snapshot.Token, operation.Prompt?.Delivery);
+        if (basis is null || basis.ServerCommand is not null) return false;
+        using var lifetime = CreateOperationToken(origin.Source);
+        return await controller.PrepareDraftPromptAsync(basis, lifetime.Token, operation) is not null && OwnsOperationRecovery(origin);
+    }
+
+    private async Task ResendPromptAsync(SessionControlOrigin origin, RetainedSessionOperation operation)
+    {
+        if (!await CanResendPromptAsync(origin, operation)) return;
+        var snapshot = _composerController!.Snapshot;
+        await RunComposerSendWorkflowAsync(snapshot.Token, snapshot.Attachments.Count != 0, operation.Prompt?.Delivery, operation);
     }
 
     /// <summary>A completed-but-ambiguous Interrupt is read under its original lease. Known receipts need no read.
@@ -95,5 +155,6 @@ public sealed partial class OpenCodePage
     }
 
     partial void ShowOperationRecoveryNotice(string title, string message, Func<Task> reread);
+    partial void ShowPromptRecoveryNotice(string title, string message, Func<Task> reread, Func<Task<bool>> canResend, Func<Task> resend);
     partial void DismissOperationRecoveryNotice();
 }

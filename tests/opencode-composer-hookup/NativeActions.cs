@@ -925,6 +925,10 @@ namespace FluentCode.Pages
         internal Func<Task>? OperationReread;
         internal Task? OperationSettlement => _operationRecoveryRead;
         partial void ShowOperationRecoveryNotice(string title, string message, Func<Task> reread) { Messages.Add(title + message); OperationReread = reread; }
+        internal Func<Task<bool>>? CanPromptResend;
+        internal Func<Task>? PromptResend;
+        partial void ShowPromptRecoveryNotice(string title, string message, Func<Task> reread, Func<Task<bool>> canResend, Func<Task> resend)
+        { Messages.Add(title + message); OperationReread = reread; CanPromptResend = canResend; PromptResend = resend; }
         partial void DismissOperationRecoveryNotice() => OperationReread = null;
         internal int UnknownDismissals;
         internal SessionControlRevert? ObservedStage;

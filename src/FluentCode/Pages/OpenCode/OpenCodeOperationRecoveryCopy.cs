@@ -7,14 +7,33 @@ namespace FluentCode.Pages.OpenCode;
 public static class OpenCodeOperationRecoveryCopy
 {
     public const string RereadButton = "重新读取";
+    public const string PromptOptionsButton = "发送结果";
+    public const string ResendButton = "再发一次";
+    public const string CancelButton = "取消";
+    public const string ChangedDraft = "草稿已改动，不能把它当成刚才那条消息再发一次。";
     public static (string Title, string Body) Notice(OpenCodeOperationRecoveryResult result)
-        => result.Operation.Control?.Kind switch
+        => OpenCodeOperationRecovery.IsPrompt(result.Operation) ? Prompt(result) : result.Operation.Control?.Kind switch
     {
         SessionControlKind.Interrupt => Stop(result.Status),
         SessionControlKind.RenameRoot => Rename(result.Status),
         SessionControlKind.DeleteRoot => Delete(result.Status),
         SessionControlKind.ArchiveRoot => Archive(result.Status),
         _ => Model(result.Status),
+    };
+
+    private static (string Title, string Body) Prompt(OpenCodeOperationRecoveryResult result) => result.Status switch
+    {
+        OpenCodeOperationRecoveryStatus.Matched when result.Operation.Control is not null && !result.RevertReadSucceeded
+            => ("已发出", "会话里已经找到了这条消息，但没能读到撤回现在的状态，请重新读取会话。"),
+        OpenCodeOperationRecoveryStatus.Matched when result.State?.Revert is not null
+            => ("已发出", "会话里已经找到了这条消息，现在还有待确认的撤回。"),
+        OpenCodeOperationRecoveryStatus.Matched => ("已发出", "会话里已经找到了这条消息，不代表助手已经做完。"),
+        OpenCodeOperationRecoveryStatus.Unconfirmed => ("未确认发出", result.ProtectionRetained
+            ? "收件箱和消息记录里还没有找到这条消息，这个会话暂时不能操作。不会自动重发。"
+            : "收件箱和消息记录里还没有找到这条消息，草稿已保留，不会自动重发。"),
+        _ => ("不知道有没有发出", result.ProtectionRetained
+            ? "没能查到这条消息有没有到会话里，这个会话暂时不能操作。连接恢复后点“重新读取”，不会自动重发。"
+            : "没能查到这条消息有没有到会话里，草稿已保留。连接恢复后点“重新读取”，不会自动重发。"),
     };
 
     private static (string Title, string Body) Stop(OpenCodeOperationRecoveryStatus status) => status switch

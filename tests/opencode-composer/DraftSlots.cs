@@ -79,8 +79,11 @@ internal static partial class Program
         Check(typeof(OpenCodeComposerSlotData).GetProperties(BindingFlags.Instance | BindingFlags.Public).Length == 0
             && typeof(OpenCodeComposerSnapshot).GetProperties().All(p => p.PropertyType != typeof(byte[]))
             && typeof(OpenCodeComposerAttachmentRow).GetProperty("Bytes")!.PropertyType == typeof(int), "opaque payloads never enter public snapshot metadata");
-        Check(dataA.Contents.GetType().GetProperties().Select(p => p.Name).Order().SequenceEqual(new[] { "Command", "Document", "Draft", "Files", "Redo", "Selection", "Undo" }),
-            "slot data contains only pure draft contents, no binding/source/token/operation/capability");
+        Check(dataA.Contents.GetType().GetProperties().Select(p => p.Name).Order().SequenceEqual(new[] { "Command", "Document", "Draft", "Files", "PendingPrompt", "Redo", "Selection", "Undo" })
+            && typeof(OpenCodeComposerController).GetNestedType("StoredPromptAttempt", BindingFlags.NonPublic)!.GetProperties()
+                .All(p => p.PropertyType != typeof(OpenCodeComposerBinding) && p.PropertyType != typeof(FluentCode.Services.Notifications.OpenCodePageSource)
+                    && p.PropertyType != typeof(FluentCode.Services.OpenCode.OpenCodeClient) && p.PropertyType != typeof(FluentCode.Services.Notifications.OpenCodeInteractionGate.Lease)),
+            "slot keeps pure draft plus private prompt id/hash/token evidence, never binding/source/client/lease or mutation authority");
     }
     private static async Task SlotValidation()
     {

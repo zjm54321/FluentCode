@@ -601,15 +601,15 @@ public sealed class OpenCodeSessionControlCoordinator
     /// canStart must still check exact draft/action authority and full operation origin.</summary>
     public bool TryStartContinuation(SessionControlContinuationPermit permit, OpenCodeInteractionGate.Lease heldLease,
         Guid operationId, SessionControlDraft draft, ComposerSubmissionKind? composerKind,
-        Func<SessionControlOrigin, bool> canStart, Action start, CancellationToken ct = default)
+        Func<SessionControlOrigin, bool> canStart, Action start, CancellationToken ct = default, PromptSubmissionIdentity? prompt = null)
     {
         ArgumentNullException.ThrowIfNull(permit); ArgumentNullException.ThrowIfNull(start);
         if (!ReferenceEquals(permit.Lease, heldLease) || !heldLease.MatchesScope(permit.Origin.Source.Identity, permit.Origin.SessionId)
             || permit.Draft != draft || Interlocked.Exchange(ref permit.Consumed, 1) != 0) return false;
         return Fence(permit.Origin, canStart, ct, () =>
         {
-            if (composerKind is { } kind) heldLease.BeginComposerContinuation(operationId, kind, permit.Stage.Fingerprint);
-            else heldLease.BeginSessionControl(operationId, SessionControlKind.RevertContinuation, permit.Stage.Fingerprint);
+            if (composerKind is { } kind) heldLease.BeginComposerContinuation(operationId, kind, permit.Stage.Fingerprint, prompt);
+            else heldLease.BeginSessionControl(operationId, SessionControlKind.RevertContinuation, permit.Stage.Fingerprint, prompt);
             permit.OperationId = operationId;
             permit.Paired = composerKind is not null;
             start();
