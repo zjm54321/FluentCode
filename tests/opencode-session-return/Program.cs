@@ -28,6 +28,7 @@ internal static partial class Program
         PtyCompletionNotices();
         ManualBackgroundNotices();
         MachineNoticeRecognition();
+        MachineNoticeRows(args[0]);
         ImageCompletionNotices();
         GroupFinalizesWhenFollowed();
         TranscriptMessageMenus();
