@@ -880,6 +880,7 @@ public sealed class OpenCodeConversationView : StackPanel
         /// <summary>该条目是否为异步完成通知行；呈现方式改变时据其整体替换旧条目。</summary>
         public bool IsAsyncCompletion { get; init; }
         public bool IsManualBackgroundNotice { get; init; }
+        public bool IsMachineNotice { get; init; }
 
         /// <summary>assistant 条目中工具调用所关联异步完成通知的签名（变化时就地更新以刷新原始调用行）。</summary>
         public string AsyncSignature { get; set; } = string.Empty;
@@ -1383,6 +1384,7 @@ public sealed class OpenCodeConversationView : StackPanel
             var isNotice = projection.Instruction;
             var isAsync = projection.Completion is not null;
             var isManual = projection.Manual;
+            var isMachine = projection.MachineNotice;
             var isInitiator = projection.Initiator;
             if (_byKey.ContainsKey(key)) lastKnownIndex = i;
             var retainedVisual = _byKey.TryGetValue(key, out var prior) && prior.Realized;
@@ -1390,7 +1392,8 @@ public sealed class OpenCodeConversationView : StackPanel
                 || _byKey.TryGetValue(key, out var pinned) && KeepVisual(pinned);
             if (_byKey.TryGetValue(key, out var replaced)
                 && (replaced.Realized != realize || replaced.IsInstructionNotice != isNotice || replaced.IsInitiatorChip != isInitiator
-                    || replaced.IsAsyncCompletion != isAsync || replaced.IsManualBackgroundNotice != isManual))
+                    || replaced.IsAsyncCompletion != isAsync || replaced.IsManualBackgroundNotice != isManual
+                    || replaced.IsMachineNotice != isMachine))
             {
                 replaced.Dispose?.Invoke();
                 if (replaced.Realized) Children.Remove(replaced.Element);
@@ -1752,7 +1755,7 @@ public sealed class OpenCodeConversationView : StackPanel
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<OpenCodeMessage, SnapshotFingerprint> MessageFingerprints = new();
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<OpenCodeContentPart, SnapshotFingerprint> PartFingerprints = new();
     private sealed record MessageProjection(OpenCodeMessage Message, bool Instruction, OpenCodeAsyncCompletion? Completion,
-        bool Manual, bool Initiator, List<(string Id, string? Agent, string? Description)> Children, HashSet<string> InvocationKeys);
+        bool Manual, bool MachineNotice, bool Initiator, List<(string Id, string? Agent, string? Description)> Children, HashSet<string> InvocationKeys);
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<OpenCodeMessage, MessageProjection> MessageProjections = new();
 
     private static MessageProjection ProjectMessage(OpenCodeMessage message) => MessageProjections.GetValue(message, static raw =>
@@ -1762,7 +1765,8 @@ public sealed class OpenCodeConversationView : StackPanel
         var instruction = IsInstructionMessage(sanitized);
         OpenCodeAsyncCompletion? completion = !instruction && OpenCodeStepRunPresentation.TryReadAsyncCompletion(sanitized, out var notice) ? notice : null;
         var manual = !instruction && completion is null && OpenCodeManualBackgroundIndex.TryReadNotice(sanitized, out _);
-        var initiator = !instruction && completion is null && !manual && OpenCodeStepRunPresentation.IsInternalInitiator(sanitized);
+        var machine = !instruction && completion is null && !manual && OpenCodeMachineNotice.TryRead(sanitized, out _);
+        var initiator = !instruction && completion is null && !manual && !machine && OpenCodeStepRunPresentation.IsInternalInitiator(sanitized);
         var children = new List<(string Id, string? Agent, string? Description)>();
         var invocationKeys = new HashSet<string>(StringComparer.Ordinal);
         foreach (var part in raw.Content ?? Enumerable.Empty<OpenCodeContentPart>())
@@ -1776,7 +1780,7 @@ public sealed class OpenCodeConversationView : StackPanel
             foreach (var part in parts)
                 if (part.Type == OpenCodePartTypes.Tool && OpenCodeToolRowPresentation.Classify(part.Name) == OpenCodeToolKind.Subagent)
                     invocationKeys.UnionWith(OpenCodeStepRunPresentation.AsyncKeys(part));
-        return new(sanitized, instruction, completion, manual, initiator, children, invocationKeys);
+        return new(sanitized, instruction, completion, manual, machine, initiator, children, invocationKeys);
     });
 
     private static void ReuseMessageProjection(OpenCodeMessage previous, OpenCodeMessage accepted)
@@ -1835,7 +1839,8 @@ public sealed class OpenCodeConversationView : StackPanel
         var subagentNotice = async && OpenCodeStepRunPresentation.TryReadAsyncCompletion(message, out var notice)
             && notice.Kind == OpenCodeAsyncCompletionKind.Subagent;
         var manual = !instruction && !async && OpenCodeManualBackgroundIndex.TryReadNotice(message, out _);
-        var initiator = !instruction && !async && !manual && OpenCodeStepRunPresentation.IsInternalInitiator(message);
+        var machine = !instruction && !async && !manual && OpenCodeMachineNotice.TryRead(message, out _);
+        var initiator = !instruction && !async && !manual && !machine && OpenCodeStepRunPresentation.IsInternalInitiator(message);
         var process = !instruction && (async || manual || initiator || message.Type is OpenCodeMessageTypes.Shell or OpenCodeMessageTypes.LocationSwitched);
         var state = !subagentNotice && (process || !instruction && message.Type == OpenCodeMessageTypes.Assistant && !initiator)
             ? new AssistantState { Message = message, IsProcessNotice = process } : null;
@@ -1954,7 +1959,7 @@ public sealed class OpenCodeConversationView : StackPanel
         }
         Apply(message);
         return new Entry { Key = key, Assistant = state, Update = Apply, IsInstructionNotice = instruction,
-            IsAsyncCompletion = async, IsManualBackgroundNotice = manual, IsInitiatorChip = initiator,
+            IsAsyncCompletion = async, IsManualBackgroundNotice = manual, IsMachineNotice = machine, IsInitiatorChip = initiator,
             Dispose = () => { foreach (var group in groups.Values) group.Dispose(); } };
     }
 
@@ -1974,6 +1979,9 @@ public sealed class OpenCodeConversationView : StackPanel
 
         if (OpenCodeManualBackgroundIndex.TryReadNotice(message, out _))
             return CreateManualBackgroundNoticeEntry(key, message);
+
+        if (OpenCodeMachineNotice.TryRead(message, out _))
+            return CreateMachineNoticeEntry(key, message);
 
         // 插件内部触发消息（SLIM_INTERNAL_INITIATOR 等标记）：只显示一行紧凑提示，全文仅在悬停详情中。
         if (OpenCodeStepRunPresentation.IsInternalInitiator(message))
@@ -2019,6 +2027,29 @@ public sealed class OpenCodeConversationView : StackPanel
         Apply(message);
         return CreateProcessEntry(key, message, chip.Element, Apply, () => ChipModel(chip.Content),
             chip.OpenDetail, chip.HoverEnter, chip.HoverExit, chip.SetDetailAnchor, () => chip.Glyph, chip.Dispose);
+    }
+
+    // One standalone row per reminder, even when several arrive together. Only the shared detail holds the body.
+    private static Entry CreateMachineNoticeEntry(string key, OpenCodeMessage message)
+    {
+        var chip = new OpenCodeTimelineChipView("OpenCodeMachineNotice", "\uE946");
+        void Apply(OpenCodeMessage current)
+        {
+            if (OpenCodeMachineNotice.TryRead(current, out var notice)) chip.UpdateRow(MachineNoticeRow(notice));
+        }
+        Apply(message);
+        return new Entry { Key = key, Element = chip.Element, IsMachineNotice = true, Update = Apply, Dispose = chip.Dispose };
+    }
+
+    private static OpenCodeTimelineRowContent MachineNoticeRow(OpenCodeMachineNotice notice)
+    {
+        var label = notice.Kind switch
+        {
+            OpenCodeMachineNoticeKind.PlanModeReminder => "计划模式提醒",
+            OpenCodeMachineNoticeKind.GoalContinuation => "目标续跑",
+            _ => throw new ArgumentOutOfRangeException(nameof(notice)),
+        };
+        return new(label, string.Empty, string.Empty, null, label, label, Array.Empty<OpenCodeToolProperty>(), notice.Text);
     }
 
     /// <summary>The only place that words the 转入后台 notice. A shell item the loaded history cannot show as its own
