@@ -31,9 +31,11 @@ internal static partial class Program
         "ComboBox", "ComboBoxItem", "TextBox", "RichEditBox", "FrameworkElementAutomationPeer",
     };
     // Not controls: nothing gives them a style. TableViewColumn is WinUI.TableView's column description.
+    // FlexPanel is Uno.Toolkit.WinUI's layout panel: its base is Microsoft.UI.Xaml.Controls.Panel (read from the
+    // assembly's metadata, 11.0.1), a panel has no default style, and NativeUiFlex is its only subclass.
     private static readonly HashSet<string> OtherBases = new(StringComparer.Ordinal)
     {
-        "EventArgs", "Exception", "IOException", "AggregateException", "Stream", "MemoryStream", "ReadOnlyCollection", "TableViewColumn",
+        "EventArgs", "Exception", "IOException", "AggregateException", "Stream", "MemoryStream", "ReadOnlyCollection", "TableViewColumn", "FlexPanel",
     };
 
     /// <summary>The classes whose base class is not declared in the sources, not on a list, and not made known to XAML by markup.</summary>
