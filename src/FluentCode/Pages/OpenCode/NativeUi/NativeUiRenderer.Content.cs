@@ -21,7 +21,7 @@ internal sealed partial class NativeUiRenderer
     {
         internal readonly Grid Row = new() { ColumnSpacing = NativeUiTheme.Gap(3) };
         internal readonly StackPanel Body = new() { Spacing = NativeUiTheme.Gap(2) };
-        internal readonly TextBlock Marker = NativeUiComponentTheme.Text("", true);
+        internal readonly TextBlock Marker = NativeUiComponentTheme.Text("", true, tabular: true);
         internal readonly Border Line = new() { Width = 1, MinHeight = 24, HorizontalAlignment = HorizontalAlignment.Center };
         internal ListSlotRow()
         {
@@ -42,7 +42,7 @@ internal sealed partial class NativeUiRenderer
                 codeVisual.Apply = node => { var source = S(node, "code"); var fence = new string('`', Math.Max(3, Regex.Matches(source, "`+").Select(match => match.Length + 1).DefaultIfEmpty(3).Max())); var language = Regex.Replace(S(node, "language"), "[^a-zA-Z0-9_+-]", ""); code.Render(fence + language + "\n" + source + "\n" + fence, OpenCodeRichTextStyle.Body); }; return codeVisual;
             case "Quote":
                 var quoteText = NativeUiComponentTheme.Text(""); var cite = NativeUiComponentTheme.Text("", true); var quotePanel = new StackPanel { Spacing = NativeUiTheme.Gap(2), Children = { quoteText, cite } }; var quote = new Border { Child = quotePanel, BorderThickness = new(3, 0, 0, 0), Padding = new(NativeUiTheme.Gap(3), NativeUiTheme.Gap(1), 0, NativeUiTheme.Gap(1)) }; var quoteVisual = new Visual(quote);
-                quoteVisual.Apply = node => { quoteText.Text = S(node, "text"); cite.Text = S(node, "cite"); cite.Visibility = cite.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed; quote.BorderBrush = ComponentBrush("info"); }; return quoteVisual;
+                quoteVisual.Apply = node => { quoteText.Text = S(node, "text"); cite.Text = S(node, "cite"); cite.Visibility = cite.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed; quote.BorderBrush = RoleBrush(NativeUiTokens.QuoteBar); }; return quoteVisual;
             case "Link":
                 var link = new HyperlinkButton(); var linkVisual = new Visual(link);
                 link.Click += async (_, _) => { if (!linkVisual.Disposed) await OpenAsync(S(linkVisual.Model, "url")); };
@@ -53,7 +53,7 @@ internal sealed partial class NativeUiRenderer
                 // Inside a List the List draws the marker column (below). Anywhere else nothing did, so the item's own
                 // `marker` was dropped; it now sits in the same place, with the same width, gap and text style.
                 var item = new StackPanel { Spacing = NativeUiTheme.Gap(1) }; var ownMarker = NativeUiStyleMath.ListItemOwnsMarker(key);
-                var itemMarker = NativeUiComponentTheme.Text("", true); itemMarker.MinWidth = 20; itemMarker.Margin = new Thickness(0, 0, NativeUiTheme.Gap(3), 0); itemMarker.Visibility = Visibility.Collapsed;
+                var itemMarker = NativeUiComponentTheme.Text("", true, tabular: true); itemMarker.MinWidth = 20; itemMarker.Margin = new Thickness(0, 0, NativeUiTheme.Gap(3), 0); itemMarker.Visibility = Visibility.Collapsed;
                 var itemRow = new Grid { ColumnDefinitions = { new() { Width = GridLength.Auto }, new() { Width = new(1, GridUnitType.Star) } }, Children = { itemMarker, item } }; Grid.SetColumn(item, 1);
                 var itemVisual = new Visual(itemRow);
                 itemVisual.Apply = node =>

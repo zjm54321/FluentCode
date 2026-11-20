@@ -179,7 +179,7 @@ internal sealed partial class NativeUiRenderer : IDisposable
                     var label = NativeUiTheme.String(node, "label"); var icon = NativeUiTheme.Icon(NativeUiTheme.String(node, "icon"));
                     button.Content = icon is null ? label : new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, new TextBlock { Text = label } } };
                     AutomationProperties.SetName(button, label);
-                    NativeUiFocus.Enable(button, !NativeUiTheme.Flag(node, "disabled") && !_runtime.IsExecuting); NativeUiTheme.Button(button, node);
+                    NativeUiFocus.Enable(button, !NativeUiTheme.Flag(node, "disabled") && !_runtime.IsExecuting); NativeUiTheme.Button(button, node, InKeypad(key));
                 };
                 return buttonVisual;
             case "Input":

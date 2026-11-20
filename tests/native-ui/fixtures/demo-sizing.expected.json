@@ -1,6 +1,6 @@
 {
   "parserVersion": "1.1.0",
-  "sha256": "30db470c39e9b3285e02b9eade509e71b703d6a262e4a44ae04e53318b8aba7e",
+  "sha256": "34222987580eb5aa5cc6441f2624519dd7c672d1fc4f9241f6eb45d4fb1f67af",
   "parse": {
     "root": {
       "type": "element",
@@ -50,7 +50,7 @@
                   "type": "element",
                   "typeName": "Caption",
                   "props": {
-                    "text": "size 明确指定时优先；不指定时，短标签按键跟随列宽。"
+                    "text": "size 明确指定时优先；不指定时按钮高 32，键盘里的按键高 40。"
                   },
                   "partial": false,
                   "hasDynamicProps": false
@@ -59,7 +59,7 @@
                   "type": "element",
                   "typeName": "Label",
                   "props": {
-                    "text": "Button · sm 32 / md 40 / lg 48"
+                    "text": "Button · sm 24 / md 32 / lg 40"
                   },
                   "partial": false,
                   "hasDynamicProps": false
@@ -180,7 +180,7 @@
                   "type": "element",
                   "typeName": "Label",
                   "props": {
-                    "text": "IconButton · sm 32 / md 40 / lg 48"
+                    "text": "IconButton · sm 24 / md 32 / lg 40"
                   },
                   "partial": false,
                   "hasDynamicProps": false
@@ -296,7 +296,7 @@
                   "type": "element",
                   "typeName": "Label",
                   "props": {
-                    "text": "自适应键盘 · 高度 = 列宽 × 0.8，限制在 40–56 px"
+                    "text": "键盘 · 按键固定高 40 px，宽度随列"
                   },
                   "partial": false,
                   "hasDynamicProps": false
@@ -649,7 +649,7 @@
                 "type": "element",
                 "typeName": "Caption",
                 "props": {
-                  "text": "size 明确指定时优先；不指定时，短标签按键跟随列宽。"
+                  "text": "size 明确指定时优先；不指定时按钮高 32，键盘里的按键高 40。"
                 },
                 "partial": false,
                 "hasDynamicProps": false
@@ -658,7 +658,7 @@
                 "type": "element",
                 "typeName": "Label",
                 "props": {
-                  "text": "Button · sm 32 / md 40 / lg 48"
+                  "text": "Button · sm 24 / md 32 / lg 40"
                 },
                 "partial": false,
                 "hasDynamicProps": false
@@ -773,7 +773,7 @@
                 "type": "element",
                 "typeName": "Label",
                 "props": {
-                  "text": "IconButton · sm 32 / md 40 / lg 48"
+                  "text": "IconButton · sm 24 / md 32 / lg 40"
                 },
                 "partial": false,
                 "hasDynamicProps": false
@@ -885,7 +885,7 @@
                 "type": "element",
                 "typeName": "Label",
                 "props": {
-                  "text": "自适应键盘 · 高度 = 列宽 × 0.8，限制在 40–56 px"
+                  "text": "键盘 · 按键固定高 40 px，宽度随列"
                 },
                 "partial": false,
                 "hasDynamicProps": false
@@ -1184,7 +1184,7 @@
       }
     },
     {
-      "length": 394,
+      "length": 392,
       "result": {
         "root": {
           "type": "element",
@@ -1234,7 +1234,7 @@
                       "type": "element",
                       "typeName": "Caption",
                       "props": {
-                        "text": "size 明确指定时优先；不指定时，短标签按键跟随列宽。"
+                        "text": "size 明确指定时优先；不指定时按钮高 32，键盘里的按键高 40。"
                       },
                       "partial": true,
                       "hasDynamicProps": false
@@ -1243,7 +1243,7 @@
                       "type": "element",
                       "typeName": "Label",
                       "props": {
-                        "text": "Button · sm 32 / md 40 / lg 48"
+                        "text": "Button · sm 24 / md 32 / lg 40"
                       },
                       "partial": true,
                       "hasDynamicProps": false
@@ -1373,9 +1373,7 @@
         },
         "meta": {
           "incomplete": true,
-          "unresolved": [
-            "Labe"
-          ],
+          "unresolved": [],
           "orphaned": [],
           "statementCount": 2,
           "errors": []
@@ -1388,7 +1386,7 @@
       }
     },
     {
-      "length": 788,
+      "length": 784,
       "result": {
         "root": {
           "type": "element",
@@ -1438,7 +1436,7 @@
                       "type": "element",
                       "typeName": "Caption",
                       "props": {
-                        "text": "size 明确指定时优先；不指定时，短标签按键跟随列宽。"
+                        "text": "size 明确指定时优先；不指定时按钮高 32，键盘里的按键高 40。"
                       },
                       "partial": true,
                       "hasDynamicProps": false
@@ -1447,7 +1445,7 @@
                       "type": "element",
                       "typeName": "Label",
                       "props": {
-                        "text": "Button · sm 32 / md 40 / lg 48"
+                        "text": "Button · sm 24 / md 32 / lg 40"
                       },
                       "partial": true,
                       "hasDynamicProps": false
@@ -1568,7 +1566,7 @@
                       "type": "element",
                       "typeName": "Label",
                       "props": {
-                        "text": "IconButton · sm 32 / md 40 / lg 48"
+                        "text": "IconButton · sm 24 / md 32 / lg 40"
                       },
                       "partial": true,
                       "hasDynamicProps": false
@@ -1684,7 +1682,7 @@
                       "type": "element",
                       "typeName": "Label",
                       "props": {
-                        "text": "自适应键盘 · 高度 = 列宽 × 0.8，限制在 40–56 px"
+                        "text": "键盘 · 按键固定高 40 px，宽度随列"
                       },
                       "partial": true,
                       "hasDynamicProps": false
@@ -1760,7 +1758,9 @@
         },
         "meta": {
           "incomplete": true,
-          "unresolved": [],
+          "unresolved": [
+            "B"
+          ],
           "orphaned": [],
           "statementCount": 2,
           "errors": []
@@ -1773,7 +1773,7 @@
       }
     },
     {
-      "length": 1183,
+      "length": 1177,
       "result": {
         "root": {
           "type": "element",
@@ -1823,7 +1823,7 @@
                       "type": "element",
                       "typeName": "Caption",
                       "props": {
-                        "text": "size 明确指定时优先；不指定时，短标签按键跟随列宽。"
+                        "text": "size 明确指定时优先；不指定时按钮高 32，键盘里的按键高 40。"
                       },
                       "partial": false,
                       "hasDynamicProps": false
@@ -1832,7 +1832,7 @@
                       "type": "element",
                       "typeName": "Label",
                       "props": {
-                        "text": "Button · sm 32 / md 40 / lg 48"
+                        "text": "Button · sm 24 / md 32 / lg 40"
                       },
                       "partial": false,
                       "hasDynamicProps": false
@@ -1953,7 +1953,7 @@
                       "type": "element",
                       "typeName": "Label",
                       "props": {
-                        "text": "IconButton · sm 32 / md 40 / lg 48"
+                        "text": "IconButton · sm 24 / md 32 / lg 40"
                       },
                       "partial": false,
                       "hasDynamicProps": false
@@ -2069,7 +2069,7 @@
                       "type": "element",
                       "typeName": "Label",
                       "props": {
-                        "text": "自适应键盘 · 高度 = 列宽 × 0.8，限制在 40–56 px"
+                        "text": "键盘 · 按键固定高 40 px，宽度随列"
                       },
                       "partial": false,
                       "hasDynamicProps": false

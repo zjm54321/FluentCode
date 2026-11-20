@@ -224,7 +224,7 @@ internal sealed partial class NativeUiRenderer
                 var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
                 if (NativeUiTheme.Icon(S(marker, "icon") is { Length: > 0 } icon ? icon : "map-pin") is { } pin) title.Children.Add(pin);
                 title.Children.Add(NativeUiComponentTheme.Text((B(node, "route") ? (i + 1) + ". " : "") + label));
-                var choose = new Button { Content = title, HorizontalAlignment = HorizontalAlignment.Stretch }; choose.Click += (_, _) => { if (!visual.Disposed) SetField(visual, key, "selected", "", label); };
+                var choose = new Button { Content = title, HorizontalAlignment = HorizontalAlignment.Stretch }; NativeUiTheme.TextButton(choose); choose.Click += (_, _) => { if (!visual.Disposed) SetField(visual, key, "selected", "", label); };
                 AutomationProperties.SetName(choose, "选择地点：" + label);
                 var body = new StackPanel { Spacing = 4, Children = { choose, NativeUiComponentTheme.Text(S(marker, "category") + " · WGS-84 " + lat.ToString("0.#####", System.Globalization.CultureInfo.InvariantCulture) + ", " + lng.ToString("0.#####", System.Globalization.CultureInfo.InvariantCulture), true) } };
                 var open = new HyperlinkButton { Content = "在浏览器中查看地点", NavigateUri = null };

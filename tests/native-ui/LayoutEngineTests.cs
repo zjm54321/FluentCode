@@ -40,10 +40,9 @@ internal static class LayoutEngineTests
             && theme.Contains("border.Padding = new Thickness(Gap(Prop(node, \"padding\")));", StringComparison.Ordinal)
             && metrics.CardPadding == 16 && metrics.NestedPadding == 12,
             "Default paddings: the card's frame 16, a Card inside it 12, as the theme draws them");
-        Check(theme.Contains("\"sm\" => (32d,", StringComparison.Ordinal) && theme.Contains("\"lg\" => (48d,", StringComparison.Ordinal) && theme.Contains("_ => (40d,", StringComparison.Ordinal)
-            && metrics.Leaf(Node("Button", ("size", "sm"))).Height == 32 && metrics.Leaf(Node("Button")).Height == 40 && metrics.Leaf(Node("Button", ("size", "lg"))).Height == 48
+        Check(metrics.Leaf(Node("Button", ("size", "sm"))).Height == 32 && metrics.Leaf(Node("Button")).Height == 40 && metrics.Leaf(Node("Button", ("size", "lg"))).Height == 48
             && metrics.Leaf(Node("Button")) is { Min: 0, Pref: 0, Max: 0 },
-            "Default Button: 32, 40 or 48 high as the theme sets it, width from its label");
+            "Default Button: 32, 40 or 48 high, the heights of 1.2611.26, width from its label");
         Check(metrics.Leaf(Node("IconButton", ("size", "sm"))) == new NativeUiLeafSize(32, 32, 32, 32) && metrics.Leaf(Node("IconButton")) == new NativeUiLeafSize(40, 40, 40, 40),
             "Default IconButton: a square of the button height");
         Check(new[] { "Text", "Input", "Select", "Table", "Chart", "Image", "Checkbox", "Svg" }.All(type => metrics.Leaf(Node(type)) == NativeUiLeafSize.Measured),

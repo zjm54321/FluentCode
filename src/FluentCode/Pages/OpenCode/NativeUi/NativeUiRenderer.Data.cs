@@ -204,7 +204,7 @@ internal sealed partial class NativeUiRenderer
                     var value = c < rows[r].Count ? rows[r][c] : null; var cell = currentRows[r].Cells[c]; var slot = currentRows[r].Slots[c]; currentRows[r].Values[c] = value;
                     FrameworkElement child;
                     if (value is NativeUiElement component) child = Node(component, key + "/rows/" + r + "/" + c, depth + 1);
-                    else { var text = (slot.Children.Count == 1 ? slot.Children[0] as TextBlock : null) ?? NativeUiComponentTheme.Text(""); text.Text = NativeUiTableLayout.CellText(value); text.TextAlignment = NativeUiTableLayout.Numeric(value) ? TextAlignment.Right : TextAlignment.Left; child = text; }
+                    else { var text = (slot.Children.Count == 1 ? slot.Children[0] as TextBlock : null) ?? NativeUiComponentTheme.Text("", tabular: true); text.Text = NativeUiTableLayout.CellText(value); text.TextAlignment = NativeUiTableLayout.Numeric(value) ? TextAlignment.Right : TextAlignment.Left; child = text; }
                     var padY = NativeUiTableLayout.PadY(value is NativeUiElement);
                     cell.Padding = new Thickness(NativeUiTableLayout.PadLeft(c), padY, NativeUiTableLayout.PadRight(c, columns.Length), padY);
                     var loose = !NativeUiTableLayout.Wraps(value);

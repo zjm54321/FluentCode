@@ -81,10 +81,10 @@ internal static class NativeUiEffectsTests
             "The burst brackets the old one: " + Sum(firstFrame) + " DIP² at the first frame and " + Sum(averaged) + " averaged over the fade, against " + Sum(oldInk));
         require(24 * (100 * .3 * .3 / Math.PI) / 2 < .05 * oldInk, "The values this replaces (24 pieces at Scalar .3) came to under a twentieth of the old burst");
         require(pieces % (4 * 6) == 0, "Each of the four origins gives every one of the six tones the same number of pieces");
-        require(adapter.Contains("=> new[] { \"info\", \"success\", \"warning\", \"purple\", \"pink\", \"danger\" }", StringComparison.Ordinal)
+        require(adapter.Contains("=> new[] { \"chart1\", \"success\", \"warning\", \"purple\", \"pink\", \"danger\" }", StringComparison.Ordinal)
             && adapter.Contains(".Select(tone => NativeUiTheme.Brush(tone, theme: _band.ActualTheme)).OfType<SolidColorBrush>().Select(brush => brush.Color).ToList();", StringComparison.Ordinal)
-            && !adapter.Contains("ChartColor", StringComparison.Ordinal),
-            "The burst cycles the six named tones as the card's theme paints them, not the chart series, whose sixth colour is grey");
+            && !adapter.Contains("ChartColor", StringComparison.Ordinal) && !adapter.Contains("\"info\"", StringComparison.Ordinal),
+            "The burst cycles six tones as the card's theme paints them: the fixed blue first, since \"info\" is neutral grey on a card, then the status and category tones; not the chart series, whose sixth colour is grey");
         require(adapter.Contains("private const double BandWidth = 640;", StringComparison.Ordinal)
             && adapter.Contains("private const double BandHeight = 100;", StringComparison.Ordinal)
             && adapter.Contains("Clip = new RectangleGeometry { Rect = new(0, 0, BandWidth, BandHeight) }", StringComparison.Ordinal),

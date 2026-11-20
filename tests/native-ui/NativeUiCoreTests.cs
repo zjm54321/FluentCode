@@ -200,9 +200,14 @@ internal static class NativeUiCoreTests
         var remainingFonts = Folder(NativeUiFolder)
             .SelectMany(file => File.ReadAllLines(file).Where(line => line.Contains("new FontFamily(", StringComparison.Ordinal)).Select(line => Path.GetFileName(file) + ": " + line.Trim()))
             .ToArray();
-        Check(remainingFonts.Length == 1 && remainingFonts[0].StartsWith("NativeUiRenderer.Content.cs:", StringComparison.Ordinal)
-            && remainingFonts[0].Contains("Cambria Math", StringComparison.Ordinal),
-            "The only font literal left in the Native UI folder is the Math formula font (C17), which is not a user font slot: " + string.Join(" | ", remainingFonts));
+        // Two families are named in the folder and neither can override a font the user picked: the formula font
+        // of Math, and the face of strong text, which is named on the line that also asks whether the body font is
+        // still the app's default.
+        Check(remainingFonts.Length == 2
+            && remainingFonts.Count(line => line.StartsWith("NativeUiRenderer.Content.cs:", StringComparison.Ordinal) && line.Contains("Cambria Math", StringComparison.Ordinal)) == 1
+            && remainingFonts.Count(line => line.StartsWith("NativeUiTheme.cs:", StringComparison.Ordinal)
+                && line.Contains("AppFonts.GetSource(AppFontSlot.Body) == AppFontDefaults.BodyDefault ? _strongFace ??= new FontFamily(family) : null;", StringComparison.Ordinal)) == 1,
+            "The Native UI folder names two font families and neither overrides a user font slot: the Math formula font (C17), and the face of strong text only while the body font is the app's default: " + string.Join(" | ", remainingFonts));
 
         // ---- Geometry and identity this lane must not move ----
         Check(NativeUiMetrics.Current is { CardCompact: 480, CardMedium: 640, CardWide: 808 } && !theme.Contains("CompactWidth") && !theme.Contains("WideWidth")
@@ -262,22 +267,23 @@ internal static class NativeUiCoreTests
                 .SequenceEqual(new[] { "private static readonly Dictionary<string, DataTemplate?> TitleTemplates = new(StringComparer.Ordinal);" }),
             "The adapter's only static state is the template cache, which holds templates, not controls");
 
-        // ---- D-10: the info badge follows the accent, like the other info elements on a card ----
+        // ---- D-10: the adapter's attention tone follows the accent. A card no longer asks for that tone: on a card
+        // "info" is neutral (the colour-role checks at the end of this method). The tone stays for other callers. ----
         var darkTones = Between(badgeAdapter, "private const string DarkTones =", "private const string LightTones =");
         var lightTones = Between(badgeAdapter, "private const string LightTones =", "private const string ToneResources =");
         var toneResources = Between(badgeAdapter, "private const string ToneResources =", "</ResourceDictionary.ThemeDictionaries></ResourceDictionary>\";");
         Check(darkTones.Contains("x:Key=\\\"IssueLabelBlueBackgroundBrush\\\" Color=\\\"{ThemeResource SystemAccentColorLight2}\\\" Opacity=\\\"0.12\\\"")
             && lightTones.Contains("x:Key=\\\"IssueLabelBlueBackgroundBrush\\\" Color=\\\"{ThemeResource SystemAccentColorDark1}\\\" Opacity=\\\"0.12\\\"")
             && theme.Contains("\"@accent\" => light ? \"SystemAccentColorDark1\" : \"SystemAccentColorLight2\",")
-            && theme.Contains("x:Key=\\\"NativeUiAccentTintBrush\\\" Color=\\\"{ThemeResource \" + accent + \"}\\\" Opacity=\\\"0.12\\\""),
-            "The info badge fill is the accent at 12%, the same colour and strength as the card's accent tint");
+            && !theme.Contains("NativeUiAccentTintBrush", StringComparison.Ordinal),
+            "The attention badge fill is the accent at 12%, in the two accent shades the card theme names; the card's own accent tint went with the accent-coloured info");
         Check(darkTones.Contains("x:Key=\\\"IssueLabelBlueForegroundBrush\\\" Color=\\\"{ThemeResource SystemAccentColorLight3}\\\" />")
             && lightTones.Contains("x:Key=\\\"IssueLabelBlueForegroundBrush\\\" Color=\\\"{ThemeResource SystemAccentColorDark2}\\\" />")
             && theme.Contains("\"@accentText\" => light ? \"SystemAccentColorDark2\" : \"SystemAccentColorLight3\","),
-            "The info badge text is the accent text colour the card's info text uses");
+            "The attention badge text is the accent text colour, in the shades the card theme names for a primary button's text");
         Check(darkTones.Contains("x:Key=\\\"IssueLabelBlueBorderBrush\\\" Color=\\\"{ThemeResource SystemAccentColorLight2}\\\" Opacity=\\\"0.4\\\"")
             && lightTones.Contains("x:Key=\\\"IssueLabelBlueBorderBrush\\\" Color=\\\"{ThemeResource SystemAccentColorDark1}\\\" Opacity=\\\"0.4\\\""),
-            "The info badge outline is the accent at 40%");
+            "The attention badge outline is the accent at 40%");
         Check(toneResources.Contains("<ResourceDictionary x:Key=\\\"Default\\\">\" + DarkTones") && toneResources.Contains("<ResourceDictionary x:Key=\\\"Light\\\">\" + LightTones")
             && toneResources.Contains("<ResourceDictionary x:Key=\\\"HighContrast\\\" />"),
             "The tone overrides exist for dark and light only; high contrast keeps the library's window and window-text colours");
@@ -288,7 +294,7 @@ internal static class NativeUiCoreTests
             "Each badge gets its own tone overrides when it is created, before its tone is applied, and they are never shared between badges");
         // Executed with the default Windows accent ramp: the text must stay readable on the tinted fill over a card.
         Check(BadgeContrast(0x99EBFF, Over(0x4CC2FF, 0.12, 0x2C2C2C)) >= 4.5 && BadgeContrast(0x003E92, Over(0x0067C0, 0.12, 0xFFFFFF)) >= 4.5,
-            "With the default accent, info badge text on its tint over the card surface clears 4.5:1 in dark and light");
+            "With the default accent, attention badge text on its tint over the card surface clears 4.5:1 in dark and light");
 
         // ---- D-13: status tones get the same soft outline as the category tones; their text keeps full strength ----
         var statusRings = Between(badgeAdapter, "private const string StatusRings =", "private const string DarkTones =");
@@ -381,10 +387,10 @@ internal static class NativeUiCoreTests
 
         var toneMap = Between(theme, "internal static CommunityTextBadgeTone BadgeAdapterTone(string color) => BadgeTone(color) switch", "};");
         Check(toneMap.Contains("\"success\" => CommunityTextBadgeTone.Success") && toneMap.Contains("\"warning\" => CommunityTextBadgeTone.Caution")
-            && toneMap.Contains("\"danger\" => CommunityTextBadgeTone.Critical") && toneMap.Contains("\"info\" => CommunityTextBadgeTone.Attention")
+            && toneMap.Contains("\"danger\" => CommunityTextBadgeTone.Critical") && toneMap.Contains("\"info\" => CommunityTextBadgeTone.Neutral")
             && toneMap.Contains("\"purple\" => CommunityTextBadgeTone.Purple") && toneMap.Contains("\"pink\" => CommunityTextBadgeTone.Pink")
-            && toneMap.Contains("_ => CommunityTextBadgeTone.Neutral"),
-            "All seven Native UI badge tones map onto the adapter: muted/unknown Neutral, info Attention, success, warning Caution, danger Critical, purple, pink");
+            && toneMap.Contains("_ => CommunityTextBadgeTone.Neutral") && !toneMap.Contains("Attention", StringComparison.Ordinal),
+            "The seven Native UI badge tones map onto the adapter: muted/unknown and info Neutral, success, warning Caution, danger Critical, purple, pink; none is the accent");
         Check(theme.Contains("private static string BadgeTone(string color) => color is \"info\" or \"success\" or \"warning\" or \"danger\" or \"purple\" or \"pink\" ? color : \"muted\";"),
             "Unknown badge colours still normalize to muted before the adapter sees them");
         Check(renderer.Contains("var key = path + \"#\" + node.StatementId + \":\" + node.TypeName; _seen.Add(key);"),
@@ -394,6 +400,126 @@ internal static class NativeUiCoreTests
         Check(partView.Contains("private void Compact() => _root.Class = NativeUiMetrics.Current.CardCompact;") && Regex.Matches(partView, @"(?<!void )\bCompact\(\);").Count == 2
             && Between(partView, "private void Error(string message)", "private void ClearRuntime()").Contains("Compact();"),
             "The notice and the placeholder are as wide as the narrowest card, so the error card cannot widen past a normal card");
+
+        // ---- Colour roles (NativeUiTokens): the accent marks what is selected and the one main action, nothing else ----
+        Check(NativeUiTokens.InfoText == "TextFillColorSecondaryBrush" && NativeUiTokens.InfoFill == "SystemFillColorNeutralBackgroundBrush"
+            && NativeUiTokens.QuoteBar == "TextFillColorTertiaryBrush" && NativeUiTokens.SelectedStroke == "AccentFillColorDefaultBrush",
+            "The roles are stock resources: info is secondary text on the neutral background, the quote bar is tertiary text, the border of a selected tile is the accent fill");
+        Check(theme.Contains("\"info\" => NativeUiTokens.InfoText,") && theme.Contains("\"info\" => NativeUiTokens.InfoFill,") && Occurrences(theme, "\"info\" =>") == 3,
+            "Text and background read \"info\" from the neutral roles, and the badge map is the theme's only other reading of it");
+        var contentCases = Source(NativeUiFolder + "/NativeUiRenderer.Content.cs");
+        Check(theme.Contains("internal static Brush Role(string resource, ElementTheme theme = ElementTheme.Default)")
+            && components.Contains("private Brush RoleBrush(string resource) => NativeUiTheme.Role(resource, _root.ActualTheme);")
+            && contentCases.Contains("quote.BorderBrush = RoleBrush(NativeUiTokens.QuoteBar);")
+            && theme.Contains("(\"BorderBrush\", selected ? NativeUiTokens.SelectedStroke : \"CardStrokeColorDefaultBrush\")"),
+            "The quote bar and the border of a selected radio tile are painted by role, in the card's theme");
+        var paintedInfo = Folder(NativeUiFolder).Where(file => File.ReadAllText(file).Contains("Brush(\"info\"", StringComparison.Ordinal)).Select(Path.GetFileName).ToArray();
+        Check(paintedInfo.Length == 0, "No file of the card renderer paints a part of its own with the colour token \"info\": " + string.Join(",", paintedInfo));
+
+        // The chart palette is fixed and executed here: the first series is blue whatever the accent is.
+        static int Rgb(string colour) => int.Parse(colour.AsSpan(3), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        var chartLight = Enumerable.Range(0, NativeUiTokens.ChartSlots).Select(slot => NativeUiTokens.Chart(slot, light: true)).ToArray();
+        var chartDark = Enumerable.Range(0, NativeUiTokens.ChartSlots).Select(slot => NativeUiTokens.Chart(slot, light: false)).ToArray();
+        Check(NativeUiTokens.ChartSlots == 6 && chartLight.Concat(chartDark).All(colour => Regex.IsMatch(colour, "^#FF[0-9A-F]{6}$"))
+            && chartLight.Distinct().Count() == 6 && chartDark.Distinct().Count() == 6,
+            "The chart palette is six opaque colours for each theme, all different: " + string.Join(" ", chartLight) + " / " + string.Join(" ", chartDark));
+        Check(chartLight[0] == "#FF0F6CBD" && chartDark[0] == "#FF479EF5", "The first series is the fixed blue in both themes");
+        Check(NativeUiTokens.Chart(6, light: true) == chartLight[0] && NativeUiTokens.Chart(13, light: false) == chartDark[1] && NativeUiTokens.Chart(-1, light: false) == chartDark[5],
+            "A seventh series starts the palette again, and an index below zero wraps instead of failing");
+        Check(chartLight.All(colour => BadgeContrast(Rgb(colour), 0xFFFFFF) >= 3) && chartDark.All(colour => BadgeContrast(Rgb(colour), 0x2C2C2C) >= 3),
+            "Every series colour is at least 3:1 against the card's fill in its theme (light #FFFFFF, dark #2C2C2C)");
+        Check(theme.Contains("internal static Windows.UI.Color ChartColor(int index, ElementTheme theme) => Parse(NativeUiTokens.Chart(index, theme == ElementTheme.Light));")
+            && theme.Contains("Color=\\\"\" + NativeUiTokens.Chart(i, light) + \"\\\" />\";")
+            && !theme.Contains("LightPalette", StringComparison.Ordinal) && !theme.Contains("DarkPalette", StringComparison.Ordinal),
+            "Chart series and the brushes of chart1 to chart6 read the one fixed palette; the theme keeps no second copy");
+        var accentBrushes = Between(theme, "string Brushes(bool light)", "var contrast =");
+        Check(Occurrences(accentBrushes, "Color(\"@accent\", light)") == 1 && accentBrushes.Contains("x:Key=\\\"NativeUiSelectionTintBrush\\\" Color=\\\"{ThemeResource \" + Color(\"@accent\", light) + \"}\\\" Opacity=\\\"0.07\\\""),
+            "Of the card's own brushes only the selection wash follows the accent, at 7%");
+
+        // ---- Type (NativeUiTokens): Windows' own ramp, a line exactly as high as its step, one strong weight ----
+        static string StepText(NativeUiTokens.TypeStep step) => step.Style + " " + step.Size.ToString(CultureInfo.InvariantCulture) + "/" + step.Line.ToString(CultureInfo.InvariantCulture) + (step.Heading ? " heading" : "");
+        var ramp = new[] { NativeUiTokens.Caption, NativeUiTokens.Body, NativeUiTokens.BodyStrong, NativeUiTokens.BodyLarge, NativeUiTokens.Subtitle, NativeUiTokens.Title, NativeUiTokens.TitleLarge };
+        Check(string.Join("; ", ramp.Select(StepText)) == "CaptionTextBlockStyle 12/16; BodyTextBlockStyle 14/20; BodyStrongTextBlockStyle 14/20 heading; BodyLargeTextBlockStyle 18/24; "
+            + "SubtitleTextBlockStyle 20/28 heading; TitleTextBlockStyle 28/36 heading; TitleLargeTextBlockStyle 40/52 heading" && ramp.All(step => step.Line % 4 == 0),
+            "The type ramp is the stock one and every line height is on the 4 grid: " + string.Join("; ", ramp.Select(StepText)));
+        Check(new[] { "", "md", "lg", "xl", "2xl", "3xl", "sm", "odd" }.Select(size => NativeUiTokens.TitleStep(size).Size).SequenceEqual(new[] { 20d, 20, 20, 28, 40, 40, 14, 20 })
+            && new[] { "", "xs", "sm", "lg", "odd" }.Select(size => NativeUiTokens.TextStep(size).Size).SequenceEqual(new[] { 14d, 12, 12, 18, 14 })
+            && new[] { "", "sm", "lg", "xl", "2xl", "3xl" }.All(size => NativeUiTokens.TitleStep(size).Heading) && new[] { "", "sm", "lg" }.All(size => !NativeUiTokens.TextStep(size).Heading),
+            "A Title is 20/28 at md and lg alike, 28 at xl, 40 at 2xl and at 3xl (nothing larger fits a card), 14 strong at sm, and a heading at every size; Text is 14, 12 at xs and sm, 18 at lg");
+        Check(theme.Contains("<Setter Property=\\\"LineStackingStrategy\\\" Value=\\\"BlockLineHeight\\\" />")
+            && theme.Contains("text.LineStackingStrategy = HoldsElement(Prop(node, \"text\")) ? LineStackingStrategy.MaxHeight : LineStackingStrategy.BlockLineHeight;")
+            && !theme.Contains("18d, 24d", StringComparison.Ordinal) && !theme.Contains("DisplayTextBlockStyle", StringComparison.Ordinal),
+            "A line of text is exactly as high as its step; a Text that holds a control still grows to it; the 18/24 title and the 68 display size are gone");
+        var dataSource = Source(NativeUiFolder + "/NativeUiRenderer.Data.cs"); var controlSource = Source(NativeUiFolder + "/NativeUiRenderer.Controls.cs");
+        Check(theme.Contains("Typography.SetNumeralAlignment(text, tabular ? FontNumeralAlignment.Tabular : FontNumeralAlignment.Normal);")
+            && !theme.Contains("Typography.SetNumeralAlignment(button", StringComparison.Ordinal)
+            && dataSource.Contains("?? NativeUiComponentTheme.Text(\"\", tabular: true); text.Text = NativeUiTableLayout.CellText(value);")
+            && controlSource.Contains("var timerRead = NativeUiComponentTheme.Text(\"\", tabular: true);")
+            && Occurrences(contentCases, "NativeUiComponentTheme.Text(\"\", true, tabular: true)") == 2
+            && theme.Contains("Typography.SetNumeralAlignment(parts.Value, FontNumeralAlignment.Tabular);")
+            && theme.Contains("Typography.SetNumeralAlignment(input, number ? FontNumeralAlignment.Tabular : FontNumeralAlignment.Normal);"),
+            "Numbers are tabular where they stand in a column (table cells, the timer, list markers, the slider's value, number inputs) and proportional in titles, running text and buttons");
+        var mapSource = Source(NativeUiFolder + "/NativeUiRenderer.Map.cs");
+        const double borderRoom = 8d / 3; // a border of 1 DIP is drawn two pixels wide at 150 %, above and below
+        var textButton = NativeUiTokens.TextButtonPadding;
+        Check(textButton == new NativeUiTokens.Inset(11, 3, 11, 5) && NativeUiTokens.ControlHeight == 32
+            && textButton.Top + NativeUiTokens.Body.Line + textButton.Bottom + borderRoom < NativeUiTokens.ControlHeight
+            && 1 + textButton.Top + (NativeUiTokens.ControlHeight - 2 - textButton.Top - textButton.Bottom - NativeUiTokens.Body.Line) / 2 + 4 * NativeUiTokens.Body.Line / 5 == 21
+            && theme.Contains("button.Padding = new Thickness(inset.Left, inset.Top, inset.Right, inset.Bottom);") && theme.Contains("button.MinHeight = NativeUiTokens.ControlHeight;")
+            && components.Contains("var trigger = new Button { Content = triggerContent }; NativeUiTheme.TextButton(trigger);")
+            && mapSource.Contains("HorizontalAlignment = HorizontalAlignment.Stretch }; NativeUiTheme.TextButton(choose);"),
+            "A stock button that holds a line of the ramp (the Popover's trigger, a place of the Map) is a control of 32 by its minimum height: padding 11,3,11,5 leaves room for a line of 20 and the border at any scale, and puts the baseline 21 below the top, where a stock button has its label's");
+        static string StrongText(string? name) { var strong = NativeUiTokens.StrongOf(name); return strong.Name + " " + strong.Weight.ToString(CultureInfo.InvariantCulture) + " " + (strong.Family ?? "-"); }
+        Check(NativeUiTokens.StrongFamily == "Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI"
+            && StrongText("a") == "a 700 " + NativeUiTokens.StrongFamily && StrongText("b") == "b 600 " + NativeUiTokens.StrongFamily && StrongText("c") == "c 650 " + NativeUiTokens.StrongFamily
+            && StrongText("regular") == "regular 400 -" && StrongText("stock") == "stock 600 -" && StrongText(" C ") == StrongText("c"),
+            "The candidates for strong text are data: a bold, b semibold and c 650 with the family named (Windows 11's display face, Segoe UI where that is missing, the Chinese face by name), regular and stock without");
+        Check(NativeUiTokens.StrongDefault == "a" && StrongText(null) == StrongText("a") && StrongText("") == StrongText("a") && StrongText("heavy") == StrongText("a"),
+            "Without a name, or with an unknown one, strong text is the candidate that ships: bold, where Chinese and Latin are both drawn with a real bold face");
+        Check(theme.Contains("NativeUiTokens.StrongOf(null);") && !theme.Contains("FC_NATIVE_UI_HEADING")
+            && theme.Contains("AppFonts.GetSource(AppFontSlot.Body) == AppFontDefaults.BodyDefault ? _strongFace ??= new FontFamily(family) : null;")
+            && theme.Contains("text.FontWeight = StrongWeight;") && theme.Contains("text.FontWeight = strong ? StrongWeight :") && theme.Contains("run.FontWeight = StrongWeight;")
+            && Occurrences(theme, "FontWeights.SemiBold") == 1,
+            "Headings, Text with weight semibold and inline bold share the one strong weight; its family is named only beside the app's default body font; the table header is the theme's only other semibold");
+
+        // ---------------------------------------------------------------- Buttons (NativeUiTokens)
+        static string SizeText(NativeUiTokens.ButtonSize size) => string.Join(" ", new[] { size.Height, size.Padding.Left, size.Padding.Top, size.Padding.Right, size.Padding.Bottom, size.Text.Size, size.Icon, size.IconGap }.Select(value => value.ToString(CultureInfo.InvariantCulture)));
+        Check(SizeText(NativeUiTokens.ButtonSmall) == "24 8 2 8 3 12 12 6" && SizeText(NativeUiTokens.ButtonDefault) == "32 11 4 11 5 14 16 8"
+            && SizeText(NativeUiTokens.ButtonLarge) == "40 16 8 16 9 14 16 8" && SizeText(NativeUiTokens.ButtonKey) == "40 4 8 4 9 14 16 8",
+            "A button is 24, 32 or 40 high (sm, default, lg) and a key of a keypad 40; its text is 12 for sm and 14 else, its icon 12 for sm and 16 else");
+        Check(new[] { NativeUiTokens.ButtonSmall, NativeUiTokens.ButtonDefault, NativeUiTokens.ButtonLarge, NativeUiTokens.ButtonKey }.All(size => size.Height % 4 == 0
+                && size.Padding.Top + size.Text.Line + size.Padding.Bottom + borderRoom < size.Height && size.Padding.Bottom - size.Padding.Top == 1 && size.Padding.Left == size.Padding.Right),
+            "A button's height is its minimum height: the padding leaves room under it for a whole line of the label's step and the border at any scale, and is one more below than above, which centres the label where the stock padding does");
+        Check(NativeUiTokens.ButtonOf("sm") == NativeUiTokens.ButtonSmall && NativeUiTokens.ButtonOf("lg") == NativeUiTokens.ButtonLarge && NativeUiTokens.ButtonOf("") == NativeUiTokens.ButtonDefault
+            && NativeUiTokens.ButtonOf("md") == NativeUiTokens.ButtonDefault && NativeUiTokens.ButtonOf("huge") == NativeUiTokens.ButtonDefault && NativeUiTokens.ButtonOf("", key: true) == NativeUiTokens.ButtonKey
+            && NativeUiTokens.ButtonOf("sm", key: true) == NativeUiTokens.ButtonSmall && NativeUiTokens.ButtonOf("md", key: true) == NativeUiTokens.ButtonDefault,
+            "The size a card names wins; without one a key of a keypad is 40 high and every other button the control height");
+        static NativeUiElement Key(object? label, params (string Name, object? Value)[] props)
+        { var all = new Dictionary<string, object?> { ["label"] = label }; foreach (var (name, value) in props) all[name] = value; return new NativeUiElement("Button", all); }
+        static NativeUiElement Holder(string type, params object?[] children) => new(type, new Dictionary<string, object?> { ["children"] = children });
+        Check(NativeUiTokens.Keypad(Holder("Grid", Key("M+"), Key("MR"), Key("存"), Key("归零"), Key(7d)))
+            && NativeUiTokens.Keypad(Holder("Grid", new object?[] { Key("7"), Key("8") }, null, Key("÷")))
+            && NativeUiTokens.Keypad(Holder("Grid", Key("\u2716\uFE0F"), Key("\U0001F9EE")))
+            && NativeUiTokens.Keypad(Holder("Grid", Key("=", ("variant", "solid"), ("block", true)))),
+            "A keypad is a Grid that holds nothing but Buttons with a label of one or two characters, whatever their variant; lists inside it count as their items and a character is a text element");
+        Check(!NativeUiTokens.Keypad(Holder("Grid", Key("7"), Key("清空存储"))) && !NativeUiTokens.Keypad(Holder("Grid", Key("7"), Key("sin")))
+            && !NativeUiTokens.Keypad(Holder("Grid", Key("7"), Key("8", ("size", "lg")))) && !NativeUiTokens.Keypad(Holder("Grid", Key("7"), Key("8", ("icon", "add"))))
+            && !NativeUiTokens.Keypad(Holder("Grid", Key("7"), Holder("Row", Key("8")))) && !NativeUiTokens.Keypad(Holder("Grid", Key("7"), "8"))
+            && !NativeUiTokens.Keypad(Holder("Grid", Key("7"), Key(""))) && !NativeUiTokens.Keypad(Holder("Grid")) && !NativeUiTokens.Keypad(new NativeUiElement("Grid", new Dictionary<string, object?>()))
+            && !NativeUiTokens.Keypad(Holder("Row", Key("确定"), Key("取消"))) && !NativeUiTokens.Keypad(Holder("Col", Key("7"), Key("8"))),
+            "One longer label, a size, an icon, anything that is not a Button, or no key at all, and a Grid is no keypad; a Row of 确定 and 取消 never is");
+        var buttonCase = Between(theme, "internal static void Button(Button button, NativeUiElement node, bool key = false)", "private static (string Key, string Color, double Opacity)[] States(");
+        Check(buttonCase.Contains("var variant = String(node, \"variant\") is { Length: > 0 } named ? named : \"outline\";")
+            && buttonCase.Contains("button.Style = variant == \"solid\" ? Style(\"AccentButtonStyle\") : null;") && Occurrences(theme, "AccentButtonStyle") == 1,
+            "A Button without a variant is the standard button, as an IconButton is; the accent style is drawn for solid alone");
+        Check(buttonCase.Contains("var size = NativeUiTokens.ButtonOf(String(node, \"size\"), key);") && buttonCase.Contains("button.MinHeight = size.Height; button.FontSize = size.Text.Size;")
+            && buttonCase.Contains("button.Padding = new Thickness(size.Padding.Left, size.Padding.Top, size.Padding.Right, size.Padding.Bottom);")
+            && buttonCase.Contains("if (button.Content is FontIcon glyph) glyph.FontSize = size.Icon;") && buttonCase.Contains("panel.Spacing = size.IconGap;")
+            && !buttonCase.Contains("SizeChanged") && !theme.Contains("Keycap") && !theme.Contains("ActualWidth * 0.8"),
+            "The Button's height, padding, text and icon sizes come from the tokens, and nothing writes a button's height after its width");
+        Check(renderer.Contains("NativeUiTheme.Button(button, node, InKeypad(key));") && controlSource.Contains("NativeUiTheme.Button(iconButton, node);")
+            && components.Contains("if (_visuals.TryGetValue(key[..cut], out var above)) return NativeUiTokens.Keypad(above.Model);"),
+            "A Button asks the model of the container above it whether it is a key of a keypad; an IconButton is never one");
 
         Console.WriteLine($"PASS native-ui core: airspace lease contract, InfoBar error card, monospace font route and card geometry; {checks} checks");
     }

@@ -18,6 +18,8 @@ $production += (Join-Path $repo 'src/FluentCode/Models/NativeUiMapSettings.cs')
 $production += (Join-Path $repo 'src/FluentCode/Services/Configuration/ConfigurationJson.cs')
 # WinUI-free renderer rules (colour contrast, % lengths, flex shares, icon glyphs) are unit-checked directly.
 $production += (Join-Path $repo 'src/FluentCode/Pages/OpenCode/NativeUi/NativeUiStyleMath.cs')
+# The card's tokens (colour roles, chart palette): WinUI-free, so their values are checked by running them.
+$production += (Join-Path $repo 'src/FluentCode/Pages/OpenCode/NativeUi/NativeUiTokens.cs')
 # The numbers the card layout reads (gaps, paddings, fixed control sizes): WinUI-free, checked against the theme's.
 $production += (Join-Path $repo 'src/FluentCode/Pages/OpenCode/NativeUi/Layout/NativeUiMetrics.cs')
 # The card's own width (one of three classes, from the card's model alone): WinUI-free, run by CardWidthTests.

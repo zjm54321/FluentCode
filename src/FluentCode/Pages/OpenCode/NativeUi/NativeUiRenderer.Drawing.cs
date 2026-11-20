@@ -120,7 +120,8 @@ internal sealed partial class NativeUiRenderer
                 Shape pointsShape = type == "Polygon" ? new Polygon() : new Polyline(); var pointsVisual = new Visual(pointsShape);
                 pointsVisual.Apply = node => { var coordinates = Coordinates(S(node, "points")); var points = new PointCollection(); for (var i = 0; i + 1 < coordinates.Length; i += 2) points.Add(new(coordinates[i], coordinates[i + 1])); if (pointsShape is Polygon polygon) polygon.Points = points; else ((Polyline)pointsShape).Points = points; Paint(pointsShape, node, type == "Polygon"); }; return pointsVisual;
             case "SvgText":
-                var svgText = NativeUiComponentTheme.Text(""); svgText.IsTextSelectionEnabled = false; var svgTextVisual = new Visual(svgText);
+                // Drawn text has the author's own size and is placed by its baseline: it keeps the face's natural line, not the body step's.
+                var svgText = NativeUiComponentTheme.Text(""); svgText.IsTextSelectionEnabled = false; svgText.LineHeight = 0; svgText.LineStackingStrategy = LineStackingStrategy.MaxHeight; var svgTextVisual = new Visual(svgText);
                 svgTextVisual.Apply = node => { svgText.Text = S(node, "text"); svgText.FontSize = Math.Clamp(N(node, "size", 12), 1, 500); svgText.Foreground = ComponentBrush(S(node, "fill")); svgText.FontWeight = S(node, "weight") switch { "semibold" => FontWeights.SemiBold, "medium" => FontWeights.Medium, _ => FontWeights.Normal }; svgText.Measure(new(double.PositiveInfinity, double.PositiveInfinity)); var offset = S(node, "anchor") switch { "middle" => svgText.DesiredSize.Width / 2, "end" => svgText.DesiredSize.Width, _ => 0 }; Canvas.SetLeft(svgText, N(node, "x") - offset); Canvas.SetTop(svgText, N(node, "y") - svgText.FontSize); }; return svgTextVisual;
             default: return null;
         }

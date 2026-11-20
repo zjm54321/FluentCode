@@ -165,7 +165,7 @@ internal static class NativeUiTableLayout
                     _ => TextWidth(NativeUiValues.Text(part), size) * (Prop("weight") is "medium" or "semibold" ? Semibold : 1),
                 };
                 return (Inline(element.Props.GetValueOrDefault("text")), true);
-            case "Title": return (TextWidth(Prop("text"), Prop("size") switch { "3xl" => 68, "2xl" => 40, "xl" => 28, "lg" => 20, "sm" => 14, _ => 18 }) * Semibold, true);
+            case "Title": return (TextWidth(Prop("text"), FluentCode.Pages.OpenCode.NativeUiTokens.TitleStep(Prop("size")).Size) * Semibold, true);
             case "Caption": return (TextWidth(Prop("text"), 12), true);
             case "Label": case "Markdown": case "Quote": return (TextWidth(Prop("text"), 14), true);
             case "Math": return (TextWidth(Prop("tex"), 14), true);

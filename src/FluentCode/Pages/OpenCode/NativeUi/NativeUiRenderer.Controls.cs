@@ -142,12 +142,13 @@ internal sealed partial class NativeUiRenderer
                     Slot(tileContent, P(node, "children"), key + "/children", depth); tile.Quiet();
                     tile.Padding = new(NativeUiTheme.Gap(P(node, "padding"), 3)); tile.RequestedTheme = NativeUiTheme.ContrastTheme(S(node, "background"));
                     tile.BorderThickness = new(B(node, "selected") ? 2 : 1); tile.CornerRadius = NativeUiComponentTheme.Radius(P(node, "radius"));
-                    tile.Paint(ComponentBrush(S(node, "background") is { Length: > 0 } background ? background : "surface", true), ComponentBrush(B(node, "selected") ? "info" : "faint"), _root.ActualTheme, ContrastScheme(), _runtime.IsExecuting);
+                    // The ring of a selected tile is the accent by role (selection is one of the accent's two meanings); no colour token of a card stands for it.
+                    tile.Paint(ComponentBrush(S(node, "background") is { Length: > 0 } background ? background : "surface", true), B(node, "selected") ? RoleBrush(NativeUiTokens.SelectedStroke) : ComponentBrush("faint"), _root.ActualTheme, ContrastScheme(), _runtime.IsExecuting);
                     // The tile had no name before (the control it was has no automation peer); a Button is read out, so it is named by its own text.
                     AutomationProperties.SetName(tile, NativeUiPressable.Name(node, text => string.Concat(NativeUiStyleMath.Inline(text).Select(span => span.Text))));
                 }; return pressable;
             case "Timer":
-                var timerPanel = new StackPanel { Spacing = NativeUiTheme.Gap(2) }; var timerRead = NativeUiComponentTheme.Text(""); var timerButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = NativeUiTheme.Gap(2) }; var toggle = new Button { Content = "开始" }; var reset = new Button { Content = "重置" };
+                var timerPanel = new StackPanel { Spacing = NativeUiTheme.Gap(2) }; var timerRead = NativeUiComponentTheme.Text("", tabular: true); var timerButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = NativeUiTheme.Gap(2) }; var toggle = new Button { Content = "开始" }; var reset = new Button { Content = "重置" };
                 timerButtons.Children.Add(toggle); timerButtons.Children.Add(reset); timerPanel.Children.Add(timerRead); timerPanel.Children.Add(timerButtons); var timerVisual = new Visual(timerPanel);
                 var timer = timerPanel.DispatcherQueue.CreateTimer(); timer.Interval = TimeSpan.FromSeconds(1); double initial = 0;
                 double Left() { var value = NativeUiValues.Number(Field(timerVisual, key, "seconds", S(timerVisual.Model, "label"))); return double.IsFinite(value) ? Math.Max(0, Math.Floor(value)) : 0; }

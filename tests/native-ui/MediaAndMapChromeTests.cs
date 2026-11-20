@@ -538,8 +538,8 @@ internal static class MediaAndMapChromeTests
             && !pressableCase.Contains("IsEnabled") && !tileClass.Contains("IsEnabled")
             && pressableCase.Contains("if (NativeUiPressable.Accepts(pressable.Disposed, _runtime.IsExecuting) && P(pressable.Model, \"action\") is NativeUiActionPlan plan) await _runtime.ExecuteAsync(plan);")
             && pressableCase.Contains("ContrastScheme(), _runtime.IsExecuting);")
-            && tileClass.Contains("NativeUiPressable.StateFill(_rest.Color, _overTint, busy)") && tileClass.Contains("NativeUiPressable.StateFill(_rest.Color, _downTint, busy)") && pressableCase.Contains("B(node, \"selected\") ? 2 : 1") && pressableCase.Contains("B(node, \"selected\") ? \"info\" : \"faint\""),
-            "The tile is named from its text, its own text cannot swallow the press, it stays enabled and refuses a press while an action runs, and the selection ring is unchanged");
+            && tileClass.Contains("NativeUiPressable.StateFill(_rest.Color, _overTint, busy)") && tileClass.Contains("NativeUiPressable.StateFill(_rest.Color, _downTint, busy)") && pressableCase.Contains("B(node, \"selected\") ? 2 : 1") && pressableCase.Contains("B(node, \"selected\") ? RoleBrush(NativeUiTokens.SelectedStroke) : ComponentBrush(\"faint\")"),
+            "The tile is named from its text, its own text cannot swallow the press, it stays enabled and refuses a press while an action runs, and the selection ring is the accent by role at its old width");
         Check(tileClass.Contains("protected override void OnKeyDown(KeyRoutedEventArgs e) { if (NativeUiPressable.OwnKey(e.OriginalSource, this)) base.OnKeyDown(e); }")
             && tileClass.Contains("protected override void OnKeyUp(KeyRoutedEventArgs e) { if (NativeUiPressable.OwnKey(e.OriginalSource, this)) base.OnKeyUp(e); }")
             && tileClass.Contains("if (NativeUiPressable.InsideNested<DependencyObject>(e.OriginalSource as DependencyObject, this, VisualTreeHelper.GetParent, Nested)) return;")

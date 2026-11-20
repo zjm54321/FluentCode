@@ -17,8 +17,9 @@ internal static class NativeUiComponentTheme
 {
     internal static double Number(NativeUiElement node, string prop, double fallback = 0)
         => NativeUiTheme.Prop(node, prop) is { } value && double.IsFinite(NativeUiValues.Number(value)) ? NativeUiValues.Number(value) : fallback;
-    internal static TextBlock Text(string value, bool secondary = false)
-    { var text = new TextBlock { Text = value }; NativeUiTheme.Text(text, new(secondary ? "Caption" : "Text", new Dictionary<string, object?>())); return text; }
+    /// <summary>A line of body text, or of caption text when <paramref name="secondary"/>; <paramref name="tabular"/> for a column of numbers.</summary>
+    internal static TextBlock Text(string value, bool secondary = false, bool tabular = false)
+    { var text = new TextBlock { Text = value }; NativeUiTheme.Text(text, new(secondary ? "Caption" : "Text", new Dictionary<string, object?>()), tabular); return text; }
     internal static CornerRadius Radius(object? value) => new(value is double n && double.IsFinite(n) ? Math.Clamp(n, 0, 1000) : NativeUiValues.Text(value) switch { "sm" => 4, "lg" => 12, "xl" => 16, "full" => 1000, _ => 8 });
     internal static void Length(FrameworkElement element, object? value, bool height = false)
     {
