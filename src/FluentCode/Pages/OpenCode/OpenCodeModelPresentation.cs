@@ -13,6 +13,8 @@ internal static class OpenCodeModelPresentation
     internal static string VariantLabel(string? id) => id?.ToLowerInvariant() switch
     {
         null => "默认",
+        "none" => "无",
+        "minimal" => "极低",
         "low" => "低",
         "medium" => "中",
         "high" => "高",
