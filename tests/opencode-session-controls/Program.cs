@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -29,6 +30,7 @@ internal static class Program
     }
     public static async Task Main()
     {
+        RevertFilePolicy(); Console.WriteLine("PASS withdrawal file policy: complete no-file evidence goes directly; possible/unknown asks with only server-supported choices.");
         await Wire(); Console.WriteLine("PASS group 1: strict wire, model alias/variant/default/null, typed errors, guarded zero HTTP.");
         await Controls(); Console.WriteLine("PASS group 2: model preview/confirmation/source, acceptance vs refresh, fail-closed protection.");
         await ModelRecovery(); Console.WriteLine("PASS model recovery: one bounded current-model read, match/difference release, read failure/later-page recovery, no replay or wrong-kind settlement.");
@@ -45,6 +47,38 @@ internal static class Program
         await RootSettlementAfterNavigation(); Console.WriteLine("PASS group 7: root mutation transport/settlement outlive canceled Home ownership without replay.");
         await OpenCodeAgentSelector.VerifyStateAsync();
         Console.WriteLine($"PASS {_checks} assertions; headless fake HTTP only, not Page/native/live proof.");
+    }
+
+    private static void RevertFilePolicy()
+    {
+        foreach (bool complete in new[] { false, true })
+        foreach (bool running in new[] { false, true })
+        foreach (bool previousKnown in new[] { false, true })
+        foreach (bool candidateFiles in new[] { false, true })
+        foreach (bool previousFiles in new[] { false, true })
+        {
+            var candidates = candidateFiles ? ImmutableArray.Create("src/b.cs", "src/a.cs", "src/b.cs") : ImmutableArray<string>.Empty;
+            var previous = previousFiles ? ImmutableArray.Create("src/a.cs", "old.txt") : ImmutableArray<string>.Empty;
+            var decision = SessionRevertFilePolicy.Evaluate(new(complete, running, candidates, previousKnown, previous));
+            bool known = complete && !running && previousKnown;
+            var expected = !known ? SessionRevertFileKnowledge.Unknown
+                : candidateFiles || previousFiles ? SessionRevertFileKnowledge.PossibleFiles : SessionRevertFileKnowledge.NoFiles;
+            Check(decision.Knowledge == expected && decision.RequiresConfirmation == (expected != SessionRevertFileKnowledge.NoFiles),
+                "withdrawal asks unless the complete tail and previous stage prove an empty restore plan");
+            Check(decision.CanKeepFiles == (previousKnown && !previousFiles),
+                "files:false cannot promise to preserve previous-stage restored files, or an unread previous stage");
+            var expectedPaths = known ? candidates.Concat(previous).Distinct(StringComparer.Ordinal).OrderBy(path => path, StringComparer.Ordinal)
+                : Enumerable.Empty<string>();
+            Check(decision.Files.SequenceEqual(expectedPaths), "all-turn and previous-stage paths are deduplicated; unknown has no invented count");
+            Check(decision.Choices.SequenceEqual(!decision.RequiresConfirmation ? Array.Empty<SessionRevertFileChoice>()
+                : decision.CanKeepFiles ? new[] { SessionRevertFileChoice.RestoreFiles, SessionRevertFileChoice.KeepFiles, SessionRevertFileChoice.Cancelled }
+                : new[] { SessionRevertFileChoice.RestoreFiles, SessionRevertFileChoice.Cancelled }), "exact direct/restore/preserve/cancel choices");
+        }
+        var changedBack = SessionRevertFilePolicy.Evaluate(new(true, false, ImmutableArray.Create("changed-and-back.txt"), true, ImmutableArray<string>.Empty));
+        Check(changedBack.Knowledge == SessionRevertFileKnowledge.PossibleFiles && changedBack.Files.Single() == "changed-and-back.txt",
+            "a file changed and changed back remains a candidate, rather than disappearing like a net diff");
+        var noSnapshots = SessionRevertFilePolicy.Evaluate(new(true, false, ImmutableArray<string>.Empty, true, ImmutableArray<string>.Empty));
+        Check(!noSnapshots.RequiresConfirmation && noSnapshots.Choices.IsEmpty, "a complete tail without snapshot paths restores no file");
     }
 
     private static async Task RootManagement()

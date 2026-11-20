@@ -42,6 +42,45 @@ public sealed record SessionControlState(string SessionId, string Directory, Ses
     public string? ParentId { get; init; }
     public bool IsArchived { get; init; }
 }
+
+/// <summary>File evidence for all assistant messages after a withdrawal target, including a previously staged tail.
+/// Candidate paths are the server's snapshot.files, not net turn diffs. The previous stage is read separately because
+/// moving a stage restores its files even when the new request carries files:false.</summary>
+public sealed record SessionRevertFileEvidence(bool TailComplete, bool RunningOrUnfinished,
+    ImmutableArray<string> CandidatePaths, bool PreviousStageKnown, ImmutableArray<string> PreviousStagePaths);
+
+public enum SessionRevertFileKnowledge { NoFiles, PossibleFiles, Unknown }
+public enum SessionRevertFileChoice { RestoreFiles, KeepFiles, Cancelled }
+
+/// <summary>Pure withdrawal decision. Only a complete, settled tail and a known previous stage can prove no files.
+/// Unknown evidence never invents a count. KeepFiles is offered only when files:false would restore no previous files.</summary>
+public sealed record SessionRevertFileDecision(SessionRevertFileKnowledge Knowledge, ImmutableArray<string> Files, bool CanKeepFiles)
+{
+    public bool RequiresConfirmation => Knowledge != SessionRevertFileKnowledge.NoFiles;
+    public ImmutableArray<SessionRevertFileChoice> Choices => !RequiresConfirmation
+        ? ImmutableArray<SessionRevertFileChoice>.Empty
+        : CanKeepFiles
+            ? ImmutableArray.Create(SessionRevertFileChoice.RestoreFiles, SessionRevertFileChoice.KeepFiles, SessionRevertFileChoice.Cancelled)
+            : ImmutableArray.Create(SessionRevertFileChoice.RestoreFiles, SessionRevertFileChoice.Cancelled);
+}
+
+public static class SessionRevertFilePolicy
+{
+    public static SessionRevertFileDecision Evaluate(SessionRevertFileEvidence evidence)
+    {
+        ArgumentNullException.ThrowIfNull(evidence);
+        var canKeepFiles = evidence.PreviousStageKnown && evidence.PreviousStagePaths.IsDefaultOrEmpty;
+        if (!evidence.TailComplete || evidence.RunningOrUnfinished || !evidence.PreviousStageKnown)
+            return new(SessionRevertFileKnowledge.Unknown, ImmutableArray<string>.Empty, canKeepFiles);
+
+        var paths = new SortedSet<string>(StringComparer.Ordinal);
+        if (!evidence.CandidatePaths.IsDefaultOrEmpty) paths.UnionWith(evidence.CandidatePaths);
+        if (!evidence.PreviousStagePaths.IsDefaultOrEmpty) paths.UnionWith(evidence.PreviousStagePaths);
+        return new(paths.Count == 0 ? SessionRevertFileKnowledge.NoFiles : SessionRevertFileKnowledge.PossibleFiles,
+            paths.ToImmutableArray(), canKeepFiles);
+    }
+}
+
 /// <summary>What <c>experimental.session.wait</c> said. <see cref="Unsupported"/>: the server has no such route.</summary>
 public enum SessionWaitOutcome { Idle, TimedOut, SessionNotFound, Unsupported, Failed }
 // SessionNotFound preserves the public tag; it can reflect session/location lookup, not a bad model.
