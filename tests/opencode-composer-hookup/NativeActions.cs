@@ -17,7 +17,7 @@ using FluentCode.Services.OpenCode;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-internal static class NativeTests
+internal static partial class NativeTests
 {
     private static int checks;
     private static void Check(bool value, string note) { checks++; if (!value) throw new Exception(note); }
@@ -49,6 +49,8 @@ internal static class NativeTests
         internal bool Busy, WakeAfterWait;
         internal int Queued;
         internal int Mark;
+        internal int RollbackQuestions;
+        internal SessionRevertFileDecision? RollbackDecision;
         internal IEnumerable<string> Since => Http.Calls.Skip(Mark);
         internal int Reads(string suffix) => Since.Count(call => call.StartsWith("GET ", StringComparison.Ordinal) && call.EndsWith(suffix, StringComparison.Ordinal));
         // DrainView first: text an earlier 撤回 wrote into the input box is rendered before the next gesture, as on screen.
@@ -72,6 +74,11 @@ internal static class NativeTests
             OpenCodeVariantPickerDialog.Next = p => Task.FromResult(new OpenCodeModelPickerResult(OpenCodeModelPickerOutcome.Cancelled, null, p));
             OpenCodeDraftEditorDialog.Next = (_, _) => Task.FromResult(new OpenCodeDraftEditorResult(OpenCodeDraftEditorOutcome.Cancelled, null));
             OpenCodeComposerContinuationDialog.Next = p => Task.FromResult(new OpenCodeContinuationResult(OpenCodeContinuationOutcome.Cancelled, p));
+            OpenCodeRollbackConfirmationDialog.Next = (decision, _) =>
+            {
+                RollbackQuestions++; RollbackDecision = decision;
+                return Task.FromResult(SessionRevertFileChoice.RestoreFiles);
+            };
         }
         internal const string ModelInfo = "{\"id\":\"catalog-id\",\"modelID\":\"provider-alias\",\"providerID\":\"provider\",\"name\":\"Choice\",\"capabilities\":{\"tools\":true,\"input\":[\"text\"],\"output\":[\"text\"]},\"variants\":[{\"id\":\"fast\"}],\"time\":{\"released\":1},\"cost\":[],\"status\":\"active\",\"enabled\":true,\"limit\":{\"context\":1000,\"output\":100}}";
         private static string User(string id, int time) => $"{{\"id\":\"msg_{id}\",\"type\":\"user\",\"time\":{{\"created\":{time}}},\"text\":\"{id} text\"}}";
@@ -359,7 +366,7 @@ internal static class NativeTests
             Check(f.Page.Snapshot.Text == "keep native combo draft" && f.Page.Working == 0, "native ComboBox preserves draft and never starts a send");
         }
     }
-    // r29-u. 撤回 / 恢复 on the page: no dialog, the message the user sent himself, text added to the draft.
+    // 撤回 / 恢复 on the page: no-file withdrawal is direct; file/unknown choices precede mutations and draft restoration.
     private const string FileStage = "{\"messageID\":\"msg_newer\",\"snapshot\":\"snap\",\"files\":["
         + "{\"file\":\"a.txt\",\"patch\":\"\",\"additions\":1,\"deletions\":0,\"status\":\"modified\"}]}";
     private static OpenCodeMessage Row(string id, string type, string? text = null) => new() { Id = "msg_" + id, Type = type, Text = text };
@@ -398,8 +405,8 @@ internal static class NativeTests
             await f.Undo("my draft");
             Check(f.Http.Posts == 1 && f.LastMutationPath == "/api/session/ses_test/revert/stage" && f.LastMutationBody == "{\"messageID\":\"msg_newer\"}",
                 "one request, the message only, files left to the server: " + f.LastMutationBody + " posts=" + f.Http.Posts);
-            Check(f.Since.SequenceEqual(new[] { "GET /api/session/ses_test/inbox", "POST /api/session/ses_test/revert/stage" }),
-                "no history, permission, question, activity or state read: one queue read, one stage: " + string.Join(" ", f.Since));
+            Check(f.Since.SequenceEqual(new[] { "GET /api/session/ses_test/inbox", "GET /api/session/ses_test", "GET /api/session/ses_test/message", "POST /api/session/ses_test/revert/stage" })
+                && f.RollbackQuestions == 0, "one queue/state/file-tail read, no dialog and one stage when the tail restores no file: " + string.Join(" ", f.Since));
             Check(f.Page.Snapshot.Text == "my draft\n\nnewer text" && f.Page.Messages.Count == 0,
                 "text in the input box does not refuse 撤回; the withdrawn text follows it: [" + f.Page.Snapshot.Text + "] " + Notices(f));
             Check(f.Page.Epoch == epoch + 1 && f.Page.Boundary == "msg_newer" && f.Page.AckInvalidations == 1 && !f.Page.HistoryNeedsState && f.Page.Refreshes == refreshes + 1,
@@ -436,8 +443,8 @@ internal static class NativeTests
             f.Page.ApplyHistory(new() { MachineRow("n1"), Row("a9", "assistant"), Row("idle", "idle") }, "cursor-1");
             f.History = "{\"data\":[{\"id\":\"msg_a5\",\"type\":\"assistant\",\"time\":{\"created\":2}},{\"id\":\"msg_far\",\"type\":\"user\",\"time\":{\"created\":1},\"text\":\"far text\"}],\"cursor\":{\"next\":\"cursor-2\"}}";
             await f.Undo();
-            Check(f.Reads("/message") == 1 && f.LastMutationBody == "{\"messageID\":\"msg_far\"}" && f.Page.Snapshot.Text == "far text",
-                "one older page was enough; the search stopped there: reads=" + f.Reads("/message") + " " + f.LastMutationBody + " " + Notices(f));
+            Check(f.Reads("/message") == 2 && f.LastMutationBody == "{\"messageID\":\"msg_far\"}" && f.Page.Snapshot.Text == "far text",
+                "one older page found the target; one fresh metadata page checked its files: reads=" + f.Reads("/message") + " " + f.LastMutationBody + " " + Notices(f));
         }
         using (var f = new Fixture())
         {
@@ -491,13 +498,13 @@ internal static class NativeTests
             // although the page still shows no run (its picture lags, or never shows it).
             f.Page.Messages.Clear();
             await f.MenuUndo("msg_older");
-            Check(f.Since.Select(call => call[(call.LastIndexOf('/') + 1)..]).SequenceEqual(new[] { "inbox", "stage", "interrupt", "wait", "stage" })
+            Check(f.Since.Select(call => call[(call.LastIndexOf('/') + 1)..]).SequenceEqual(new[] { "inbox", "ses_test", "message", "stage", "ses_test", "interrupt", "wait", "stage" })
                 && f.Page.Boundary == "msg_older" && f.Page.Snapshot.Text == "older text" && f.Page.Messages.Count == 0 && await Unprotected(f),
                 "after that notice the next menu 撤回 stops the run first, as it said: " + string.Join(" ", f.Since) + " " + Notices(f));
             // A 撤回 that went through ends the leave: the next busy answer is the plain refusal again.
             f.Busy = true; f.Page.ApplyHistory(Usual.ToList());
             await f.MenuUndo("msg_older");
-            Check(f.Since.Count() == 2 && f.Busy && f.Page.Messages.Single() == "没有撤回会话正在运行。再点一次会先停止运行。",
+            Check(f.Since.Count() == 4 && f.Busy && f.Page.Messages.Single() == "没有撤回会话正在运行。再点一次会先停止运行。",
                 "the leave to stop is used once: " + string.Join(" ", f.Since) + " " + Notices(f));
         }
         foreach (var forget in new[] { "another session", "the page saw the run end" })
@@ -510,7 +517,7 @@ internal static class NativeTests
             else { f.Page.SetWorking(); f.Page.SetIdle(); }
             f.Page.Messages.Clear();
             await f.MenuUndo("msg_newer");
-            Check(f.Since.Count() == 2 && f.Busy && f.Page.Boundary is null && f.Page.Messages.Single() == "没有撤回会话正在运行。再点一次会先停止运行。",
+            Check(f.Since.Count() == 4 && f.Busy && f.Page.Boundary is null && f.Page.Messages.Single() == "没有撤回会话正在运行。再点一次会先停止运行。",
                 "the leave to stop is forgotten when " + forget + ": nothing is stopped unannounced: " + string.Join(" ", f.Since) + " " + Notices(f));
         }
         using (var f = new Fixture { Busy = true, WakeAfterWait = true })
@@ -568,7 +575,7 @@ internal static class NativeTests
             using var f = new Fixture(); f.Page.ApplyHistory(Usual.ToList());
             f.Mutation = _ => { if (staged) f.Stage = FileStage; return Task.FromException<HttpResponseMessage>(new HttpRequestException("synthetic lost reply")); };
             await f.Undo("draft");
-            Check(f.Http.Posts == 1 && f.Reads("/api/session/ses_test") == 1, "one stage, one state read: " + string.Join(" ", f.Since));
+            Check(f.Http.Posts == 1 && f.Reads("/api/session/ses_test") == 2, "file pre-read, one stage, one settlement state read: " + string.Join(" ", f.Since));
             if (staged)
                 Check(f.Page.Boundary == "msg_newer" && f.Page.Snapshot.Text == "draft\n\nnewer text" && f.Page.Messages.Count == 0
                     && f.Page.ObservedStage is { FileCount: 1 }, "it had happened: shown as done, text put back, no notice: " + Notices(f));
@@ -755,6 +762,8 @@ internal static class NativeTests
 
     private static async Task RestorationAndOwnership()
     {
+        RollbackConfirmationModel();
+        await RollbackFileChoices();
         await UndoTargets();
         await UndoWhileRunning();
         await RollbackOutcomes();
@@ -888,6 +897,7 @@ namespace FluentCode.Pages
         internal int AgentOpens => _agentSelector.Opens;
         internal long Epoch => _messageHistoryEpoch;
         internal string? Boundary => _messageRevertBoundary;
+        internal bool RollbackDialogPending => _nativeDialogPending && _nativeActionOwner is not null;
         internal IEnumerable<string?> VisibleIds => _conversationView.Last.Select(m => m.Id);
         internal async Task StageNative(OpenCodeComposerClientActionKind kind, string name, string args = "")
         {
@@ -1072,6 +1082,12 @@ namespace Microsoft.UI.Xaml.Controls
 }
 namespace FluentCode.Pages.OpenCode
 {
+    internal static class OpenCodeRollbackConfirmationDialog
+    {
+        internal static Func<SessionRevertFileDecision, CancellationToken, Task<SessionRevertFileChoice>> Next = null!;
+        internal static Task<SessionRevertFileChoice> ShowAsync(XamlRoot? root, SessionRevertFileDecision decision, CancellationToken ct = default)
+            => Next(decision, ct);
+    }
     internal sealed class OpenCodePermissionCard { }
     internal sealed class InteractionsViewStub
     {

@@ -42,6 +42,49 @@ public sealed record SessionControlState(string SessionId, string Directory, Ses
     public string? ParentId { get; init; }
     public bool IsArchived { get; init; }
 }
+
+/// <summary>File evidence for all assistant messages after a withdrawal target, including a previously staged tail.
+/// Candidate paths are the server's snapshot.files, not net turn diffs. The previous stage is read separately because
+/// moving a stage restores its files even when the new request carries files:false.</summary>
+public sealed record SessionRevertFileEvidence(bool TailComplete, bool RunningOrUnfinished,
+    ImmutableArray<string> CandidatePaths, bool PreviousStageKnown, ImmutableArray<string> PreviousStagePaths);
+
+/// <summary>Metadata only, read newest first for the withdrawal file plan; no text, attachments or patches are retained.</summary>
+public sealed record SessionRevertFileMessage(string MessageId, string Type, bool Completed, bool HasSnapshot, ImmutableArray<string> Files);
+public sealed record SessionRevertFilePage(ImmutableArray<SessionRevertFileMessage> Messages, string? NextCursor);
+
+public enum SessionRevertFileKnowledge { NoFiles, PossibleFiles, Unknown }
+public enum SessionRevertFileChoice { RestoreFiles, KeepFiles, Cancelled }
+
+/// <summary>Pure withdrawal decision. Only a complete, settled tail and a known previous stage can prove no files.
+/// Unknown evidence never invents a count. KeepFiles is offered only when files:false would restore no previous files.</summary>
+public sealed record SessionRevertFileDecision(SessionRevertFileKnowledge Knowledge, ImmutableArray<string> Files, bool CanKeepFiles)
+{
+    public bool RequiresConfirmation => Knowledge != SessionRevertFileKnowledge.NoFiles;
+    public ImmutableArray<SessionRevertFileChoice> Choices => !RequiresConfirmation
+        ? ImmutableArray<SessionRevertFileChoice>.Empty
+        : CanKeepFiles
+            ? ImmutableArray.Create(SessionRevertFileChoice.RestoreFiles, SessionRevertFileChoice.KeepFiles, SessionRevertFileChoice.Cancelled)
+            : ImmutableArray.Create(SessionRevertFileChoice.RestoreFiles, SessionRevertFileChoice.Cancelled);
+}
+
+public static class SessionRevertFilePolicy
+{
+    public static SessionRevertFileDecision Evaluate(SessionRevertFileEvidence evidence)
+    {
+        ArgumentNullException.ThrowIfNull(evidence);
+        var canKeepFiles = evidence.PreviousStageKnown && evidence.PreviousStagePaths.IsDefaultOrEmpty;
+        if (!evidence.TailComplete || evidence.RunningOrUnfinished || !evidence.PreviousStageKnown)
+            return new(SessionRevertFileKnowledge.Unknown, ImmutableArray<string>.Empty, canKeepFiles);
+
+        var paths = new SortedSet<string>(StringComparer.Ordinal);
+        if (!evidence.CandidatePaths.IsDefaultOrEmpty) paths.UnionWith(evidence.CandidatePaths);
+        if (!evidence.PreviousStagePaths.IsDefaultOrEmpty) paths.UnionWith(evidence.PreviousStagePaths);
+        return new(paths.Count == 0 ? SessionRevertFileKnowledge.NoFiles : SessionRevertFileKnowledge.PossibleFiles,
+            paths.ToImmutableArray(), canKeepFiles);
+    }
+}
+
 /// <summary>What <c>experimental.session.wait</c> said. <see cref="Unsupported"/>: the server has no such route.</summary>
 public enum SessionWaitOutcome { Idle, TimedOut, SessionNotFound, Unsupported, Failed }
 // SessionNotFound preserves the public tag; it can reflect session/location lookup, not a bad model.
@@ -158,6 +201,43 @@ internal static class SessionControlJson
             }
         return new(id, part, snapshot, files.Count, Fingerprint(value)) { Files = files.ToImmutable() };
     }
+
+    internal static SessionRevertFilePage RevertFilePage(JsonElement root)
+    {
+        var data = Array(Required(root, "data"));
+        if (data.GetArrayLength() > 100) throw Invalid();
+        var messages = ImmutableArray.CreateBuilder<SessionRevertFileMessage>();
+        foreach (var row in data.EnumerateArray())
+        {
+            var id = Nonempty(Required(row, "id")); Id(id, "msg_");
+            var type = Nonempty(Required(row, "type"));
+            if (type is not (OpenCodeMessageTypes.AgentSwitched or OpenCodeMessageTypes.ModelSwitched
+                or OpenCodeMessageTypes.LocationSwitched or OpenCodeMessageTypes.User or OpenCodeMessageTypes.Synthetic
+                or OpenCodeMessageTypes.System or OpenCodeMessageTypes.Skill or OpenCodeMessageTypes.Shell
+                or OpenCodeMessageTypes.Assistant or OpenCodeMessageTypes.Compaction or OpenCodeMessageTypes.Idle)) throw Invalid();
+            bool completed = true, hasSnapshot = false;
+            var files = ImmutableArray.CreateBuilder<string>();
+            if (type == "assistant")
+            {
+                var time = Required(row, "time"); Number(Required(time, "created"));
+                completed = time.TryGetProperty("completed", out var end);
+                if (completed) Number(end);
+                if (row.TryGetProperty("snapshot", out var snapshot))
+                {
+                    Object(snapshot);
+                    hasSnapshot = snapshot.TryGetProperty("start", out var start);
+                    if (hasSnapshot) Nonempty(start);
+                    if (snapshot.TryGetProperty("files", out var paths))
+                        foreach (var path in Array(paths).EnumerateArray()) files.Add(Nonempty(path));
+                }
+            }
+            messages.Add(new(id, type, completed, hasSnapshot, files.ToImmutable()));
+        }
+        var cursor = Required(root, "cursor"); Object(cursor);
+        var next = cursor.TryGetProperty("next", out var nextValue) && nextValue.ValueKind != JsonValueKind.Null ? Nonempty(nextValue) : null;
+        return new(messages.ToImmutable(), next);
+    }
+
     internal static SessionControlState State(JsonElement root, string sessionId)
     {
         var value = Required(root, "data");

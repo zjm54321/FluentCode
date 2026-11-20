@@ -462,7 +462,7 @@ internal sealed class OpenCodeComposerCommandMenuSession
         OpenCodeComposerClientActionKind.ChooseSession => "回到主页切换会话",
         OpenCodeComposerClientActionKind.ChooseAgent => "切换智能体",
         OpenCodeComposerClientActionKind.ChooseModel => "切换本会话的模型",
-        OpenCodeComposerClientActionKind.Undo => "撤回上一条消息，文件一起改回；运行中会先停止",
+        OpenCodeComposerClientActionKind.Undo => "撤回上一条消息；可能改回文件时先选择，运行中会先停止",
         OpenCodeComposerClientActionKind.Redo => "恢复全部已撤回的消息",
         OpenCodeComposerClientActionKind.EditDraft => "在全屏编辑器中编辑草稿",
         OpenCodeComposerClientActionKind.SideQuestion => "顺带问一句，不写入会话记录", // = OpenCodeSideQuestionPolicy.Description

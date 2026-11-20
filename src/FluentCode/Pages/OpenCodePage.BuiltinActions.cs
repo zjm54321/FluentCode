@@ -279,8 +279,8 @@ public sealed partial class OpenCodePage
     private const int RollbackTargetPageBudget = 50;
 
     /// <summary>
-    /// 撤回 / 恢复, as the TUI does them. No dialog and no preview: the server is given the message, puts the files
-    /// back, and its answer (or, when the answer is missing, the session's own state) says what happened.
+    /// 撤回 / 恢复: files-free withdrawal goes directly; possible/unknown file restoration asks first. The server's
+    /// answer (or, when it is missing, the session's own state) says what happened. 恢复 stays without a dialog.
     /// <paramref name="messageId"/> is the bubble whose menu was used; null is /undo, which takes the newest
     /// message the user sent himself.
     /// </summary>
@@ -309,12 +309,40 @@ public sealed partial class OpenCodePage
             request = new(SessionControlKind.ClearRevert);
         }
         var result = await _sessionControls.RevertAsync(owner.Origin, request, owner.OperationId,
-            origin => OwnsNativeOperation(owner, origin), ct);
+            origin => OwnsNativeOperation(owner, origin), ct,
+            (decision, cancellation) => ChooseRollbackFilesAsync(owner, decision, cancellation));
         if (!CanPublishNativeOperation(owner)) return; // Another session or tab is on screen: nothing is said there.
+        if (result.Status == SessionRevertStatus.Cancelled) return;
         if (undo)
             _rollbackStopLeave = messageId is not null && result is { Status: SessionRevertStatus.NotDone, Cause: SessionRevertCause.Busy, Stopped: false }
                 ? new(owner.Origin.SessionId, _sessionGeneration) : null; // A 撤回 that went through, or failed otherwise, ends the leave.
         await PublishRollbackAsync(request, result, target, text => TryApplyNativeText(owner, text));
+    }
+
+    private async Task<SessionRevertFileChoice> ChooseRollbackFilesAsync(NativeActionOwner owner,
+        SessionRevertFileDecision decision, CancellationToken ct)
+    {
+        async Task<SessionRevertFileChoice> ShowAsync()
+        {
+            if (ct.IsCancellationRequested || !CanPublishNativeOperation(owner)) return SessionRevertFileChoice.Cancelled;
+            _nativeDialogPending = true;
+            UpdateComposerButtons(); RefreshComposerView();
+            try { return await OpenCodeRollbackConfirmationDialog.ShowAsync(XamlRoot, decision, ct); }
+            finally
+            {
+                _nativeDialogPending = false;
+                if (_pageActive) UpdateComposerButtons();
+                RefreshComposerView();
+            }
+        }
+        if (DispatcherQueue.HasThreadAccess) return await ShowAsync();
+        var completion = new TaskCompletionSource<SessionRevertFileChoice>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!DispatcherQueue.TryEnqueue(async () =>
+        {
+            try { completion.TrySetResult(await ShowAsync()); }
+            catch (Exception e) { completion.TrySetException(e); }
+        })) return SessionRevertFileChoice.Cancelled;
+        return await completion.Task.WaitAsync(ct);
     }
 
     /// <summary>
@@ -403,6 +431,7 @@ public sealed partial class OpenCodePage
         switch (result.Status)
         {
             case SessionRevertStatus.OriginLost:
+            case SessionRevertStatus.Cancelled:
                 return;
             case SessionRevertStatus.Unknown:
                 // Nobody knows. The boundary on screen is not trusted until the state is read again.

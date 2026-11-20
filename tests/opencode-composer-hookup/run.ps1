@@ -28,7 +28,7 @@ $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerContro
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerDocument.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerCharTriggers.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeAgentMentionScope.cs"
-foreach ($name in @('OpenCodeComposerContracts.cs', 'OpenCodeComposerController.cs', 'OpenCodeComposerController.Continuation.cs', 'OpenCodeComposerController.Slots.cs', 'OpenCodeComposerController.Chips.cs', 'OpenCodeLinkChipParser.cs', 'OpenCodeComposerInputEvidence.cs', 'OpenCodeComposerContinuationModels.cs', 'OpenCodeComposerAttachmentLoader.cs', 'OpenCodeComposerInputPolicy.cs', 'OpenCodeComposerFilePicker.cs', 'OpenCodeComposerEditorSync.cs', 'OpenCodeComposerViewLifetime.cs', 'OpenCodeComposerCommandMenu.cs', 'OpenCodeComposerNativeDialogModels.cs', 'OpenCodeSessionControlCoordinator.cs', 'OpenCodeMessageRollbackPolicy.cs', 'OpenCodeRollbackCopy.Notices.cs')) {
+foreach ($name in @('OpenCodeComposerContracts.cs', 'OpenCodeComposerController.cs', 'OpenCodeComposerController.Continuation.cs', 'OpenCodeComposerController.Slots.cs', 'OpenCodeComposerController.Chips.cs', 'OpenCodeLinkChipParser.cs', 'OpenCodeComposerInputEvidence.cs', 'OpenCodeComposerContinuationModels.cs', 'OpenCodeComposerAttachmentLoader.cs', 'OpenCodeComposerInputPolicy.cs', 'OpenCodeComposerFilePicker.cs', 'OpenCodeComposerEditorSync.cs', 'OpenCodeComposerViewLifetime.cs', 'OpenCodeComposerCommandMenu.cs', 'OpenCodeComposerNativeDialogModels.cs', 'OpenCodeSessionControlCoordinator.cs', 'OpenCodeMessageRollbackPolicy.cs', 'OpenCodeRollbackCopy.Notices.cs', 'OpenCodeRollbackConfirmationModels.cs')) {
     $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/$name"
 }
 foreach ($name in @('OpenCodeInteractionGate.cs', 'OpenCodePageSource.cs', 'NotificationInteractions.cs', 'NotificationArgumentCodec.cs', 'NotificationActivationInfo.cs', 'NotificationSource.cs', 'OpenCodeExecutionProjection.cs')) {
@@ -82,6 +82,7 @@ $statusGenerated = Join-Path $output 'ComposerStatusMember.cs'
 "using System; using Microsoft.UI.Xaml; using Microsoft.UI.Xaml.Automation; namespace FluentCode.Pages.OpenCode; internal sealed partial class ComposerStatusHost {`n" + $statusMember.Value + "`n}" | Set-Content -Encoding UTF8 $statusGenerated
 $sources += Get-Item $statusGenerated
 $sources += Get-Item (Join-Path $PSScriptRoot 'NativeActions.cs')
+$sources += Get-Item (Join-Path $PSScriptRoot 'RollbackFileChoices.cs')
 $sources += Get-Item (Join-Path $PSScriptRoot 'ContinuationActions.cs')
 $sources += Get-Item "$repo/src/FluentCode/Services/Notifications/AgentSwitchCoordinator.cs"
 $sources += Get-Item (Join-Path $PSScriptRoot 'DeferredSelections.cs')

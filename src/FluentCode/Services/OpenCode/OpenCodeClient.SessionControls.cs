@@ -49,6 +49,19 @@ public sealed partial class OpenCodeClient
         return SessionControlJson.State(document.RootElement, sessionId);
     }
 
+    /// <summary>One fresh descending page for a withdrawal's file evidence, bounded like other session-control reads.
+    /// A cursor already carries its order; the first page explicitly asks for descending order. Only snapshot metadata is retained.</summary>
+    public async Task<SessionRevertFilePage> GetRevertFilePageAsync(string sessionId, string? cursor, CancellationToken ct = default)
+    {
+        ValidateInteractionId(sessionId, "ses", nameof(sessionId));
+        var query = new List<KeyValuePair<string, string>> { new("limit", "100") };
+        if (cursor is null) query.Add(new("order", "desc"));
+        else { ArgumentException.ThrowIfNullOrWhiteSpace(cursor); query.Add(new("cursor", cursor)); }
+        using var document = await SendSessionControlAsync(HttpMethod.Get, "api/session/" + Uri.EscapeDataString(sessionId) + "/message",
+            query, null, 200, null, sessionId, null, ct).ConfigureAwait(false) ?? throw SessionControlJson.Invalid();
+        return SessionControlJson.RevertFilePage(document.RootElement);
+    }
+
     public async Task SwitchModelGuardedAsync(string sessionId, SessionControlModelRef modelRef,
         Func<Action, bool> tryStart, CancellationToken ct = default)
     {
@@ -109,18 +122,24 @@ public sealed partial class OpenCodeClient
     /// <summary>How long one session-control request may take; also the bound of <see cref="WaitForIdleAsync"/>.</summary>
     public TimeSpan SessionControlTimeout => _timeout;
 
-    /// <summary>The body carries the message only. <c>files</c> is left out, so the server puts back the files the
-    /// assistant changed after that message, as the TUI's undo does.</summary>
-    public async Task<SessionControlRevert> StageRevertGuardedAsync(string sessionId, string messageId,
+    /// <summary>The default body carries the message only, leaving file restoration to the server.</summary>
+    public Task<SessionControlRevert> StageRevertGuardedAsync(string sessionId, string messageId,
+        Func<Action, bool> tryStart, CancellationToken ct = default)
+        => StageRevertGuardedAsync(sessionId, messageId, true, tryStart, ct);
+
+    /// <summary>files:false skips the new boundary's file restoration, but still restores a previous stage's files.
+    /// The coordinator offers that choice only when the previous stage has restored no files.</summary>
+    public async Task<SessionControlRevert> StageRevertGuardedAsync(string sessionId, string messageId, bool restoreFiles,
         Func<Action, bool> tryStart, CancellationToken ct = default)
     {
         ValidateInteractionId(sessionId, "ses", nameof(sessionId));
         ValidateInteractionId(messageId, "msg_", nameof(messageId));
+        object body = restoreFiles ? new { messageID = messageId } : new { messageID = messageId, files = false };
         using var document = await StartSessionControlAsync(sessionId, "/revert/stage", HttpMethod.Post,
-            new { messageID = messageId }, 200, SessionControlKind.StageRevert, messageId, tryStart, ct)
+            body, 200, SessionControlKind.StageRevert, messageId, tryStart, ct)
             .ConfigureAwait(false) ?? throw SessionControlJson.Invalid();
         var stage = SessionControlJson.Revert(SessionControlJson.Required(document.RootElement, "data"));
-        if (stage.MessageId != messageId) throw SessionControlJson.Invalid();
+        if (stage.MessageId != messageId || !restoreFiles && stage.FileCount != 0) throw SessionControlJson.Invalid();
         return stage;
     }
 

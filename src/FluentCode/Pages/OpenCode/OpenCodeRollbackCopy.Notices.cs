@@ -23,6 +23,7 @@ internal static partial class OpenCodeRollbackCopy
             // The narrow revert resolver never settles another kind; use that operation's read/release route.
             SessionRevertCause.Protected => ("无法" + verb, "这个会话还有一个操作没有收到结果，请先重新读取会话，核对那次操作后再试。"),
             SessionRevertCause.Queued => (title, "还有 " + result.Queued + " 条消息在排队。先在队列里撤回或发出它们，再来撤回。"),
+            SessionRevertCause.CannotKeepFiles => (title, stopped + "没能确认文件能保持现在的样子，这次没有撤回。请再试一次。"),
             SessionRevertCause.StopFailed => (title, "没能停止运行，会话没有变化。"),
             SessionRevertCause.StopUnanswered => (title, "没有收到停止运行的回复，运行可能已经停下。消息没有撤回，请再试一次。"),
             SessionRevertCause.NotIdleInTime => (title, "已经发出停止，但会话 " + seconds + " 秒内没有停下来。等它停下后再试。"),

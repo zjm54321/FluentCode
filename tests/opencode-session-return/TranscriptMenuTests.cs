@@ -79,13 +79,13 @@ internal static partial class Program
         Check(firstMenu.Rollback!() is { UndoVisible: true, UndoEnabled: true, UndoLabel: "撤回这条及之后", UndoHint: null, RedoVisible: false }
             && lastMenu.Rollback!() is { UndoVisible: true, UndoEnabled: true, UndoLabel: "撤回这条及之后" },
             "menu.undo-offered-on-every-user-message-older-ones-too");
-        Check(firstMenu.Rollback!()!.UndoTooltip == "这条消息和它之后的内容都会撤回，AI 改动的文件会改回去（/undo）", "menu.undo-tooltip-says-what-goes-and-that-files-change-back");
+        Check(firstMenu.Rollback!()!.UndoTooltip == "这条消息和它之后的内容都会撤回；可能改回文件时，先让你选择（/undo）", "menu.undo-tooltip-says-file-changes-ask-first");
         Check(answerMenu.Rollback!() is { UndoVisible: false }, "menu.undo-never-on-assistant-text");
 
         // Running: still enabled, and the label says that choosing it stops the run (R4).
         context = context with { Running = true };
         Check(firstMenu.Rollback!() is { UndoVisible: true, UndoEnabled: true, UndoLabel: "停止运行并撤回", UndoHint: null }
-            && firstMenu.Rollback!()!.UndoTooltip.StartsWith("先停止当前运行", StringComparison.Ordinal), "menu.undo-while-running-says-it-stops-the-run");
+            && firstMenu.Rollback!()!.UndoTooltip.StartsWith("先选择是否改回文件，再停止当前运行", StringComparison.Ordinal), "menu.undo-while-running-says-choice-precedes-stop");
         context = context with { Running = false, RevertStaged = true };
         Check(answerMenu.Rollback!() is { RedoVisible: true, RedoEnabled: true, RedoHint: null }
             && firstMenu.Rollback!() is { RedoVisible: true, RedoEnabled: true, UndoVisible: true, UndoEnabled: true },
