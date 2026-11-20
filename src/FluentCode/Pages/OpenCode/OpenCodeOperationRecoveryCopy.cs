@@ -86,8 +86,8 @@ public static class OpenCodeOperationRecoveryCopy
             => ("已发出", "会话里已经找到了这条消息，现在还有待确认的撤回。"),
         OpenCodeOperationRecoveryStatus.Matched => ("已发出", "会话里已经找到了这条消息，不代表助手已经做完。"),
         OpenCodeOperationRecoveryStatus.Unconfirmed => ("未确认发出", result.ProtectionRetained
-            ? "收件箱和消息记录里还没有找到这条消息，这个会话暂时不能操作。不会自动重发。"
-            : "收件箱和消息记录里还没有找到这条消息，草稿已保留，不会自动重发。"),
+            ? "会话里还没有找到这条消息，它也可能还在路上。这个会话暂时不能操作，不会自动重发。"
+            : "会话里还没有找到这条消息，它也可能还在路上。草稿已保留，不会自动重发。"),
         _ => ("不知道有没有发出", result.ProtectionRetained
             ? "没能查到这条消息有没有到会话里，这个会话暂时不能操作。连接恢复后点“重新读取”，不会自动重发。"
             : "没能查到这条消息有没有到会话里，草稿已保留。连接恢复后点“重新读取”，不会自动重发。"),

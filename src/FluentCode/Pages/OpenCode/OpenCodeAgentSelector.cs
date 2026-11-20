@@ -204,7 +204,7 @@ internal sealed class OpenCodeAgentSelector : StackPanel
                 if (!result.AcceptanceKnown)
                 {
                     SetStatus(result.Recovery is { } observedRecovery ? OpenCodeOperationRecoveryCopy.Notice(observedRecovery).Body
-                        : result.ProtectionRetained ? "选择结果未知；保护已保留，未自动重试。"
+                        : result.ProtectionRetained ? "不知道选择有没有生效，这个会话暂时不能操作，不会自动重发。"
                         : "选择尚未接纳；请检查连接、模型与会话状态。未自动重试。");
                     return false;
                 }

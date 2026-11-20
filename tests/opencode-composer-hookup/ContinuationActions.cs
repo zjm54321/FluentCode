@@ -61,7 +61,8 @@ internal static class ContinuationTests
         var command = new OpenCodeContinuationConfirmationState(new(true, 0, basis));
         Check(command.Title == "发送这条命令？" && command.Summary.Contains("可能被永久删除", StringComparison.Ordinal)
             && command.Cautions().Count == 1 && command.Cautions()[0] == command.CommandNote
-            && command.CommandNote!.Contains("无法确认", StringComparison.Ordinal) && command.CommandNote.Contains("重启 FluentCode", StringComparison.Ordinal)
+            && command.CommandNote!.Contains("重新读取", StringComparison.Ordinal) && command.CommandNote.Contains("解除保护", StringComparison.Ordinal)
+            && !command.CommandNote.Contains("重启 FluentCode", StringComparison.Ordinal)
             && !command.ConfirmIsDefault,
             "a server command: one caution line that names its own consequence: " + command.CommandNote);
 

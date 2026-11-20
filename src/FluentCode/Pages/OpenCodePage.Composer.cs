@@ -460,12 +460,12 @@ public sealed partial class OpenCodePage
                     ShowMessage(InfoBarSeverity.Informational, "未发送", "提交未开始；请检查当前会话与保护状态，草稿已保留。");
                     break;
                 case OpenCodeComposerSubmitOutcome.Unknown:
-                    if (outcome.Recovery is null) ShowMessage(InfoBarSeverity.Warning, "提交结果未知", "草稿已保留；不会自动重试，也不会解除未确认结果的保护。");
+                    if (outcome.Recovery is null) ShowMessage(InfoBarSeverity.Warning, "提交结果未知", "草稿已保留，不会自动重发。这个会话暂时不能操作。");
                     break;
             }
             if (outcome.Recovery is { } recovery) ShowSessionOperationRecovery(origin, recovery);
             if (outcome.Effects?.Revert == OpenCodeComposerRevertEvidence.Unresolved && outcome.Recovery is null)
-                ShowMessage(InfoBarSeverity.Warning, "撤回影响尚未确认", "提交结果与撤回影响分别记录；需要重新读取会话。读取不会解除未知结果保护，不会自动重试。");
+                ShowMessage(InfoBarSeverity.Warning, "撤回影响还不知道", "这次提交对撤回的影响还不知道，请重新读取会话，按提示核对或解除保护。不会自动重发。");
             // Native session.inbox.enqueued/delivered invalidate the authoritative history;
             // permission/form events invalidate their snapshots. The stream owns that refresh,
             // rather than racing a second identical action-triggered request against it.

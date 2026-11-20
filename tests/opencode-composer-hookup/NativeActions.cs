@@ -654,7 +654,7 @@ internal static class NativeTests
                 lease.CompleteMutation(NotificationInteractionStatus.OutcomeUnknown);
             }
             await f.MenuUndo("msg_newer");
-            Check(f.Http.Posts == 0 && !f.Since.Any() && f.Page.Messages.Single() == "无法撤回这个会话之前有一个操作没有收到结果，在确认之前不能撤回。重启 FluentCode 后可以再试。",
+            Check(f.Http.Posts == 0 && !f.Since.Any() && f.Page.Messages.Single() == "无法撤回这个会话还有一个操作没有收到结果，请先重新读取会话，核对那次操作后再试。",
                 "an unresolved operation of another kind still blocks 撤回, and the text does not promise that it passes: " + Notices(f));
             f.Page.Messages.Clear(); int from = f.Http.Calls.Count;
             f.Page.TouchHistory(); await f.Page.OperationSettlement!;
