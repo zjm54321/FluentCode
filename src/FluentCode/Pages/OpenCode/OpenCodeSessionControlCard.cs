@@ -73,7 +73,7 @@ internal sealed class OpenCodeSessionControlCard : Grid
         VariantButton.Render(value.Effort is { } label ? new[] { OpenCodeNativeComboBox.Effort(value.Model?.Variant, label) } : noChoices, effort, false);
         Describe(AgentButton, "智能体：" + (value.Agent ?? "未知"), "子智能体会话仅供查看。", readOnly: true);
         Describe(ModelButton, "模型：" + (value.ModelName ?? "未知"), "子智能体会话仅供查看。", readOnly: true);
-        Describe(VariantButton, "推理强度：" + (value.Effort ?? "未知"), "子智能体会话仅供查看。", readOnly: true);
+        Describe(VariantButton, "推理强度：" + (value.Effort ?? OpenCodeModelPresentation.VariantLabel(null)), "子智能体会话仅供查看。", readOnly: true);
     }
 
     private static OpenCodeNativeComboBox Entry(string id, string name)

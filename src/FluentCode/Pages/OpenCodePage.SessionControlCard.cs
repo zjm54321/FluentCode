@@ -88,9 +88,12 @@ public sealed partial class OpenCodePage
         var selected = ownsSelection ? _agentSelector.CurrentModel : null;
         var modelName = selected is not null && TryCaptureInsightsBinding(out var binding)
             ? _insights?.CurrentModelInfo(binding!, selected)?.Name : null;
+        // The same rule as the box itself (RenderNativePickerChoices): a level this model does not offer reads 默认.
+        var offered = selected is null ? null
+            : _agentSelector.ModelChoices.FirstOrDefault(m => m.Id == selected.Id && m.ProviderId == selected.ProviderId);
         card.Render(ownsSelection ? _agentSelector.CurrentAgentDisplay ?? "智能体不可用" : "智能体不可用",
             ownsSelection ? _agentSelector.CurrentAgentColor : null, selected?.Id, modelName ?? "模型不可用",
-            selected?.Id is null ? "强度不可用" : OpenCodeModelPresentation.VariantLabel(selected.Variant),
+            selected?.Id is null ? "强度不可用" : BlankStrengthText(offered, selected),
             "仅修改当前会话；模型与强度选择仅影响之后的回合。", enabled && ownsSelection,
             enabled, enabled && selected?.Id is not null, ownsSelection ? _agentSelector.CurrentAgentDescription : null,
             pendingAgent: ownsSelection && _agentSelector.HasPendingAgent,
@@ -106,6 +109,7 @@ public sealed partial class OpenCodePage
 
     private void BindNativePickerChoices(OpenCodeNativeComboBox agent, Button model, OpenCodeNativeComboBox effort)
     {
+        effort.ShowDefaultEffort();
         agent.ChoiceChanged += async key =>
         {
             if (!SessionControlCardCanEdit() || key is not string id) return;

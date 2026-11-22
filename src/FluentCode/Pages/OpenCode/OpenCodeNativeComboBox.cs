@@ -65,6 +65,11 @@ public sealed class OpenCodeNativeComboBox : ComboBox
     private ContentPresenter? _selectionPresenter;
     private Choice? _selectionVisualChoice;
     private bool _selectionVisualExpanded;
+    // The effort box only (ShowDefaultEffort): what the closed box shows while no row is selected.
+    private bool _effortBox;
+    private Choice? _unselected;
+    // No model is known here, so the gauge gets no levels: SemanticTicks would invent them.
+    private static readonly Choice DefaultEffort = Effort(null, ticks: Array.Empty<OpenCodeEffortTick>());
     internal event Action<object>? ChoiceChanged;
 
     public OpenCodeNativeComboBox()
@@ -110,10 +115,23 @@ public sealed class OpenCodeNativeComboBox : ComboBox
         UpdateSelectionVisual();
     }
 
+    /// <summary>
+    /// Makes this the effort box. A level that is not known, or that the current model does not offer, runs at the
+    /// model's default, so the closed box then shows the 默认 row (its gauge alone while labels are collapsed) and
+    /// not "未知". Nothing is selected by this: choosing 默认 in the list is still a real choice.
+    /// </summary>
+    internal void ShowDefaultEffort()
+    {
+        _effortBox = true;
+        PlaceholderText = OpenCodeModelPresentation.VariantLabel(null); // What the stock template shows by itself.
+        _unselected = DefaultEffort;
+        UpdateSelectionVisual(force: true);
+    }
+
     private void UpdateSelectionVisual(bool force = false)
     {
         if (_selectionPresenter is null) return;
-        var choice = (SelectedItem as ComboBoxItem)?.Tag as Choice;
+        var choice = (SelectedItem as ComboBoxItem)?.Tag as Choice ?? _unselected;
         if (!force && ReferenceEquals(choice, _selectionVisualChoice) && _selectionVisualExpanded == _labelExpanded) return;
         _selectionVisualChoice = choice;
         _selectionVisualExpanded = _labelExpanded;
@@ -140,6 +158,9 @@ public sealed class OpenCodeNativeComboBox : ComboBox
                     Items.Add(item);
                 }
             }
+            // The current model's own 默认 row when it has one: its gauge carries that model's levels.
+            if (_effortBox) _unselected = Items.OfType<ComboBoxItem>().Select(item => item.Tag as Choice)
+                .FirstOrDefault(choice => choice?.Key is OpenCodeEffortChoice { Id: null }) ?? DefaultEffort;
             _current = current;
             SelectedItem = Items.OfType<ComboBoxItem>().FirstOrDefault(c => c.Tag is Choice choice && Equals(choice.Key, current));
             UpdateSelectionVisual();
