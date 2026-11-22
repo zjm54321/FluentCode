@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The values a native card is drawn with, by role. A colour here is the key of a stock WinUI theme resource, so it
 // follows the theme, the accent and high contrast by itself; the chart palette is the one fixed set.
-// No WinUI type on purpose: tests/native-ui compiles this file and checks the values by running them.
+// No WinUI type on purpose: tests/native-ui compiles this file and checks the values by running them, and the
+// layout's estimates read the same values without a XAML tree.
 // Beside the values there is one rule that reads a card's model: which Grid is a keypad.
 using System.Collections.Generic;
 using System.Globalization;
@@ -80,13 +81,23 @@ internal static class NativeUiTokens
     // paddings of the default and the large button (11,5,11,6 and 16,9,16,10) fit a natural 14px line with less
     // than half a DIP to spare; one less above and below leaves the label exactly where the stock button has it,
     // because a button centres what it holds.
+    //
+    // These are the only sizes a button has. What the layout estimates before anything is measured (the height a
+    // leaf is given, the width of a button in a table's plan and in the card's width class) is read from here too:
+    // Layout/NativeUiMetrics.cs, Services/NativeUi/NativeUiTableLayout.cs, Layout/NativeUiCardWidth.cs.
 
     /// <summary>Left, top, right and bottom of a padding, in DIP.</summary>
     internal readonly record struct Inset(double Left, double Top, double Right, double Bottom);
     /// <summary>The height of a control.</summary>
     internal const double ControlHeight = 32;
+    /// <summary>The outline of a button, each side: the stock button's own border, which the theme leaves as it is.</summary>
+    internal const double ButtonStroke = 1;
     /// <summary>One size of the Button component: its height, its padding, the step of its label, its icon, and the gap between icon and label.</summary>
-    internal readonly record struct ButtonSize(double Height, Inset Padding, TypeStep Text, double Icon, double IconGap);
+    internal readonly record struct ButtonSize(double Height, Inset Padding, TypeStep Text, double Icon, double IconGap)
+    {
+        /// <summary>How much wider the button is than its label: its padding and outline, and its icon with the gap after it.</summary>
+        internal double Around(bool icon) => Padding.Left + Padding.Right + 2 * ButtonStroke + (icon ? Icon + IconGap : 0);
+    }
     internal static readonly ButtonSize ButtonSmall = new(24, new(8, 2, 8, 3), Caption, 12, 6);
     internal static readonly ButtonSize ButtonDefault = new(ControlHeight, new(11, 4, 11, 5), Body, 16, 8);
     internal static readonly ButtonSize ButtonLarge = new(40, new(16, 8, 16, 9), Body, 16, 8);

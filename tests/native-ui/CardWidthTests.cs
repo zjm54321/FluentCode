@@ -3,9 +3,12 @@
 // never wider than the transcript column; which of the three is a function of the card's model alone, so it runs
 // here without WinUI. These checks hold the three numbers, the width each kind of part would like, the rule that a
 // card never narrows within its life, and the way the result reaches the layout (a panel, no size handler). The
-// last block prints the class of every card among the fixtures, so a change of the rule shows in the runner's log.
+// last block prints, for every card among the fixtures, its class, the width it would like, what each of its tables
+// is planned from and what each of its Grids takes as its widest cell, so a change of an estimate shows in the
+// runner's log as the cards it reaches.
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using FluentCode.Pages.OpenCode;
@@ -73,6 +76,23 @@ internal static class CardWidthTests
         // ---------------------------------------------------------------- what cannot wrap, and fields
         Check(Near(Part(Node("Button", ("label", "确定"))), 52) && Near(Part(Node("Badge", ("text", "进行中"))), Table.Content(Node("Badge", ("text", "进行中"))).Width),
             "A button and a badge ask for their own width, by the estimate the table plan uses");
+        // A button's width is its label at the size's text step and what the theme draws around it (NativeUiTokens).
+        Check(Near(Part(Node("Button", ("label", "确定"), ("size", "sm"))), 42) && Near(Part(Node("Button", ("label", "确定"), ("size", "md"))), 52) && Near(Part(Node("Button", ("label", "确定"), ("size", "lg"))), 62)
+            && Near(Part(Node("Button", ("label", "确定"), ("icon", "add"))), 76) && Near(Part(Node("Button", ("label", "确定"), ("icon", "add"), ("size", "sm"))), 60)
+            && Near(Part(Node("Button", ("label", "确定"), ("icon", "add"), ("size", "lg"))), 86),
+            "A button asks for its label and its padding, outline and icon: 18 around a small one (12px label), 24 around the default, 34 around a large one; an icon adds 18 or 24");
+        Check(new[] { "sm", "", "lg" }.All(size => Near(Table.Button(Node("Button", ("label", "确定"), ("icon", "add"), ("size", size))),
+                Table.TextWidth("确定", NativeUiTokens.ButtonOf(size).Text.Size) + NativeUiTokens.ButtonOf(size).Around(true))
+                && Near(NativeUiTokens.ButtonOf(size).Around(false), NativeUiTokens.ButtonOf(size).Padding.Left + NativeUiTokens.ButtonOf(size).Padding.Right + 2)
+                && Near(NativeUiTokens.ButtonOf(size).Around(true) - NativeUiTokens.ButtonOf(size).Around(false), NativeUiTokens.ButtonOf(size).Icon + NativeUiTokens.ButtonOf(size).IconGap)),
+            "What is around a button's label is the size's padding, a border of 1 each side, and the icon with its gap: the values the theme sets");
+        Check(Part(Node("IconButton", ("size", "sm"))) == 24 && Part(Node("IconButton")) == 32 && Part(Node("IconButton", ("size", "lg"))) == 40 && !Table.Content(Node("IconButton")).Wraps && !Table.Content(Node("Button", ("label", "确定"))).Wraps,
+            "An IconButton asks for a square of its height: 24, 32 or 40; no button wraps");
+        Check(Near(Part(Node("Grid", ("children", Of(Node("Button", ("label", "7")), Node("Button", ("label", "确定")))))), 2 * 38 + 12)
+            && Near(Part(Node("Grid", ("children", Of(Node("Button", ("label", "确定")), Node("Button", ("label", "清空存储")))))), 2 * 80 + 12),
+            "In a keypad a cell asks for a key (its label and 10 around it); the same buttons in any other Grid ask as buttons");
+        Check(Near(Part(Node("Popover", ("trigger", Text("详情")), ("content", Of(Fixed(900))))), 28 + 24) && Near(Part(Node("Popover", ("trigger", Fixed(100)))), 124),
+            "A Popover asks for its trigger and the button drawn around it (24); what it opens asks for nothing");
         Check(Part(Node("Input")) == 320 && Part(Node("Input", ("type", "number"))) == 160 && Part(Node("TextArea")) == 320 && Part(Node("Slider")) == 320 && Part(Node("DatePicker")) == 200,
             "Fields ask for their usual width: a text field, a text area and a slider 320, a number 160, a date 200");
         Check(Part(Node("Select")) == 160 && Near(Part(Node("Select", ("options", Of(Chinese(10), "短")))), 188)
@@ -195,6 +215,17 @@ internal static class CardWidthTests
         var files = Directory.GetFiles(fixtures, "demo-*.oui").Concat(Directory.GetFiles(fixtures, "reference-*.oui")).Concat(Directory.GetFiles(Path.Combine(fixtures, "upstream"), "*.oui"))
             .Append(Path.Combine(repo, "tests/card-probe/layout-slice.oui")).OrderBy(file => file, StringComparer.Ordinal).ToArray();
         var classes = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        // What the layout takes from the model before anything is measured, by card: the width the card would like,
+        // each table's columns as the plan gets them (kind, one-line width, least width), and each Grid's widest
+        // cell (the renderer's least cell width is that, or the look's when that is less).
+        var wants = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        var tables = new SortedDictionary<string, string>(StringComparer.Ordinal); var grids = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        static string Number(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+        static IEnumerable<NativeUiElement> Parts(object? value)
+        {
+            if (value is NativeUiElement element) { yield return element; foreach (var inner in element.Props.Values.SelectMany(Parts)) yield return inner; }
+            else if (value is IReadOnlyList<object?> list) foreach (var inner in list.SelectMany(Parts)) yield return inner;
+        }
         foreach (var file in files)
         {
             using var runtime = new NativeUiRuntime(parser.Parse(File.ReadAllText(file)), catalog);
@@ -203,11 +234,27 @@ internal static class CardWidthTests
             var first = Class(root); var wanted = Preferred(root);
             Check(first is 480 or 640 or 808 && first == Class(root) && double.IsFinite(wanted) && wanted >= 0 && first == Width.Class(wanted, metrics),
                 Path.GetFileName(file) + " has one class, the same each time it is asked");
-            classes[Path.GetFileNameWithoutExtension(file)] = first;
+            var name = Path.GetFileNameWithoutExtension(file);
+            classes[name] = first; wants[name] = Number(wanted);
+            var parts = Parts(root).ToArray(); var planned = new List<string>();
+            foreach (var data in parts.Where(element => element.TypeName == "Table"))
+            {
+                var names = (data.Props.GetValueOrDefault("columns") as IReadOnlyList<object?> ?? []).Select(NativeUiValues.Text).ToArray();
+                var cells = (data.Props.GetValueOrDefault("rows") as IReadOnlyList<object?> ?? []).OfType<IReadOnlyList<object?>>().ToArray();
+                planned.Add(string.Join(",", names.Select((header, c) => Table.Measure(header, cells.Select(line => c < line.Count ? line[c] : null), c, names.Length))
+                    .Select(spec => spec.Kind.ToString()[..1] + Number(spec.Natural) + "/" + Number(spec.Floor))));
+            }
+            if (planned.Count > 0) tables[name] = string.Join(" | ", planned);
+            var widest = parts.Where(element => element.TypeName == "Grid").Select(grid => Number(Math.Ceiling(Part(grid.Props.GetValueOrDefault("children"))))).ToArray();
+            if (widest.Length > 0) grids[name] = string.Join(",", widest);
         }
         Check(classes.Count >= 100, "The fixtures were read: " + classes.Count);
+        Check(tables.Count >= 10 && grids.Count >= 30, "The fixtures' tables and Grids were read: " + tables.Count + " cards with a table, " + grids.Count + " with a Grid");
         foreach (var size in new[] { 480, 640, 808 })
             Console.WriteLine($"INFO card width {size}: " + string.Join(" ", classes.Where(pair => pair.Value == size).Select(pair => pair.Key)));
+        Console.WriteLine("INFO card wants: " + string.Join(" ", wants.Select(pair => pair.Key + "=" + pair.Value)));
+        Console.WriteLine("INFO card tables (per column: kind, one-line width / least width): " + string.Join("; ", tables.Select(pair => pair.Key + " " + pair.Value)));
+        Console.WriteLine("INFO card grids (widest cell): " + string.Join("; ", grids.Select(pair => pair.Key + " " + pair.Value)));
 
         Console.WriteLine($"PASS card width: three classes from the model alone, never narrower within a life, handed to the layout by a panel ({checks} checks)");
     }

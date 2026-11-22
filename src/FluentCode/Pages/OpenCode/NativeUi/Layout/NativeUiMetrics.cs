@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+using System.Collections.Generic;
 using FluentCode.Services.NativeUi;
 
 namespace FluentCode.Pages.OpenCode;
@@ -83,8 +84,12 @@ internal interface INativeUiMetrics
     int RowPictureMax { get; }
     /// <summary>Gap of a Row that holds a picture (it replaces the Row's own).</summary>
     int RowPictureGap { get; }
-    /// <summary>The sizes the look fixes for one leaf; <see cref="NativeUiLeafSize.Measured"/> where it fixes none.</summary>
-    NativeUiLeafSize Leaf(NativeUiElement node);
+    /// <summary>
+    /// The sizes the look fixes for one leaf; <see cref="NativeUiLeafSize.Measured"/> where it fixes none.
+    /// <paramref name="container"/> is the element that holds the leaf, when the caller has it: only the container
+    /// says whether a Button is a key of a keypad (<see cref="NativeUiTokens.Keypad"/>).
+    /// </summary>
+    NativeUiLeafSize Leaf(NativeUiElement node, NativeUiElement? container = null);
 }
 
 /// <summary>
@@ -97,10 +102,11 @@ internal static class NativeUiMetrics
 }
 
 /// <summary>
-/// The numbers cards have in 1.2611.26: 12 between any two blocks, 8 in a Row, the three button heights, and the
-/// two floors of a Row (48 for text, 120 for a field). With these
+/// The numbers cards have in 1.2611.26: 12 between any two blocks, 8 in a Row, and the two floors of a Row (48 for
+/// text, 120 for a field). With these
 /// a change of the layout code changes the arrangement only. The card's three widths are 480 and 808 as before,
-/// and 640 between them.
+/// and 640 between them. A button's sizes are not among them: they are read from <see cref="NativeUiTokens"/>, the
+/// values the theme draws a button with, so what the layout expects and what is drawn is one table.
 /// </summary>
 internal sealed class NativeUiDefaultMetrics : INativeUiMetrics
 {
@@ -121,13 +127,15 @@ internal sealed class NativeUiDefaultMetrics : INativeUiMetrics
     public int RowPictureMin => 120;
     public int RowPictureMax => 200;
     public int RowPictureGap => 16;
-    public NativeUiLeafSize Leaf(NativeUiElement node) => node.TypeName switch
+    public NativeUiLeafSize Leaf(NativeUiElement node, NativeUiElement? container = null) => node.TypeName switch
     {
-        // Buttons: sm 32, md 40, lg 48 high; an IconButton is a square of that height. Width from the label.
-        "Button" => new(0, 0, 0, ButtonHeight(node)),
-        "IconButton" => new(ButtonHeight(node), ButtonHeight(node), ButtonHeight(node), ButtonHeight(node)),
+        // A button is as high as the theme draws it (sm, default, lg; a key in a keypad). Width from the label.
+        "Button" => new(0, 0, 0, ButtonHeight(node, container is not null && NativeUiTokens.Keypad(container))),
+        // An IconButton is a square of that height; it is never a key.
+        "IconButton" => new(ButtonHeight(node, false), ButtonHeight(node, false), ButtonHeight(node, false), ButtonHeight(node, false)),
         _ => NativeUiLeafSize.Measured,
     };
-    private static int ButtonHeight(NativeUiElement node)
-        => (node.Props.TryGetValue("size", out var size) ? size as string : null) switch { "sm" => 32, "lg" => 48, _ => 40 };
+    // The same reading of `size` as the theme's (NativeUiTheme.Button), and the same table.
+    private static int ButtonHeight(NativeUiElement node, bool key)
+        => (int)NativeUiTokens.ButtonOf(NativeUiValues.Text(node.Props.GetValueOrDefault("size")), key).Height;
 }

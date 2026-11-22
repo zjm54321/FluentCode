@@ -188,7 +188,9 @@ internal static class NativeUiCardWidth
                     var gaps = (columns - 1) * (Number(Prop(node, "gap"), out _) ? Units(Prop(node, "gap"), 3) : metrics.GridGap);
                     var least = Number(Prop(node, "minChildWidth"), out var floor) ? Math.Max(0, floor) : 0;
                     double width = least, firm = least;
-                    foreach (var item in items) { var want = Of(item, depth + 1); width = Math.Max(width, want.Width); firm = Math.Max(firm, want.Firm); }
+                    // In a keypad every cell is a key, and a key has a key's padding (NativeUiTokens.ButtonKey).
+                    var keypad = NativeUiTokens.Keypad(node);
+                    foreach (var item in items) { var want = keypad && item is NativeUiElement key ? Firm(NativeUiTableLayout.Button(key, true)) : Of(item, depth + 1); width = Math.Max(width, want.Width); firm = Math.Max(firm, want.Firm); }
                     return new(columns * width + gaps, columns * firm + gaps);
                 }
                 case "Carousel":
@@ -203,7 +205,12 @@ internal static class NativeUiCardWidth
                     var inner = Stack(Prop(node, "children"), depth); var chrome = 2 * Units(Prop(node, "padding"), 3);
                     return new(inner.Width + chrome, inner.Firm + chrome);
                 }
-                case "Popover": return Of(Prop(node, "trigger"), depth + 1);
+                case "Popover":
+                {
+                    // Its trigger is drawn inside a stock button (NativeUiTheme.TextButton): that button's padding and outline.
+                    var inner = Of(Prop(node, "trigger"), depth + 1); var chrome = NativeUiTokens.TextButtonPadding.Left + NativeUiTokens.TextButtonPadding.Right + 2 * NativeUiTokens.ButtonStroke;
+                    return new(inner.Width + chrome, inner.Firm + chrome);
+                }
 
                 // ---- text
                 case "Text": case "Title": case "Caption": case "Label": case "Markdown": case "Quote": case "Math":
