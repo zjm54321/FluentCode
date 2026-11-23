@@ -36,6 +36,10 @@ python tests/run-suite.py --windows --root "artifacts\windows-ci-suite-$(Get-Dat
 - 输出目录必须是客户端 `artifacts/` 下的全新目录；旧有 `scripts-move-suite-*` 等命名仍可使用。候选哈希限定为当前客户端仓库的输入文件，不包含父仓库的 Linux 内核文件。
 - 测试过程中会输出每个 Runner 的耗时与执行状态，并在指定的证据目录下输出每个用例的日志（`results.json`、编译日志与执行快照）。
 
+`tests/opencode-revert-live/` 另有一套真实服务器的撤回 / 恢复检查，没有注册到自动化套件或 CI。它自己启动一个用完就删的服务器和本地脚本模型，在临时 Git 仓库里检查消息与文件，不连接你正在用的服务，也不打开窗口。在 WSL 中从仓库根目录运行 `bash tests/opencode-revert-live/run.sh`；同一台机器上还有别的自动构建或测试在跑时，用 `LIVE_RUN_WRAPPER` 给 Windows 那一段（编译和检查，约五秒）加上它们共用的锁，例如 `LIVE_RUN_WRAPPER="flock <锁文件>" bash tests/opencode-revert-live/run.sh`，让它排队执行。需要本机已有的 OpenCode、Bun 和 Windows .NET 10 SDK，日志与检查结果的路径会在结束时打印出来。
+
+它检查的是：没改文件时直接撤回；改了文件时的三种选择（撤回并改回文件、只撤回消息、取消）；撤回更早的一条消息；把已有的撤回点再往前移；下一条消息发出后撤回不能再恢复；运行中先停止再撤回；消息超过 100 条；有排队消息时拒绝撤回。它只说明客户端的撤回逻辑和真实服务器对得上，不包含界面上的菜单和对话框。
+
 ### Windows CI
 
 `opencode-qol` 父仓库的 `.github/workflows/windows-client.yml` 递归检出子模块，使用短路径 Windows 克隆、.NET 10 SDK 和原生 `--windows` 模式。父仓库的 gitlink 更新触发 CI；只向客户端独立仓库提交不会自动推进父仓库的锁定版本。先准备 BrowserRuntime，再运行 Debug 构建以恢复 NuGet 依赖。套件用 `--exclude startup-smoke` 运行其余 **30 项**；这些默认入口不启用 `-RealWsl`、`-PanelFeedback` 或现场 OpenCode 后端。浏览器审计使用自建回环夹具；若未安装 Chrome，现有 Chrome 专项用例会明确跳过。
