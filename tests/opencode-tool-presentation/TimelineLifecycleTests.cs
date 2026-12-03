@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -154,5 +155,42 @@ internal static partial class Program
         Check(results.Contains("(Style)Application.Current.Resources[\"SubtleButtonStyle\"]", StringComparison.Ordinal)
             && !results.Contains("TryStyle(\"SubtleButtonStyle\")", StringComparison.Ordinal),
             "source resource guard: stock SubtleButtonStyle lookup cannot silently fall back");
+        LiveThemeBrushContracts(repo);
+    }
+
+    private static void LiveThemeBrushContracts(string repo)
+    {
+        var pages = Path.Combine(repo, "src/FluentCode/Pages");
+        const string appResources = @"\bApplication\s*\.\s*Current\s*[?!]?\s*\.\s*Resources\b";
+        var interaction = File.ReadAllText(Path.Combine(pages, "OpenCode/OpenCodeInteractionUi.cs"));
+        var methods = CSharpSyntaxTree.ParseText(interaction).GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>();
+        var resourceLookups = methods.Where(method => Regex.IsMatch(method.ToString(), appResources))
+            .Select(method => method.Identifier.ValueText);
+        Check(resourceLookups.SequenceEqual(new[] { "TryStyle" }),
+            "interaction helper only uses application resources for styles, never for brush values");
+        Check(interaction.Contains("OpenCodeToolTheme.Text(brushKey, CaptionStyleKey) ?? TryStyle(CaptionStyleKey)", StringComparison.Ordinal),
+            "themed caption retains the existing caption typography and fallback");
+
+        var conversation = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(pages, "OpenCode/OpenCodeConversationView.cs"))).GetRoot();
+        var error = conversation.DescendantNodes().OfType<ClassDeclarationSyntax>().Single(type => type.Identifier.ValueText == "AssistantErrorRow").ToString();
+        Check(error.Contains("OpenCodeToolTheme.Apply(_text, OpenCodeInteractionUi.CaptionForeground(OpenCodeInteractionUi.CriticalBrushKey))", StringComparison.Ordinal)
+            && error.Contains("OpenCodeToolTheme.Apply(_icon, OpenCodeToolTheme.Icon(OpenCodeInteractionUi.CriticalBrushKey))", StringComparison.Ordinal)
+            && !error.Contains(".Foreground =", StringComparison.Ordinal) && !Regex.IsMatch(error, appResources),
+            "assistant error label and icon each retain their own live critical foreground");
+        foreach (var name in new[] { "ShowCurrentRetry", "CreateAssistantEntry" })
+        {
+            var method = conversation.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(m => m.Identifier.ValueText == name).ToString();
+            Check(method.Contains("Style = OpenCodeInteractionUi.CaptionForeground(OpenCodeInteractionUi.CautionBrushKey)", StringComparison.Ordinal)
+                && !method.Contains("Foreground =", StringComparison.Ordinal) && !Regex.IsMatch(method, appResources),
+                name + " keeps the caution brush live on the caption instead of setting a local foreground");
+        }
+        var smoke = File.ReadAllText(Path.Combine(pages, "OpenCodePage.InputSmoke.cs"));
+        Check(!Regex.IsMatch(smoke, appResources)
+            && smoke.Contains("Style = OpenCodeToolTheme.Border(\"SmokeFillColorDefaultBrush\")", StringComparison.Ordinal)
+            && smoke.Contains("Style = OpenCodeToolTheme.Border(OpenCodeToolTheme.SolidBase)", StringComparison.Ordinal),
+            "interrupted-overlay fixture resolves both surfaces on their owning borders");
+        var factory = File.ReadAllText(Path.Combine(pages, "OpenCode/OpenCodeToolDetailContent.cs"));
+        Check(factory.Contains(".Append(\"\\\" Value=\\\"{ThemeResource \").Append(key)", StringComparison.Ordinal),
+            "the shared style factory emits live ThemeResource setters rather than caching resolved brushes");
     }
 }

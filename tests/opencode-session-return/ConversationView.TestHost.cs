@@ -23,6 +23,18 @@ namespace FluentCode.Pages.OpenCode
             return style;
         }
     }
+    // Record style intent only; this host does not resolve WinUI themes.
+    internal static class OpenCodeToolTheme
+    {
+        internal static Style Text(string brushKey, string? basedOnKey = null)
+            => OpenCodeThemedXaml.BrushStyle("TextBlock", ("Foreground", brushKey));
+        internal static Style Icon(string brushKey)
+            => OpenCodeThemedXaml.BrushStyle("FontIcon", ("Foreground", brushKey));
+        internal static void Apply(FrameworkElement element, Style? style)
+        {
+            if (style is not null) element.Style = style;
+        }
+    }
     internal partial class OpenCodeToolDetailPopup
     {
         internal static FrameworkElement? RetainedAnchor => null;

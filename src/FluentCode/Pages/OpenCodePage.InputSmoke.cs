@@ -139,8 +139,15 @@ public sealed partial class OpenCodePage
         // Regression: an overlay card (browser / terminal) whose exit animation is interrupted must not leave an
         // invisible, hit-testable smoke over the transcript (root cause of "整个都不可点").
         {
-            var smoke = new Border { Background = (Brush)Application.Current.Resources["SmokeFillColorDefaultBrush"] };
-            var card = new Border { Width = 200, Height = 120, Background = (Brush)Application.Current.Resources["SolidBackgroundFillColorBaseBrush"] };
+            var smoke = new Border
+            {
+                Style = OpenCodeToolTheme.Border("SmokeFillColorDefaultBrush") ?? throw new InvalidOperationException("Missing overlay smoke style."),
+            };
+            var card = new Border
+            {
+                Width = 200, Height = 120,
+                Style = OpenCodeToolTheme.Border(OpenCodeToolTheme.SolidBase) ?? throw new InvalidOperationException("Missing overlay card style."),
+            };
             var host = new Grid { Children = { smoke, card } };
             Grid.SetRowSpan(host, 2);
             PageRoot.Children.Add(host);
