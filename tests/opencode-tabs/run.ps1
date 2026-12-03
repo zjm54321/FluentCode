@@ -31,3 +31,45 @@ $env:FC_TABS_REPO = $repo # Source contracts only; this runner never initializes
 if ($LASTEXITCODE -ne 0) { throw "Headless tests failed: $LASTEXITCODE" }
 Get-FileHash -LiteralPath $inputs -Algorithm SHA256 | Select-Object Path, Hash | ConvertTo-Json | Set-Content -Encoding UTF8 (Join-Path $output 'source-hashes.json')
 if ([IO.File]::ReadAllText((Join-Path $output 'source-hashes-before.json')) -ne [IO.File]::ReadAllText((Join-Path $output 'source-hashes.json'))) { throw 'Saved-tab inputs changed during validation.' }
+
+# The rename path links its actual page flow and source/gate/client. Only WinUI and unrelated page actors are doubles.
+$tabsPath = Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.Tabs.cs'
+$tabs = [IO.File]::ReadAllText($tabsPath)
+$entry = [regex]::Matches($tabs, '(?ms)^    private sealed class SessionTabEntry\([^\r\n]+\)\r?\n    \{.*?^    \}')
+if ($entry.Count -ne 1) { throw 'Missing/ambiguous production SessionTabEntry.' }
+$members = @($entry[0].Value)
+foreach ($name in @('CreateSessionTabMenu', 'ApplySessionTabState', 'SetTabItemStatus')) {
+    $match = [regex]::Matches($tabs, ('(?ms)^    private [^\r\n]*\b' + [regex]::Escape($name) + '\([^\r\n]*\)\r?\n    \{.*?^    \}'))
+    if ($match.Count -ne 1) { throw "Missing/ambiguous production tab rename member: $name" }
+    $members += $match[0].Value
+}
+$tabMembers = Join-Path $output 'TabRename.PageMembers.cs'
+"using System; using System.Collections.Generic; using System.Globalization; using FluentCode.Pages.OpenCode; using Microsoft.UI.Xaml.Automation; using Microsoft.UI.Xaml.Automation.Peers; using Microsoft.UI.Xaml.Controls; namespace FluentCode.Pages; public sealed partial class OpenCodePage {`n" +
+    ($members -join "`n") + "`n}" | Set-Content -Encoding UTF8 $tabMembers
+$renameSources = @((Get-ChildItem "$repo/src/FluentCode/Services/OpenCode/*.cs" | Where-Object Name -NE 'OpenCodePairingService.cs' | Sort-Object FullName).FullName)
+foreach ($name in @('OpenCodeInteractionGate.cs', 'OpenCodePageSource.cs', 'OpenCodeExecutionProjection.cs', 'NotificationInteractions.cs',
+    'NotificationArgumentCodec.cs', 'NotificationActivationInfo.cs', 'NotificationSource.cs', 'AgentSwitchCoordinator.cs')) {
+    $renameSources += Join-Path $repo "src/FluentCode/Services/Notifications/$name"
+}
+foreach ($relative in @('Pages/OpenCode/OpenCodeSessionControlCoordinator.cs', 'Pages/OpenCode/OpenCodeOperationRecoveryCopy.cs',
+    'Pages/OpenCodePage.HomeActions.cs', 'Pages/OpenCodePage.TabRename.cs')) {
+    $renameSources += Join-Path "$repo/src/FluentCode" $relative
+}
+$renameSources += @($tabMembers, (Join-Path $PSScriptRoot 'TabRename.TestHost.cs'), (Join-Path $PSScriptRoot 'TabRenameTests.cs'))
+$renameAssembly = Join-Path $output 'OpenCodeTabRenameTests.dll'
+$renameArguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $renameAssembly + '"'))
+$renameArguments += Get-ChildItem (Join-Path $referencePack.FullName 'ref/net10.0/*.dll') | ForEach-Object { '/reference:"' + $_.FullName + '"' }
+$renameArguments += $renameSources | ForEach-Object { '"' + $_ + '"' }
+$renameRsp = Join-Path $output 'rename-compile.rsp'
+$renameArguments | Set-Content -Encoding UTF8 $renameRsp
+$renameRuntime = Join-Path $output 'OpenCodeTabRenameTests.runtimeconfig.json'
+'{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' | Set-Content -Encoding UTF8 $renameRuntime
+$renameInputs = @($renameSources + @($tabsPath, $PSCommandPath, $renameRsp, $renameRuntime, $dotnet,
+    (Join-Path $sdk.FullName 'Roslyn/bincore/csc.dll')) + @(Get-ChildItem (Join-Path $referencePack.FullName 'ref/net10.0/*.dll')).FullName) | Sort-Object -Unique
+Get-FileHash -LiteralPath $renameInputs -Algorithm SHA256 | Select-Object Path, Hash | ConvertTo-Json | Set-Content -Encoding UTF8 (Join-Path $output 'rename-source-hashes-before.json')
+& $dotnet exec (Join-Path $sdk.FullName 'Roslyn/bincore/csc.dll') "@$renameRsp" 2>&1 | Tee-Object -FilePath (Join-Path $output 'rename-compile.log')
+if ($LASTEXITCODE -ne 0) { throw "Tab rename compilation failed: $LASTEXITCODE" }
+& $dotnet $renameAssembly 2>&1 | Tee-Object -FilePath (Join-Path $output 'rename-test.log')
+if ($LASTEXITCODE -ne 0) { throw "Tab rename tests failed: $LASTEXITCODE" }
+Get-FileHash -LiteralPath $renameInputs -Algorithm SHA256 | Select-Object Path, Hash | ConvertTo-Json | Set-Content -Encoding UTF8 (Join-Path $output 'rename-source-hashes.json')
+if ([IO.File]::ReadAllText((Join-Path $output 'rename-source-hashes-before.json')) -ne [IO.File]::ReadAllText((Join-Path $output 'rename-source-hashes.json'))) { throw 'Tab rename inputs changed during validation.' }

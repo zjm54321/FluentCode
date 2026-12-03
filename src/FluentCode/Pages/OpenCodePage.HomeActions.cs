@@ -16,6 +16,7 @@ public sealed partial class OpenCodePage
     private sealed record HomeActionOwner(SessionControlOrigin Origin, OpenCodeClient Client, string Runtime, int SourceGeneration, int PageGeneration, OpenCodeHomeProjectKey Project, string? Title, Guid OperationId)
     {
         public string SessionId => Origin.SessionId;
+        public SessionTabEntry? Tab { get; init; }
     }
     private volatile HomeActionOwner? _homeActionOwner;
     private Task? _homeOperationRecoveryRead;
@@ -27,6 +28,7 @@ public sealed partial class OpenCodePage
         var roots = ImmutableDictionary.CreateBuilder<string, HomeActionRoot>(StringComparer.Ordinal);
         foreach (var pair in _sessionItems)
             if (pair.Value is { } info && info.Id == pair.Key && info.ParentId is null
+                && info.Time?.Archived is null && !_homeArchivedSessions.Contains(pair.Key)
                 && info.Location?.Directory is { } directory) roots[pair.Key] = new(directory, info.Title);
         _homeActionRoots = roots.ToImmutable();
     }
@@ -41,28 +43,34 @@ public sealed partial class OpenCodePage
     // Does not depend on native selection, a composer ticket, or cosmetic Home projection revisions.
     private bool OwnsHomeAction(HomeActionOwner owner, SessionControlOrigin origin)
         => ReferenceEquals(_homeActionOwner, owner) && ReferenceEquals(owner.Origin, origin)
+        && (owner.Tab is null || !owner.Tab.RenameDetached)
         && _pageActive && ReferenceEquals(_source, origin.Source) && ReferenceEquals(_client, owner.Client)
         && _sourceRevision == origin.Revision && _sourceGeneration == owner.SourceGeneration
         && _pageGeneration == owner.PageGeneration && _homeRuntimeSource == owner.Runtime;
 
     // UI-thread check against the latest accepted actual root metadata after the dialog await.
     private bool HomeActionRootCurrent(HomeActionOwner owner)
-        => OwnsHomeAction(owner, owner.Origin) && HomeSessionActionTargetCurrent(_homeRevision, owner.Project, owner.SessionId)
+        => OwnsHomeAction(owner, owner.Origin)
+        && (owner.Tab is null ? HomeSessionActionTargetCurrent(_homeRevision, owner.Project, owner.SessionId)
+            : SourceReady && _sessionTabs.TryGetValue(owner.SessionId, out var tab) && ReferenceEquals(tab, owner.Tab))
         && _sessionItems.TryGetValue(owner.SessionId, out var info)
-        && info.Title == owner.Title;
+        && info.Id == owner.SessionId && info.ParentId is null && info.Location?.Directory == owner.Project.Directory
+        && info.Time?.Archived is null && !_homeArchivedSessions.Contains(owner.SessionId) && info.Title == owner.Title;
 
     private bool CanStartHomeAction(HomeActionOwner owner, SessionControlOrigin origin)
-        => OwnsHomeAction(owner, origin) && _homeActive && !(_selectedSessionId == owner.SessionId && _isSending)
+        => OwnsHomeAction(owner, origin) && (owner.Tab is not null || _homeActive) && !(_selectedSessionId == owner.SessionId && _isSending)
         && _homeActionRoots.TryGetValue(owner.SessionId, out var root) && root.Directory == owner.Project.Directory && root.Title == owner.Title;
 
-    private async Task RunHomeSessionActionAsync(long revision, OpenCodeHomeSession session, OpenCodeHomeSessionAction action)
+    private async Task RunHomeSessionActionAsync(long revision, OpenCodeHomeSession session, OpenCodeHomeSessionAction action, SessionTabEntry? tab = null)
     {
         if (action is OpenCodeHomeSessionAction.CopyId or OpenCodeHomeSessionAction.CopyLink)
         {
             CopyHomeSessionId(revision, session.Project, session.Info.Id, action);
             return;
         }
-        if (!CanRequestHomeSessionAction(revision, session, action) || session.Info.Id is not { } id
+        if ((tab is null ? !CanRequestHomeSessionAction(revision, session, action)
+            : action != OpenCodeHomeSessionAction.Rename || SessionTabRenameUnavailableReason(tab) is not null)
+            || session.Info.Id is not { } id
             || _source is not { } source || _client is not { } client || _homeCancellation is null) return;
         // Capture current accepted metadata, not an old flyout DTO.
         if (!_sessionItems.TryGetValue(id, out var root)) return;
@@ -72,8 +80,9 @@ public sealed partial class OpenCodePage
             PreviouslyKnownUnresolvedChildSessionIds = _selectedSessionId == id ? _historyUnresolvedChildren : ImmutableArray<string>.Empty,
         };
         var owner = new HomeActionOwner(origin, client, _homeRuntimeSource, _sourceGeneration, _pageGeneration,
-            session.Project, root.Title, Guid.NewGuid());
+            session.Project, root.Title, Guid.NewGuid()) { Tab = tab };
         _homeActionOwner = owner;
+        CaptureHomeActionRoots();
         var ct = _homeCancellation.Token;
         try
         {
@@ -101,12 +110,12 @@ public sealed partial class OpenCodePage
             var result = await _sessionControls.ConfirmAsync(ready, owner.OperationId, draft, CanStart,
                 o => OwnsHomeAction(owner, o), ct);
             if (!OwnsHomeAction(owner, origin) || source.IsRevoked) return;
-            if (result.AcceptanceKnown) ApplyHomeAcceptedOperation(owner, kind);
+            if (result.AcceptanceKnown) ApplyHomeAcceptedOperation(owner, kind, title);
             if (result.Recovery is { } recovery) ShowHomeOperationRecovery(owner, recovery);
             else SetHomeActionStatus(owner, result.Status, result.Error);
             if (result.AcceptanceKnown || result.MutationStarted && result.Status is SessionControlStatus.OutcomeUnknown or SessionControlStatus.NotObserved)
-                await RefreshHomeActionMetadataAsync(owner, ct); // Presentation read only; never replay or settle a protection.
-            if (result.AcceptanceKnown && kind == SessionControlKind.RenameRoot && OwnsHomeAction(owner, origin))
+                await RefreshHomeActionMetadataAsync(owner, ct, result.ProtectionRetained); // Presentation read only; never replay or settle a protection.
+            if (result.AcceptanceKnown && kind == SessionControlKind.RenameRoot && _homeActive && OwnsHomeAction(owner, origin))
                 _homeView.ShowRenameSuccess(owner.SessionId);
         }
         catch (OperationCanceledException) { }
@@ -115,6 +124,7 @@ public sealed partial class OpenCodePage
             if (OwnsHomeAction(owner, origin) && !source.IsRevoked)
             {
                 _homeMessage = "操作未完成；未自动重试，草稿与已有保护保持不变。请刷新会话列表。";
+                if (!_homeActive) ShowMessage(InfoBarSeverity.Warning, "会话操作未完成", owner.SessionId + Environment.NewLine + _homeMessage);
                 QueueHomeProjection();
             }
         }
@@ -131,11 +141,11 @@ public sealed partial class OpenCodePage
     }
 
     private bool OwnsHomeOperationRecovery(HomeActionOwner owner)
-        => _homeActive && _pageActive && !owner.Origin.Source.IsRevoked && ReferenceEquals(_source, owner.Origin.Source)
+        => _pageActive && !owner.Origin.Source.IsRevoked && ReferenceEquals(_source, owner.Origin.Source)
         && ReferenceEquals(_client, owner.Client) && _sourceRevision == owner.Origin.Revision && _sourceGeneration == owner.SourceGeneration
         && _pageGeneration == owner.PageGeneration && _homeRuntimeSource == owner.Runtime;
 
-    private void ApplyHomeAcceptedOperation(HomeActionOwner owner, SessionControlKind kind)
+    private void ApplyHomeAcceptedOperation(HomeActionOwner owner, SessionControlKind kind, string? title = null)
     {
         if (kind == SessionControlKind.DeleteRoot) InvalidateDeletedHomeSession(owner);
         if (kind == SessionControlKind.ArchiveRoot)
@@ -143,12 +153,23 @@ public sealed partial class OpenCodePage
             _homeArchivedSessions.Add(owner.SessionId);
             MarkHomeMetadataDirty(owner.SessionId);
         }
+        if (kind == SessionControlKind.RenameRoot && title is not null && _sessionItems.TryGetValue(owner.SessionId, out var info))
+        {
+            // Publish the accepted name immediately, even if the subsequent metadata read fails.
+            _sessionItems[owner.SessionId] = info with { Title = title };
+            _sessionTitles[owner.SessionId] = title;
+            if (_sessionTabs.TryGetValue(owner.SessionId, out var tab)) ApplySessionTabState(tab);
+            MarkHomeMetadataDirty(owner.SessionId);
+            QueueHomeProjection();
+            OnTabCatalogChanged();
+        }
     }
 
     private void ShowHomeOperationRecovery(HomeActionOwner owner, OpenCodeOperationRecoveryResult result)
     {
         if (!OwnsHomeAction(owner, owner.Origin) || result.Status == OpenCodeOperationRecoveryStatus.NotApplicable) return;
         var (title, body) = OpenCodeOperationRecoveryCopy.Notice(result);
+        body = owner.SessionId + Environment.NewLine + body; // A background tab's notice must identify its target.
         _homeMessage = title + Environment.NewLine + body;
         if (result.ProtectionRetained)
             ShowOperationRecoveryNotice(title, body, () => _homeOperationRecoveryRead is { IsCompleted: false } running
@@ -169,13 +190,13 @@ public sealed partial class OpenCodePage
         {
             var result = await _sessionControls.SettleRetainedControlAsync(owner.Origin, operation, _ => OwnsHomeAction(owner, owner.Origin));
             if (result is null || !OwnsHomeAction(owner, owner.Origin)) return;
-            if (result.Status == OpenCodeOperationRecoveryStatus.Matched) ApplyHomeAcceptedOperation(owner, operation.Control!.Kind);
+            if (result.Status == OpenCodeOperationRecoveryStatus.Matched) ApplyHomeAcceptedOperation(owner, operation.Control!.Kind, result.State?.Title);
             ShowHomeOperationRecovery(owner, result);
             if (!result.ProtectionRetained)
             {
                 await RefreshHomeActionMetadataAsync(owner, owner.Origin.Source.RevocationToken);
                 if (result.Status == OpenCodeOperationRecoveryStatus.Matched && operation.Control!.Kind == SessionControlKind.RenameRoot
-                    && OwnsHomeAction(owner, owner.Origin)) _homeView.ShowRenameSuccess(owner.SessionId);
+                    && _homeActive && OwnsHomeAction(owner, owner.Origin)) _homeView.ShowRenameSuccess(owner.SessionId);
             }
         }
         finally
@@ -204,12 +225,14 @@ public sealed partial class OpenCodePage
             : "这将永久删除此会话及其所有子会话，无法撤销。", TextWrapping = TextWrapping.Wrap });
         var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = rename ? "修改会话名称" : archive ? "归档此会话？" : "删除此会话及子会话？",
             Content = body, PrimaryButtonText = rename ? "保存名称" : archive ? "归档" : "永久删除", CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.None, Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
+            DefaultButton = rename ? ContentDialogButton.Primary : ContentDialogButton.None, Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
             IsPrimaryButtonEnabled = !rename || !string.IsNullOrWhiteSpace(input.Text) };
         input.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(input.Text);
+        if (rename) dialog.Opened += (_, _) => { input.Focus(FocusState.Programmatic); input.SelectAll(); };
         _homeDialog = dialog;
         try
         {
+            using var airspace = NativeUiAirspace.Begin(XamlRoot?.Content);
             return await dialog.ShowAsync() == ContentDialogResult.Primary && HomeActionRootCurrent(owner)
                 ? rename ? input.Text : owner.SessionId : null;
         }
@@ -234,6 +257,8 @@ public sealed partial class OpenCodePage
             SessionControlStatus.ConfirmationRequired => "会话目标或状态已变化；未执行，请重新打开菜单并确认。",
             _ => "当前执行、排队、权限或保护状态不允许操作；未执行。",
         };
+        if (!_homeActive && _homeMessage is { } message)
+            ShowMessage(InfoBarSeverity.Warning, "会话操作未完成", owner.SessionId + Environment.NewLine + message);
         QueueHomeProjection();
     }
 
@@ -255,7 +280,7 @@ public sealed partial class OpenCodePage
         }
     }
 
-    private async Task RefreshHomeActionMetadataAsync(HomeActionOwner owner, CancellationToken ct)
+    private async Task RefreshHomeActionMetadataAsync(HomeActionOwner owner, CancellationToken ct, bool retainRecoveryNotice = false)
     {
         var epoch = _sessionListEpoch;
         Task<OpenCodeSessionsResponse>? pending = null;
@@ -283,7 +308,12 @@ public sealed partial class OpenCodePage
         {
             if (OwnsHomeAction(owner, owner.Origin) && !owner.Origin.Source.IsRevoked && epoch == _sessionListEpoch)
             {
-                _homeSessionsMessage = "操作后的列表暂未更新；稍后自动读取。不会重试写操作，已有保护保持不变。";
+                // A secondary metadata failure must not replace the retained operation's visible reread action.
+                if (!retainRecoveryNotice)
+                {
+                    _homeSessionsMessage = "操作后的列表暂未更新；稍后自动读取。不会重试写操作，已有保护保持不变。";
+                    if (!_homeActive) ShowMessage(InfoBarSeverity.Warning, "会话列表暂未更新", owner.SessionId + Environment.NewLine + _homeSessionsMessage);
+                }
                 RequestHomeCatchUp(); // Only metadata is retried; the accepted/unknown mutation is never replayed.
                 QueueHomeProjection();
             }

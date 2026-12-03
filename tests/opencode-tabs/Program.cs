@@ -619,6 +619,13 @@ internal static class Program
             && restore.Split("OpenCodeSavedSessionLookup.Gone", StringSplitOptions.None).Length - 1 == 2,
             "page.only-a-404-answer-means-gone"); // The two: a 404, and a session that is archived or a child.
         var tabs = Read("Pages/OpenCodePage.Tabs.cs");
+        Check(tabs.Contains("entry.Item.KeyDown -= SessionTab_KeyDown;", StringComparison.Ordinal)
+            && tabs.Contains("entry.RenameDetached = true;", StringComparison.Ordinal)
+            && tabs.Contains("return OpenCodeContextMenu.Create(_ =>", StringComparison.Ordinal),
+            "page.tab-rename-handler-removed-and-menu-state-rebuilt-on-opening");
+        var contextMenu = Read("Pages/OpenCode/OpenCodeContextMenu.cs");
+        Check(contextMenu.Contains("flyout.Opening += (_, _) => flyout.Content = Build(flyout, build(flyout)", StringComparison.Ordinal),
+            "page.tab-rename-availability-rebuilt-at-each-real-menu-opening");
         Check(tabs.Contains("var lookup = await LookupTabSessionAsync(sessionId);", StringComparison.Ordinal)
             && !tabs.Contains("该会话不在当前已加载的会话列表中", StringComparison.Ordinal), "page.unlisted-session-is-asked-by-id-not-refused");
         Check(Read("Pages/OpenCodePage.xaml.cs").Contains("CancelSavedTabSelection(); // A notification's session outranks the saved selection.", StringComparison.Ordinal),

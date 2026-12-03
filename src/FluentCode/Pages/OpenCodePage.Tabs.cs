@@ -33,6 +33,7 @@ public sealed partial class OpenCodePage
         internal bool Restored { get; set; }
         /// <summary>Restored and not yet confirmed by the server.</summary>
         internal bool TrackWhenConfirmed { get; set; }
+        internal volatile bool RenameDetached = false;
         internal string SessionId { get; } = sessionId;
         internal TabViewItem Item { get; } = item;
         internal TextBlock Title { get; } = title;
@@ -244,16 +245,23 @@ public sealed partial class OpenCodePage
         OnBrowserSessionTabOpened(sessionId);
     }
 
-    // Shared context-menu shape: list 在首页查看会话 | 关闭其他标签; bottom row 关闭.
+    // Shared context-menu shape: list 在首页查看会话 | 关闭其他标签; bottom row 重命名 · 关闭.
     private Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase CreateSessionTabMenu(SessionTabEntry entry)
     {
         bool Current() => _sessionTabs.TryGetValue(entry.SessionId, out var current) && ReferenceEquals(current, entry);
-        return OpenCodeContextMenu.Create(new OpenCodeContextCommand?[]
+        entry.Item.KeyDown += SessionTab_KeyDown;
+        return OpenCodeContextMenu.Create(_ =>
         {
-            new("关闭", "\uE711", () => CloseSessionTabActor(entry)) { Row = true },
-            new("在首页查看会话", "\uE8A4", () => { if (Current()) LocateSessionInPane(); }),
-            null,
-            new("关闭其他标签", "\uE711", () => { if (Current()) CloseOtherSessionTabs(entry.SessionId); }),
+            var reason = SessionTabRenameUnavailableReason(entry);
+            return new OpenCodeContextCommand?[]
+            {
+                new("重命名", "\uE8AC", () => RequestSessionTabRename(entry))
+                    { Row = true, Accelerator = "F2", Enabled = reason is null, Description = reason },
+                new("关闭", "\uE711", () => CloseSessionTabActor(entry)) { Row = true },
+                new("在首页查看会话", "\uE8A4", () => { if (Current()) LocateSessionInPane(); }),
+                null,
+                new("关闭其他标签", "\uE711", () => { if (Current()) CloseOtherSessionTabs(entry.SessionId); }),
+            };
         });
     }
 
@@ -453,6 +461,8 @@ public sealed partial class OpenCodePage
 
     private void RemoveSessionTab(SessionTabEntry entry)
     {
+        entry.RenameDetached = true;
+        entry.Item.KeyDown -= SessionTab_KeyDown;
         var source = _source;
         var isCurrent = _sessionTabs.TryGetValue(entry.SessionId, out var current) && ReferenceEquals(current, entry);
         if (isCurrent && _createdDraftTransfers.TryGetValue((_draftSourceEpoch, entry.SessionId), out var pending)) ReleaseDraftSlot(pending);
