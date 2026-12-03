@@ -923,8 +923,8 @@ public sealed class OpenCodeConversationView : StackPanel
         internal void Apply(string rawText)
         {
             _text.Text = rawText;
-            _text.Foreground = OpenCodeInteractionUi.TryBrush(OpenCodeInteractionUi.CriticalBrushKey);
-            _icon.Foreground = _text.Foreground;
+            OpenCodeToolTheme.Apply(_text, OpenCodeInteractionUi.CaptionForeground(OpenCodeInteractionUi.CriticalBrushKey));
+            OpenCodeToolTheme.Apply(_icon, OpenCodeToolTheme.Icon(OpenCodeInteractionUi.CriticalBrushKey));
             AutomationProperties.SetName(Element, rawText);
             ToolTipService.SetToolTip(_text, rawText);
         }
@@ -1111,8 +1111,7 @@ public sealed class OpenCodeConversationView : StackPanel
         _retryMessage = message;
         _retryStatus ??= new TextBlock
         {
-            Style = OpenCodeInteractionUi.TryStyle(OpenCodeInteractionUi.CaptionStyleKey),
-            Foreground = OpenCodeInteractionUi.TryBrush("SystemFillColorCautionBrush"),
+            Style = OpenCodeInteractionUi.CaptionForeground(OpenCodeInteractionUi.CautionBrushKey),
             TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis,
             Margin = new Thickness(37, 4, 8, 4),
         };
@@ -2432,8 +2431,7 @@ public sealed class OpenCodeConversationView : StackPanel
         errorRow.Element.Visibility = Visibility.Collapsed;
         var retryText = new TextBlock
         {
-            Style = OpenCodeInteractionUi.TryStyle(OpenCodeInteractionUi.CaptionStyleKey),
-            Foreground = OpenCodeInteractionUi.TryBrush("SystemFillColorCautionBrush"),
+            Style = OpenCodeInteractionUi.CaptionForeground(OpenCodeInteractionUi.CautionBrushKey),
             TextWrapping = TextWrapping.NoWrap,
             TextTrimming = TextTrimming.CharacterEllipsis,
             Visibility = Visibility.Collapsed,

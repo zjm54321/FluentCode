@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 
 namespace FluentCode.Pages.OpenCode;
 
@@ -9,28 +8,13 @@ namespace FluentCode.Pages.OpenCode;
 /// </summary>
 /// <remarks>
 /// 与既有纯 C# 视图（OpenCodeConversationView / OpenCodeToolPartView）同一约定：
-/// 键缺失时返回 null（不抛异常，控件回退默认外观）；不引入任何硬编码颜色。
+/// 样式不可用时控件回退默认外观；主题画刷由元素上的 ThemeResource 解析，不引入硬编码颜色。
 /// </remarks>
 internal static class OpenCodeInteractionUi
 {
-    /// <summary>安全取主题画刷：键不存在时返回 null。</summary>
-    internal static Brush? TryBrush(string key)
-    {
-        try
-        {
-            if (Application.Current?.Resources is { } resources)
-            {
-                // 用索引器读取；键缺失抛 KeyNotFoundException，由外层 catch 兜底。
-                return resources[key] as Brush;
-            }
-        }
-        catch
-        {
-            // 资源字典在极端时机（关闭中）可能不可用；回退默认外观即可。
-        }
-
-        return null;
-    }
+    /// <summary>保留 Caption 排版，前景色随文字元素的主题切换。</summary>
+    internal static Style? CaptionForeground(string brushKey)
+        => OpenCodeToolTheme.Text(brushKey, CaptionStyleKey) ?? TryStyle(CaptionStyleKey);
 
     /// <summary>安全取主题样式（如 AccentButtonStyle）：键不存在时返回 null。</summary>
     /// <remarks>
