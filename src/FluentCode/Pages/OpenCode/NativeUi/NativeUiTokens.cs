@@ -3,7 +3,8 @@
 // follows the theme, the accent and high contrast by itself; the chart palette is the one fixed set.
 // No WinUI type on purpose: tests/native-ui compiles this file and checks the values by running them, and the
 // layout's estimates read the same values without a XAML tree.
-// Beside the values there is one rule that reads a card's model: which Grid is a keypad.
+// Beside the values there is one rule that reads a card's model: which Grid is a keypad. (The rule that chooses a
+// distance for two neighbouring blocks is the layout's: NativeUiDefaultMetrics.Gap.)
 using System.Collections.Generic;
 using System.Globalization;
 using FluentCode.Services.NativeUi;
@@ -73,6 +74,25 @@ internal static class NativeUiTokens
         "stock" => new("stock", 600, null),
         _ => StrongOf(StrongDefault),
     };
+
+    // ---------------------------------------------------------------- spacing
+    // Six distances on a grid of 4, each for one kind of closeness. Every one is a whole number of device pixels
+    // at 125, 150 and 175 %. The distance between two blocks of a stack whose card gives no `gap` is chosen from
+    // these by what the two blocks are: the pair table, NativeUiDefaultMetrics.Gap (Layout/NativeUiMetrics.cs).
+    // A `gap` the card gives is in units of 4 as before (NativeUiTheme.Gap) and is not read from here.
+
+    /// <summary>s0: nothing. Two check boxes, whose rows are 32 high already.</summary>
+    internal const int SpaceNone = 0;
+    /// <summary>s1, tight: a title and its subtitle.</summary>
+    internal const int SpaceTight = 4;
+    /// <summary>s2, inner: a label and what it names; two paragraphs.</summary>
+    internal const int SpaceInner = 8;
+    /// <summary>s3, group: a title and the first block under it; blocks inside a Card in the card; a Divider and its neighbours.</summary>
+    internal const int SpaceGroup = 12;
+    /// <summary>s4, field: two fields; two blocks at the card's own level; a table, chart or picture and its neighbours; the closing note.</summary>
+    internal const int SpaceField = 16;
+    /// <summary>s6, section: before a section's label; the fields and the buttons that send them.</summary>
+    internal const int SpaceSection = 24;
 
     // ---------------------------------------------------------------- control metrics
     // A control is 32 high. A button's height is its minimum height, and its padding leaves room under it for a

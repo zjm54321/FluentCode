@@ -30,7 +30,8 @@ internal sealed partial class NativeUiRenderer
         else if (value is not null) models.Add(new("Text", new Dictionary<string, object?>()));
     }
     private static bool HasGap(NativeUiElement node) => P(node, "gap") is int or double and not double.NaN;
-    // A stack whose card gave no gap asks the look for the distance between each two neighbours.
+    // A stack whose card gave no gap asks the look for the distance between each two neighbours (the pair table,
+    // NativeUiDefaultMetrics.Gap). closesCard: this stack is the card's own, so a Caption that ends it closes the card.
     private static Func<int, int, double> PairGap(NativeUiElement node, NativeUiTier tier, bool closesCard = false)
     {
         var models = new List<NativeUiElement>(); Models(P(node, "children"), models); var metrics = NativeUiMetrics.Current;
@@ -65,7 +66,8 @@ internal sealed partial class NativeUiRenderer
                         var hugs = matched && models[index].TypeName is "Button" or "IconButton" or "Badge" or "SegmentedControl" && !B(models[index], "block"); index++;
                         child.HorizontalAlignment = S(node, "align") switch { "start" => HorizontalAlignment.Left, "center" => HorizontalAlignment.Center, "end" => HorizontalAlignment.Right, _ => hugs ? HorizontalAlignment.Left : HorizontalAlignment.Stretch };
                     }
-                    col.Column(NativeUiTheme.Gap(P(node, "gap")), S(node, "align"), pairGap: HasGap(node) ? null : PairGap(node, _tier));
+                    // A Col that is the card's root is the card's own stack, as a Card that is its frame is.
+                    col.Column(NativeUiTheme.Gap(P(node, "gap")), S(node, "align"), pairGap: HasGap(node) ? null : PairGap(node, _tier, closesCard: depth == 0));
                 };
                 return colVisual;
             case "Row":

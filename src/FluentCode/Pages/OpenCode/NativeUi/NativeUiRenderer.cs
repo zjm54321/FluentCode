@@ -243,7 +243,7 @@ internal sealed partial class NativeUiRenderer : IDisposable
                     if (signature != previousOptions) { select.Items.Clear(); foreach (var choice in choices) select.Items.Add(new ComboBoxItem { Content = choice.Label, Tag = choice.Value }); previousOptions = signature; }
                     var value = NativeUiValues.Text(Field(selectVisual, key, "value", NativeUiTheme.String(node, "label")));
                     select.SelectedIndex = Array.FindIndex(choices, choice => choice.Value == value);
-                    select.Header = NativeUiTheme.String(node, "label"); select.PlaceholderText = NativeUiTheme.String(node, "placeholder");
+                    select.Header = NativeUiTheme.Header(NativeUiTheme.String(node, "label")); select.PlaceholderText = NativeUiTheme.String(node, "placeholder");
                     NativeUiTheme.Select(select); AutomationProperties.SetName(select, NativeUiTheme.String(node, "label"));
                 };
                 return selectVisual;

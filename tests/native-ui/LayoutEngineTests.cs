@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The card layout's seam (Pages/OpenCode/NativeUi/Layout). The layout code reads its gaps, paddings and fixed
-// control sizes through INativeUiMetrics; the default implementation holds the numbers cards have had so far, so
-// that a change of the layout code changes the arrangement only. These checks hold the default to the numbers the
-// theme still uses, and hold the split of the renderer: container cases in one file, everything else in the others.
+// control sizes through INativeUiMetrics. These checks hold the default implementation to the numbers the theme
+// uses and to the spacing tokens (the pair table that spaces the blocks of a stack, row by row and in its order),
+// and hold the split of the renderer: container cases in one file, everything else in the others.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -30,12 +30,90 @@ internal static class LayoutEngineTests
         Check(theme.Contains("internal static double Gap(object? value, double fallback = 3) => 4 * Math.Clamp(", StringComparison.Ordinal)
             && containers.Contains("HasGap(node) ? NativeUiTheme.Gap(P(node, \"gap\")) : metrics.RowGap", StringComparison.Ordinal),
             "A gap the card gives is in units of 4; a Row without one asks the look");
-        var pairs = new[] { Node("Title"), Node("Text"), Node("Label"), Node("Input"), Node("Button"), Node("Table"), Node("Caption") };
-        Check(pairs.All(previous => pairs.All(next => Enum.GetValues<NativeUiTier>().All(tier =>
-                metrics.Gap(previous, next, tier, false) == 12 && metrics.Gap(previous, next, tier, true) == 12))),
-            "Default gap between two blocks of a stack: 12 for every pair, at every level, as the flat spacing of 1.2611.26");
         Check(metrics.RowGap == 8 && metrics.GridGap == 12 && metrics.CarouselGap == 12 && metrics.RowTextMin == 48 && metrics.RowFieldMin == 120,
             "Default gaps: Row 8, Grid 12, Carousel 12; in a Row a text shrinks to 48 and a field to 120 before the Row wraps");
+
+        // ---------------------------------------------------------------- flow spacing: the pair table
+        // Between two blocks of a stack whose card gives no gap. First match wins, in this order.
+        const NativeUiTier card = NativeUiTier.Card, nested = NativeUiTier.Nested, inForm = NativeUiTier.Form;
+        var tiers = Enum.GetValues<NativeUiTier>();
+        int Gap(NativeUiElement previous, NativeUiElement next, NativeUiTier tier = card, bool last = false) => metrics.Gap(previous, next, tier, last);
+        // The same answer wherever the stack sits and whether or not the second block ends the card.
+        bool Always(NativeUiElement previous, NativeUiElement next, int gap) => tiers.All(tier => Gap(previous, next, tier) == gap && Gap(previous, next, tier, true) == gap);
+        // The same answer wherever the stack sits, for a second block that does not end the card.
+        bool Everywhere(NativeUiElement previous, NativeUiElement next, int gap) => tiers.All(tier => Gap(previous, next, tier) == gap);
+        Check(NativeUiTokens.SpaceNone == 0 && NativeUiTokens.SpaceTight == 4 && NativeUiTokens.SpaceInner == 8 && NativeUiTokens.SpaceGroup == 12
+            && NativeUiTokens.SpaceField == 16 && NativeUiTokens.SpaceSection == 24,
+            "The spacing tokens: 0, 4, 8, 12, 16, 24 (a grid of 4; whole device pixels at 125, 150 and 175 %)");
+        var fields = new[] { "Input", "TextArea", "Select", "DatePicker", "Slider", "RadioGroup", "Checkbox" };
+        var data = new[] { "Table", "Chart", "Image", "ImageGallery", "Video", "Audio", "YouTube", "Map", "Carousel", "Code" };
+        var rest = new[] { "Badge", "Button", "Row", "Grid", "Card", "Col", "Box", "Form", "Markdown", "List", "Quote", "Timer", "SegmentedControl", "Link", "Icon", "Svg", "Popover", "Pressable", "IconButton", "Flashcard", "Math" };
+        NativeUiElement title = Node("Title"), text = Node("Text"), caption = Node("Caption"), label = Node("Label"), divider = Node("Divider"), button = Node("Button"), checkbox = Node("Checkbox");
+        NativeUiElement Row(params object?[] children) => Node("Row", ("children", children));
+
+        // Row 1: a Title and its subtitle.
+        Check(Always(title, caption, 4) && new[] { "xs", "sm" }.All(size => Always(title, Node("Text", ("size", size)), 4))
+            && new[] { "muted", "faint" }.All(color => Always(title, Node("Text", ("color", color)), 4)) && Always(title, Node("Text", ("size", "sm"), ("color", "muted")), 4),
+            "Title, then its subtitle (a Caption, or a Text in small size or in secondary colour): 4");
+        // Row 2: a Title and anything else. Body text under a title is the first block, not a subtitle.
+        Check(Always(title, text, 12) && Always(title, Node("Text", ("size", "md")), 12) && Always(title, Node("Text", ("size", "lg")), 12) && Always(title, Node("Text", ("color", "danger")), 12)
+            && fields.Concat(data).Concat(rest).Append("Title").Append("Label").All(type => Always(title, Node(type), 12)),
+            "Title, then anything else (body text, a field, a table, a Label, another Title): 12, at every level");
+        // Row 3: a Label and what it names.
+        Check(fields.Concat(data).Concat(rest).Concat(new[] { "Text", "Caption", "Label", "Title" }).All(type => Always(label, Node(type), 8)),
+            "Label, then anything (its field, a table, a closing caption, another Label): 8, at every level");
+        // Row 4: a Label opens a section.
+        Check(fields.Concat(data).Concat(rest).Concat(new[] { "Text", "Caption" }).All(type => Always(Node(type), label, 24)),
+            "Anything, then a Label: 24, at every level");
+        // Row 5: the closing note of the card.
+        Check(tiers.All(tier => fields.Concat(data).Concat(rest).Concat(new[] { "Text", "Caption" }).All(type => Gap(Node(type), caption, tier, true) == 16))
+            && Gap(text, caption) == 8 && Gap(text, caption, last: true) == 16 && Gap(button, caption, nested) == 12 && Gap(button, caption, nested, true) == 16,
+            "Anything, then the Caption that ends the card: 16, where a Caption in the middle is 8 from text and 12 from a button in a nested Card");
+        Check(Gap(text, button, card, true) == 16 && Gap(text, button, nested, true) == 12 && Gap(text, text, card, true) == 8 && Gap(button, Node("Text", ("size", "sm"), ("color", "muted")), nested, true) == 12,
+            "Only a Caption is a closing note: another last block, small text included, takes its ordinary distance");
+        // Row 6: check boxes are a group.
+        Check(Always(checkbox, checkbox, 0), "Checkbox, then Checkbox: 0 (each row is 32 high)");
+        // Row 7: running text.
+        Check(Everywhere(text, text, 8) && Everywhere(text, caption, 8) && Everywhere(caption, text, 8) && Everywhere(caption, caption, 8) && Always(caption, text, 8) && Always(text, text, 8),
+            "Text or Caption, then Text or Caption: 8, at every level");
+        // Row 8: fields.
+        Check(fields.All(previous => fields.All(next => previous == "Checkbox" && next == "Checkbox" || Always(Node(previous), Node(next), 16))),
+            "A field, then a field (Input, TextArea, Select, DatePicker, Slider, RadioGroup, a Checkbox beside another kind): 16, in a nested Card too");
+        // Row 9: the fields and the buttons that send them.
+        Check(fields.All(field => Always(Node(field), button, 24) && Always(Node(field), Row(button, button), 24) && Always(Node(field), Row(Node("Spacer"), button), 24)
+                && Always(Node(field), Row(button, Node("Spacer"), button), 24) && Always(Node(field), Row(new object?[] { button, new object?[] { button, null } }), 24)),
+            "A field, then a Button or a Row of Buttons (Spacers between them allowed): 24");
+        Check(Gap(Node("Input"), Row(button, text)) == 16 && Gap(Node("Input"), Row(button, text), nested) == 12 && Gap(Node("Input"), Row()) == 16 && Gap(Node("Input"), Row(Node("Spacer"))) == 16
+            && Gap(Node("Input"), Row(Node("IconButton"))) == 16 && Gap(Node("Input"), Row(button, "文字")) == 16 && Gap(Node("Input"), Node("Col", ("children", new object?[] { button }))) == 16
+            && Gap(text, button) == 16 && Gap(text, Row(button, button)) == 16 && Gap(button, button) == 16 && Gap(button, button, nested) == 12,
+            "A Row that holds anything but Buttons and Spacers, an empty Row, and buttons that follow something that is no field take the ordinary distance");
+        // Row 10: a data block and its neighbours.
+        Check(data.All(type => rest.Concat(fields).Concat(data).Concat(new[] { "Text" }).All(other => Everywhere(Node(type), Node(other), 16) && Everywhere(Node(other), Node(type), 16))),
+            "A data block (Table, Chart, Image, ImageGallery, Video, Audio, YouTube, Map, Carousel, Code) and whatever stands before or after it: 16, in a nested Card too");
+        // The last two rows: everything else, by where the stack sits.
+        Check(rest.All(previous => rest.Concat(new[] { "Text", "Caption" }).All(next => Gap(Node(previous), Node(next)) == 16 && Gap(Node(previous), Node(next), inForm) == 16 && Gap(Node(previous), Node(next), nested) == 12))
+            && rest.All(type => Gap(text, Node(type)) == 16 && Gap(text, Node(type), nested) == 12 && Gap(Node(type), Node("Input")) == 16 && Gap(Node(type), Node("Input"), nested) == 12)
+            && Gap(Node("Unknown"), Node("AlsoUnknown")) == 16 && Gap(Node("Unknown"), Node("AlsoUnknown"), nested) == 12,
+            "Anything else: 16 at the card's own level and in a Form, 12 inside a nested Card, a Box or a cell of a Grid");
+        // The order of the table: an earlier row wins.
+        Check(Gap(title, caption, last: true) == 4 && Gap(title, label) == 12 && Gap(title, Node("Table")) == 12 && Gap(title, checkbox) == 12
+            && Gap(label, Node("Table")) == 8 && Gap(label, label) == 8 && Gap(label, caption, last: true) == 8 && Gap(label, checkbox) == 8
+            && Gap(Node("Table"), label) == 24 && Gap(Node("Input"), label) == 24 && Gap(checkbox, label) == 24 && Gap(caption, label, last: true) == 24
+            && Gap(checkbox, caption, last: true) == 16 && Gap(caption, caption, last: true) == 16 && Gap(Node("Table"), caption, nested, true) == 16
+            && Gap(Node("Input"), Node("Table"), nested) == 16 && Gap(Node("Table"), button, nested) == 16 && Gap(checkbox, button) == 24 && Gap(checkbox, Node("Input")) == 16,
+            "First match wins: Title before Label, Label before the section gap, the section gap before the closing note, the closing note before text, fields before data blocks");
+        // A Divider is the one thing outside the table: 12 on both sides.
+        Check(fields.Concat(data).Concat(rest).Concat(new[] { "Text", "Caption", "Label", "Title", "Divider" }).All(type => Always(divider, Node(type), 12) && Always(Node(type), divider, 12)),
+            "A Divider is 12 from both neighbours, whatever they are and wherever the stack sits");
+        var catalogTypes = fields.Concat(data).Concat(rest).Concat(new[] { "Text", "Caption", "Label", "Title", "Divider", "Spacer", "MapMarker", "ListItem", "SearchImage", "Celebration" }).Select(type => Node(type)).ToArray();
+        var allowed = new[] { 0, 4, 8, 12, 16, 24 };
+        Check(catalogTypes.All(previous => catalogTypes.All(next => tiers.All(tier => allowed.Contains(Gap(previous, next, tier)) && allowed.Contains(Gap(previous, next, tier, true)))))
+            && catalogTypes.SelectMany(previous => catalogTypes.Select(next => Gap(previous, next))).Distinct().Count() == 6,
+            "Every pair of components gets one of the six tokens, and every token is in use");
+        var metricsSource = Source("Layout/NativeUiMetrics.cs"); var tableSource = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Services/NativeUi/NativeUiTableLayout.cs"));
+        var gapBody = metricsSource[metricsSource.IndexOf("public int Gap(", StringComparison.Ordinal)..metricsSource.IndexOf("private static string Word(", StringComparison.Ordinal)];
+        Check(Regex.Matches(gapBody, @"return ").Count == Regex.Matches(gapBody, @"NativeUiTokens\.Space(None|Tight|Inner|Group|Field|Section)\b").Count - 2 && !Regex.IsMatch(gapBody, @"\d"),
+            "The pair table names its distances by token: no number of its own");
         Check(theme.Contains("private static void Frame(Border border, double padding = 16)", StringComparison.Ordinal)
             && theme.Contains("border.Padding = new Thickness(Gap(Prop(node, \"padding\")));", StringComparison.Ordinal)
             && metrics.CardPadding == 16 && metrics.NestedPadding == 12,
@@ -55,7 +133,6 @@ internal static class LayoutEngineTests
         Check(metrics.Leaf(Node("IconButton", ("size", "sm"))) == new NativeUiLeafSize(24, 24, 24, 24) && metrics.Leaf(Node("IconButton")) == new NativeUiLeafSize(32, 32, 32, 32)
             && metrics.Leaf(Node("IconButton", ("size", "lg"))) == new NativeUiLeafSize(40, 40, 40, 40),
             "Default IconButton: a square of the button height");
-        var metricsSource = Source("Layout/NativeUiMetrics.cs"); var tableSource = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Services/NativeUi/NativeUiTableLayout.cs"));
         Check(metricsSource.Contains("NativeUiTokens.ButtonOf(NativeUiValues.Text(node.Props.GetValueOrDefault(\"size\")), key).Height", StringComparison.Ordinal)
             && !Regex.IsMatch(metricsSource, "\"(sm|lg)\" => \\d") && tableSource.Contains("var size = Tokens.ButtonOf(Prop(\"size\"), key);", StringComparison.Ordinal)
             && tableSource.Contains("case \"IconButton\": case \"Button\": return (Button(element), false);", StringComparison.Ordinal)
@@ -69,10 +146,24 @@ internal static class LayoutEngineTests
             && !File.Exists(Path.Combine(folder, "NativeUiFlexPanel.cs")) && !theme.Contains("internal static void Row(", StringComparison.Ordinal) && !theme.Contains("internal static void Column(", StringComparison.Ordinal),
             "Card, Col, Row, Box and Form are laid out by NativeUiFlex; the Row's size handler, the theme's Row and Column and the Box-only panel are gone");
         Check(containers.Contains("pairGap: HasGap(node) ? null : PairGap(node, tier, closesCard: framed)", StringComparison.Ordinal)
-            && containers.Contains("pairGap: HasGap(node) ? null : PairGap(node, _tier)", StringComparison.Ordinal)
+            && containers.Contains("pairGap: HasGap(node) ? null : PairGap(node, _tier, closesCard: depth == 0)", StringComparison.Ordinal)
             && containers.Contains("pairGap: PairGap(node, NativeUiTier.Form)", StringComparison.Ordinal)
             && containers.Contains("metrics.Gap(models[previous], models[next], tier, closesCard && next == models.Count - 1)", StringComparison.Ordinal),
-            "A Card or Col without its own gap, and every Form, asks the look for the gap between each two neighbours");
+            "A Card or Col without its own gap, and every Form, asks the look for the gap between each two neighbours; the card's frame and a Col that is the card's root say which block ends the card");
+        // A gap the card gives wins: the stack then has that one distance and no pair table.
+        Check(containers.Contains("private static bool HasGap(NativeUiElement node) => P(node, \"gap\") is int or double and not double.NaN;", StringComparison.Ordinal)
+            && flex.Contains("RowGap = ColumnGap = pairGap is null ? gap : 0; _pairGap = pairGap; Space(); Pictures(null);", StringComparison.Ordinal)
+            && flex.Contains("var top = _pairGap is null || previous < 0 || !shown ? 0 : _pairGap(previous, index);", StringComparison.Ordinal)
+            && NativeUiCatalog.Default.Components["Form"].All(prop => prop.Name != "gap"),
+            "A gap the card gives is the stack's one distance (units of 4) and the pair table is not asked; a Form has no gap to give");
+        // No flat distance between blocks is left: every vertical stack of the containers asks the pair table,
+        // but the Box, whose own default (12, both directions) is not this table's.
+        var stacks = Regex.Matches(containers, @"\.Column\([^\n;]*;").Select(match => match.Value).ToArray();
+        Check(stacks.Length == 4 && stacks.Count(call => call.Contains("pairGap: ", StringComparison.Ordinal)) == 3
+            && stacks.Single(call => !call.Contains("pairGap: ", StringComparison.Ordinal)) == ".Column(NativeUiTheme.Gap(P(node, \"gap\")), S(node, \"align\"), S(node, \"justify\"));"
+            && !Regex.IsMatch(containers, @"\.Column\(\s*\d+[^0-9,]") && Regex.Matches(containers, @"form\.Column\(0, """", pairGap: ").Count == 1
+            && !containers.Contains("StackPanel { Spacing", StringComparison.Ordinal) && !Regex.IsMatch(metricsSource, @"Gap\([^)]*\) => \d"),
+            "Card, Col and Form have no flat gap between blocks: three stacks ask the pair table, the fourth is the Box's own column");
         Check(flex.Contains("floor = metrics.RowFieldMin;", StringComparison.Ordinal) && flex.Contains("floor = metrics.RowTextMin;", StringComparison.Ordinal)
             && !Regex.IsMatch(flex, @"floor = [1-9]"), "The floors of a Row come from the look; the panel holds none of its own");
         Check(!flex.Contains("SizeChanged", StringComparison.Ordinal) && !flex.Contains("Environment.", StringComparison.Ordinal)

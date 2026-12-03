@@ -44,8 +44,9 @@ internal interface INativeUiMetrics
 {
     /// <summary>
     /// Gap between two neighbouring blocks of a vertical stack (card root, Card, Col, Form) whose author gave no
-    /// <c>gap</c>. <paramref name="nextIsLast"/> says that <paramref name="next"/> is the last block of the whole
-    /// card (a closing caption gets its own distance).
+    /// <c>gap</c>. <paramref name="nextIsLast"/> says that <paramref name="next"/> is the last block of the card's
+    /// own stack: the Card that is the card's frame, or the root Col of a card whose root is framed (a closing
+    /// caption gets its own distance).
     /// </summary>
     int Gap(NativeUiElement previous, NativeUiElement next, NativeUiTier tier, bool nextIsLast);
     /// <summary>Gap between the children of a Row, and between its lines when it wraps, without an author's gap.</summary>
@@ -102,15 +103,66 @@ internal static class NativeUiMetrics
 }
 
 /// <summary>
-/// The numbers cards have in 1.2611.26: 12 between any two blocks, 8 in a Row, and the two floors of a Row (48 for
-/// text, 120 for a field). With these
-/// a change of the layout code changes the arrangement only. The card's three widths are 480 and 808 as before,
-/// and 640 between them. A button's sizes are not among them: they are read from <see cref="NativeUiTokens"/>, the
-/// values the theme draws a button with, so what the layout expects and what is drawn is one table.
+/// What the layout reads today. The Row, the Grid, the Carousel, the paddings and the two floors of a Row (48 for
+/// text, 120 for a field) are the numbers cards have had since 1.2611.26. The card's three widths are 480 and 808
+/// as before, and 640 between them. A button's sizes are not among them: they are read from
+/// <see cref="NativeUiTokens"/>, the values the theme draws a button with, so what the layout expects and what is
+/// drawn is one table. The distance between two blocks of a stack is the pair table below, in the tokens' spacing.
 /// </summary>
 internal sealed class NativeUiDefaultMetrics : INativeUiMetrics
 {
-    public int Gap(NativeUiElement previous, NativeUiElement next, NativeUiTier tier, bool nextIsLast) => 12;
+    // Flow spacing: the pair table. The first line that fits the two blocks decides; the order is the table's.
+    // It reads the two models alone, so the distance is known before anything is measured, and it is a distance
+    // between the two blocks' outer boxes. Nothing here changes a width.
+    //
+    // The words of the table, as they are read here:
+    //   subtitle      what follows a Title and is a Caption, or a Text drawn as secondary text (size xs or sm, or
+    //                 colour muted or faint). A Text in body size and colour under a Title is the first block.
+    //   section label every Label: it is 8 above what it names and 24 below what came before, at every level.
+    //   footnote      a Caption that is the last block of the card's own stack (the Card that is the card's frame,
+    //                 or the root Col of a card whose root is framed). The caller says so with nextIsLast.
+    //   field         Input, TextArea, Select, DatePicker, Slider, RadioGroup, Checkbox. Two Checkboxes are a
+    //                 group and take the line above; a Checkbox beside another field is a field.
+    //   row of buttons a Row that holds nothing but Buttons, and Spacers that push them; at least one Button.
+    //   data block    Table, Chart, Image, ImageGallery, Video, Audio, YouTube, Map, Carousel, Code.
+    //   nested        inside a Card in the card, a Box or a cell of a Grid (NativeUiTier.Nested). A Form counts
+    //                 as the card's own level: 16 between its blocks, 24 before the buttons that send it.
+    // One line is not in the table and stands before it: a Divider is 12 from both neighbours, whatever they are.
+    public int Gap(NativeUiElement previous, NativeUiElement next, NativeUiTier tier, bool nextIsLast)
+    {
+        string before = previous.TypeName, after = next.TypeName;
+        if (before == "Divider" || after == "Divider") return NativeUiTokens.SpaceGroup;
+        if (before == "Title") return Subtitle(next) ? NativeUiTokens.SpaceTight : NativeUiTokens.SpaceGroup;
+        if (before == "Label") return NativeUiTokens.SpaceInner;
+        if (after == "Label") return NativeUiTokens.SpaceSection;
+        if (nextIsLast && after == "Caption") return NativeUiTokens.SpaceField;
+        if (before == "Checkbox" && after == "Checkbox") return NativeUiTokens.SpaceNone;
+        if (before is "Text" or "Caption" && after is "Text" or "Caption") return NativeUiTokens.SpaceInner;
+        if (Field(before) && Field(after)) return NativeUiTokens.SpaceField;
+        if (Field(before) && (after == "Button" || ButtonRow(next))) return NativeUiTokens.SpaceSection;
+        if (Data(before) || Data(after)) return NativeUiTokens.SpaceField;
+        return tier == NativeUiTier.Nested ? NativeUiTokens.SpaceGroup : NativeUiTokens.SpaceField;
+    }
+    private static string Word(NativeUiElement node, string name) => NativeUiValues.Text(node.Props.GetValueOrDefault(name));
+    private static bool Subtitle(NativeUiElement node)
+        => node.TypeName == "Caption" || node.TypeName == "Text" && (Word(node, "size") is "xs" or "sm" || Word(node, "color") is "muted" or "faint");
+    private static bool Field(string type) => type is "Input" or "TextArea" or "Select" or "DatePicker" or "Slider" or "RadioGroup" or "Checkbox";
+    private static bool Data(string type) => type is "Table" or "Chart" or "Image" or "ImageGallery" or "Video" or "Audio" or "YouTube" or "Map" or "Carousel" or "Code";
+    private static bool ButtonRow(NativeUiElement node)
+    {
+        var buttons = 0;
+        return node.TypeName == "Row" && Buttons(node.Props.GetValueOrDefault("children"), ref buttons) && buttons > 0;
+    }
+    private static bool Buttons(object? value, ref int buttons)
+    {
+        if (value is IReadOnlyList<object?> list)
+        {
+            foreach (var item in list) if (!Buttons(item, ref buttons)) return false;
+            return true;
+        }
+        if (value is NativeUiElement { TypeName: "Button" }) { buttons++; return true; }
+        return value is null or NativeUiElement { TypeName: "Spacer" };
+    }
     public int RowGap => 8;
     public int GridGap => 12;
     // The floor of a wrapping table column: a Card as a cell keeps about five Chinese characters a line.
