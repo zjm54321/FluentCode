@@ -413,6 +413,13 @@ internal static class NativeUiTheme
 
     // ---------------------------------------------------------------- form controls
 
+    /// <summary>
+    /// The header of a field: its label, or none. A stock ComboBox and a stock CalendarDatePicker keep the header's
+    /// place for a header that is an empty text, with the 8 under it, so a field without a label was 40 high with
+    /// its box 8 below its own top: 8 more than the distance the pair table gives it under whatever stands above.
+    /// Without a header the control is the 32 of its box.
+    /// </summary>
+    internal static object? Header(string label) => label.Length > 0 ? label : null;
     internal static void Select(ComboBox select) { select.HorizontalAlignment = HorizontalAlignment.Stretch; select.MinHeight = 32; }
     internal static void Input(TextBox input, NativeUiElement node)
     {

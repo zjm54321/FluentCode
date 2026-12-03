@@ -124,7 +124,7 @@ internal sealed partial class NativeUiRenderer
                     if (min > date.MaxDate) date.MaxDate = max;
                     if (max < date.MinDate) date.MinDate = min;
                     date.MaxDate = max; date.MinDate = min;
-                    date.Date = Parse(NativeUiValues.Text(Field(dateVisual, key, "value", S(node, "label")))); date.Header = S(node, "label"); AutomationProperties.SetName(date, S(node, "label"));
+                    date.Date = Parse(NativeUiValues.Text(Field(dateVisual, key, "value", S(node, "label")))); date.Header = NativeUiTheme.Header(S(node, "label")); AutomationProperties.SetName(date, S(node, "label"));
                 }; return dateVisual;
             case "IconButton":
                 var iconButton = new Button(); var iconVisual = new Visual(iconButton);
