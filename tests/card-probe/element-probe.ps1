@@ -20,6 +20,7 @@ param(
     [string]$Scenes = '',
     [ValidateSet('light','dark')][string]$Theme = 'light',
     [ValidateRange(0,300)][int]$Scale = 125,
+    [ValidateRange(320,4000)][int]$Width = 960,
     [string]$App = '',
     [switch]$Build,
     [switch]$RequireAwake
@@ -66,7 +67,7 @@ $files = @(if ($Scenes) { (Resolve-Path $Scenes).Path } else {
 })
 $worst = 0; $first = $true
 foreach ($file in $files) {
-    $pass = @{ Out = $Out; Cards = $file; Theme = $Theme; Scale = $Scale; Width = 960 }
+    $pass = @{ Out = $Out; Cards = $file; Theme = $Theme; Scale = $Scale; Width = $Width }
     if ($App) { $pass.App = $App }
     if ($Build -and $first) { $pass.Build = $true }
     if ($RequireAwake) { $pass.RequireAwake = $true }

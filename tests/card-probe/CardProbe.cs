@@ -126,7 +126,7 @@ internal sealed partial class ProbeApp : Application, IXamlMetadataProvider
         Directory.CreateDirectory(directory);
         var dark = Program.Option("--theme", "light") == "dark";
         _window = new ProbeWindow(directory, dark ? "dark" : "light", File.ReadAllLines(list).Where(line => line.Trim().Length > 0).ToArray(), dark,
-            double.TryParse(Program.Option("--width", "808"), out var width) ? Math.Clamp(width, 200, 960) : 808);
+            double.TryParse(Program.Option("--width", "808"), out var width) ? Math.Clamp(width, 200, 1920) : 808);
         _window.ShowSilently();
     }
 }

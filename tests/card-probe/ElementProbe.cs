@@ -67,8 +67,10 @@ internal static class ElementProbe
             if (blank is not null) await blank();
             var surface = Option("surface", "");
             double width = double.Parse(Option("w", "760")), height = double.Parse(Option("h", "320"));
+            var bar = surface == "tabbar" ? TabBarProbe.Build(width, Option) : null; // The tab bar: TabBarProbe.cs.
             var (root, frame) = surface switch
             {
+                "tabbar" => (bar!.Root, bar.Frame),
                 "terminal" => Terminal(width, height, Option("list", "")),
                 "browser" => Browser(width, height),
                 "tile" => Tile(),
@@ -78,6 +80,7 @@ internal static class ElementProbe
             };
             host.Children.Add(root);
             await settle();
+            if (bar is not null) await bar.Arrange(settle);
             var applied = new List<string>();
             foreach (var target in Option("disable", "").Split(',', StringSplitOptions.RemoveEmptyEntries))
                 if (Find(root, target) is { } control) { control.IsEnabled = false; applied.Add("disabled " + Label(control)); }
@@ -95,13 +98,13 @@ internal static class ElementProbe
                 applied.Add(Find(root, entered) is { } control ? "pointer inside " + Label(control) + PointerInside(control) : "NOT FOUND " + entered);
             if (applied.Count > 0) await settle();
             var nodes = new List<object>(); var parts = new List<object>(); var trimmed = new List<string>();
-            Dump(root, frame, 0, nodes);
+            if (bar is null || Option("dump", "0") == "1") Dump(root, frame, 0, nodes); // A bar of forty tabs is thousands of elements: its own numbers are under "bar".
             describe(root, frame, parts, trimmed, null, null);
             var picture = await capture(words[0] + "-" + suffix);
             log("DATA " + JsonSerializer.Serialize(new
             {
                 scene = words[0], surface, line, applied, size = new[] { width, height },
-                frame = frame.GetType().Name + "@" + string.Join(",", Box(frame, page)), picture, faults = ProbeApp.Faults.ToArray(), trimmed, flags = parts, nodes,
+                frame = frame.GetType().Name + "@" + string.Join(",", Box(frame, page)), picture, faults = ProbeApp.Faults.ToArray(), trimmed, flags = parts, bar = bar?.Measure(), nodes,
             }));
         }
         host.Children.Clear();

@@ -51,7 +51,7 @@ public sealed partial class OpenCodePage
             _sessionTabs.Clear();
             _sessionTitles.Clear();
             SessionTabs.TabItems.Clear();
-            SessionTabs.TabItems.Add(HomeTab); // Preserve the real 48 DIP Home tab footprint.
+            SessionTabs.TabItems.Add(HomeTab); // Home stays the first item (its placeholder in the list; the Home that is seen is pinned left of it and is not an item: OpenCodePinnedHomeTab).
             foreach (var (id, title, _) in fixture)
             {
                 _sessionTitles[id] = title;

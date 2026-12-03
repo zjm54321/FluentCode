@@ -113,7 +113,10 @@ internal static partial class Program
             && newTab.Contains("ToolTipService.SetToolTip(item, \"新会话\")")
             && nativeCommands.Contains("Native(OpenCodeComposerClientActionKind.NewSession, \"new\")"), "new action advertises /new while existing blank tabs retain value-only titles");
         var xaml = Read("Pages/OpenCodePage.xaml");
-        Check(xaml.Contains("AutomationProperties.Name=\"首页\" ToolTipService.ToolTip=\"首页（/sessions）\"")
+        // Home is pinned left of the scrolling tabs by OpenCodePinnedHomeTab, which builds it: its name and tooltip live there.
+        var pinnedHome = Read("Pages/OpenCode/OpenCodePinnedHomeTab.cs");
+        Check(pinnedHome.Contains("AutomationProperties.SetName(_home, \"首页\");") && pinnedHome.Contains("ToolTipService.SetToolTip(_home, \"首页（/sessions）\");")
+            && pinnedHome.Contains("AutomationProperties.SetAutomationId(_home, \"OpenCodeHomeTab\");")
             && nativeCommands.Contains("Native(OpenCodeComposerClientActionKind.ChooseSession, \"sessions\")")
             && nativeActions.Contains("DispatcherQueue.TryEnqueue(ShowHomePage)"), "home action tooltip matches the native sessions route");
         Check(xaml.Contains("AutomationProperties.Name=\"展开输入框\" ToolTipService.ToolTip=\"展开输入框（/editor）\"")

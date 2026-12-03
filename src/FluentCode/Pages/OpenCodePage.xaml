@@ -107,7 +107,7 @@
         </VisualStateManager.VisualStateGroups>
 
         <!-- ============================================================
-             Row 0：会话标签（原生 TabView）= 窗口标题栏（资源管理器式；首页标签固定最左，右侧空白可拖动）
+             Row 0：会话标签（原生 TabView）= 窗口标题栏（资源管理器式；首页标签始终在最左，不随会话标签滚动；右侧空白可拖动）
              ============================================================ -->
         <TabView
             x:Name="SessionTabs"
@@ -125,18 +125,13 @@
             SelectionChanged="SessionTabs_SelectionChanged"
             AutomationProperties.AutomationId="OpenCodeSessionTabs"
             AutomationProperties.Name="已打开的会话">
-            <!-- A real first item exists before the first measure, including disconnected startup.
-                 Same native item template as sessions; only its footprint and close policy differ. -->
+            <!-- A real first item exists before the first measure, including disconnected startup. It is the page's
+                 Home: the selected item while the home page shows, the first entry of the saved strip.
+                 What the user sees and clicks is the Home that OpenCodePinnedHomeTab puts into TabStripHeader, left of
+                 the scrolling list, so it stays at the left edge with any number of tabs; this item is its invisible
+                 placeholder in the list (OpenCodePinnedHomeTab sets its size, icon, name and tooltip in one place). -->
             <TabView.TabItems>
-                <TabViewItem x:Name="HomeTab" IsClosable="False" MinWidth="48" MaxWidth="48"
-                             HorizontalContentAlignment="Center" DragStarting="HomeTab_DragStarting"
-                             AutomationProperties.AutomationId="OpenCodeHomeTab"
-                             AutomationProperties.Name="首页" ToolTipService.ToolTip="首页（/sessions）">
-                    <TabViewItem.Header>
-                        <FontIcon Glyph="&#xE80F;" FontSize="16"
-                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </TabViewItem.Header>
-                </TabViewItem>
+                <TabViewItem x:Name="HomeTab" IsClosable="False" DragStarting="HomeTab_DragStarting" />
             </TabView.TabItems>
 
             <!-- FluentCode：TabView 即窗口标题栏（资源管理器式）。标签行透明，透出窗口 Mica（原外框色）；
