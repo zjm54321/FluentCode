@@ -280,9 +280,15 @@ summary = {"phase": phase, "paths_inside_run": paths_safe, "external_plugins": 0
            "other_providers_denied": restricted, "safe": safe}
 if safe:
     try:
-        plugins = read_route("/api/plugin")["data"]
-        available = read_route("/api/provider")["data"]
-        mcp_servers = read_route("/api/mcp")["data"]
+        import time
+        deadline = time.monotonic() + (8.0 if phase == "before-api" else 0.0)
+        while True:
+            plugins = read_route("/api/plugin")["data"]
+            available = read_route("/api/provider")["data"]
+            mcp_servers = read_route("/api/mcp")["data"]
+            if sorted(provider["id"] for provider in available) == ["scripted"] or time.monotonic() >= deadline:
+                break
+            time.sleep(0.25)
     except Exception as error:
         print(f"ISOLATION {phase} FAIL own-server runtime inventory: {type(error).__name__}")
         raise SystemExit(2)
