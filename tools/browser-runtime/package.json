@@ -9,6 +9,6 @@
     "node": "26.13.0"
   },
   "dependencies": {
-    "lighthouse": "13.6.0"
+    "lighthouse": "13.7.0"
   }
 }

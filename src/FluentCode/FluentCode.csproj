@@ -40,30 +40,30 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Charts, Mapsui and Toolkit still request the umbrella: pin 2.x to avoid mixing legacy MSBuild targets. -->
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.5" />
-    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" />
-    <PackageReference Include="Microsoft.Windows.SDK.BuildTools.MSIX" Version="1.7.261102100" PrivateAssets="all" />
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.14" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools.MSIX" Version="1.7.261201100" PrivateAssets="all" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
     <PackageReference Include="Markdig" Version="1.6.0" />
-    <PackageReference Include="HtmlSanitizer" Version="11.0.26" />
-    <PackageReference Include="AngleSharp" Version="1.10.1" />
-    <PackageReference Include="AngleSharp.Css" Version="1.4.1" />
+    <PackageReference Include="HtmlSanitizer" Version="11.0.74" />
+    <PackageReference Include="AngleSharp" Version="1.11.0" />
+    <PackageReference Include="AngleSharp.Css" Version="1.6.0" />
     <PackageReference Include="ExCSS" Version="4.3.2" />
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <!-- Raise otherwise minimum-version-only transitive dependencies to current stable releases. -->
     <PackageReference Include="CommunityToolkit.Common" Version="8.4.2" />
     <PackageReference Include="NetTopologySuite.Features" Version="2.2.0" />
-    <PackageReference Include="System.Numerics.Tensors" Version="10.0.14" />
-    <PackageReference Include="LiveChartsCore.SkiaSharpView.WinUI" Version="2.0.5" />
-    <PackageReference Include="Mapsui.WinUI" Version="5.1.0" />
-    <PackageReference Include="WinUI.TableView" Version="1.5.1" />
+    <PackageReference Include="System.Numerics.Tensors" Version="11.0.0" />
+    <PackageReference Include="LiveChartsCore.SkiaSharpView.WinUI" Version="2.2.0" />
+    <PackageReference Include="Mapsui.WinUI" Version="5.2.0" />
+    <PackageReference Include="WinUI.TableView" Version="1.5.2" />
     <PackageReference Include="CommunityToolkit.WinUI.Animations" Version="8.2.251219" />
     <PackageReference Include="CommunityToolkit.WinUI.Controls.Segmented" Version="8.2.251219" />
     <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.2.251219" />
-    <PackageReference Include="DevWinUI" Version="10.9.1" />
+    <PackageReference Include="DevWinUI" Version="11.2.0" />
     <PackageReference Include="Uno.Toolkit.WinUI" Version="11.0.1" />
-    <!-- Not called by the app. The Uno packages ask for Microsoft.Extensions.* 5.0.0 (2020, out of support); this one reference raises all six to the line of the runtime the app ships (docs/dependencies.md). -->
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.15" />
+    <!-- Not called by the app. Raise Uno's out-of-support Microsoft.Extensions.* 5.0.0 minimums to current stable packages with net10.0 assets (docs/dependencies.md). -->
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.0" />
     <PackageReference Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
     <ProjectReference Include="..\ThirdParty\WindowsTerminalControl\src\WindowsTerminalControl.WinUI\WindowsTerminalControl.WinUI.csproj" />
   </ItemGroup>

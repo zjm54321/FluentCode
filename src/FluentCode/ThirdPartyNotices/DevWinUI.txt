@@ -1,4 +1,4 @@
-DevWinUI / DevWinUI.Base 10.9.1
+DevWinUI 11.2.0 / DevWinUI.Base 11.1.0
 https://github.com/ghost1372/DevWinUI
 
 MIT License

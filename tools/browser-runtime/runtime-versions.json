@@ -3,6 +3,6 @@
   "nodeArchive": "node-v26.13.0-win-x64.zip",
   "nodeArchiveSha256": "dcc60d59a0746999f99064a01c020445d54d84228c691cdbf25b49ac3b59150a",
   "nodeExeSha256": "14319838b3f355e0398c13569a90270bce4fc68f25189f58c59b03dadae0e6d5",
-  "lighthouseVersion": "13.6.0",
-  "lighthouseIntegrity": "sha512-2/HUPUpQyGm01VEgYCUjSlNZY7Zkhk1v3QI4c7UTbnaoRB7HF0qYMPzzaiidNf5iqw5wnmtm9LpGawKKqCfLmg=="
+  "lighthouseVersion": "13.7.0",
+  "lighthouseIntegrity": "sha512-sJeSt+pgsL37ITLZLOex1JbgrbhAIo+ohfI135paBgM3dUAix6zMYMMcEhuJi0hGxj/nN7ODNZ7456gmXGWl2g=="
 }
