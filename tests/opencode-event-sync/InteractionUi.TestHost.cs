@@ -209,6 +209,7 @@ namespace FluentCode.Pages.OpenCode
     using Microsoft.UI.Xaml;
     using Microsoft.UI.Xaml.Controls;
     internal static class OpenCodeThemedXaml { internal static T? Load<T>(string name, string attributes) where T : FrameworkElement => null; }
+    internal static class OpenCodeToolTheme { internal static Style? Text(string brushKey, string? basedOnKey = null) => null; }
     internal sealed class OpenCodeQuestionAnchorHost : ContentControl
     { internal void Attach(FrameworkElement element) => Content = element; internal void Detach(FrameworkElement element) { if (ReferenceEquals(Content, element)) Content = null; } }
 #if !QUESTION_INPUT_TESTS
