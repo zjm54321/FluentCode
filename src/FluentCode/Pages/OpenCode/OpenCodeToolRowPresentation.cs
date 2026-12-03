@@ -283,11 +283,13 @@ internal sealed class OpenCodeToolRowModel
     public string ToolName { get; init; } = string.Empty;
     public JsonElement? State { get; init; }
     /// <summary>Raw id pill for unrecognised snake_case tools only; catalogued tools (session_*, pty_*) already show a real name.</summary>
-    internal const string ImageGenerateTool = "experimental_image_generate";
+    internal const string ImageGenerateTool = "generate_image";
+    internal const string LegacyImageGenerateTool = "experimental_image_generate";
     internal const string OriginalImageTool = "acp_read_original_image";
     public string RawToolLabel => ToolName.Contains('_', StringComparison.Ordinal)
         && ToolName is not ("apply_patch" or "task_status" or "task_result" or "task_message" or "task_report" or "task_revive" or "task_cancel" or "wait_for_user" or "acp_status" or "search_context" or "acp_run"
-            or ImageGenerateTool or OriginalImageTool or "task_reply" or "codegraph_codegraph_explore" or "ast_grep_search" or "ast_grep_replace" or "marketplace_inspect" or "native_ui")
+            or ImageGenerateTool or LegacyImageGenerateTool or OriginalImageTool or "generate_video" or "codemode"
+            or "task_reply" or "codegraph_codegraph_explore" or "ast_grep_search" or "ast_grep_replace" or "marketplace_inspect" or "native_ui")
         && OpenCodeExecuteInnerCatalog.FindNonFile(ToolName) is null
         && OpenCodeBrowserToolPresentation.Action(ToolName) is null
         ? ToolName : string.Empty;
@@ -373,7 +375,7 @@ internal static class OpenCodeToolRowPresentation
         "subagent" or "task" => OpenCodeToolKind.Subagent,
         "todowrite" or "todoread" => OpenCodeToolKind.Todo,
         "task_report" => OpenCodeToolKind.Report,
-        OpenCodeToolRowModel.ImageGenerateTool or OpenCodeToolRowModel.OriginalImageTool => OpenCodeToolKind.Image,
+        OpenCodeToolRowModel.ImageGenerateTool or OpenCodeToolRowModel.LegacyImageGenerateTool or OpenCodeToolRowModel.OriginalImageTool => OpenCodeToolKind.Image,
         _ => OpenCodeToolKind.Other,
     };
 
@@ -419,7 +421,9 @@ internal static class OpenCodeToolRowPresentation
         "honcho_create_conclusion" => "记录结论（Honcho）",
         "interview_submit_state" => "提交访谈状态",
         "invalid" => "无效的工具调用",
-        OpenCodeToolRowModel.ImageGenerateTool => "生成图片",
+        OpenCodeToolRowModel.ImageGenerateTool or OpenCodeToolRowModel.LegacyImageGenerateTool => "生成图片",
+        "generate_video" => "生成视频",
+        "codemode" => "脚本执行",
         OpenCodeToolRowModel.OriginalImageTool => "查看原图",
         "task_reply" => "答复子智能体请求",
         "codegraph_codegraph_explore" => "探索代码关系",
@@ -544,7 +548,13 @@ internal static class OpenCodeToolRowPresentation
         var reportMessage = kind == OpenCodeToolKind.Report ? FirstString(input, "message")?.Trim() : null;
         var reportDelivery = kind == OpenCodeToolKind.Report ? TaskReportDelivery(output) : null;
         var toolId = part.Name?.Trim().ToLowerInvariant() ?? string.Empty;
-        var imageJob = toolId == OpenCodeToolRowModel.ImageGenerateTool;
+        var imageJob = toolId is OpenCodeToolRowModel.ImageGenerateTool or OpenCodeToolRowModel.LegacyImageGenerateTool;
+        var videoJob = toolId == "generate_video";
+        // The wire tool is execute; codemode is the job type and completion source.
+        var hasJobId = FirstString(metadata, "jobID") is { Length: > 0 };
+        var scriptTool = toolId is "execute" or "codemode";
+        var scriptJob = scriptTool && (hasJobId || manualBackground || asyncCompletion?.Kind == OpenCodeAsyncCompletionKind.CodeMode);
+        var detachedJob = hasJobId && (imageJob || videoJob || scriptTool);
         string? resultImage = null;
         string? rawOutput = null;
         string? glyph = null;
@@ -804,9 +814,16 @@ internal static class OpenCodeToolRowPresentation
                 target = FirstString(input, "filePath", "path", "command", "pattern", "url", "description", "query", "name", "reason", "message", "prompt", "task_id", "sessionID", "id") ?? string.Empty;
                 if (part.Name == "skill") target = FirstString(metadata, "name") ?? FirstString(input, "id") ?? target;
                 if (OpenCodeSessionToolData.RowTarget(builtinModel) is { } sessionTarget) target = sessionTarget;
-                if (part.Name == "execute")
+                if (toolId is "execute" or "codemode")
                 {
                     target = OpenCodeExecuteInnerCatalog.Target(OpenCodeToolDetailBuiltinData.Execute(builtinModel)) ?? string.Empty;
+                }
+                if (videoJob)
+                {
+                    var file = PathLeaf(FirstString(metadata, "path") ?? FirstString(input, "path"));
+                    var prompt = FirstLine(FirstString(input, "prompt"));
+                    target = file.Length > 0 && prompt is { Length: > 0 } ? file + " · " + prompt : file.Length > 0 ? file : prompt ?? string.Empty;
+                    summary = OpenCodeStepRunPresentation.ShortModel(FirstString(metadata, "model") ?? FirstString(input, "model"));
                 }
                 if (OpenCodeToolDetailBuiltinData.Resolve(builtinModel) == OpenCodeBuiltinToolView.Companion)
                 {
@@ -868,20 +885,29 @@ internal static class OpenCodeToolRowPresentation
         summary = OpenCodeToolDetailBuiltinData.RowSummary(builtinModel) ?? summary;
         string? asyncError = null;
         // Exact accepted-history association is presentation-only. Actual job metadata/outcomes win.
-        var manualFallback = manualBackground && asyncCompletion is null && kind is OpenCodeToolKind.Shell or OpenCodeToolKind.Subagent
+        var manualFallback = manualBackground && asyncCompletion is null && (kind is OpenCodeToolKind.Shell or OpenCodeToolKind.Subagent || scriptTool)
             && FirstString(metadata, "status") is null && status != OpenCodeToolRowStatus.Error;
-        var background = manualBackground || asyncCompletion is not null || IsBackgroundPending(metadata)
-            || imageJob && FirstString(metadata, "jobID") is not null
-            || metadata is { } backgroundMetadata && backgroundMetadata.TryGetProperty("background", out var metadataBackground) && metadataBackground.ValueKind == JsonValueKind.True
+        var background = manualBackground || asyncCompletion is not null || IsBackgroundPending(metadata) || detachedJob
+            // Full Code Mode progress sets metadata.background=true to say the running script can be detached.
+            || !scriptTool && metadata is { } backgroundMetadata
+                && backgroundMetadata.TryGetProperty("background", out var metadataBackground) && metadataBackground.ValueKind == JsonValueKind.True
             || input is { } backgroundInput && backgroundInput.TryGetProperty("background", out var backgroundValue) && backgroundValue.ValueKind == JsonValueKind.True;
+        if (scriptJob) name = "脚本执行";
+        if (detachedJob && !imageJob)
+        {
+            rawOutput = output;
+            output = null;
+        }
         if (asyncCompletion is { } completion)
         {
-            if (kind == OpenCodeToolKind.Shell && completion.Kind == OpenCodeAsyncCompletionKind.Shell && !completion.IsRunning)
+            if (!completion.IsRunning && (kind == OpenCodeToolKind.Shell && completion.Kind == OpenCodeAsyncCompletionKind.Shell
+                || videoJob && completion.Kind == OpenCodeAsyncCompletionKind.Video
+                || scriptTool && completion.Kind == OpenCodeAsyncCompletionKind.CodeMode))
                 output = completion.Body;
             var stateText = OpenCodeStepRunPresentation.DescribeAsyncState(completion.State);
             summary = "后台" + stateText
                 + (completion.ExitCode is { } asyncExit ? " · 退出码 " + asyncExit.ToString(CultureInfo.InvariantCulture) : string.Empty)
-                + (imageJob && summary.Length > 0 ? " · " + summary : string.Empty);
+                + ((imageJob || videoJob) && summary.Length > 0 ? " · " + summary : string.Empty);
             if (completion.ExitCode is { } completionExit)
             {
                 exitCode = completionExit;
@@ -890,10 +916,9 @@ internal static class OpenCodeToolRowPresentation
             status = completion.RowStatus;
             if (status == OpenCodeToolRowStatus.Error)
             {
-                // An image job's failure text is the server's own sentence: show it as the error detail.
-                asyncError = imageJob && !string.IsNullOrWhiteSpace(completion.Body) ? completion.Body : "后台" + stateText;
+                asyncError = (imageJob || videoJob || scriptJob) && !string.IsNullOrWhiteSpace(completion.Body) ? completion.Body : "后台" + stateText;
                 // The row already leads with “失败”; keep only what adds to it, never the model name.
-                if (imageJob) summary = stateText == "失败" ? string.Empty : stateText;
+                if (imageJob || videoJob || scriptJob) summary = stateText == "失败" ? string.Empty : stateText;
             }
             else if (status == OpenCodeToolRowStatus.Cancelled)
             {
@@ -902,7 +927,7 @@ internal static class OpenCodeToolRowPresentation
                     + (completion.ExitCode is { } cancelledExit ? " · 退出码 " + cancelledExit.ToString(CultureInfo.InvariantCulture) : string.Empty);
             }
         }
-        else if (imageJob && background && status == OpenCodeToolRowStatus.Completed)
+        else if (detachedJob && status == OpenCodeToolRowStatus.Completed)
         {
             // The call returns as soon as the job is queued. Only the notice reports how it ended, so this is neither
             // "done" nor provably still running (a restarted server never sends one).
@@ -946,7 +971,7 @@ internal static class OpenCodeToolRowPresentation
         };
         if (kind == OpenCodeToolKind.Report && reportDelivery is not null && status == OpenCodeToolRowStatus.Unknown)
             statusText = "已排队 · 主会话尚未确认处理";
-        if (imageJob && background && asyncCompletion is null && status == OpenCodeToolRowStatus.Unknown)
+        if (detachedJob && asyncCompletion is null && status == OpenCodeToolRowStatus.Unknown)
             statusText = "已在后台开始，等待完成通知";
 
         string? errorText = null;

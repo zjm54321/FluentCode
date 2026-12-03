@@ -41,7 +41,7 @@ internal static class ServerProduct
     {
         const string upstreamRows = "{\"id\":\"opencode.tool.write\",\"source\":{\"type\":\"builtin\"},\"features\":{\"server\":true},\"state\":{\"status\":\"active\"}},"
             + "{\"id\":\"opencode.browser\",\"source\":{\"type\":\"builtin\"},\"features\":{\"server\":true},\"state\":{\"status\":\"active\"}}";
-        // The seven ids the live OpenCode QoL 2.2.5 server lists (all builtin), after upstream's own builtins.
+        // Retained fixture for the observed legacy QoL inventory; the current bundle also includes native-ui.
         var qolIds = new[] { "native-pty", "bundled-mcp", "session-reader", "clear-encrypted-contents", "gpt-taste", "model-policy", "desktop-bridge" };
         var qolRows = upstreamRows;
         foreach (var id in qolIds) qolRows += "," + Row("opencode.qol." + id);
@@ -100,6 +100,10 @@ internal static class ServerProduct
         var withCards = await ReadAsync("[" + qolRows + "," + Row(OpenCodeServerProduct.NativeCardsPluginId) + "]");
         var cardsFailed = await ReadAsync("[" + qolRows + "," + Row(OpenCodeServerProduct.NativeCardsPluginId, status: "failed") + "]");
         Check(OpenCodeServerProduct.OffersNativeCards(withCards) == true, "listed and active: cards offered");
+        Check(withCards is { Count: 10 } && OpenCodeServerProduct.Identify(withCards) == OpenCodeServerProductKind.OpenCodeQol
+            && OpenCodeServerProduct.BesideWordmark(OpenCodeServerProduct.Identify(withCards), "2.4.4") == "QoL 2.4.4"
+            && OpenCodeServerProduct.HomeVersion(OpenCodeServerProduct.Identify(withCards), "2.4.4") == "QoL v2.4.4",
+            "the current QoL inventory identifies the product and displays the reported upstream version");
         Check(OpenCodeServerProduct.OffersNativeCards(handAdded) == true, "hand-added card plugin on an upstream server counts: per feature, not per product");
         Check(OpenCodeServerProduct.OffersNativeCards(qol) == false, "a QoL build without the card plugin does not offer cards");
         Check(OpenCodeServerProduct.OffersNativeCards(cardsFailed) == false && OpenCodeServerProduct.OffersNativeCards(upstream) == false

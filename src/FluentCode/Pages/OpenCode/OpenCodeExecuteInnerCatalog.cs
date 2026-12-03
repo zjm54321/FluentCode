@@ -72,7 +72,15 @@ internal static class OpenCodeExecuteInnerCatalog
         ["hermes_result"] = new("获取 Hermes 结果", "misc", "id waitSeconds"),
         ["image_gen_nano"] = new("生成图片（Nano）", "misc", "prompt aspect_ratio"),
         ["image_gen"] = new("生成图片", "misc", "prompt aspect_ratio"),
+        ["generate_image"] = new("生成图片", "misc", "prompt path", OpenCodeStepRunPresentation.ImageGlyph),
         ["experimental_image_generate"] = new("生成图片", "misc", "prompt path", OpenCodeStepRunPresentation.ImageGlyph),
+        ["generate_video"] = new("生成视频", "misc", "prompt path"),
+        ["codemode"] = new("脚本执行", "code", ""),
+        ["automation.create"] = new("创建自动化", "misc", "name"),
+        ["automation.list"] = new("列出自动化", "misc", ""),
+        ["automation.pause"] = new("暂停自动化", "misc", "id"),
+        ["automation.resume"] = new("恢复自动化", "misc", "id"),
+        ["automation.delete"] = new("删除自动化", "misc", "id"),
         ["marketplace_inspect"] = new("查看插件市场", "misc", "action"),
     };
 

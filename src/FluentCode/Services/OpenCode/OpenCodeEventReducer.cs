@@ -131,6 +131,10 @@ public sealed class OpenCodeEventReducer
             _strings.Remove(id); // The reconciled baseline now owns every prefix, including partial parts.
             _messages[id] = baseline;
             _messageDtos.Remove(id);
+            // Instruction bodies are intentionally absent from JSON. Keep the bounded detail field on
+            // the accepted System DTO so a REST/SSE merge cannot erase it (or its Plan classification).
+            if (message.InstructionBody is { } instructionBody)
+                _messageDtos[id] = MessageDto(id) with { InstructionBody = instructionBody };
             ordered.Add(id);
         }
         var kept = new HashSet<string>(ordered, StringComparer.Ordinal);

@@ -1632,8 +1632,9 @@ public sealed class OpenCodeConversationView : StackPanel
 
     /// <summary>指令消息：system 指令通知（安全投影）或 synthetic 指令文件消息（metadata.instruction.paths）。</summary>
     private static bool IsInstructionMessage(OpenCodeMessage message)
-        => OpenCodeInstructionNoticeProjection.TryGetInstructionsNotice(message, out _)
-            || OpenCodeStepRunPresentation.TryGetInstructionPaths(message, out _);
+        => !OpenCodeMachineNotice.IsCurrentPlanReminder(message, out _)
+            && (OpenCodeInstructionNoticeProjection.TryGetInstructionsNotice(message, out _)
+                || OpenCodeStepRunPresentation.TryGetInstructionPaths(message, out _));
 
     /// <summary>指令正文仅保留给显式只读查看，不进入时间线文本或指纹。</summary>
     private static bool TryGetInstructionNotice(OpenCodeMessage message, out OpenCodeInstructionNotice notice)
@@ -1966,7 +1967,7 @@ public sealed class OpenCodeConversationView : StackPanel
     private Entry CreateEntry(string key, OpenCodeMessage message)
     {
         // 指令通知优先：命中即只构造安全通知呈现，绝不先建 Synthetic/Assistant 正文或 Subagent 包装。
-        if (TryGetInstructionNotice(message, out var notice))
+        if (IsInstructionMessage(message) && TryGetInstructionNotice(message, out var notice))
         {
             return CreateInstructionNoticeEntry(key, notice);
         }
@@ -2069,9 +2070,18 @@ public sealed class OpenCodeConversationView : StackPanel
         for (var index = 0; index < items.Count; index++)
         {
             var item = items[index];
-            if (item.Kind != "shell") continue; // Historical subagent snapshots never create another live row.
+            if (item.Kind == "subagent") continue; // Historical subagent snapshots never create another live row.
             // The exact existing call/real terminal owns that operation; never add a second one.
             if (_manualBackground.IsNoticeItemRepresented(current.Id, item.Kind, item.Title)) continue;
+            if (item.Kind == "codemode")
+            {
+                // The notice has only a title, not a job id. Without a matching tool call it cannot report live state.
+                const string script = "脚本执行（后台）";
+                const string moved = "已转入后台";
+                rows.Add((index, "\uE946", new OpenCodeTimelineRowContent(script, string.Empty, moved, null,
+                    script + " · " + moved, script, Array.Empty<OpenCodeToolProperty>(), null)));
+                continue;
+            }
             const string name = "终端（后台）";
             var target = OpenCodeToolRowPresentation.FirstLine(item.Title) ?? string.Empty;
             rows.Add((index, OpenCodeStepRunPresentation.TerminalGlyph, new OpenCodeTimelineRowContent(name, target, "后台运行中",

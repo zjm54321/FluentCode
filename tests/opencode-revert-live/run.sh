@@ -6,14 +6,26 @@ clone=$(pwd -P)
 test -f tests/opencode-revert-live/LiveProgram.cs && test -f src/FluentCode/FluentCode.csproj || {
   printf 'STOP: run from the FluentCode clone root.\n'; exit 2;
 }
-for command in opencode bun bash git python3 powershell.exe wslpath true; do
-  command -v "$command" >/dev/null || { printf 'STOP: missing prerequisite %s.\n' "$command"; exit 2; }
-done
-server="$(dirname "$(readlink -f "$(command -v opencode)")")/.opencode-wrapped"
+command -v opencode >/dev/null || { printf 'STOP: missing prerequisite opencode.\n'; exit 2; }
+entry=$(readlink -f -- "$(command -v opencode)")
+bin_dir=$(dirname -- "$entry")
+# Nix makeWrapper can place the package's own launcher behind .opencode-wrapped_.
+if test -x "$bin_dir/.opencode-wrapped_"; then
+  entry=$(readlink -f -- "$bin_dir/.opencode-wrapped_")
+  bin_dir=$(dirname -- "$entry")
+fi
+server="$bin_dir/.opencode-wrapped"
 test -x "$server" || { printf 'STOP: unwrapped .opencode-wrapped binary is unavailable.\n'; exit 2; }
-server=$(readlink -f "$server")
+server=$(readlink -f -- "$server")
 bundled="$(dirname "$(dirname "$server")")/lib/opencode-qol/plugins/bundled-mcp/servers.json"
 test -f "$bundled" || { printf 'STOP: bundled MCP inventory is unavailable.\n'; exit 2; }
+if [[ ${1:-} == --discover-only ]]; then
+  printf 'server=%s\nbundled=%s\n' "$server" "$bundled"
+  exit 0
+fi
+for command in bun bash git python3 powershell.exe wslpath true; do
+  command -v "$command" >/dev/null || { printf 'STOP: missing prerequisite %s.\n' "$command"; exit 2; }
+done
 bun=$(readlink -f "$(command -v bun)")
 bash=$(readlink -f "$(command -v bash)")
 git=$(readlink -f "$(command -v git)")

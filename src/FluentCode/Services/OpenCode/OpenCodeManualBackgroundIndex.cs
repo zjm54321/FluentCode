@@ -12,6 +12,7 @@ internal sealed class OpenCodeManualBackgroundIndex
     private const string First = "User requested that active blocking work be moved to the background.";
     private const string Intro = First + "\n\nBackgrounded work:\n";
     private const string Suffix = "\n\nThe backgrounded work is still unfinished. Move on to other work if you can. If there is nothing else useful to do, finish your response. Do not wait, sleep, poll, or report the backgrounded work as complete until a later completion notification is added to the conversation.";
+    private const string ScriptTitle = "Code Mode script";
     private sealed record Call(string MessageId, string PartId, string Kind, string Title,
         int Position, double Started, OpenCodeToolState State);
     private readonly HashSet<string> _seenNotices = new(StringComparer.Ordinal);
@@ -51,12 +52,21 @@ internal sealed class OpenCodeManualBackgroundIndex
             foreach (var part in parts)
             {
                 if (part.Type != "tool" || part.Id is not { Length: > 0 } partId
-                    || partCounts[partId] != 1 || part.Name is not ("shell" or "subagent")
+                    || partCounts[partId] != 1
                     || OpenCodeToolStates.ReadPart(part) is not { } state
-                    || state.Status is not ("running" or "completed")
-                    || Text(state.Input, part.Name == "shell" ? "command" : "description") is not { Length: > 0 } title) continue;
-                calls.Add(new(messageId, partId, part.Name, title, i,
-                    part.Time?.Ran ?? 0, state));
+                    || state.Status is not ("running" or "completed")) continue;
+                var (kind, title) = part.Name switch
+                {
+                    "shell" => ("shell", Text(state.Input, "command")),
+                    "subagent" => ("subagent", Text(state.Input, "description")),
+                    "execute" when Text(state.Metadata, "jobID") is { Length: > 0 }
+                        || state.Metadata is { ValueKind: JsonValueKind.Object } metadata
+                        && metadata.TryGetProperty("background", out var background) && background.ValueKind == JsonValueKind.True
+                        => ("codemode", ScriptTitle),
+                    _ => (string.Empty, null),
+                };
+                if (title is { Length: > 0 })
+                    calls.Add(new(messageId, partId, kind, title, i, part.Time?.Ran ?? 0, state));
             }
         }
 
@@ -127,13 +137,13 @@ internal sealed class OpenCodeManualBackgroundIndex
     private static bool IsTerminal(Call call, IReadOnlyList<OpenCodeMessage> messages)
     {
         if (Terminal(Text(call.State.Metadata, "status"))) return true;
-        var jobId = Text(call.State.Metadata, call.Kind == "shell" ? "shellID" : "sessionID");
+        var jobId = Text(call.State.Metadata, call.Kind switch { "shell" => "shellID", "codemode" => "jobID", _ => "sessionID" });
         if (string.IsNullOrEmpty(jobId)) return false;
         foreach (var message in messages)
         {
             if (call.Kind == "shell" && message.Type == "shell" && message.ShellId == jobId && Terminal(message.Status)) return true;
             if (message.Type is not ("synthetic" or "system") || Text(message.Metadata, "source") != call.Kind) continue;
-            var key = Text(message.Metadata, call.Kind == "shell" ? "shellID" : "childID");
+            var key = Text(message.Metadata, call.Kind switch { "shell" => "shellID", "codemode" => "jobID", _ => "childID" });
             if (key == jobId && Terminal(Text(message.Metadata, "state"))) return true;
         }
         return false;
@@ -187,7 +197,7 @@ internal sealed class OpenCodeManualBackgroundIndex
             && (text.Length == First.Length || text[First.Length] == '\n');
 
     // An item begins at a line that starts with "- <kind>: " for a kind the server can move to the background
-    // (upstream blocks only on shell and subagent jobs). Every following line up to the next such line belongs to
+    // (shell, subagent, and, in 2.4.4, Code Mode). Every following line up to the next such line belongs to
     // it: a shell job's title is its whole command. Titles are kept byte for byte.
     private static bool TryParse(string? text, out List<(string Kind, string Title)> bullets)
     {
@@ -200,7 +210,8 @@ internal sealed class OpenCodeManualBackgroundIndex
         foreach (var line in text.Substring(Intro.Length, length).Split('\n'))
         {
             var next = line.StartsWith("- shell: ", StringComparison.Ordinal) ? "shell"
-                : line.StartsWith("- subagent: ", StringComparison.Ordinal) ? "subagent" : null;
+                : line.StartsWith("- subagent: ", StringComparison.Ordinal) ? "subagent"
+                : line.StartsWith("- codemode: ", StringComparison.Ordinal) ? "codemode" : null;
             if (next is null)
             {
                 if (kind is null) { bullets.Clear(); return false; }
