@@ -224,7 +224,13 @@ namespace FluentCode.Pages
         internal string? HomeDialogTitle, HomeDialogId;
         private Task<string?> ConfirmHomeSessionActionAsync(HomeActionOwner owner, OpenCodeHomeSessionAction action)
         { HomeDialogTitle = owner.Title; HomeDialogId = owner.SessionId; return HomeConfirmation(); }
-        private readonly Dictionary<string, object> _sessionTabs = new();
+        // Native tab interaction/publication is outside this pagination host (covered by opencode-tabs).
+        // Home actions use null tab ownership; retain the typed identity required by the shared flow.
+        private sealed class SessionTabEntry { internal volatile bool RenameDetached = false; }
+        private readonly Dictionary<string, SessionTabEntry> _sessionTabs = new();
+        private string? SessionTabRenameUnavailableReason(SessionTabEntry entry) => "Tab interaction is outside this pagination fixture.";
+        private void ApplySessionTabState(SessionTabEntry entry) { }
+        private void OnTabCatalogChanged() { }
         private readonly Dictionary<string, string> _sessionTitles = new();
         private string? _activeTabSessionId = null;
         private sealed record TestReturnContext(string TargetSessionId);
@@ -232,7 +238,7 @@ namespace FluentCode.Pages
         private bool IsSessionReturnContextCurrent(TestReturnContext context) => ReferenceEquals(_sessionReturnContext, context);
         internal int DeletedBindings, Bindings, RemovedTabs;
         internal int MetadataApplications => (int)_sessionCatalogAcceptedReads;
-        private void RemoveSessionTab(object tab) { RemovedTabs++; }
+        private void RemoveSessionTab(SessionTabEntry tab) { tab.RenameDetached = true; RemovedTabs++; }
         private void DeselectSessionForNewTab() { DeletedBindings++; _selectedSessionId = null; CancelSessionOperations(); ResetMessagePaginationState(); }
         private void BindComposer() { Bindings++; if (_selectedSessionId is { } id) HomeSwitchRequests.Add(id); }
         // Draft/agent native integration is outside this headless message-binding host.
