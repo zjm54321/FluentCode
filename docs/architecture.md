@@ -157,6 +157,10 @@ WinUI 3 应用具有严格的线程亲和性（Thread Affinity）：
 - 页面发起的每一个网络请求在启动时捕获当前的数据源引用与代际。
 - 当数据返回时，若当前页面的数据源已经更新或撤销，迟到的响应将被静默丢弃，绝不会写入新会话。
 
+**工作时防睡眠**：应用为当前 OpenCode 连接维护一个 `OpenCodeWorkMonitor`。它接收应用级 SSE 的工作事件，不依赖窗口、托盘或已跟踪的会话。每轮 HTTP 查询最多等 5 秒；从开始查询算起，工作状态最多只信 15 秒。独立计时器会在证据过期时解除防睡眠，即使网络请求还没返回。断线、关闭开关或撤销连接，会马上解除，旧响应不会重新开启。
+
+确认有工作时，`WindowsSystemSleepGuard` 用 `PowerCreateRequest` 和 `PowerSetRequest(SystemRequired)` 向 Windows 请求暂不自动睡眠，不阻止屏幕关闭。同一段连续工作只持有一个请求。空闲、状态不明、开关关闭、换连接或退出时，先清除请求，再关闭句柄。所有网络查询都在后台执行，不等 UI 线程。
+
 ### 5.2 状态仲裁与保护门（`OpenCodeInteractionGate`）
 在权限审批与动态交互表单提交时，应用通过进程内互斥的 `OpenCodeInteractionGate` 协调：
 

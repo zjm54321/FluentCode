@@ -199,6 +199,11 @@ OpenCode 目前没有正式发布的会话链接；上游三个未合并的 PR�
 - **指数退避重连**：当 SSE 流断开时，客户端按 1秒、2秒、4秒、8秒、15秒 的退避阶梯尝试重新建立连接。
 - **REST 回退（Fallback）**：长连接中断超过 12 秒后，客户端自动退避为基于 REST 接口的只读静默轮询，恢复连通后重新核对消息游标与未处理权限。
 
+**防睡眠单独看整个服务的工作量**，本机 WSL 和远程 SSH 用同一套逻辑：
+- `GET /api/session/active` 返回 `{ data: { [sessionID]: { type: "running" } } }`。它列出这个 OpenCode 进程里正在执行的会话，包含子会话，不限于打开的标签页。
+- OpenCode v2.4.4 的 `GET /api/experimental/job?status=running` 返回 `{ data: Job.Info[] }`。不按会话或种类筛选，只要有一条 `status` 是 `running` 就算后台工作，包括已经转到后台的命令。接口返回 `404` 时，这次连接只看 `session/active`，不反复探测；换连接后会重新探测。其他读取错误或未知状态会解除防睡眠，不当作旧版接口处理。
+- 复用应用的 `GET /api/event`。收到 `session.execution.*`、`session.idle`、`session.status` 或 `experimental.job.updated`（任务在 `data.info`）就尽快重查，两次查询至少隔 250 毫秒；平时每 10 秒补查一次。事件本身不等于任务在跑；重连后要重新查到正在运行的任务，才能再阻止睡眠。
+
 ### 3.4 子会话权限与表单
 - 当前会话的子会话（含未打开的更深后代）的 `permission.asked/replied` 与 `form.created/replied/cancelled` 在消息/发送工作流过滤之前处理，合并到现有交互卡片；显示请求不会切换当前会话、清空草稿或滚动父会话。
 - 首次打开、重连、重新激活及 SSE 不可用时的回退轮询，按 `GET api/session?parentID=...` 的真实父子关系逐层分页，补读后代的 pending permission/form；不读取后代消息或 inbox。无关根会话排除在外。

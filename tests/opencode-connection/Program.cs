@@ -48,6 +48,7 @@ internal static class Program
     {
         var service = new SettingsService(dir);
         var baseSettings = await service.LoadAsync();
+        Check(baseSettings.PreventSleepWhileOpenCodeWorks, "new settings keep Windows awake by default while OpenCode works");
         var wsl = OpenCodeConnectionProfile.Replace(baseSettings.OpenCode, OpenCodeConnectionKind.Wsl,
             "http://localhost:50001", OpenCodeAuthenticationMode.Basic, "opencode", "Some-Distro.2");
         await service.SaveAsync(baseSettings with { OpenCode = wsl });
@@ -96,6 +97,11 @@ internal static class Program
         AppSettings result = await new SettingsService(dir).LoadAsync();
         Check(result.Theme == AppTheme.Dark && result.CodeTheme == AppCodeTheme.OneDarkPro,
             "concurrent field transforms retain both updates");
+        bool? changed = null;
+        service.Changed += (_, args) => changed = args.Settings.PreventSleepWhileOpenCodeWorks;
+        await service.UpdateAsync(settings => settings with { PreventSleepWhileOpenCodeWorks = false });
+        Check(changed == false && !(await new SettingsService(dir).LoadAsync()).PreventSleepWhileOpenCodeWorks,
+            "turning off sleep prevention publishes and persists false");
     }
 
     private static async Task LegacyMigration(string dir)
@@ -118,6 +124,7 @@ internal static class Program
         File.WriteAllText(path, legacy, new UTF8Encoding(false));
         byte[] before = File.ReadAllBytes(path);
         var loaded = await new SettingsService(dir).LoadAsync();
+        Check(loaded.PreventSleepWhileOpenCodeWorks, "legacy settings with no sleep field default to on");
         Check(loaded.OpenCode.Kind is null && loaded.OpenCode.WslDistribution is null, "legacy has no kind");
         Check(loaded.OpenCode.CredentialId == OpenCodeConnectionProfile.CredentialId, "credential reference kept");
         Check(loaded.OpenCode.AuthenticationMode == OpenCodeAuthenticationMode.Basic && loaded.OpenCode.Username == "opencode", "auth kept");

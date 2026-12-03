@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Models;
+using FluentCode.Services.Background;
 using FluentCode.Services.Configuration;
 using FluentCode.Services.Notifications;
 using FluentCode.Services.OpenCode;
@@ -28,6 +29,7 @@ public partial class App
     private DpapiSecretStore? _secretStore;
     private OpenCodeClient? _openCodeClient;
     private OpenCodeNotificationMonitor? _openCodeMonitor;
+    private OpenCodeWorkMonitor? _openCodeWorkMonitor;
     private OpenCodePageSource? _openCodePageSource;
     private long _openCodeSourceRevision;
     private string? _openCodeEndpointIdentity;
@@ -82,6 +84,8 @@ public partial class App
 
     private void OnAppSettingsChanged(object? sender, AppSettingsChangedEventArgs args)
     {
+        lock (_integrationSync)
+            _openCodeWorkMonitor?.SetEnabled(_settingsService?.Current?.PreventSleepWhileOpenCodeWorks ?? true);
         if (_settingsService?.Current is { } saved) _ = RemoveStoredSshSecretAsync(saved);
         PostToApp(() => RequestOpenCodeConfiguration(_settingsService?.Current));
     }
@@ -125,8 +129,8 @@ public partial class App
             generation = Interlocked.Increment(ref _configurationGeneration);
             _openCodePageSource?.Revoke();
             _openCodePageSource = null;
+            StopOpenCodeMonitorsLocked();
             _ = _completionNotifications?.SuspendInteractionsAsync(_openCodeEndpointIdentity);
-            _openCodeMonitor?.Dispose(); // Cancel its app-owned SSE immediately; release below awaits drainage.
         }
         PostToApp(() => RaiseAppEvent(OpenCodeSourceChanged, EventArgs.Empty));
         _pendingNavigation.Clear();
@@ -195,13 +199,18 @@ public partial class App
             var client = new OpenCodeClient(clientOptions); // Validates options before publishing a page factory.
             // Identity is endpoint-only so credential changes do NOT bypass unknown-result tombstones.
             string endpoint = CreateOpenCodeEndpointIdentity(options);
-            var monitor = new OpenCodeNotificationMonitor(_completionNotifications, new(endpoint, client));
-            monitor.Observed += OnOpenCodeObserved;
-            monitor.SessionObserved += OnOpenCodeSessionObserved;
+            OpenCodeNotificationMonitor monitor;
             lock (_integrationSync)
             {
                 if (_closing || token.IsCancellationRequested || generation != _configurationGeneration)
-                { recoveryOwner?.Cancellation.Dispose(); monitor.Dispose(); client.Dispose(); return; }
+                { recoveryOwner?.Cancellation.Dispose(); client.Dispose(); return; }
+                var work = new OpenCodeWorkMonitor(client, new WindowsSystemSleepGuard(),
+                    (_settingsService?.Current ?? settings).PreventSleepWhileOpenCodeWorks);
+                _openCodeWorkMonitor = work;
+                monitor = new OpenCodeNotificationMonitor(_completionNotifications, new(endpoint, client))
+                { GlobalEventSink = work };
+                monitor.Observed += OnOpenCodeObserved;
+                monitor.SessionObserved += OnOpenCodeSessionObserved;
                 _openCodeClient = client;
                 _wslRecoveryOwner = recoveryOwner;
                 _sshRecoveryOwner = sshOwner;
@@ -268,7 +277,6 @@ public partial class App
     {
         StopWslRecovery();
         StopSshRecovery();
-        _sshConnection?.Dispose();
         OpenCodePageSource? stoppedSource;
         lock (_integrationSync)
         {
@@ -276,9 +284,10 @@ public partial class App
             _openCodePageSource?.Revoke();
             _openCodePageSource = null;
             Interlocked.Increment(ref _configurationGeneration);
+            StopOpenCodeMonitorsLocked();
             _ = _completionNotifications?.SuspendInteractionsAsync(_openCodeEndpointIdentity);
-            _openCodeMonitor?.Dispose();
         }
+        _sshConnection?.Dispose();
         PostToApp(() => InvalidateSessionUiStore(stoppedSource));
         if (_settingsService is not null) _settingsService.Changed -= OnAppSettingsChanged;
         _appLifetime.Cancel();
@@ -291,9 +300,17 @@ public partial class App
         finally { _configurationGate.Release(); }
     }
 
+    // Release the power request and stop SSE synchronously with revocation; drain before disposing the client.
+    private void StopOpenCodeMonitorsLocked()
+    {
+        _openCodeWorkMonitor?.Dispose();
+        _openCodeMonitor?.Dispose();
+    }
+
     private async Task ReleaseOpenCodeSourceAsync()
     {
         OpenCodeNotificationMonitor? monitor;
+        OpenCodeWorkMonitor? work;
         OpenCodeClient? client;
         string? endpoint;
         OpenCodePageSource? releasedSource;
@@ -301,12 +318,15 @@ public partial class App
         lock (_integrationSync)
         {
             monitor = _openCodeMonitor; client = _openCodeClient; endpoint = _openCodeEndpointIdentity;
+            work = _openCodeWorkMonitor;
             releasedSource = _openCodePageSource;
             ssh = _sshConnection; _sshConnection = null;
             // Revoke before exposing an empty owner and before any monitor await.
             _openCodePageSource?.Revoke();
             _openCodePageSource = null;
+            StopOpenCodeMonitorsLocked();
             _ = _completionNotifications?.SuspendInteractionsAsync(endpoint);
+            _openCodeWorkMonitor = null;
             _openCodeMonitor = null; _openCodeClient = null; _openCodeEndpointIdentity = null;
         }
         ssh?.Dispose();
@@ -317,6 +337,7 @@ public partial class App
         });
         try
         {
+            if (work is not null) await work.DisposeAsync().ConfigureAwait(false);
             if (monitor is not null) await monitor.StopAsync().ConfigureAwait(false);
         }
         finally

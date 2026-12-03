@@ -38,6 +38,7 @@ foreach ($area in @('Notifications', 'OpenCode')) {
     $args += Get-ChildItem "$repo/src/FluentCode/Services/$area/*.cs" | Where-Object Name -NE 'OpenCodePairingService.cs' | ForEach-Object { '"' + $_.FullName + '"' }
 }
 foreach ($file in @('TaskbarStatus.cs', 'TaskbarStateAggregator.cs', 'TaskbarStateAggregator.Sessions.cs')) { $args += '"' + "$repo/src/FluentCode/Services/Taskbar/$file" + '"' }
+foreach ($file in @('OpenCodeWorkMonitor.cs', 'WindowsSystemSleepGuard.cs')) { $args += '"' + "$repo/src/FluentCode/Services/Background/$file" + '"' }
 $args += Get-ChildItem "$PSScriptRoot/*.cs" | ForEach-Object { '"' + $_.FullName + '"' }
 foreach ($file in @('App.OpenCode.Observations.cs', 'App.OpenCode.Diagnostics.cs', 'App.OpenCode.SessionState.cs', 'App.OpenCode.Foreground.cs')) { $args += '"' + "$repo/src/FluentCode/$file" + '"' }
 $rsp = Join-Path $output 'compile.rsp'

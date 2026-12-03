@@ -284,6 +284,7 @@ public sealed partial class SettingsView : UserControl
         try
         {
             _runInBackgroundToggle.IsOn = _settings.RunInBackground;
+            _preventSleepToggle.IsOn = _settings.PreventSleepWhileOpenCodeWorks;
             ApplyMotionToUi();
             ApplyLinkChipsToUi();
             ApplyThemeToUi();
