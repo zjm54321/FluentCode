@@ -326,6 +326,30 @@ internal static partial class Program
             }
             var shown = OpenCodeComposerNativeGeometry.ChipRaster(121.3, 19, 14.7, scale);
             var placed = OpenCodeComposerNativeGeometry.PlaceChip(40, 53, shown, scale);
+            var contentBox = new OpenCodeComposerNativeGeometry.ViewportBox(placed.Left / scale, placed.Top / scale,
+                placed.Width / scale, placed.Height / scale);
+            var clip = new OpenCodeComposerNativeGeometry.ViewportBox(0, 0, 180, 90);
+            var unscrolledCenter = contentBox.Y + contentBox.Height / 2;
+            foreach (var offset in new[] { 0d, 2.3, 38, 47.6, 80 })
+            {
+                var scroll = OpenCodeComposerNativeGeometry.Viewport(0, offset);
+                var shift = scroll.ScrollPixels(scale) / scale;
+                var hit = OpenCodeComposerNativeGeometry.DisplayedBox(contentBox, 0, shift);
+                var x = hit.X + .5 / scale;
+                var y = hit.Y + .5 / scale;
+                Check(hit.Contains(x, y) && !hit.Contains(x, hit.Y - .5 / scale)
+                    && !hit.Contains(hit.X + hit.Width, y), "live hit box includes the first painted pixel and excludes the prior row and next column");
+                if (offset is 47.6 or 80)
+                    Check(!clip.Contains(x, y) && clip.Contains(x, 0) && hit.Contains(x, 0) == (offset == 47.6),
+                        "only the visible part of a partially clipped chip is a pointer target");
+                if (offset >= 38)
+                    Check(!hit.Contains(x, unscrolledCenter), "a scrolled chip does not hit at its old unscrolled position");
+                var paintedBaseline = (OpenCodeComposerNativeGeometry.RoundPixel(53 * scale) + scroll.ScrollPixels(scale)) / scale;
+                foreach (var storyTop in new[] { 0d, -offset })
+                    Check(Math.Abs(OpenCodeComposerNativeGeometry.Viewport(storyTop, offset).ToNative(paintedBaseline, scale)
+                        - (storyTop + OpenCodeComposerNativeGeometry.RoundPixel(53 * scale) / scale)) < 1e-9,
+                        "chip drag maps painted viewport rows back to TOM content at the same snapped scroll offset");
+            }
             Console.WriteLine(FormattableString.Invariant($"{scale:0.00} | {shown.Width}x{shown.Height} at (40, {53 - shown.Ascent}) | ({placed.Left}, {placed.Top}, {placed.Width}x{placed.Height}) | {placed.Top + shown.BaselinePixel} = {OpenCodeComposerNativeGeometry.RoundPixel(53 * scale)} | 1.000 (the picture: {1 / scale:0.000})"));
         }
         Reject(() => OpenCodeComposerNativeGeometry.PlaceChip(double.NaN, 15, OpenCodeComposerNativeGeometry.ChipRaster(100, 19, 15, 1), 1), "a chip without a position is rejected");
@@ -338,6 +362,13 @@ internal static partial class Program
         Check(OpenCodeComposerNativeGeometry.SelectionCovers(3, 4, 3) && OpenCodeComposerNativeGeometry.SelectionCovers(0, 9, 3)
             && !OpenCodeComposerNativeGeometry.SelectionCovers(3, 3, 3) && !OpenCodeComposerNativeGeometry.SelectionCovers(4, 6, 3)
             && !OpenCodeComposerNativeGeometry.SelectionCovers(0, 3, 3), "a chip is selected only when the selection holds its one character");
+        foreach (var gray in new byte[] { 0, 64, 117, 118, 192, 255 })
+            Check(OpenCodeComposerNativeGeometry.SelectionInk(gray, gray, gray) == (gray <= 117 ? 255 : 0),
+                "selection ink chooses the higher-contrast side of the sRGB crossover");
+        Check(OpenCodeComposerNativeGeometry.SelectionInk(0xD0, 0, 0x0C) == 255
+            && OpenCodeComposerNativeGeometry.SelectionInk(0, 0x78, 0xD4) == 0
+            && OpenCodeComposerNativeGeometry.SelectionInk(0x99, 0xD3, 0xFF) == 0,
+            "deep red uses white ink; the day blue and pale blue use black ink");
 
         // What keeps a chip visible at rest.
         Check(OpenCodeComposerNativeGeometry.OverlayStep(true, false, false) == OpenCodeComposerNativeGeometry.ChipOverlayStep.Place

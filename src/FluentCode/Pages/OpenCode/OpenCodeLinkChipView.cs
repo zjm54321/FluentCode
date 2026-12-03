@@ -50,7 +50,7 @@ internal static partial class OpenCodeLinkChipView
     private static Brush NeutralIconBrush(bool dark)
         => OpenCodeLinkChipParser.NeutralIconArgb(dark, HighContrast) is { } argb
             ? new SolidColorBrush(Windows.UI.Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb))
-            : ThemeBrush("TextFillColorPrimaryBrush", dark ? Windows.UI.Color.FromArgb(255, 255, 255, 255) : Windows.UI.Color.FromArgb(0xE4, 0, 0, 0));
+            : ThemeBrush("SystemColorWindowTextColorBrush", dark ? Windows.UI.Color.FromArgb(255, 255, 255, 255) : Windows.UI.Color.FromArgb(255, 0, 0, 0));
 
     /// <summary>What a conversation chip is painted for, so that it can paint itself again for the other theme.</summary>
     private sealed class ChipLook
@@ -100,7 +100,7 @@ internal static partial class OpenCodeLinkChipView
     };
 
     /// <summary>14 px icon: bundled brand mark, a Fluent glyph, or (opt-in, generic public sites) the site's favicon.</summary>
-    internal static FrameworkElement CreateIcon(OpenCodeLinkChip chip, bool dark, CancellationToken ct = default)
+    internal static FrameworkElement CreateIcon(OpenCodeLinkChip chip, bool dark, CancellationToken ct = default, bool useFavicon = true)
     {
         var mono = Monochrome;
         Brush foreground = !mono && BrandColor(chip.Site, dark) is { } brand ? new SolidColorBrush(brand) : NeutralIconBrush(dark);
@@ -126,7 +126,7 @@ internal static partial class OpenCodeLinkChipView
             _ => "\uE774",
         };
         var icon = new FontIcon { Glyph = glyph, FontSize = 14, Width = 14, Height = 14, Foreground = foreground };
-        if (chip.Site != OpenCodeLinkSite.Generic || !OpenCodeLinkChipParser.ShouldFetchFavicon(chip, OnlineEnabled)) return icon;
+        if (!useFavicon || chip.Site != OpenCodeLinkSite.Generic || !OpenCodeLinkChipParser.ShouldFetchFavicon(chip, OnlineEnabled)) return icon;
         // Opt-in favicon: the globe stays until a cached/fetched icon decodes; any failure keeps the globe.
         var host = new Grid { Width = 14, Height = 14 };
         host.Children.Add(icon);

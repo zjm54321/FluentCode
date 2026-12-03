@@ -239,6 +239,9 @@ internal static class OpenCodeComposerNativeGeometry
             Positive(scale, double.MaxValue, nameof(scale));
             return RoundPixel(-VerticalOffset * scale);
         }
+
+        // Inverse of the drawn scroll translation, for TOM's range-from-point during a text drag.
+        internal double ToNative(double viewportY, double scale) => StoryTop + viewportY - ScrollPixels(scale) / scale;
     }
 
     internal static TextViewport Viewport(double storyTop, double verticalOffset)
@@ -255,6 +258,16 @@ internal static class OpenCodeComposerNativeGeometry
         internal int Bottom => Top + Height;
         internal bool Contains(PixelBox other) => Left <= other.Left && Top <= other.Top && Right >= other.Right && Bottom >= other.Bottom;
     }
+
+    internal readonly record struct ViewportBox(double X, double Y, double Width, double Height)
+    {
+        // Use half-open edges: adjacent chips never both own the same pixel.
+        internal bool Contains(double x, double y) => x >= X && x < X + Width && y >= Y && y < Y + Height;
+        internal ViewportBox Inflate(double inset) => new(X - inset, Y - inset, Width + 2 * inset, Height + 2 * inset);
+    }
+
+    internal static ViewportBox DisplayedBox(ViewportBox content, double shiftX, double shiftY)
+        => content with { X = content.X + shiftX, Y = content.Y + shiftY };
 
     /// <summary>
     /// Where a live chip is drawn. x is the left edge of its picture and baseline the baseline of its line, both in the
@@ -290,6 +303,19 @@ internal static class OpenCodeComposerNativeGeometry
 
     /// <summary>A selection from start to end covers the picture at position (one character).</summary>
     internal static bool SelectionCovers(int start, int end, int position) => start <= position && end > position;
+
+    // Choose the higher-contrast opaque ink on the opaque highlight. At the crossover both have
+    // sqrt(21):1 contrast, so any sRGB highlight can meet 4.5:1. High contrast supplies its own pair.
+    internal static byte SelectionInk(byte red, byte green, byte blue)
+    {
+        static double Linear(byte component)
+        {
+            var srgb = component / 255d;
+            return srgb <= 0.04045 ? srgb / 12.92 : Math.Pow((srgb + 0.055) / 1.055, 2.4);
+        }
+        var luminance = 0.2126 * Linear(red) + 0.7152 * Linear(green) + 0.0722 * Linear(blue);
+        return luminance + 0.05 >= Math.Sqrt(1.05 * 0.05) ? (byte)0 : (byte)255;
+    }
 
     /// <summary>What the chip layer does with the result of reading the pictures.</summary>
     internal enum ChipOverlayStep

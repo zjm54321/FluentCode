@@ -19,7 +19,10 @@ internal static class OpenCodeComposerBitmapCache
 {
     internal sealed record Bitmap(byte[] Png, double Width, double Height, int Ascent, string Alt);
     internal readonly record struct Key(OpenCodeComposerInlineKind Kind, string Value, string Label, bool Skill, int Number, Guid? Attachment,
-        string? Color, ElementTheme Theme, bool HighContrast, bool Online, string Options, string Font, double Size, double TextScale, double RasterScale, long Colors);
+        string? Color, ElementTheme Theme, bool HighContrast, bool Online, string Options, string Font, double Size, double TextScale, double RasterScale, long Colors)
+    {
+        internal double EffectiveFontSize => OpenCodeComposerNativeGeometry.FontSize(Size, TextScale);
+    }
 
     /// <summary>
     /// One chip as XAML. The picture in the document is rendered from it and the chip the input box shows live is it, so the
@@ -85,7 +88,7 @@ internal static class OpenCodeComposerBitmapCache
     internal static Key KeyFor(OpenCodeComposerEditor editor, OpenCodeComposerInlineToken token)
     {
         var scale = editor.XamlRoot?.RasterizationScale ?? 1;
-        var textScale = editor.IsTextScaleFactorEnabled ? editor.TextScale : 1;
+        var textScale = editor.EffectiveTextScale;
         return new Key(token.Kind, token.Value, token.Label, token.IsSkill, token.Number, token.AttachmentId, token.Color, editor.ActualTheme,
             new AccessibilitySettings().HighContrast, OnlineEnabled(), IconOptions(), editor.FontFamily.Source, editor.FontSize, textScale, scale, _colors);
     }
@@ -195,7 +198,7 @@ internal static class OpenCodeComposerBitmapCache
                 FontFamily = (FontFamily)Application.Current.Resources["SymbolThemeFontFamily"], Foreground = foreground };
         }
         content.Children.Add(new Viewbox { Child = icon, Width = iconSize, Height = iconSize, VerticalAlignment = VerticalAlignment.Center });
-        var label = new TextBlock { Text = token.Label, FontFamily = new FontFamily(key.Font), FontSize = key.Size * key.TextScale,
+        var label = new TextBlock { Text = token.Label, FontFamily = new FontFamily(key.Font), FontSize = key.EffectiveFontSize,
             IsTextScaleFactorEnabled = false,
             LineHeight = metrics.Height, LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
             Foreground = foreground, VerticalAlignment = VerticalAlignment.Top, MaxWidth = 260,
@@ -208,9 +211,9 @@ internal static class OpenCodeComposerBitmapCache
         content.Children.Add(label);
         var border = new Border { CornerRadius = new CornerRadius(4),
             BorderThickness = new Thickness(1), RequestedTheme = key.Theme,
-            Background = key.HighContrast ? ThemeBrush("SystemColorWindowColorBrush", dark ? Colors.Black : Colors.White)
+            Background = key.HighContrast ? SystemBrush("SystemColorWindowColorBrush", dark ? Colors.Black : Colors.White)
                 : new SolidColorBrush(dark ? Windows.UI.Color.FromArgb(0x13, 255, 255, 255) : Windows.UI.Color.FromArgb(0x0B, 0, 0, 0)),
-            BorderBrush = key.HighContrast ? ThemeBrush("SystemColorWindowTextColorBrush", dark ? Colors.White : Colors.Black)
+            BorderBrush = key.HighContrast ? SystemBrush("SystemColorWindowTextColorBrush", dark ? Colors.White : Colors.Black)
                 : new SolidColorBrush(dark ? Windows.UI.Color.FromArgb(0x1D, 255, 255, 255) : Windows.UI.Color.FromArgb(0x1B, 0, 0, 0)) };
         var visual = new Grid { Height = metrics.Height, RequestedTheme = key.Theme };
         // The rendered size is the bounds of the element and its children. The clip keeps the shifted label from
@@ -222,7 +225,7 @@ internal static class OpenCodeComposerBitmapCache
         visual.Children.Add(clipped);
         return new ChipVisual(key, visual, clipped, border, label, icon, alt, metrics.Height, label.BaselineOffset);
     }
-    private static Brush ThemeBrush(string name, Windows.UI.Color fallback)
+    private static Brush SystemBrush(string name, Windows.UI.Color fallback)
         => Application.Current.Resources.TryGetValue(name, out var value) && value is Brush brush ? brush : new SolidColorBrush(fallback);
     private static async Task<FrameworkElement> ImageAsync(byte[] bytes, int size)
     {

@@ -4,6 +4,7 @@ using System.Linq;
 using Microsoft.UI.Input;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Windows.Foundation;
 using Windows.System;
@@ -13,10 +14,12 @@ namespace FluentCode.Pages.OpenCode;
 
 public sealed partial class OpenCodeComposerEditor
 {
-    private readonly Dictionary<Guid, Size> _canonicalChipSizes = new();
+    private readonly Dictionary<Guid, (int Width, int Height, int Ascent)> _canonicalChipSizes = new();
+    private const PointOptions TextClientOptions = PointOptions.ClientCoordinates | PointOptions.Start | PointOptions.AllowOffClient;
     private uint? _chipPointer;
     private int _chipPointerAnchor;
     private bool _chipGeometryCheckPending;
+    private Point? _chipContextPoint;
 
     private void InitializeChipPointerInput()
     {
@@ -29,19 +32,41 @@ public sealed partial class OpenCodeComposerEditor
         PointerCaptureLost += (_, args) => { if (_chipPointer == args.Pointer.PointerId) _chipPointer = null; };
     }
 
-    private Point TextPoint(Point point) => new(point.X - Padding.Left - BorderThickness.Left,
-        point.Y - Padding.Top - BorderThickness.Top);
-
-    private bool TryTextClientPoint(Point point, out Point local, bool clamp = false)
+    private void OnChipContextRequested(UIElement sender, ContextRequestedEventArgs args)
     {
-        local = TextPoint(point);
-        var width = ActualWidth - Padding.Left - Padding.Right - BorderThickness.Left - BorderThickness.Right;
-        var height = ActualHeight - Padding.Top - Padding.Bottom - BorderThickness.Top - BorderThickness.Bottom;
-        if (!double.IsFinite(local.X) || !double.IsFinite(local.Y) || !double.IsFinite(width) || !double.IsFinite(height)
-            || width <= 0 || height <= 0) return false;
+        if (ContextFlyout is null || !args.TryGetPosition(this, out var point)) return;
+        // ContentElement sees the routed request before RichEditBox opens its ContextFlyout.
+        // Only the synchronous Opening consumes it; keyboard requests use the caret.
+        _chipContextPoint = point;
+        DispatcherQueue.TryEnqueue(() => _chipContextPoint = null);
+    }
+
+    internal Point? TakeChipContextPoint()
+    {
+        var point = _chipContextPoint;
+        _chipContextPoint = null;
+        return point;
+    }
+
+    private bool TryTextViewportPoint(Point point, out Point local, bool clamp = false)
+    {
+        local = default;
+        if ((_chipPresenter ?? (_contentScroller is { } scroller ? Descendant<ScrollContentPresenter>(scroller) : null)) is not { } presenter)
+            return false;
+        local = TransformToVisual(presenter).TransformPoint(point);
+        var width = presenter.ActualWidth;
+        var height = presenter.ActualHeight;
+        if (!OpenCodeComposerNativeGeometry.IsTrustedPoint(local.X, local.Y)
+            || !OpenCodeComposerNativeGeometry.IsTrustedPoint(width, height) || width <= 0 || height <= 0) return false;
         if (clamp)
             local = new(Math.Clamp(local.X, 0, Math.Max(0, width - 1)), Math.Clamp(local.Y, 0, Math.Max(0, height - 1)));
-        return local.X >= 0 && local.Y >= 0 && local.X < width && local.Y < height;
+        return new OpenCodeComposerNativeGeometry.ViewportBox(0, 0, width, height).Contains(local.X, local.Y);
+    }
+
+    private OpenCodeComposerNativeGeometry.TextViewport ReadTextViewport(double scroll)
+    {
+        Document.GetRange(0, 0).GetPoint(HorizontalCharacterAlignment.Left, VerticalCharacterAlignment.Top, TextClientOptions, out var first);
+        return OpenCodeComposerNativeGeometry.Viewport(first.Y, scroll);
     }
 
     private bool TryChipRectangle(int position, out Rect rect)
@@ -61,24 +86,76 @@ public sealed partial class OpenCodeComposerEditor
         }
     }
 
-    private int? ChipEdge(OpenCodeComposerInlineToken token, Point point)
+    private bool TryChipViewportBox(int position, Guid id, OpenCodeComposerNativeGeometry.TextViewport viewport,
+        double scale, out OpenCodeComposerNativeGeometry.ViewportBox box)
     {
-        var position = _model.Objects.Single(x => x.Token.Id == token.Id).Position;
-        if (!TryChipRectangle(position, out var rect)) return null;
-        return position + (TextPoint(point).X < rect.X + rect.Width / 2 ? 0 : 1);
+        box = default;
+        if (LiveChips)
+        {
+            if (!_liveChips.TryGetValue(id, out var chip) || !chip.Shown || chip.Position != position) return false;
+            box = LiveChipViewportBox(chip);
+            return true;
+        }
+        if (!TryChipRectangle(position, out var rect) || !_canonicalChipSizes.TryGetValue(id, out var size)) return false;
+        Document.GetRange(position, position + 1)
+            .GetPoint(HorizontalCharacterAlignment.Left, VerticalCharacterAlignment.Baseline, TextClientOptions, out var baseline);
+        if (!OpenCodeComposerNativeGeometry.IsTrustedPoint(rect.X, baseline.Y)) return false;
+        box = new(OpenCodeComposerNativeGeometry.RoundPixel(rect.X * scale) / scale,
+            (OpenCodeComposerNativeGeometry.RoundPixel(viewport.ToContent(baseline.Y) * scale) + viewport.ScrollPixels(scale)) / scale
+                - size.Ascent, rect.Width, rect.Height);
+        return true;
     }
 
-    private OpenCodeComposerInlineToken? PointerToken(Point point)
+    private (OpenCodeComposerInlineToken Token, int Edge)? HitChip(Point viewportPoint, bool includeSelectionHandle = false)
     {
-        if (HitToken(point) is { } token) return token;
-        if (_composing || NativeBehindModel || _selection.End - _selection.Start != 1) return null;
+        var scale = XamlRoot?.RasterizationScale ?? 1;
+        var viewport = default(OpenCodeComposerNativeGeometry.TextViewport);
+        int? nativePosition = null;
+        if (LiveChips)
+        {
+            if (!new OpenCodeComposerNativeGeometry.ViewportBox(0, 0, _chipClip.Width, _chipClip.Height)
+                .Contains(viewportPoint.X, viewportPoint.Y)) return null;
+        }
+        else
+        {
+            viewport = ReadTextViewport(_contentScroller?.VerticalOffset ?? 0);
+            nativePosition = Document.GetRangeFromPoint(new Point(viewportPoint.X, viewport.ToNative(viewportPoint.Y, scale)),
+                PointOptions.ClientCoordinates).StartPosition;
+        }
+
+        foreach (var item in _model.Objects)
+        {
+            if (nativePosition is int caret && item.Position != caret && item.Position + 1 != caret) continue;
+            if (TryChipViewportBox(item.Position, item.Token.Id, viewport, scale, out var box)
+                && box.Contains(viewportPoint.X, viewportPoint.Y))
+                return (item.Token, Edge(item.Position, box));
+        }
+
+        if (!includeSelectionHandle || _selection.End - _selection.Start != 1) return null;
         // Also consume an existing object's exterior handle hit area (e.g. after keyboard range
         // selection). Clicking a handle must behave as a caret gesture, not begin OLE resizing.
         var selected = _model.Objects.FirstOrDefault(x => x.Position == _selection.Start);
-        if (selected.Token is null) return null;
-        if (!TryChipRectangle(selected.Position, out var rect)) return null;
-        var inset = 6 / (XamlRoot?.RasterizationScale ?? 1);
-        return new Rect(rect.X - inset, rect.Y - inset, rect.Width + 2 * inset, rect.Height + 2 * inset).Contains(TextPoint(point)) ? selected.Token : null;
+        if (selected.Token is null || !TryChipViewportBox(selected.Position, selected.Token.Id, viewport, scale, out var selectedBox)
+            || !selectedBox.Inflate(6 / scale).Contains(viewportPoint.X, viewportPoint.Y)) return null;
+        return (selected.Token, Edge(selected.Position, selectedBox));
+
+        int Edge(int position, OpenCodeComposerNativeGeometry.ViewportBox box)
+            => position + (viewportPoint.X < box.X + box.Width / 2 ? 0 : 1);
+    }
+
+    private bool CanHitChips => !_composing && _writing == 0 && _renderJobs == 0 && _model.Objects.Count != 0 && !NativeBehindModel;
+
+    internal OpenCodeComposerInlineToken? HitToken(Point point)
+    {
+        try
+        {
+            return CanHitChips && TryTextViewportPoint(point, out var local) ? HitChip(local)?.Token : null;
+        }
+        catch (Exception error) when (OpenCodeComposerNativeGeometry.IsRecoverable(error))
+        {
+            ReportNativeBoundary("chip hit test", error);
+            return null;
+        }
     }
 
     private void SetPointerSelection(int anchor, int head)
@@ -97,9 +174,9 @@ public sealed partial class OpenCodeComposerEditor
         HandleChipPointer(args, () =>
         {
             var point = args.GetCurrentPoint(this);
-            if (!point.Properties.IsLeftButtonPressed || PointerToken(point.Position) is not { } token) return;
+            if (!point.Properties.IsLeftButtonPressed || !CanHitChips || !TryTextViewportPoint(point.Position, out var local)
+                || HitChip(local, includeSelectionHandle: true) is not { Edge: var edge }) return;
             args.Handled = true;
-            if (ChipEdge(token, point.Position) is not { } edge) return;
             var shift = (InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift) & CoreVirtualKeyStates.Down) != 0;
             _chipPointerAnchor = shift ? _selection.Anchor : edge;
             Focus(FocusState.Pointer);
@@ -114,13 +191,15 @@ public sealed partial class OpenCodeComposerEditor
         if (_composing || _writing != 0 || _chipPointer != args.Pointer.PointerId) return;
         HandleChipPointer(args, () =>
         {
-            if (NativeBehindModel) return;
+            if (_renderJobs != 0 || NativeBehindModel) return;
             var point = args.GetCurrentPoint(this);
             if (!point.Properties.IsLeftButtonPressed) return;
             args.Handled = true;
-            if (!TryTextClientPoint(point.Position, out var local, clamp: true)) return;
-            var edge = HitToken(point.Position) is { } token ? ChipEdge(token, point.Position) : null;
-            var head = edge ?? Document.GetRangeFromPoint(local, PointOptions.ClientCoordinates).StartPosition;
+            if (!TryTextViewportPoint(point.Position, out var local, clamp: true)) return;
+            var edge = HitChip(local)?.Edge;
+            var head = edge ?? Document.GetRangeFromPoint(new Point(local.X,
+                ReadTextViewport(_contentScroller?.VerticalOffset ?? 0).ToNative(local.Y, XamlRoot?.RasterizationScale ?? 1)),
+                PointOptions.ClientCoordinates).StartPosition;
             SetPointerSelection(_chipPointerAnchor, head); // Text-range dragging, never OLE object dragging/resizing.
         });
     }
@@ -142,9 +221,9 @@ public sealed partial class OpenCodeComposerEditor
         if (_composing || _writing != 0) return;
         try
         {
-            if (PointerToken(args.GetPosition(this)) is not { } token) return;
+            if (!CanHitChips || !TryTextViewportPoint(args.GetPosition(this), out var local)
+                || HitChip(local, includeSelectionHandle: true) is not { Edge: var edge }) return;
             args.Handled = true;
-            if (ChipEdge(token, args.GetPosition(this)) is not { } edge) return;
             SetPointerSelection(edge, edge);
             QueueChipGeometryCheck();
         }
