@@ -464,6 +464,7 @@ public sealed partial class OpenCodePage
         entry.Status.Clear();
         if (isCurrent)
         {
+            RetireConversationSession(entry.SessionId);
             _tabRestore.Forget(entry.SessionId);
             _sessionTabs.Remove(entry.SessionId);
             OnBrowserSessionTabClosed(entry.SessionId);

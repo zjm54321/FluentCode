@@ -246,10 +246,10 @@ internal static partial class Program
             Console.WriteLine("CONTROLLED kept-window record: " + string.Join(" | ", lines));
             var warm = Array.FindIndex(lines, line => line.StartsWith("open kind=warm ", StringComparison.Ordinal));
             var tag = warm > 0 ? Regex.Match(lines[warm], @" tag=(s[1-9]\d*) ").Groups[1].Value : "none";
-            Check(warm > 0 && Regex.IsMatch(lines[warm], @"^open kind=warm tag=s\d+ tabs=1 kept=1 kept_mib=0\.0 msgs=3 apply_ms=\d+ frame_ms=\d+$")
+            Check(warm > 0 && Regex.IsMatch(lines[warm], @"^open kind=warm tag=s\d+ tabs=1 kept=1 kept_mib=0\.0 msgs=3 apply_ms=\d+ frame_ms=\d+ view=miss$")
                 && Regex.IsMatch(lines[warm + 1], @"^reconcile result=replaced tag=" + tag + @" msgs=2 bytes=[1-9]\d* headers_ms=\d+ body_ms=\d+ parse_ms=\d+ queue_ms=\d+ accept_ms=\d+ apply_ms=\d+$"),
                 "a return whose page does not continue the kept rows is a warm open followed by reconcile result=replaced");
-            Check(Regex.IsMatch(lines[^3], @"^open kind=tail tag=s\d+ tabs=1 kept=2 kept_mib=\d+\.\d msgs=100 apply_ms=\d+ frame_ms=\d+$")
+            Check(Regex.IsMatch(lines[^3], @"^open kind=tail tag=s\d+ tabs=1 kept=2 kept_mib=\d+\.\d msgs=100 apply_ms=\d+ frame_ms=\d+ view=miss$")
                 && Regex.IsMatch(lines[^2], @"^reconcile result=connected tag=s\d+ msgs=100 bytes=[1-9]\d* ")
                 && lines[^1].StartsWith("grow tag=s", StringComparison.Ordinal),
                 "a return to a newest-page window is kind=tail followed by reconcile result=connected and the older page");

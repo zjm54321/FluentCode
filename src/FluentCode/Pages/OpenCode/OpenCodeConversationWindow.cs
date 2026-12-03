@@ -13,6 +13,18 @@ internal sealed class OpenCodeConversationWindow
     internal double EstimatedHeight { get; set; } = 80;
     internal double Extent { get; private set; }
 
+    internal Dictionary<string, double> CaptureHeights() => new(_heights, StringComparer.Ordinal);
+
+    // Restored before SetKeys selects the first window; SetKeys prunes keys no longer in the source.
+    internal void RestoreHeights(IReadOnlyDictionary<string, double>? heights)
+    {
+        _heights.Clear();
+        if (heights is not null)
+            foreach (var (key, height) in heights)
+                if (double.IsFinite(height) && height >= 0) _heights[key] = height;
+        Recalculate();
+    }
+
     internal void Reset()
     {
         _keys = Array.Empty<string>();

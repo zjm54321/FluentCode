@@ -48,6 +48,12 @@ $lifecycleGenerated = Join-Path $output 'GroupLifecycle.Methods.cs'
 $frameMembers = foreach ($name in @('QueueWindowUpdate', 'CancelWindowFrame', 'WindowFrame')) {
     Extract-Method 'OpenCodeConversationView.cs' $name
 }
+$frameSource = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCode/OpenCodeConversationView.cs")
+$frameMembers += foreach ($name in @('_inactive', '_scrollRealizationRemaining', 'ScrollingRealizationBudget')) {
+    $field = [regex]::Matches($frameSource, ('(?m)^    (?:private|internal) (?:const )?(?:bool|int) ' + $name + '\b[^\r\n]*;'))
+    if ($field.Count -ne 1) { throw "Missing/ambiguous production frame state: $name" }
+    $field[0].Value
+}
 "using System; namespace TimelineLifetime { internal sealed partial class GroupLifecycleProbe {`n" + ($lifecycleMembers -join "`n") +
     "`n} internal sealed partial class WindowFrameProbe {`n" + ($frameMembers -join "`n") + "`n} }" | Set-Content -Encoding UTF8 $lifecycleGenerated
 

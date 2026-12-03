@@ -79,10 +79,11 @@ public sealed partial class OpenCodePage
             {
                 _toolDetailBindingCts = CreateOperationToken(detailSource);
                 var bindingToken = _toolDetailBindingCts.Token;
+                var conversation = _conversationView;
                 _conversationView.ConfigureToolDetail = (options, parent, rowCanRead) =>
                 {
-                    bool Current() => !bindingToken.IsCancellationRequested && IsCurrentMessageHistoryRead(read)
-                        && _conversationView.ContainsRenderedMessage(parent);
+                    bool Current() => ReferenceEquals(conversation, _conversationView) && !bindingToken.IsCancellationRequested
+                        && IsCurrentMessageHistoryRead(read) && conversation.ContainsRenderedMessage(parent);
                     OpenCodeToolDetailBuiltins.BindLiveChildOutput(options, client,
                         child => Current() && rowCanRead(child), bindingToken);
                     options.PathActionUnavailableReason = (path, directory) => !Current() ? "会话或连接已切换"

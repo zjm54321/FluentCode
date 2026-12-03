@@ -26,7 +26,6 @@ public sealed partial class OpenCodePage
         }
 
         _olderMessagesScrollHooked = true;
-        _conversationView.HistoryViewportChanged += OnMessageScrollViewChangedForHistory;
     }
 
     partial void OnOlderMessagesUiChanged(bool hasMore, bool canLoad, bool loading)

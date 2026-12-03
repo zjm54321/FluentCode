@@ -127,7 +127,8 @@ internal sealed partial class WindowFrameProbe
         for (var i = 0; i < 100; i++) probe.QueueWindowUpdate();
         check(CompositionTarget.HandlerCount == 1, "executed frame queue installs one bounded named static-event handler");
         CompositionTarget.Render();
-        check(CompositionTarget.HandlerCount == 0 && probe._updates == 1 && !probe._windowQueued,
+        check(CompositionTarget.HandlerCount == 0 && probe._updates == 1 && !probe._windowQueued
+            && probe._scrollRealizationRemaining == ScrollingRealizationBudget,
             "executed frame callback removes its static-event root before updating the window");
         probe.QueueWindowUpdate();
         probe._windowGeneration++;
@@ -145,5 +146,9 @@ internal sealed partial class WindowFrameProbe
         probe._updatingWindow = true;
         probe.QueueWindowUpdate();
         check(CompositionTarget.HandlerCount == 0, "executed unloaded/updating gates cannot install frame handlers");
+        probe._updatingWindow = false;
+        probe._inactive = true;
+        probe.QueueWindowUpdate();
+        check(CompositionTarget.HandlerCount == 0, "executed inactive pooled view cannot install a rendering handler");
     }
 }

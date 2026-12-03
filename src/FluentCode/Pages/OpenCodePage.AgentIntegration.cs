@@ -76,19 +76,14 @@ public sealed partial class OpenCodePage
     /// <summary>Loaded 接线：订阅会话视图的子会话导航请求（由 <c>_pageActive</c> 守卫防重复）。</summary>
     private void AttachConversationEvents()
     {
-        _conversationView.SubagentSessionRequested += OnSubagentSessionRequested;
-        _conversationView.TerminalRequested += OpenTerminalView;
-        _conversationView.NativeUiAssistantRequested += OnNativeUiAssistantRequested;
-        _conversationView.NativeUiBrowserRequested += OnNativeUiBrowserRequested;
+        _conversationEventsAttached = true;
+        _conversationView.ActivateViewport(MessageScroll);
     }
 
     /// <summary>Unloaded 清理：退订会话视图事件，避免重复订阅与迟到回调。</summary>
     private void DetachConversationEvents()
     {
-        _conversationView.SubagentSessionRequested -= OnSubagentSessionRequested;
-        _conversationView.TerminalRequested -= OpenTerminalView;
-        _conversationView.NativeUiAssistantRequested -= OnNativeUiAssistantRequested;
-        _conversationView.NativeUiBrowserRequested -= OnNativeUiBrowserRequested;
+        _conversationEventsAttached = false;
     }
 
     /// <summary>

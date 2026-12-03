@@ -18,7 +18,6 @@ public sealed partial class OpenCodePage
         _agentSelector.DisplayChanged += (_, _) => QueueSessionControlCardRefresh();
         _composerView!.StateChanged += (_, _) => QueueSessionControlCardRefresh();
         // Conversation changes include child agent/model switch rows even when token/context totals did not change.
-        _conversationView.IdleViewportInvalidated += (_, _) => QueueSessionControlCardRefresh();
         BindNativePickerChoices(_sessionControlCard.AgentButton, _sessionControlCard.ModelButton, _sessionControlCard.VariantButton);
         QueueSessionControlCardRefresh();
     }

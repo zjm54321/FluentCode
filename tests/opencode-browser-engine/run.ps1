@@ -18,6 +18,22 @@ $sources+="$repo/src/FluentCode/Pages/OpenCode/OpenCodeBrowserOverlayLayout.cs"
 $sources+="$repo/src/FluentCode/Pages/OpenCode/OpenCodeBrowserSelectionScript.cs"
 $sources+="$repo/src/FluentCode/Pages/OpenCode/OpenCodeBrowserSelectionViewport.cs"
 $sources+="$PSScriptRoot/Program.cs"
+$lifetimeMembers = @()
+foreach ($group in @(
+    @{ File = 'Services/OpenCode/Browser/OpenCodeBrowserWorkspace.cs'; Class = 'internal static partial class BrowserMoveProbe'; Names = @('Move') },
+    @{ File = 'Pages/OpenCode/OpenCodeWorkingIndicator.cs'; Class = 'internal sealed partial class IndicatorVisibilityProbe'; Names = @('WatchVisibility', 'AncestorsVisible', 'UnwatchVisibility') })) {
+    $source = [IO.File]::ReadAllText("$repo/src/FluentCode/$($group.File)")
+    $methods = foreach ($name in $group.Names) {
+        $matches = [regex]::Matches($source, "(?ms)^    private [^\r\n]*\b$name\(.*?^    \}\r?$")
+        if ($matches.Count -ne 1) { throw "Missing/ambiguous native lifetime method: $name" }
+        $matches[0].Value
+    }
+    $lifetimeMembers += "$($group.Class) {`n" + ($methods -join "`n") + "`n}"
+}
+$lifetimeSource = Join-Path $EvidenceRoot 'NativeLifetimeMembers.cs'
+"using System; using System.Runtime.InteropServices; using Microsoft.UI.Xaml; using Microsoft.UI.Xaml.Controls; using Microsoft.UI.Xaml.Media;`n" +
+    ($lifetimeMembers -join "`n") | Set-Content -Encoding UTF8 $lifetimeSource
+$sources += @($lifetimeSource, "$PSScriptRoot/NativeLifetime.TestHost.cs")
 $dll=Join-Path $EvidenceRoot 'BrowserEngineTests.dll';$rsp=Join-Path $EvidenceRoot 'compile.rsp'
 $refs=@(Get-ChildItem "$($pack.FullName)/ref/net10.0/*.dll"|ForEach-Object FullName)
 $args2=@('/nologo','/target:exe','/langversion:latest','/nullable:enable','/warnaserror+',('/out:"'+$dll+'"'))

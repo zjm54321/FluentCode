@@ -99,6 +99,14 @@ public sealed class OpenCodeConversationView : StackPanel
     private long _queuedWindowGeneration;
     private bool _updatingWindow;
     private bool _userScrolling;
+    private bool _inactive;
+    internal const int ScrollingRealizationBudget = 5;
+    private int _scrollRealizationRemaining = ScrollingRealizationBudget;
+    internal Dictionary<string, double> CaptureMeasuredHeights() => _window.CaptureHeights();
+    internal void RestoreMeasuredHeights(IReadOnlyDictionary<string, double>? heights) => _window.RestoreHeights(heights);
+    // Native cards can own WebView2/MediaPlayer surfaces. Dispose them on switch rather than pool them.
+    internal bool CanRetainVisualTree => !_entries.Any(entry =>
+        (entry.RawSnapshot ?? entry.Snapshot)?.Content?.Any(part => part.Type == OpenCodePartTypes.Tool && part.Name == "native_ui") == true);
     private double? _requestedOffset;
     private double _observedViewportOffset = double.NaN;
     private long _windowGeneration;
@@ -233,12 +241,14 @@ public sealed class OpenCodeConversationView : StackPanel
 
     private void ConnectViewport()
     {
+        if (_inactive) return;
         for (DependencyObject? node = VisualTreeHelper.GetParent(this); node is not null; node = VisualTreeHelper.GetParent(node))
             if (node is ScrollView scroll) { ConnectViewport(scroll); break; }
     }
 
     private void ConnectViewport(ScrollView viewport)
     {
+        if (_inactive) return;
         if (ReferenceEquals(_viewport, viewport)) return;
         DisconnectViewport();
         _viewport = viewport;
@@ -266,6 +276,32 @@ public sealed class OpenCodeConversationView : StackPanel
         _userScrolling = false;
         _windowGeneration++;
         _windowQueued = false;
+    }
+
+    internal void DetachViewport()
+    {
+        _inactive = true;
+        DisconnectViewport();
+        _scrollOwnerCurrent = null;
+        _requestedOffset = null;
+        _animateNextScroll = _animatingScroll = _animateJump = false;
+        OpenCodeWorkingClock.Shared.LeaveSeconds(UpdateRetryStatus);
+        OpenCodeToolDetailPopup.CloseForSubtree(this);
+        HideContextFlyouts(this);
+    }
+
+    private static void HideContextFlyouts(DependencyObject node)
+    {
+        if (node is UIElement element) element.ContextFlyout?.Hide();
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            HideContextFlyouts(VisualTreeHelper.GetChild(node, i));
+    }
+
+    internal void ActivateViewport(ScrollView viewport)
+    {
+        _inactive = false;
+        ConnectViewport(viewport);
+        JoinRetryClock();
     }
 
     private void WindowPointerInput(object sender, PointerRoutedEventArgs e) { _readerIntentVersion++; CaptureInteractionAnchor(); }
@@ -300,7 +336,7 @@ public sealed class OpenCodeConversationView : StackPanel
         // Native controller drags do not route pointer input through the viewport.
         if (sender.State is ScrollingInteractionState.Interaction or ScrollingInteractionState.Inertia)
         {
-            if (!_userScrolling) { _readerIntentVersion++; CaptureInteractionAnchor(); }
+            if (!_userScrolling) { _scrollRealizationRemaining = ScrollingRealizationBudget; _readerIntentVersion++; CaptureInteractionAnchor(); }
             _userScrolling = true;
         }
         WindowViewportChanged();
@@ -328,6 +364,7 @@ public sealed class OpenCodeConversationView : StackPanel
         }
         else if (moved && !_updatingWindow && !_idleContentChanging)
         {
+            if (intermediate && !_userScrolling) _scrollRealizationRemaining = ScrollingRealizationBudget;
             _userScrolling = intermediate;
             _requestedOffset = null;
             _scrollOwnerCurrent = null; // A new user viewport supersedes any queued page scroll intent.
@@ -358,18 +395,26 @@ public sealed class OpenCodeConversationView : StackPanel
     // The page supplies its page/session fences; ClearMessages also invalidates queued callbacks.
     internal void FollowToBottom(ScrollView viewport, Func<bool> ownerCurrent, bool animated = false)
     {
+        PrepareFollowToBottom(viewport, ownerCurrent, animated);
+        QueueWindowUpdate();
+    }
+
+    // Establish intent before ApplyMessagesCore selects/creates ANY rows, not after its first layout.
+    internal void PrepareFollowToBottom(ScrollView viewport, Func<bool> ownerCurrent, bool animated = false)
+    {
         ConnectViewport(viewport);
         if (_animatingScroll && !animated) CaptureInteractionAnchor();
         _scrollOwnerCurrent = ownerCurrent;
         _followingBottom = true;
         _userScrolling = false;
         _animateNextScroll = animated;
-        QueueWindowUpdate();
+        _readAnchor = null;
+        _requestedOffset = null;
     }
 
     private void QueueWindowUpdate()
     {
-        if (_windowQueued || _updatingWindow || _viewport is null || !IsLoaded) return;
+        if (_inactive || _windowQueued || _updatingWindow || _viewport is null || !IsLoaded) return;
         _windowQueued = true;
         _queuedWindowGeneration = _windowGeneration;
         if (_windowFrameSubscribed) return;
@@ -388,6 +433,7 @@ public sealed class OpenCodeConversationView : StackPanel
     {
         var run = _windowQueued && _queuedWindowGeneration == _windowGeneration;
         CancelWindowFrame();
+        _scrollRealizationRemaining = ScrollingRealizationBudget;
         if (run) UpdateWindow();
     }
 
@@ -402,11 +448,13 @@ public sealed class OpenCodeConversationView : StackPanel
 
     private void UpdateWindow(bool measureAnchor = true)
     {
-        if (_updatingWindow || _viewport is not { } viewport || !IsLoaded) return;
+        if (_inactive || _updatingWindow || _viewport is not { } viewport || !IsLoaded) return;
         if (_scrollOwnerCurrent is { } current && !current()) return;
         UpdateWindowCount++;
         _updatingWindow = true;
         var changed = false;
+        var pendingRealization = false;
+        var deferredLayout = false;
         try
         {
             if (_readAnchor is null) _readAnchor = _window.Capture(WindowOffset());
@@ -424,6 +472,25 @@ public sealed class OpenCodeConversationView : StackPanel
                 if (old.Realized == realize || old.Snapshot is null) continue;
                 changed = true;
                 replacements.Add((i, realize));
+            }
+            if (_userScrolling)
+            {
+                // Visible rows first, then the nearest buffer rows. Removal is cheap and unbounded.
+                var scrollingOffset = WindowOffset();
+                var middle = scrollingOffset + viewport.ViewportHeight / 2;
+                var tops = new Dictionary<int, double>();
+                var top = range.Before;
+                for (var i = range.Start; i < range.End; i++)
+                {
+                    tops[i] = Math.Abs(top + _window.Height(_entries[i].Key) / 2 - middle);
+                    top += _window.Height(_entries[i].Key);
+                }
+                var additions = replacements.Where(item => item.Realize)
+                    .OrderBy(item => tops.GetValueOrDefault(item.Index, double.MaxValue)).ToList();
+                pendingRealization = additions.Count > _scrollRealizationRemaining;
+                var allowed = additions.Take(_scrollRealizationRemaining).Select(item => item.Index).ToHashSet();
+                _scrollRealizationRemaining -= allowed.Count;
+                replacements.RemoveAll(item => item.Realize && !allowed.Contains(item.Index));
             }
             if (replacements.Count > 0)
             {
@@ -447,8 +514,9 @@ public sealed class OpenCodeConversationView : StackPanel
             }
             // A settled frame already supplies actual heights. Only realization or an unmeasured
             // retained-anchor/bottom correction needs a synchronous layout; never force it during inertia.
-            if (_entries.Count > 0 && (replacements.Count > 0 || (measureAnchor && !_userScrolling && _idleLayoutVersion != RenderVersion
-                && (_followingBottom || _readAnchor is not null))) && !ForceWindowLayout(viewport)) return;
+            if (!_userScrolling && _entries.Count > 0 && (replacements.Count > 0 || (measureAnchor && _idleLayoutVersion != RenderVersion
+                && (_followingBottom || _readAnchor is not null))) && !ForceWindowLayout(viewport))
+            { deferredLayout = true; return; }
             // Realization, deferred Markdown and tool expansion can change heights in this
             // very layout pass. Accept them BEFORE restoring the anchor, not next frame.
             if (MeasureRealizedRows())
@@ -457,7 +525,10 @@ public sealed class OpenCodeConversationView : StackPanel
                 ChangeIdleContent(AlignWindow);
                 // New realized rows can replace estimated spacer heights. Their new extent must
                 // be committed before clamping an anchor; unchanged realized sets need no second pass.
-                if (replacements.Count > 0 && !ForceWindowLayout(viewport)) return;
+                // A switch's first native pass already measured the bottom rows. Settle its offset
+                // now; updated spacers use the next natural pass instead of delaying the first paint.
+                if (!_userScrolling && replacements.Count > 0 && _switchLayoutBudget != 0 && !ForceWindowLayout(viewport))
+                { deferredLayout = true; return; }
             }
             // Realize at the live logical position during a pan, but let native input own
             // the offset until its final ViewChanged. Do not retain a pre-pan anchor for
@@ -477,21 +548,26 @@ public sealed class OpenCodeConversationView : StackPanel
         finally
         {
             _updatingWindow = false;
+            if (deferredLayout) QueueWindowUpdate();
             if (_switchLayoutEnding && !changed && _idleLayoutVersion == RenderVersion)
             {
                 _switchLayoutBudget = -1;
                 _switchLayoutEnding = false;
             }
         }
-        if (changed) QueueWindowUpdate();
+        if (changed || pendingRealization) QueueWindowUpdate();
     }
 
     private bool MeasureRealizedRows()
     {
         var changed = false;
         foreach (var entry in _realizedEntries)
+        {
+            // A newly attached visual has not been measured yet; do not replace a retained height with zero.
+            if (entry.Element.Visibility != Visibility.Collapsed && entry.Element.ActualHeight <= 0) continue;
             changed |= _window.Measure(entry.Key,
                 entry.Element.Visibility == Visibility.Collapsed ? 0 : entry.Element.ActualHeight + entry.Element.Margin.Top + entry.Element.Margin.Bottom);
+        }
         return changed;
     }
 
@@ -502,11 +578,12 @@ public sealed class OpenCodeConversationView : StackPanel
 
     private bool ForceWindowLayout(ScrollView viewport)
     {
+        if (_userScrolling) return false;
         if (_switchLayoutBudget == 0)
         {
-            // The next native frame commits spacer extents before restoring the same reader anchor.
-            QueueWindowUpdate();
-            return false;
+            // The switch already measured once. Subsequent frames use WinUI's natural
+            // measurement pass; continue anchor settling without another forced layout.
+            return true;
         }
         if (_switchLayoutBudget > 0) _switchLayoutBudget--;
         UpdateLayoutCount++;
@@ -1067,7 +1144,7 @@ public sealed class OpenCodeConversationView : StackPanel
 
     private void JoinRetryClock()
     {
-        if (_retryDeadline is null || !IsLoaded) return;
+        if (_inactive || _retryDeadline is null || !IsLoaded) return;
         OpenCodeWorkingClockComposition.EnsureInitialized();
         OpenCodeWorkingClock.Shared.JoinSeconds(UpdateRetryStatus);
     }

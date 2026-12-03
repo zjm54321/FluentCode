@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -168,23 +169,34 @@ internal sealed class OpenCodeWorkingIndicator : IOpenCodeWorkingClockSubscriber
 
     private bool AncestorsVisible()
     {
-        for (DependencyObject? node = _label; node is not null; node = VisualTreeHelper.GetParent(node))
-            if (node is UIElement { Visibility: Visibility.Collapsed }) return false;
-        return true;
+        if (!_label.IsLoaded) return false;
+        try
+        {
+            for (DependencyObject? node = _label; node is not null; node = VisualTreeHelper.GetParent(node))
+                if (node is UIElement { Visibility: Visibility.Collapsed }) return false;
+            return true;
+        }
+        catch (COMException) { return false; } // Native tree detached during Loaded/Unloaded.
     }
 
     private void WatchVisibility()
     {
         UnwatchVisibility();
-        for (DependencyObject? node = _label; node is not null; node = VisualTreeHelper.GetParent(node))
-            if (node is UIElement element)
-                _visibilityWatches.Add((element, element.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => Update())));
+        if (!_label.IsLoaded) return;
+        try
+        {
+            for (DependencyObject? node = _label; node is not null; node = VisualTreeHelper.GetParent(node))
+                if (node is UIElement element)
+                    _visibilityWatches.Add((element, element.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => Update())));
+        }
+        catch (COMException) { UnwatchVisibility(); }
     }
 
     private void UnwatchVisibility()
     {
         foreach (var (element, token) in _visibilityWatches)
-            element.UnregisterPropertyChangedCallback(UIElement.VisibilityProperty, token);
+            try { element.UnregisterPropertyChangedCallback(UIElement.VisibilityProperty, token); }
+            catch (COMException) { /* The native ancestor has already gone away. */ }
         _visibilityWatches.Clear();
     }
 

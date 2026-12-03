@@ -251,6 +251,7 @@ namespace FluentCode.Pages
         }
         private void RaiseSessionTracked(string id, OpenCodeSessionTrackReason reason) => Tracked.Add(id);
         private void ScrollToBottom(bool animated) => BottomScrolls++;
+        private bool IsScrolledToBottom() => MessageScroll.ScrollableHeight - MessageScroll.VerticalOffset <= 48;
         private void ShowMessage(InfoBarSeverity severity, string title, string detail) => MessageCount++;
         private void RaiseNavigationHandled(OpenCodeNavigationStatus status, string detail, NotificationNavigationTarget? target)
             => NavigationStatuses.Add(status);

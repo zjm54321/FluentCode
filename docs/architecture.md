@@ -98,7 +98,7 @@ FluentCode 严格遵循最小权限与隔离存储原则：
 
   | 事件 | 含义 | 字段 |
   |---|---|---|
-  | `open` | 一次打开会话，到第一帧显示出消息为止 | `kind`（`cold` 从服务端取，`warm`/`tail` 从内存取）、`tag`、`tabs`（标签数）、`kept` 和 `kept_mib`（内存里保留的会话窗口数和估算大小）、`msgs`、`apply_ms`、`frame_ms`（从点击到第一帧）；`cold` 另有下面的请求字段 |
+  | `open` | 一次打开会话，到第一帧显示出消息为止 | `kind`（`cold` 从服务端取，`warm`/`tail` 从内存取）、`tag`、`tabs`（标签数）、`kept` 和 `kept_mib`（内存里保留的会话窗口数和估算大小）、`msgs`、`apply_ms`、`frame_ms`（从点击到第一帧）；`cold` 另有下面的请求字段；行末追加 `view=hit\|miss`（是否复用了会话视觉树，原字段不变） |
   | `reconcile` | 从内存显示之后的那次服务端核对 | `result`（`connected` 接上了，`replaced` 接不上、整段替换）、`tag`、请求字段、`apply_ms` |
   | `grow` / `older` | 第一帧之后补取的更早一页 / 向上滚动取的更早一页 | `tag`、请求字段、`apply_ms` |
   | `prefetch` / `bg-refresh` | 为没有显示的标签预取 / 不在屏幕上的会话运行结束后再读一次 | `tag`、请求字段 |
@@ -191,6 +191,9 @@ WinUI 3 应用具有严格的线程亲和性（Thread Affinity）：
 目标是点击会话后立即看到它最新的消息。相关代码：`Pages/OpenCodePage.MessageBinding.cs`（保留）、`OpenCodePage.MessagePagination.cs`（接收与分页）、`OpenCodePage.MessagePrefetch.cs`（预取）、`Services/OpenCode/OpenCodeMessageWindowConnection.cs`（能否接上的规则）。
 
 - **保留哪些**：每个有标签的会话，加上最近显示过的另外三个会话，各保留一个消息窗口（已加载的更早消息 + 最新一页 + 分页游标状态）。只在内存里，不写磁盘；连接来源变化时全部丢弃。有未提交回退（staged revert）的会话和正在发送过程中的会话不保留。
+- **先确定底部，再选择行**：首次打开、尾部打开与返回会话在应用数据前设置跟随底部，第一轮只创建底部范围的行；数据窗口同时保留已测行高，恢复行高后才选择范围。接得上的预览核对不抢走用户已经向上滚动的阅读位置。惯性滚动期间不调用 `UpdateLayout`，每帧最多创建 5 行（可见范围优先），停下后完整实现所需范围，并沿用消息键阅读锚点。
+- **会话视觉树 LRU**（`Pages/OpenCodePage.ConversationViews.cs`）：保留唯一 `MessageScroll` / `MessageHost`，最多一个活动视图加四个非活动视图。非活动视图仍在同一宿主中，但折叠、清空自动化 ID、断开视口与 Rendering 回调、关闭工具详情和上下文菜单、离开重试时钟；working 指示器监听祖先折叠停止。仅活动视图有 `OpenCodeMessageList`，所有页回调检查活动视图身份。命中同一绑定和同一数据窗口时不清空、不全量应用，直接在最新行显示；后台核对仍走原差量路径和回执门禁。标签关闭、来源失效、数据窗口驱逐或页面卸载清理缓存并移出宿主；卸载保留原活动视图的数据但断开视口，供页面重载恢复。
+- **原生内容安全**：包含 `native_ui` 工具的整个会话不缓存视觉树，切换时释放卡片的 WebView2 / MediaPlayer / 原生运行时，只保留数据与行高。普通 Markdown 使用原生文本/图像；Mermaid 通过临时隔离渲染器生成图像，没有驻留 WebView。会话浏览器在独立浏览器宿主中，切换时关闭其输入并移回隐藏宿主；移动前按集合成员关系及逻辑/视觉父级脱离旧宿主，已关闭页面不再移动，页同步禁止重入。
 - **上限**（单位是 `OpenCodeConversationView.EstimateMessageBytes` 的估算值）：
 
   | 项目 | 上限 | 超出时 |

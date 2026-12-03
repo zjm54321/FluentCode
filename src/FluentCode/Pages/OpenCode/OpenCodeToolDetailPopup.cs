@@ -389,6 +389,16 @@ internal sealed class OpenCodeToolDetailPopup
     }
 
     /// <summary>关闭预览或大视图（大视图关闭后把焦点还给打开前的元素）。</summary>
+    internal static void CloseForSubtree(DependencyObject subtree)
+    {
+        try
+        {
+            for (DependencyObject? node = RetainedAnchor; node is not null; node = VisualTreeHelper.GetParent(node))
+                if (ReferenceEquals(node, subtree)) { _shared?.Close(); return; }
+        }
+        catch (System.Runtime.InteropServices.COMException) { _shared?.Close(); }
+    }
+
     internal void Close()
     {
         _hoverTimer?.Stop();

@@ -27,6 +27,7 @@ public sealed partial class OpenCodePage
         internal OpenCodeSessionOpenRequest? OpenRequest;
         internal int OpenMessages;
         internal double OpenApplyMs;
+        internal bool ViewHit;
     }
 
     private SessionSwitchPerformance? _sessionSwitchPerformance;
@@ -80,7 +81,7 @@ public sealed partial class OpenCodePage
         WriteSessionSwitchPerformance(sample, "prelude");
     }
 
-    private void RecordRetainedSwitchApply(long started, int messages, OpenCodeSessionOpenKept kept, bool tail)
+    private void RecordRetainedSwitchApply(long started, int messages, OpenCodeSessionOpenKept kept, bool tail, bool viewHit = false)
     {
         if (_sessionSwitchPerformance is not { } sample || !IsCurrentSwitchPerformance(sample)) return;
         sample.RetainedMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
@@ -90,6 +91,7 @@ public sealed partial class OpenCodePage
         sample.OpenKept = kept;
         sample.OpenMessages = messages;
         sample.OpenApplyMs = sample.RetainedMs;
+        sample.ViewHit = viewHit;
     }
 
     /// <summary>
@@ -143,7 +145,7 @@ public sealed partial class OpenCodePage
                 WriteSessionSwitchPerformance(sample, "first-frame");
                 if (sample.OpenKind is { } kind)
                     OpenCodeSessionOpenLog.Shared.WriteOpen(kind, sample.OpenSessionId, sample.OpenKept, sample.OpenRequest,
-                        sample.OpenMessages, sample.OpenApplyMs, sample.FirstFrameMs);
+                        sample.OpenMessages, sample.OpenApplyMs, sample.FirstFrameMs, sample.ViewHit);
             }
             sample.Frame.TrySetResult(true);
         }
