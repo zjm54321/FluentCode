@@ -6,15 +6,16 @@ The prepared Windows x64 runtime redistributes these components:
   its distribution includes separately licensed components. The complete upstream
   license and bundled-component notices are in `licenses/Node-LICENSE.txt`, and
   the upstream readme is in `licenses/Node-README.md`.
-- **Lighthouse 13.6.0**, Copyright Google LLC and Lighthouse contributors,
+- **Lighthouse 13.7.0**, Copyright Google LLC and Lighthouse contributors,
   licensed under Apache-2.0. Its complete license is retained at
   `node_modules/lighthouse/LICENSE`.
 - Lighthouse's locked production dependencies. `third-party-packages.json`
   records each installed package's exact name, version, license declaration,
   repository, npm integrity and top-level license/notice file paths. Their full
   original npm payloads, including nested notices, remain under `node_modules/`.
-  Optional native parser bindings for other OS/CPU targets remain in the lock but
-  are not installed by npm or redistributed in this Windows x64 runtime.
+  This Lighthouse dependency graph no longer includes the previous optional
+  native parser bindings. If future dependencies add platform-specific optional
+  bindings, retain all platforms in the lock and redistribute only applicable ones.
 
 Do not trim `node_modules` or remove package metadata, licenses, notices,
 localization, gatherer scripts, report assets or dependency data files when
@@ -27,5 +28,5 @@ Chromium. Their presence does not select an automation framework for FluentCode;
 the sidecar uses the application's existing CDP/tunnel callbacks.
 
 Sources: <https://nodejs.org/dist/v26.13.0/> and
-<https://registry.npmjs.org/lighthouse/13.6.0>. Hash pins and the complete resolved
+<https://registry.npmjs.org/lighthouse/13.7.0>. Hash pins and the complete resolved
 dependency graph are tracked in `runtime-versions.json` and `package-lock.json`.
