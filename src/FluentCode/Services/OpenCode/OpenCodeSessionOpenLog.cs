@@ -127,9 +127,9 @@ internal sealed class OpenCodeSessionOpenLog
     }
 
     internal void WriteOpen(OpenCodeSessionOpenKind kind, string? sessionId, OpenCodeSessionOpenKept kept,
-        OpenCodeSessionOpenRequest? request, int messages, double applyMs, double frameMs)
+        OpenCodeSessionOpenRequest? request, int messages, double applyMs, double frameMs, bool viewHit = false)
     {
-        if (Enabled) Write(FormatOpen(kind, Tag(sessionId), kept, request, messages, applyMs, frameMs));
+        if (Enabled) Write(FormatOpen(kind, Tag(sessionId), kept, request, messages, applyMs, frameMs, viewHit));
     }
 
     internal void WriteReconcile(bool connected, string? sessionId, OpenCodeSessionOpenRequest request, double applyMs)
@@ -175,7 +175,7 @@ internal sealed class OpenCodeSessionOpenLog
     }
 
     internal static string FormatOpen(OpenCodeSessionOpenKind kind, string tag, OpenCodeSessionOpenKept kept,
-        OpenCodeSessionOpenRequest? request, int messages, double applyMs, double frameMs)
+        OpenCodeSessionOpenRequest? request, int messages, double applyMs, double frameMs, bool viewHit = false)
     {
         var line = new StringBuilder("open kind=").Append(kind switch
         {
@@ -192,6 +192,7 @@ internal sealed class OpenCodeSessionOpenLog
         if (kind == OpenCodeSessionOpenKind.Cold && request is { } read) AppendRequest(line, read, messages: false);
         AppendMs(line, "apply_ms", applyMs);
         AppendMs(line, "frame_ms", frameMs);
+        line.Append(" view=").Append(viewHit ? "hit" : "miss");
         return line.ToString();
     }
 

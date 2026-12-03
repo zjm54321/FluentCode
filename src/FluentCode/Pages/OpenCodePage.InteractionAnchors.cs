@@ -12,7 +12,6 @@ public sealed partial class OpenCodePage
     private void InitializeInteractionAnchors()
     {
         _interactionsView.AnchorResolver = (messageId, partId) => _conversationView.FindQuestionAnchor(messageId, partId);
-        _conversationView.QuestionAnchorsChanged += OnQuestionAnchorsChanged;
     }
 
     private void OnQuestionAnchorsChanged(object? sender, EventArgs e)

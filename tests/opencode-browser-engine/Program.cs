@@ -245,7 +245,9 @@ internal static class Program
             && !hide.Contains("Dispose") && !hide.Contains("Remove("), "BQ5 overlay close hides the surface without removing or disposing browser pages");
         Check(composition.Contains("source.RevocationToken.Register") && composition.Contains("ReferenceEquals(_browserSource, source)"), "source revocation cleanup fenced against replacement");
         Check(composition.Contains("ReferenceEquals(args.Source, _browserSource)"), "old-source tab retirement cannot dispose replacement engine");
-        Check(composition.Contains("BrowserPageRequested += ShowBrowserPageFromTimeline;") && composition.Contains("workspace.Show(page)"), "timeline browser page route");
+        var views = File.ReadAllText(Path.Combine(args[0], "src/FluentCode/Pages/OpenCodePage.ConversationViews.cs"));
+        Check(views.Contains("view.BrowserPageRequested +=") && views.Contains("if (Current()) ShowBrowserPageFromTimeline(parent, tab);")
+            && composition.Contains("workspace.Show(page)"), "timeline browser page route fences inactive pooled views");
         Check(composition.Contains("IsSameMessageBinding(binding.SessionId, binding.Directory)") && composition.Contains("ContainsRenderedMessage(parentMessageId)"), "timeline route keeps rendered-message/session ownership");
         Console.WriteLine("PASS " + _checks + " browser engine assertions (no WebView/runtime/desktop)");
     }

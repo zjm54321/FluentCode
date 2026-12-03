@@ -23,6 +23,7 @@ public sealed partial class OpenCodePage
     private readonly Grid _browserShownHost = new();
     private string? _browserSelectedSession;
     private bool _browserInitialized;
+    private bool _syncingBrowserSession;
     private OpenCodeBrowserOverlay? _browserOverlay;
     private OpenCodeBrowserWorkspace? _browserOverlayWorkspace;
     private OpenCodePageSource? _browserSource;
@@ -75,7 +76,6 @@ public sealed partial class OpenCodePage
             if (ReferenceEquals(BrowserPeerManager?.GetPeer(peer.SessionId), peer)
                 && _browserWorkspaces.TryGetValue(peer.SessionId, out var workspace)) workspace.NotifyAvailabilityChanged();
         };
-        _conversationView.BrowserPageRequested += ShowBrowserPageFromTimeline;
         _browserOverlay = new OpenCodeBrowserOverlay(_browserShownHost);
         _browserOverlay.SettingsRequested += (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty);
         InitializeBrowserSelection(_browserOverlay);
@@ -117,12 +117,19 @@ public sealed partial class OpenCodePage
     }
     private void SyncBrowserSession()
     {
-        SyncBrowserSource();
-        _browserSelectedSession = _selectedSessionId;
-        EnsureBrowserPeers();
-        foreach (var workspace in _browserWorkspaces.Values) if (workspace.SessionId != _browserSelectedSession) workspace.HideOverlay();
-        UpdateBrowserOverlay(_browserSelectedSession is not null && _browserWorkspaces.TryGetValue(_browserSelectedSession, out var current) ? current : null);
-        RefreshBrowserPanel();
+        if (_syncingBrowserSession || !_pageActive || _pageReleased) return;
+        _syncingBrowserSession = true;
+        try
+        {
+            SyncBrowserSource();
+            _browserSelectedSession = _selectedSessionId;
+            EnsureBrowserPeers();
+            foreach (var workspace in _browserWorkspaces.Values.ToArray())
+                if (workspace.SessionId != _browserSelectedSession) workspace.HideOverlay();
+            UpdateBrowserOverlay(_browserSelectedSession is not null && _browserWorkspaces.TryGetValue(_browserSelectedSession, out var current) ? current : null);
+            RefreshBrowserPanel();
+        }
+        finally { _syncingBrowserSession = false; }
     }
     private void SyncBrowserSource()
     {

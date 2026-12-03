@@ -82,7 +82,7 @@ public sealed partial class OpenCodePage : Page
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(12);
 
-    private readonly OpenCodeConversationView _conversationView = new();
+    private OpenCodeConversationView _conversationView = null!;
     private readonly Dictionary<string, OpenCodeSessionInfo> _sessionItems = new(StringComparer.Ordinal);
     private readonly List<string> _pendingAckIds = new();
     private readonly OpenCodeInteractionsView _interactionsView = new();
@@ -170,7 +170,7 @@ public sealed partial class OpenCodePage : Page
         InitializeNoticeDismissal();
         InitializeNotices();
 
-        _conversationView.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _conversationView = CreateConversationView();
         AutomationProperties.SetAutomationId(_conversationView, "OpenCodeMessageList");
         AutomationProperties.SetName(_conversationView, "消息时间线");
         MessageHost.Children.Add(_conversationView);
@@ -357,6 +357,8 @@ public sealed partial class OpenCodePage : Page
         DetachConversationEvents();
         // The paused page's image lease is dead (page CTS cancelled); the resume refresh rebinds it.
         ResetConversationImages();
+        ClearRetainedConversationViews();
+        _conversationView.DetachViewport();
         ClearAgentSelector();
         _sessionRecoveryPanel.HideConfirm();
         _mutationEpoch++;
@@ -578,6 +580,7 @@ public sealed partial class OpenCodePage : Page
         ResetHomeSource();
         StopEventSync();
         _sourceGeneration++;
+        ClearRetainedConversationViews();
         ClearSessionReturnContext();
         _pageGeneration++;
         _source = null;
@@ -1104,7 +1107,7 @@ public sealed partial class OpenCodePage : Page
             // valid history read. Every event in that replacement reducer is newer than its reset.
             var mergeVersion = ReferenceEquals(eventReducer, _eventReducer) ? eventVersion : 0;
             orderedMessages = _eventReducer?.MergeSnapshot(orderedMessages, mergeVersion) ?? orderedMessages;
-            ApplyRefreshedMessages(orderedMessages, response.Cursor?.Next, explicitRefresh);
+            ApplyRefreshedMessages(orderedMessages, response.Cursor?.Next, explicitRefresh, followBottom, forceFollow);
             if (!OwnsMessageRefresh(refreshOwner) || !IsCurrentMessageHistoryRead(historyRead)) return;
             // Kept rows were shown at the bottom when the switch began; a reader who has moved since is left there.
             if (_messageRefreshReconciled == true && !forceFollow && !atBottom && !_conversationView.IsFollowingBottom) followBottom = false;

@@ -21,6 +21,7 @@ internal static partial class Program
     private static async Task Main(string[] args)
     {
         PopupRowDetails(args[0]);
+        ConversationPoolContracts(args[0]);
         ReasoningStatusLifecycle();
         CompactionSummaryRow();
         SubagentCompletionNotices();

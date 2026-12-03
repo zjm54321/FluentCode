@@ -79,6 +79,10 @@ namespace FluentCode.Pages.OpenCode
     internal sealed record OpenCodeIdleCompletion(string MessageId, double Watermark, string Outcome, long RenderVersion);
     internal sealed class OpenCodeConversationView : Microsoft.UI.Xaml.Element
     {
+        internal Dictionary<string, double> CaptureMeasuredHeights() => new();
+        internal void RestoreMeasuredHeights(IReadOnlyDictionary<string, double>? heights) { }
+        internal void PrepareFollowToBottom(Microsoft.UI.Xaml.Controls.ScrollView viewport, Func<bool> owns, bool animated = false) { }
+        internal void RefreshViewport(Microsoft.UI.Xaml.Controls.ScrollView viewport) { }
         internal void PreserveReadingAnchor(Microsoft.UI.Xaml.Controls.ScrollView viewport, Func<bool> ownerCurrent) { }
         internal bool IsFollowingBottom => false;
         internal long RenderVersion { get; private set; }
@@ -167,8 +171,9 @@ namespace FluentCode.Pages
         private void UpdateEmptyState() { }
         private void UpdateComposerButtons() { }
         private void BindComposer() { } // Native composer binding is outside this acknowledgement fixture.
-        private void RecordRetainedSwitchApply(long started, int messages, OpenCodeSessionOpenKept kept, bool tail) { } // Native switch timing is outside this acknowledgement fixture.
+        private void RecordRetainedSwitchApply(long started, int messages, OpenCodeSessionOpenKept kept, bool tail, bool viewHit = false) { } // Native switch timing is outside this acknowledgement fixture.
         private void ScrollToBottom(bool animated) { }
+        private bool IsScrolledToBottom() => MessageScroll.ScrollableHeight - MessageScroll.VerticalOffset <= 48;
         private void RecordRestSwitchApply(long started) { }
         private void CancelSessionOperations() { _sessionCts?.Cancel(); _sessionCts = null; }
         internal object Diagnostics => (_isRefreshing, _refreshQueued, _refreshQueuedInitial, _refreshQueuedForceFollow,

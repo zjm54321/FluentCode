@@ -13,8 +13,6 @@ public sealed partial class OpenCodePage
     // The menu only supplies the gesture.
     private void InitializeTranscriptMenu()
     {
-        _conversationView.RollbackContext = TranscriptRollbackContext;
-        _conversationView.RollbackRequested += (_, request) => RequestTranscriptRollback(request.Undo, request.MessageId);
         InitializeRevertBar();
     }
 

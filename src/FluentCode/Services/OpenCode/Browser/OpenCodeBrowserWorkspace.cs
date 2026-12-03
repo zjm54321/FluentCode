@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 
 namespace FluentCode.Services.OpenCode.Browser;
 
@@ -130,7 +131,8 @@ public sealed class OpenCodeBrowserWorkspace : IOpenCodeBrowserWorkspace, IDispo
     public OpenCodeBrowserPage? Find(string id) => _pages.Find(p => p.Id == id);
     public void Show(IOpenCodeBrowserPage page)
     {
-        if (page is not OpenCodeBrowserPage owned || !_pages.Contains(owned)) throw new OpenCodeBrowserException("not_found", "页面不属于此会话");
+        _ui.VerifyAccess();
+        if (_disposed || page is not OpenCodeBrowserPage owned || owned.Closed || !_pages.Contains(owned)) throw new OpenCodeBrowserException("not_found", "页面不属于此会话");
         HideOverlay(); Shown = owned; FocusedTabId = owned.Id;
         Move(owned.Surface, _shownHost); _pages.Remove(owned); _pages.Insert(0, owned);
         owned.SetInputEnabled(true);
@@ -144,21 +146,33 @@ public sealed class OpenCodeBrowserWorkspace : IOpenCodeBrowserWorkspace, IDispo
     }
     public void HideOverlay()
     {
+        _ui.VerifyAccess();
         if (Shown is not OpenCodeBrowserPage page) return;
-        Move(page.Surface, _hiddenHost); page.SetInputEnabled(false); Shown = null; OverlayChanged?.Invoke(this, EventArgs.Empty);
+        Shown = null; // Reentrant overlay callbacks must not move the same page twice.
+        page.SetInputEnabled(false);
+        if (!_disposed && !page.Closed) Move(page.Surface, _hiddenHost);
+        OverlayChanged?.Invoke(this, EventArgs.Empty);
         PagesChanged?.Invoke(this, EventArgs.Empty);
     }
     private static void Move(Grid surface, Grid to)
     {
-        if (ReferenceEquals(surface.Parent, to)) return;
-        (surface.Parent as Panel)?.Children.Remove(surface); to.Children.Add(surface);
+        if (to.Children.Contains(surface)) return;
+        var logical = surface.Parent as Panel;
+        var visual = VisualTreeHelper.GetParent(surface) as Panel;
+        logical?.Children.Remove(surface);
+        if (!ReferenceEquals(logical, visual)) visual?.Children.Remove(surface);
+        if (!to.Children.Contains(surface)) to.Children.Add(surface);
     }
     private void Remove(OpenCodeBrowserPage page)
     {
         if (!_pages.Contains(page)) return;
         if (ReferenceEquals(Shown, page)) HideOverlay();
         _pages.Remove(page); if (FocusedTabId == page.Id) FocusedTabId = null;
-        page.DisposePage(); (page.Surface.Parent as Panel)?.Children.Remove(page.Surface);
+        var logical = page.Surface.Parent as Panel;
+        var visual = VisualTreeHelper.GetParent(page.Surface) as Panel;
+        logical?.Children.Remove(page.Surface);
+        if (!ReferenceEquals(logical, visual)) visual?.Children.Remove(page.Surface);
+        page.DisposePage();
         _retiring.RemoveAll(task => task.IsCompletedSuccessfully); _retiring.Add(page.Disposal);
         PagesChanged?.Invoke(this, EventArgs.Empty);
     }

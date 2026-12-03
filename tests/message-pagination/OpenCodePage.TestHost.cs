@@ -99,6 +99,11 @@ namespace FluentCode.Pages
     /// <summary>记录每次 ApplyMessages 的应用快照（不渲染）：测试据此断言应用顺序、去重与内容更新。</summary>
     public sealed partial class OpenCodeConversationView
     {
+        internal Dictionary<string, double> CaptureMeasuredHeights() => new();
+        internal void RestoreMeasuredHeights(IReadOnlyDictionary<string, double>? heights) { }
+        internal void RefreshViewport(ScrollView viewport) { }
+        internal void PrepareFollowToBottom(ScrollView viewport, Func<bool> owns, bool animated = false)
+        { if (owns()) IsFollowingBottom = true; }
         internal int Anchors;
         internal bool IsFollowingBottom { get; set; }
         public void PreserveReadingAnchor(Microsoft.UI.Xaml.Controls.ScrollView viewport, Func<bool> ownerCurrent) => Anchors++;

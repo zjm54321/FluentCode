@@ -461,7 +461,8 @@ public sealed partial class OpenCodePage
     /// 不触碰执行状态、等待文本与通知；滚动跟随由刷新路径既有逻辑处理。
     /// </summary>
     /// <param name="explicitRefresh">true = 用户显式“刷新消息”：可重建正常结束/异常停止的链（提示中的恢复路径）。</param>
-    private void ApplyRefreshedMessages(List<OpenCodeMessage> latestAsc, string? nextCursor, bool explicitRefresh)
+    private void ApplyRefreshedMessages(List<OpenCodeMessage> latestAsc, string? nextCursor, bool explicitRefresh,
+        bool followBottom = false, bool forceFollow = false)
     {
         var preview = _messageWindowPreview is not null;
         _messageWindowPreview = null;
@@ -489,7 +490,11 @@ public sealed partial class OpenCodePage
         var acceptedHistory = ProjectMessageHistory(MergeMessageHistory());
         EnsureConversationImages();
         var applyStarted = System.Diagnostics.Stopwatch.GetTimestamp();
-        if (connects && above > 0) KeepReadingPosition(); // The page starts before the loaded rows: rows go in above.
+        // A connected preview may have been scrolled up while the authoritative read awaited.
+        if (preview && connects && !forceFollow && !IsScrolledToBottom() && !_conversationView.IsFollowingBottom) followBottom = false;
+        if (followBottom && _messageBinding is { } binding)
+            _conversationView.PrepareFollowToBottom(MessageScroll, () => IsSameMessageBinding(binding.SessionId, binding.Directory));
+        else if (connects && above > 0) KeepReadingPosition(); // The page starts before the loaded rows: rows go in above.
         if (!_conversationView.TryApplyRefreshedMessages(acceptedHistory)) _conversationView.ApplyMessages(acceptedHistory);
         _messageRefreshApplyMs = System.Diagnostics.Stopwatch.GetElapsedTime(applyStarted).TotalMilliseconds;
         RecordRestSwitchApply(applyStarted);

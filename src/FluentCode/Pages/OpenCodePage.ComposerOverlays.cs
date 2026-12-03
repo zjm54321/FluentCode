@@ -56,9 +56,6 @@ public sealed partial class OpenCodePage
         InitializeQueuedWithdraw();
         InitializePendingDeliveryActions();
         InitializeTranscriptMenu();
-        _conversationView.BindingCleared += (_, _) => ClearSteerReceipts();
-        _conversationView.PendingSteerWithdrawRequested += (_, id) => _queuedPromptsView.RequestWithdraw(id);
-        _conversationView.PendingSteerDeliveryChangeRequested += (_, request) => _queuedPromptsView.RequestDeliveryChange(request);
         _queuedPromptsView.BusyChanged += (_, _) => _conversationView.SetPendingSteerBusy(_queuedPromptsView.IsWithdrawBusy);
 
         // 发送按钮内容：原图标 + 进度环叠放于同一 32×32 按钮内（几何契约 §14 不变）。

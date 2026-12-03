@@ -56,6 +56,7 @@ internal static partial class Program
             var first = backend.Hold("ses_B", true); var grow = backend.Hold("ses_B", true);
             var open = page.TestSwitchOnlyAsync("ses_B", "/B"); await first.Started.Task;
             first.Result.SetResult(backend.Messages("ses_B", 30)); await open;
+            page.TestFollowBottom(false); // Explicit reader scroll after the bottom-first cold open.
             grow.Result.SetResult(backend.Messages("ses_B", 100, "at30")); await page.TestGrownAsync();
             Check(FirstRange(page) == "121..250" && page.TestAnchors == 1,
                 "a reader who is not at the bottom keeps the row at the top of the viewport when the older page goes in");

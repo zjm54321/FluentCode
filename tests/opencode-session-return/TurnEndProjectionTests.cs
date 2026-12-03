@@ -107,7 +107,7 @@ internal static class TurnEndProjectionTests
         Field(page, "_messageHistoryNeedsState").SetValue(page, false);
         var first = Idle(1);
         var recent = new List<OpenCodeMessage> { Idle(3), Body("msg_recent_answer"), Idle(4), Idle(5) };
-        Call(page, "ApplyRefreshedMessages", recent, null, false);
+        Call(page, "ApplyRefreshedMessages", recent, null, false, false, false);
         var body = Element(Entries(page.Conversation).Single(entry => Snapshot(entry).Id == "msg_recent_answer"));
         var older = new List<OpenCodeMessage> { Body("msg_old_answer"), first, Body("msg_hidden_at_boundary", ""), Idle(2) };
         Check((int)Call(page, "PrependOlderMessages", older)! == older.Count, "actual pagination prepends all older raw messages");

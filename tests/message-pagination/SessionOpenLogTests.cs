@@ -33,13 +33,16 @@ internal static partial class Program
             var kept = new OpenCodeSessionOpenKept(10, 4, 12 * 1024 * 1024 + 300 * 1024);
             var request = new OpenCodeSessionOpenRequest(30, 531_234, 12.4, 40.6, 9.2, 0.6, 3.49);
             Check(OpenCodeSessionOpenLog.FormatOpen(OpenCodeSessionOpenKind.Cold, "s3", kept, request, 30, 14.2, 92.5)
-                == "open kind=cold tag=s3 tabs=10 kept=4 kept_mib=12.3 msgs=30 bytes=531234 headers_ms=12 body_ms=41 parse_ms=9 queue_ms=1 accept_ms=3 apply_ms=14 frame_ms=92",
+                == "open kind=cold tag=s3 tabs=10 kept=4 kept_mib=12.3 msgs=30 bytes=531234 headers_ms=12 body_ms=41 parse_ms=9 queue_ms=1 accept_ms=3 apply_ms=14 frame_ms=92 view=miss",
                 "cold open line: fixed key order, invariant culture, whole milliseconds");
             Check(OpenCodeSessionOpenLog.FormatOpen(OpenCodeSessionOpenKind.Warm, "s1", kept, request, 130, 6, 11)
-                == "open kind=warm tag=s1 tabs=10 kept=4 kept_mib=12.3 msgs=130 apply_ms=6 frame_ms=11"
+                == "open kind=warm tag=s1 tabs=10 kept=4 kept_mib=12.3 msgs=130 apply_ms=6 frame_ms=11 view=miss"
                 && OpenCodeSessionOpenLog.FormatOpen(OpenCodeSessionOpenKind.Tail, "s2", kept, null, 30, 5, 9)
-                == "open kind=tail tag=s2 tabs=10 kept=4 kept_mib=12.3 msgs=30 apply_ms=5 frame_ms=9",
+                == "open kind=tail tag=s2 tabs=10 kept=4 kept_mib=12.3 msgs=30 apply_ms=5 frame_ms=9 view=miss",
                 "an open drawn from memory carries no request field, even when one is offered");
+            Check(OpenCodeSessionOpenLog.FormatOpen(OpenCodeSessionOpenKind.Warm, "s1", kept, null, 130, 1, 2, viewHit: true)
+                == "open kind=warm tag=s1 tabs=10 kept=4 kept_mib=12.3 msgs=130 apply_ms=1 frame_ms=2 view=hit",
+                "view-cache hit is an additive non-identifying field; warm kind and prior keys stay intact");
             Check(OpenCodeSessionOpenLog.FormatReconcile(true, "s1", request, 2)
                 == "reconcile result=connected tag=s1 msgs=30 bytes=531234 headers_ms=12 body_ms=41 parse_ms=9 queue_ms=1 accept_ms=3 apply_ms=2"
                 && OpenCodeSessionOpenLog.FormatReconcile(false, "s1", request, 2).StartsWith("reconcile result=replaced tag=s1 ", StringComparison.Ordinal),
@@ -53,7 +56,7 @@ internal static partial class Program
             Check(OpenCodeSessionOpenLog.FormatRefreshSummary(27, 1_423_000, 180.5, 912.4) == "refresh-summary count=27 mean_bytes=1423000 mean_ms=180 max_ms=912",
                 "refresh summary line");
             Check(OpenCodeSessionOpenLog.FormatOpen(OpenCodeSessionOpenKind.Cold, "s1", new(-1, -2, -3), new(-1, -5, double.NaN, double.PositiveInfinity, -4, 1e40, -0.2), -7, double.NaN, -1)
-                == "open kind=cold tag=s1 tabs=0 kept=0 kept_mib=0.0 msgs=0 bytes=0 headers_ms=0 body_ms=0 parse_ms=0 queue_ms=2147483647 accept_ms=0 apply_ms=0 frame_ms=0",
+                == "open kind=cold tag=s1 tabs=0 kept=0 kept_mib=0.0 msgs=0 bytes=0 headers_ms=0 body_ms=0 parse_ms=0 queue_ms=2147483647 accept_ms=0 apply_ms=0 frame_ms=0 view=miss",
                 "negative and non-finite inputs cannot break the line grammar");
         }
         finally { CultureInfo.CurrentCulture = culture; }
@@ -178,13 +181,13 @@ internal static partial class Program
             Console.WriteLine("CONTROLLED session-open record: " + string.Join(" | ", lines));
             const string request = @" bytes=[1-9]\d* headers_ms=\d+ body_ms=\d+ parse_ms=\d+ queue_ms=\d+ accept_ms=\d+ apply_ms=\d+";
             var tag = Regex.Match(lines.Length > 0 ? lines[0] : "", @" tag=(s[1-9]\d*) ").Groups[1].Value;
-            Check(tag.Length > 1 && lines.Length == 7 && Regex.IsMatch(lines[0], @"^open kind=cold tag=s\d+ tabs=0 kept=0 kept_mib=0\.0 msgs=30" + request + @" frame_ms=\d+$")
+            Check(tag.Length > 1 && lines.Length == 7 && Regex.IsMatch(lines[0], @"^open kind=cold tag=s\d+ tabs=0 kept=0 kept_mib=0\.0 msgs=30" + request + @" frame_ms=\d+ view=miss$")
                 && Regex.IsMatch(lines[2], @"^open kind=cold tag=s\d+ tabs=0 kept=1 kept_mib=0\.\d msgs=1 bytes=[1-9]\d* ")
                 && !lines[2].Contains(" tag=" + tag + " ", StringComparison.Ordinal),
                 "a cold open is one line with its request, written at its first frame");
             Check(Regex.IsMatch(lines[1], @"^grow tag=" + tag + " msgs=100" + request + "$"),
                 "the older page that follows the first frame is a grow line with its request and apply time");
-            Check(Regex.IsMatch(lines[3], @"^open kind=warm tag=" + tag + @" tabs=0 kept=1 kept_mib=0\.\d msgs=130 apply_ms=\d+ frame_ms=\d+$"),
+            Check(Regex.IsMatch(lines[3], @"^open kind=warm tag=" + tag + @" tabs=0 kept=1 kept_mib=0\.\d msgs=130 apply_ms=\d+ frame_ms=\d+ view=miss$"),
                 "a return from memory is a warm line for the same ordinal, without request fields");
             Check(Regex.IsMatch(lines[4], @"^reconcile result=connected tag=" + tag + " msgs=100" + request + "$"),
                 "the refresh that meets the kept rows is a reconcile line with its request");

@@ -20,11 +20,10 @@ public sealed partial class OpenCodePage
     {
         if (_turnNavigator is null)
         {
-            _turnNavigator = new OpenCodeTurnNavigator { PreviewProvider = _conversationView.TurnPreview };
+            _turnNavigator = new OpenCodeTurnNavigator { PreviewProvider = turn => _conversationView.TurnPreview(turn) };
             Grid.SetRow(_turnNavigator, 1);
             TimelineGrid.Children.Insert(TimelineGrid.Children.IndexOf(MessageScroll) + 1, _turnNavigator);
             _turnNavigator.TurnInvoked += NavigateToTurn;
-            _conversationView.TurnOutlineChanged += (_, _) => { _turnOutlineDirty = true; QueueTurnNavigatorUpdate(); };
             MessageScroll.ViewChanged += (_, _) => QueueTurnNavigatorUpdate();
             // Re-applies itself on every relevant layout change (see OpenCodeGutterPlacement).
             _gutters = new OpenCodeGutterPlacement(MessageScroll, _turnNavigator);

@@ -20,7 +20,8 @@ public sealed partial class OpenCodePage
         int PageGeneration, OpenCodeClient Client, string SessionId, string? Directory);
     private sealed record MessageWindow(MessageBinding Binding, List<OpenCodeMessage> Older,
         List<OpenCodeMessage> Latest, string? Next, MessagePaginationChainState Chain,
-        HashSet<string> Used, bool Warning, bool Gap, long Bytes, bool Tail = false);
+        HashSet<string> Used, bool Warning, bool Gap, long Bytes, bool Tail = false,
+        Dictionary<string, double>? Heights = null);
     private readonly List<MessageWindow> _retainedMessageWindows = new();
     // The kept window on screen until the first refresh of this binding answers. While it is set nothing else
     // may change the two buffers, so leaving early can put the same window back.
@@ -28,6 +29,10 @@ public sealed partial class OpenCodePage
     /// <summary>The session a background read is in flight for (OpenCodePage.MessagePrefetch.cs); opening it clears the mark.</summary>
     private string? _messagePrefetchSession;
     private MessageBinding? _messageBinding;
+    partial void ParkConversationView();
+    partial void RestoreConversationView(MessageWindow window, ref bool hit);
+    partial void PruneConversationViews();
+    partial void ClearRetainedConversationViews();
     private bool _messageWindowAccepted;
     private bool _firstMessagesLoading;
     private bool _messagesResponseEmpty;
@@ -88,6 +93,7 @@ public sealed partial class OpenCodePage
     {
         if (_messagePrefetchSession == sessionId) _messagePrefetchSession = null; // This switch reads newer rows itself.
         RetainMessageWindow();
+        ParkConversationView();
         _messageBinding = null; // Reset must not evict the outgoing transferred window.
         _olderMessages = new();
         _latestMessages = new();
@@ -135,7 +141,13 @@ public sealed partial class OpenCodePage
                 window = TailOfMessageWindow(window);
         }
         _retainedMessageWindows.RemoveAll(slot => slot.Binding == binding);
-        if (window is not null) _retainedMessageWindows.Add(window);
+        if (window is not null)
+        {
+            var keys = window.Older.Concat(window.Latest).Select(message => message.Id).ToHashSet(StringComparer.Ordinal);
+            var heights = _conversationView.CaptureMeasuredHeights();
+            foreach (var key in heights.Keys.ToArray()) if (!keys.Contains(key)) heights.Remove(key);
+            _retainedMessageWindows.Add(window with { Heights = heights });
+        }
         TrimMessageWindows();
     }
 
@@ -168,6 +180,7 @@ public sealed partial class OpenCodePage
             if (TailOfMessageWindow(_retainedMessageWindows[index]) is { } tail) _retainedMessageWindows[index] = tail;
             else _retainedMessageWindows.RemoveAt(index);
         }
+        PruneConversationViews();
     }
 
     private void UpdateMessageWindowBudget()
@@ -203,10 +216,13 @@ public sealed partial class OpenCodePage
             || !ReferenceEquals(slot.Binding.Source, _source) || slot.Binding.Revision != _sourceRevision
             || slot.Binding.SourceGeneration != _sourceGeneration || slot.Binding.PageGeneration != _pageGeneration
             || !ReferenceEquals(slot.Binding.Client, _client));
+        PruneConversationViews();
         if (_messageBinding is not { Directory: not null } binding) return;
         var index = _retainedMessageWindows.FindIndex(slot => slot.Binding == binding);
         if (index < 0) return;
         var window = _retainedMessageWindows[index];
+        var viewHit = false;
+        RestoreConversationView(window, ref viewHit);
         _retainedMessageWindows.RemoveAt(index);
         _messageWindowPreview = window;
         _olderMessages = window.Older;
@@ -223,9 +239,15 @@ public sealed partial class OpenCodePage
         EnsureConversationImages();
         var visibleHistory = MergeMessageHistory();
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
-        _conversationView.ApplyMessages(visibleHistory);
+        _conversationView.PrepareFollowToBottom(MessageScroll, () => IsSameMessageBinding(binding.SessionId, binding.Directory));
+        if (!viewHit)
+        {
+            _conversationView.RestoreMeasuredHeights(window.Heights);
+            _conversationView.ApplyMessages(visibleHistory);
+        }
+        else _conversationView.RefreshViewport(MessageScroll);
         ScrollToBottom(animated: false); // A return opens at the newest row, in the frame that shows the rows.
-        RecordRetainedSwitchApply(started, visibleHistory.Count, DescribeKeptWindows(), window.Tail);
+        RecordRetainedSwitchApply(started, visibleHistory.Count, DescribeKeptWindows(), window.Tail, viewHit);
         NotifyViewAcknowledgementRendered(visibleHistory, HostAttentionVisible);
         UpdateLoadOlderMessagesUi();
         UpdateEmptyState();
@@ -242,10 +264,12 @@ public sealed partial class OpenCodePage
         if (!_pageActive || _source is null || _source.IsRevoked)
         {
             _retainedMessageWindows.Clear();
+            ClearRetainedConversationViews();
             _messageBinding = null;
         }
         else if (_messageBinding is { } binding)
             _retainedMessageWindows.RemoveAll(slot => slot.Binding == binding);
+        PruneConversationViews();
         _messageWindowAccepted = false;
         _messageWindowEstimatedBytes = 0;
         _firstMessagesLoading = _selectedSessionId is not null;

@@ -23,7 +23,11 @@ namespace FluentCode.Pages.OpenCode
             return style;
         }
     }
-    internal partial class OpenCodeToolDetailPopup { internal static FrameworkElement? RetainedAnchor => null; }
+    internal partial class OpenCodeToolDetailPopup
+    {
+        internal static FrameworkElement? RetainedAnchor => null;
+        internal static void CloseForSubtree(DependencyObject subtree) { }
+    }
     internal static class ConversationViewTestProbe
     {
         // A class rather than a record: default ToString must not dump captured input fields.
