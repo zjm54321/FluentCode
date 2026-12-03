@@ -46,8 +46,10 @@ internal enum OpenCodeAsyncCompletionKind
     /// <summary>插件后台任务（synthetic / system，正文以 <c>&lt;task id=… state=…&gt;</c> 开头）。</summary>
     Task,
 
-    /// <summary>图片生成任务（synthetic / system，metadata.source == "experimental_image_generate" + jobID + state）。</summary>
+    /// <summary>图片生成任务（generate_image，也识别旧版 experimental_image_generate）。</summary>
     Image,
+    Video,
+    CodeMode,
 }
 
 /// <summary>
@@ -332,7 +334,7 @@ internal static class OpenCodeStepRunPresentation
     /// <summary>
     /// 读取异步完成通知（后台终端 / 后台子任务 / 插件后台任务）：仅 synthetic / system 消息；
     /// 终端按 <c>metadata.source == "shell" / "pty"</c>，子任务按 <c>metadata.source == "subagent"</c> + childID，
-    /// 图片按 <c>metadata.source == "experimental_image_generate"</c> + jobID + state，
+    /// 图片、视频、脚本按 <c>metadata.source</c> + jobID + state，
     /// 插件任务按正文 <c>&lt;task id="…" state="…"&gt;</c> 前缀。只读识别，不执行正文。
     /// </summary>
     internal static bool TryReadAsyncCompletion(OpenCodeMessage? message, out OpenCodeAsyncCompletion completion)
@@ -344,20 +346,23 @@ internal static class OpenCodeStepRunPresentation
         }
 
         var text = message.Text ?? string.Empty;
-        var (tag, attributes, body) = ParseWrapper(text);
         var metadata = message.Metadata is { ValueKind: System.Text.Json.JsonValueKind.Object } m ? m : (System.Text.Json.JsonElement?)null;
         var source = MetadataString(metadata, "source");
 
         if (string.Equals(source, "pty", StringComparison.Ordinal))
             return TryReadPtyCompletion(message, metadata, out completion);
 
-        if (string.Equals(source, ImageSource, StringComparison.Ordinal))
-            return TryReadImageCompletion(metadata, tag, attributes, body, out completion);
+        if (source is OpenCodeToolRowModel.ImageGenerateTool or OpenCodeToolRowModel.LegacyImageGenerateTool)
+            return TryReadBackgroundJob(metadata, text, "image", OpenCodeAsyncCompletionKind.Image, out completion);
+        if (source == "generate_video")
+            return TryReadBackgroundJob(metadata, text, "video", OpenCodeAsyncCompletionKind.Video, out completion);
+        if (source == "codemode")
+            return TryReadBackgroundJob(metadata, text, "codemode", OpenCodeAsyncCompletionKind.CodeMode, out completion);
 
         if (string.Equals(source, "shell", StringComparison.Ordinal))
         {
             var retained = OpenCodeShellCompletion.Read(message);
-            var key = retained?.Id ?? MetadataString(metadata, "shellID") ?? MetadataString(metadata, "jobID") ?? Attribute(attributes, "id") ?? string.Empty;
+            if (retained is null && OpenCodeBackgroundResult.HasUnifiedWrapper(text)) return false;
             int? exit = null;
             if (metadata is { } meta && meta.TryGetProperty("exit", out var exitElement)
                 && exitElement.ValueKind == System.Text.Json.JsonValueKind.Number && exitElement.TryGetInt32(out var code))
@@ -367,11 +372,11 @@ internal static class OpenCodeStepRunPresentation
 
             completion = new OpenCodeAsyncCompletion(
                 OpenCodeAsyncCompletionKind.Shell,
-                key,
-                retained?.State ?? MetadataString(metadata, "state") ?? Attribute(attributes, "state") ?? string.Empty,
-                retained?.Command ?? Attribute(attributes, "command") ?? message.Description ?? string.Empty,
+                retained?.Id ?? string.Empty,
+                retained?.State ?? MetadataString(metadata, "state") ?? string.Empty,
+                retained?.Command ?? message.Description ?? string.Empty,
                 exit,
-                retained?.Output ?? (tag == "shell" ? body : text.Trim()),
+                retained?.Output ?? text.Trim(),
                 null,
                 null);
             return true;
@@ -380,21 +385,25 @@ internal static class OpenCodeStepRunPresentation
         if (string.Equals(source, "subagent", StringComparison.Ordinal)
             && MetadataString(metadata, "childID") is { Length: > 0 } childId)
         {
+            var wrapped = OpenCodeBackgroundResult.TryRead(text, "subagent", out var attributes, out var body);
+            if (!wrapped && OpenCodeBackgroundResult.HasUnifiedWrapper(text)) return false;
             completion = new OpenCodeAsyncCompletion(
                 OpenCodeAsyncCompletionKind.Subagent,
                 childId,
                 MetadataString(metadata, "state") ?? Attribute(attributes, "state") ?? string.Empty,
                 message.Description ?? Attribute(attributes, "description") ?? string.Empty,
                 null,
-                tag == "subagent" ? body : text.Trim(),
+                wrapped ? body.Trim() : text.Trim(),
                 childId,
                 MetadataString(metadata, "agent"));
             return true;
         }
 
-        if (tag == "task" && Attribute(attributes, "id") is { Length: > 0 } taskId)
+        if (text.TrimStart().StartsWith("<task", StringComparison.OrdinalIgnoreCase)
+            && ParseWrapper(text) is ("task", var taskAttributes, var taskBody)
+            && Attribute(taskAttributes, "id") is { Length: > 0 } taskId)
         {
-            var title = InnerElement(body, "summary") ?? string.Empty;
+            var title = InnerElement(taskBody, "summary") ?? string.Empty;
             const string prefix = "Background task completed:";
             if (title.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             {
@@ -404,10 +413,10 @@ internal static class OpenCodeStepRunPresentation
             completion = new OpenCodeAsyncCompletion(
                 OpenCodeAsyncCompletionKind.Task,
                 taskId,
-                Attribute(attributes, "state") ?? string.Empty,
+                Attribute(taskAttributes, "state") ?? string.Empty,
                 title,
                 null,
-                body,
+                taskBody,
                 null,
                 null);
             return true;
@@ -468,23 +477,25 @@ internal static class OpenCodeStepRunPresentation
         return false;
     }
 
-    internal const string ImageSource = "experimental_image_generate";
     internal const string ImageGlyph = "\uEB9F";
 
-    // image/notice.ts: metadata { source, jobID, state, path: <stem> } is the discriminator. The text is only read for the
-    // saved file name, and only when it agrees with that metadata; otherwise the notice shows without a picture.
-    private static bool TryReadImageCompletion(System.Text.Json.JsonElement? metadata, string tag,
-        Dictionary<string, string> attributes, string body, out OpenCodeAsyncCompletion completion)
+    // Image previews require both job identity and the saved path to agree with the structured metadata.
+    private static bool TryReadBackgroundJob(System.Text.Json.JsonElement? metadata, string text, string tag,
+        OpenCodeAsyncCompletionKind kind, out OpenCodeAsyncCompletion completion)
     {
         completion = null!;
         var job = MetadataString(metadata, "jobID");
         var state = MetadataString(metadata, "state");
         if (string.IsNullOrWhiteSpace(job) || string.IsNullOrWhiteSpace(state)) return false;
+        var wrapped = OpenCodeBackgroundResult.TryRead(text, tag, out var attributes, out var body);
+        var matchingJob = wrapped && Attribute(attributes, "id") == job;
+        if (kind != OpenCodeAsyncCompletionKind.Image && !matchingJob) return false;
+        if (!wrapped && OpenCodeBackgroundResult.HasUnifiedWrapper(text)) return false;
         var stem = MetadataString(metadata, "path") ?? string.Empty;
         string? saved = null;
         string? model = null;
-        if (state == "completed" && tag == "image" && Attribute(attributes, "id") == job
-            && TryParseSavedImage(body, out var path, out var reference) && stem.Length > 0
+        if (kind == OpenCodeAsyncCompletionKind.Image && state == "completed" && matchingJob
+            && TryParseSavedImage(body.Trim(), out var path, out var reference) && stem.Length > 0
             && path.Length > stem.Length && path.StartsWith(stem, StringComparison.Ordinal)
             && path.LastIndexOf('.') == stem.Length)
         {
@@ -492,8 +503,8 @@ internal static class OpenCodeStepRunPresentation
             model = reference;
         }
 
-        completion = new OpenCodeAsyncCompletion(OpenCodeAsyncCompletionKind.Image, job!, state!, FileNameOf(saved ?? stem), null,
-            tag == "image" ? body : string.Empty, null, null, saved, model);
+        completion = new OpenCodeAsyncCompletion(kind, job, state, FileNameOf(saved ?? stem), null,
+            wrapped ? body.Trim() : string.Empty, null, null, saved, model);
         return true;
     }
 
@@ -563,11 +574,12 @@ internal static class OpenCodeStepRunPresentation
             OpenCodeAsyncCompletionKind.Shell or OpenCodeAsyncCompletionKind.Pty => "终端",
             OpenCodeAsyncCompletionKind.Subagent => SubagentLabel,
             OpenCodeAsyncCompletionKind.Image => "图片生成",
+            OpenCodeAsyncCompletionKind.Video => "生成视频",
+            OpenCodeAsyncCompletionKind.CodeMode => "脚本执行",
             _ => "后台任务",
         };
 
-        var name = completion.Kind is OpenCodeAsyncCompletionKind.Shell or OpenCodeAsyncCompletionKind.Pty or OpenCodeAsyncCompletionKind.Subagent
-            or OpenCodeAsyncCompletionKind.Image ? noun + "（后台）" : noun;
+        var name = completion.Kind == OpenCodeAsyncCompletionKind.Task ? noun : noun + "（后台）";
         var target = completion.Kind == OpenCodeAsyncCompletionKind.Subagent && !string.IsNullOrWhiteSpace(completion.Agent)
             ? (completion.Agent + " " + completion.Target).Trim()
             : completion.Target;
@@ -633,7 +645,7 @@ internal static class OpenCodeStepRunPresentation
             // A parsed image notice has nothing left but an instruction addressed to the model; any other image body
             // (failure reason, cancellation, an unparsed line) is the server's own words and is shown as plain text.
             image && completion.ImagePath is not null || string.IsNullOrWhiteSpace(completion.Body) ? null : completion.Body,
-            DetailMarkdown: completion.Kind is not (OpenCodeAsyncCompletionKind.Shell or OpenCodeAsyncCompletionKind.Image),
+            DetailMarkdown: completion.Kind is OpenCodeAsyncCompletionKind.Subagent or OpenCodeAsyncCompletionKind.Task or OpenCodeAsyncCompletionKind.Pty,
             LinkText: completion.ChildSessionId is { Length: > 0 } ? "打开子会话" : null,
             ImagePath: completion.ImagePath,
             GlyphOverride: image ? ImageGlyph : null);
@@ -812,8 +824,8 @@ internal static class OpenCodeStepRunPresentation
         return (tag, attributes, body.Trim());
     }
 
-    private static string? Attribute(Dictionary<string, string> attributes, string name)
-        => attributes.TryGetValue(name, out var value) && !string.IsNullOrWhiteSpace(value) ? value : null;
+    private static string? Attribute(Dictionary<string, string>? attributes, string name)
+        => attributes is not null && attributes.TryGetValue(name, out var value) && !string.IsNullOrWhiteSpace(value) ? value : null;
 
     private static string? InnerElement(string body, string tag)
     {

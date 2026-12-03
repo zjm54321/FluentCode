@@ -76,6 +76,7 @@ internal static class Program
         Check(Text(observed) == "fresh" && observed.Messages.Single().Time?.Created == 10, "part observed from start still wins over stale snapshot");
 
         MessageDtoCache();
+        InstructionBodyMerge();
         RetryAndBackgroundProjection();
         SessionShellProjection();
         NoticeDismissal();
@@ -86,6 +87,25 @@ internal static class Program
         await HomeDataContracts();
         await DefaultSelectionContracts();
         Console.WriteLine($"PASS event-sync: {checks} assertions (native insert/replace, delta, fetch race, reasoning, stream EOF/reconnect/cancel/auth).");
+    }
+
+    private static void InstructionBodyMerge()
+    {
+        const string detail = "Private instruction detail.";
+        var raw = new OpenCodeMessage
+        {
+            Id = "msg_system_instructions", Type = OpenCodeMessageTypes.System, Text = detail,
+            Metadata = JsonSerializer.SerializeToElement(new { notice = "instructions", instructionSources = new[] { "core/agent" } }),
+        };
+        var safe = OpenCodeInstructionNoticeProjection.SanitizeForClient(raw);
+        var reducer = new OpenCodeEventReducer("ses_test");
+        var accepted = reducer.MergeSnapshot(new[] { safe }, reducer.Version).Single();
+        Check(accepted.Text is null && accepted.InstructionBody == detail
+            && !JsonSerializer.Serialize(accepted, OpenCodeJson.Options).Contains(detail, StringComparison.Ordinal),
+            "REST/SSE merge preserves the instruction detail without serializing it");
+        reducer.MergeSnapshot(Array.Empty<OpenCodeMessage>(), reducer.Version);
+        var withoutBody = reducer.MergeSnapshot(new[] { safe with { InstructionBody = null } }, reducer.Version).Single();
+        Check(withoutBody.InstructionBody is null, "an instruction without body never inherits a dropped snapshot's detail");
     }
 
     private static void MessageDtoCache()

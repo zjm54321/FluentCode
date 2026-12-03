@@ -77,6 +77,24 @@ internal static partial class Program
             "image.notice-after-an-answer-keeps-its-own-row");
         linked.ClearMessages();
 
+        ConversationViewTestProbe.Reset();
+        var current = new OpenCodeConversationView();
+        var currentCall = call with { Content = new() { call.Content!.Single() with { Name = "generate_image" } } };
+        var currentNotice = notice with
+        {
+            Text = notice.Text!.Replace("<image ", "<background-result kind=\"image\" ", StringComparison.Ordinal)
+                .Replace("</image>", "</background-result>", StringComparison.Ordinal),
+            Metadata = JsonSerializer.SerializeToElement(new { source = "generate_image", jobID = ImageNoticeJob, state = "completed", path = ImageNoticeStem }),
+        };
+        current.ApplyMessages(new[] { user, currentCall });
+        Constructed<OpenCodeToolGroupView>().First().OpenLeaf?.Invoke();
+        current.ApplyMessages(new[] { user, currentCall, currentNotice });
+        Check(Constructed<OpenCodeToolPartView>().Single().AsyncCompletion is { Kind: OpenCodeAsyncCompletionKind.Image } currentMatch
+            && currentMatch.ImagePath == ImageNoticeStem + ".png"
+            && Constructed<OpenCodeTimelineChipView>().Single().Element.Visibility == Visibility.Collapsed,
+            "image.v244-unified-wrapper-associates-the-preview-with-the-renamed-launch-row");
+        current.ClearMessages();
+
         // The same text without the producer's metadata is ordinary content: no completion row.
         ConversationViewTestProbe.Reset();
         var quoted = new OpenCodeConversationView();

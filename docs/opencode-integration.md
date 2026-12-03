@@ -2,7 +2,7 @@
 
 本文档全面描述 FluentCode 与 OpenCode / opencode-qol 后端之间的通信契约，包括 HTTP REST 接口、SSE 事件流、认证与数据安全、交互仲裁门（Gate）、离线浏览器协议以及 PTY 终端流传输。
 
-展示契约按 **opencode-qol v2.2.5-qol.4 / oh-my-opencode-slim 3.0.7** 编写；会话工具（session-reader 插件）同时兼容 v2.2.5-qol.2 的输出，见“会话工具（session-reader 插件）”。沿用 OpenCode V2 与现有 PTY 协议，不新增调用或委派通道。
+展示契约以 **OpenCode QoL v2.4.4-qol.1 / oh-my-opencode-slim 3.0.8 / Billion Context 0.1.218** 为准，继续兼容 v2.2.5 的后台通知、计划模式提醒和会话工具输出。沿用 OpenCode V2 与现有 PTY 协议，不新增调用或委派通道。
 
 ---
 
@@ -71,13 +71,13 @@ FluentCode 客户端接入了以下 OpenCode V2 核心端点：
 
 ### 服务端产品识别与 QoL 独享功能
 
-`GET api/info` 只返回上游版本号（OpenCode QoL 2.2.5-qol.N 返回 `"version": "2.2.5"`），不能用来区分服务端是不是 OpenCode QoL。客户端在安装连接来源时读取一次 `GET api/plugin`（服务端默认位置），按下面的规则判断，结果只用于显示名称和提示文字：
+`GET api/info` 只返回上游版本号（例如 OpenCode QoL v2.4.4-qol.1 返回 `"version": "2.4.4"`），不能用来区分服务端是不是 OpenCode QoL。客户端在安装连接来源时读取一次 `GET api/plugin`（服务端默认位置），按下面的规则判断，结果只用于显示名称和提示文字：
 
 - **OpenCode QoL**：列表中至少有一个 `id` 以 `opencode.qol.` 开头且 `source.type == "builtin"` 的插件（QoL 把自己的插件编译进服务端）。手动安装的同名插件（`package` / `local` 来源）不算。
 - **OpenCode**：列表读取成功，但没有这样的插件。
 - **未知**：列表尚未读取或读取失败。此时按普通 OpenCode 显示，不会提示“不是 QoL”。
 
-版本号按服务端报告的原样显示（“OpenCode QoL 版本 2.2.5”），客户端不拼接 `-qol.N`。
+版本号按服务端报告的原样显示，客户端不拼接 `-qol.N`。
 
 每项 QoL 独享功能是否可用，由它自己的探测结果决定，与产品名称无关：
 
@@ -91,23 +91,25 @@ Desktop Bridge 的握手结果对应五种状态：已连接、未安装（HTTP 
 
 ### 智能体提及与 OMO 汇报
 - Agent.Info 保留 `id`, `name`, `model`, `request`, `system`, `description`, `mode`, `hidden`, `color`, `steps`, `permissions`。`permissions` 是有序的 `{ action, resource, effect }` 规则数组；OMO 的 `permission.task` 在 V2 中映射为 `action: "subagent"`，`resource` 匹配子智能体 ID。当前主智能体的最后一条匹配规则决定候选可见性，动作与资源支持 `*`，`deny` 隐藏，`allow` / `ask` 保留；没有当前主智能体或匹配规则时保留原候选，服务端继续负责授权。只筛选非隐藏的 `subagent` / `all` 智能体，不筛选 Skill，也不硬编码主智能体的允许名单。
+- v2.4.4-qol.1 的 Brainstorm（Ideator、Scout、Red-Team）与 Scribe（Doc-Researcher、Drafter、Fact-Checker、Stylist、Typesetter）沿用同一套服务端权限规则和智能体显示名；没有专用图标的成员使用默认图标。
 - `task_report` 的参数为 `kind: "progress" | "escalation"` 与经过修剪、非空、最多 2000 字符的 `message`。两个字符串结果仅说明已向主会话排队（可选“未唤醒”）；详情译为中文并保留“主会话尚未确认处理”，不据此确认子任务结束。
 - 主会话的合成文本 `<subagent-update id="uuid" kind="progress|escalation">` 包含 `From @agent (session child-id):` 与完整消息，末尾附有 `SLIM_INTERNAL_INITIATOR` 标记。有效更新以“汇报进度 / 上报问题”为行名，后接与子智能体行相同的显示名及消息摘要，复用现有子会话导航，并作为中性提示行折入相邻处理过程分组；不作为回合边界、不改变分组运行 / 终态或成功计数。缺少或异常的 UUID、类型、来源、子会话或闭合标签，以及空白 / 超长消息，回退为同样折入分组的通用内部消息。
 - `task_status` / `task_cancel` 同时读取 V2 `sessionID` 和旧 `task_id`，复用已知子会话的智能体 / 标题。缺失、未知、`(unconfirmed)` 或明确不确定的状态不作为终态成功；不根据自由文本推断子任务完成。
 
 ### Collapsed Plan and goal reminders
 
-- `Services/OpenCode/OpenCodeMachineNotice.cs` is the pure client recognizer for the built-in `opencode.plan` and `opencode.goal` plugins in the inspected `@opencode/core` 2.2.5 source. Only `synthetic` / `system` messages with nonempty text are candidates; user and assistant messages, including quotations and attachment-bearing goal prompts, keep their existing presentation.
-- Plan reminders supply no plugin metadata (`packages/core/src/plugin/plan.ts:67,80`). Recognition therefore requires the exact, anchored enter or leave `<system-reminder>` template (`plan.ts:14–25`). The enter template's sole variable is one nonblank directory line; other wording, extra text, incomplete wrappers or changed line endings do not match. Unmatched messages retain their existing text presentation.
-- Goal continuation and `/goal resume` supply `metadata.source == "goal"`, a nonblank string `goalID`, and no description (`packages/core/src/plugin/goal.ts:198–202,377–381`). These markers identify the notice independently of its wording. The described goal kickoff remains unchanged; the context-only goal reminder is not persisted to the conversation.
+- `Services/OpenCode/OpenCodeMachineNotice.cs` recognizes persisted messages from the built-in `opencode.plan` and `opencode.goal` plugins. User and assistant messages, including quotations and attachment-bearing goal prompts, keep their existing presentation.
+- v2.4.4 Plan enter/leave instructions are persisted by `session.instructions.updated` as `type: "system"`. The Plan row requires `metadata.notice == "instructions"`, the sole source `core/agent`, and the exact plain-text template from `packages/core/src/plugin/plan.ts`. The usual instruction sanitizer still strips other fields; the bounded original text is read from the detail-only field. Combined updates and other instruction text stay generic instruction notices. Legacy v2.2.5 uses the exact `<system-reminder>` enter/leave templates without instruction metadata. The enter template's sole variable is one nonblank directory line; other wording, extra text or incomplete wrappers do not match.
+- Goal continuation and `/goal resume` still supply `metadata.source == "goal"`, a nonblank string `goalID`, and no description. These markers identify the notice independently of its wording. The described goal kickoff remains unchanged; the context-only goal reminder is not persisted to the conversation.
 - Each matched message is one separate collapsed `OpenCodeTimelineChipView`, reusing the same existing control as the manual-background notice. Plan enter and leave both show `计划模式提醒`; goal continuation and resume show `目标续跑`. There is no target, summary, status or body text in the transcript. The automation name and detail title equal the label; the row button's AutomationId is `OpenCodeMachineNotice`.
 - One click pins the existing shared `OpenCodeToolDetailPopup`; hover preview, keyboard activation and Escape use that surface's existing behavior. The full original text is preserved verbatim and shown as plain text only in detail. No server message, request or execution state is changed.
 - Recognition participates in the existing snapshot fingerprint and retained-window lifecycle: unchanged snapshots reuse their row, changed match/non-match classification replaces the old entry, and offscreen history retains classification without constructing a body control. Consecutive notices are not merged, and assistant streaming does not expand their text. `tests/opencode-session-return/MachineNoticeTests.cs` and `MachineNoticeRowTests.cs` cover the exact upstream strings, safe non-matches, row content/accessibility, refresh, streaming and history realization with the existing inert host.
 
-### 图片生成工具与完成通知
+### 后台完成通知、图片与视频
 
-- `experimental_image_generate` 的输入为 `prompt`、可选 `path`、可选 `images`（1–8 个，待修改的原图或风格参考，请求中不区分）和可选 `model`；调用立即返回，`metadata` 为 `{ path: 不带扩展名的路径, model, jobID }`，文本输出只是告诉模型“不要轮询”的说明。工具行名为“生成图片”（带 `images` 时为“带参考图生成”），目标是“文件名 · 提示词首行”，摘要带模型名。调用返回不等于图片已生成：未收到通知时行状态为“已在后台开始”，不显示为完成，也不显示为仍在运行。那段说明不当作结果显示，只在“原始数据”里保留。
-- 结果由一条 `synthetic` 通知给出：`metadata` 为 `{ source: "experimental_image_generate", jobID, state, path }`，正文为 `<image id="jobID" state="…">…</image>`。客户端只按 `source` + `jobID` + `state` 识别，正文相同但元数据不符或缺失的消息保持普通消息。`state` 为 `completed`、`error`、`cancelled`（运行中不发通知），分别显示“已完成”“失败”“已取消”；失败和取消的正文是服务端原话，按纯文本显示在详情里，不解析。
+- v2.4.4 将 shell、subagent、image、video、codemode 的 `synthetic` 完成正文统一封装为 `<background-result kind="…" …>…</background-result>`；客户端结合 `metadata.source` 核对类型，显示净正文，不展示封装标签。v2.2.5 的 `<shell>`、`<subagent>`、`<image>` 仍可读取。用户触发“转入后台”的通知首尾措辞不变，项目列表另外支持 `- codemode: Code Mode script`；没有可确认的发起行时，只显示这次转入后台，不把历史通知当成仍在运行的证据。
+- `generate_image`（v2.2.5 名为 `experimental_image_generate`）的输入为 `prompt`、可选 `path`、可选 `images`（1–8 个，待修改的原图或风格参考，请求中不区分）和可选 `model`；调用立即返回，`metadata` 为 `{ path: 不带扩展名的路径, model, jobID }`。工具行名为“生成图片”（带 `images` 时为“带参考图生成”），目标是“文件名 · 提示词首行”，摘要带模型名。调用返回不等于图片已生成：未收到通知时显示“已在后台开始”，给模型的说明只在“原始数据”保留。
+- 图片通知为 `{ source: "generate_image", jobID, state, path }` 与 `<background-result kind="image" id="jobID" state="…">…</background-result>`；旧 `source: "experimental_image_generate"` 和 `<image>` 也可识别。视频工具 `generate_video` 的通知使用 `kind="video"` 与 `source: "generate_video"`，显示“生成视频（后台）”，详情为净正文（包括服务端返回的保存路径），不自动预览。Code Mode 的工具名仍为 `execute`，后台任务使用 `kind="codemode"`、`source: "codemode"` 与 `jobID`，显示“脚本执行（后台）”；普通同步 `execute` 仍显示“运行代码”。视频和脚本关联调用后由通知更新状态、正文；仅收到发起回执时不算成功。Code Mode 内层目录也识别 `automation.create/list/pause/resume/delete`，只翻译展示，不调用。
 - 取消不是失败。`cancelled` 的行是中性的灰色“已取消”：名称与目标用次要文字色（`TextFillColorSecondaryBrush`），图标用第三级文字色（`TextFillColorTertiaryBrush`），没有红色底和边框、没有“失败”前缀、没有错误图标，详情里没有红色错误条，分组头也不计入“出错”。只按结构化信号判断：通知的 `state` 为 `cancelled`（或 `canceled`），或图片调用自身的 `error.type` 为 `aborted`（用户在调用返回前停止了回合）；不看正文措辞。`error` 仍是整行红色的“失败”。
 - 同一规则也用于其他报告 `cancelled` 的后台任务：后台终端（`shell`）与插件后台任务的调用行和完成通知行同样显示灰色“已取消”（终端若带退出码，写作“已取消 · 退出码 N”，不标红）。子智能体不变：取消的子智能体仍是琥珀色的“已取消”通知，发起行按失败计。`killed`（已终止）、`interrupted`（已中断）、`timeout`（超时）以及其他工具被中断的调用仍按失败显示。
 - 图片路径只取自 `completed` 通知正文第一行 `Image request finished. Saved image: <绝对路径> (<provider/model>).`：外层 `id` 须与 `jobID` 相同，路径须是绝对路径、不含控制字符、扩展名为 `.png` / `.jpg` / `.webp` / `.gif` 之一，且去掉扩展名后等于 `metadata.path`。任一条不满足时通知照常显示，但不带图片，不猜扩展名。
@@ -118,7 +120,7 @@ Desktop Bridge 的握手结果对应五种状态：已连接、未安装（HTTP 
 
 `session_list`、`session_read`、`session_diff` 来自 OpenCode QoL 内置的 `opencode.qol.session-reader` 插件。它的输出是写给模型看的文本，客户端从中解析出工具行的目标、摘要和专用详情。两代插件同时支持，按输出文本本身区分，不看服务端版本号：
 
-| | 0.1.2（v2.2.5-qol.2） | 0.2.0（v2.2.5-qol.4） |
+| | 0.1.2（v2.2.5-qol.2） | 0.2.0（v2.2.5-qol.4、v2.4.4-qol.1） |
 | --- | --- | --- |
 | `session_read` 抬头 | `# 标题` 后空一行，再是 `Session:` / `Directory:` | `# 标题`、`Session:`、`Directory:` 连续三行 |
 | 正文 | `## Turn N` 下的 `### User` / `### Assistant` 等块，工具为 `[Tool: name (status)]` | 带编号的消息 `## #19 assistant · 11-16 04:45 · model`，工具为 `- [15] name status 预览 → N chars` |

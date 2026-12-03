@@ -10,7 +10,7 @@ internal sealed record OpenCodeRightPanelPresentation(string SessionId, string T
             : new(sessionId, string.IsNullOrWhiteSpace(title) ? "未命名会话" : title,
                 string.IsNullOrWhiteSpace(directory) ? "不可用" : directory);
 
-    /// <summary>Text beside the wordmark: the version, with the short product tag on OpenCode QoL ("QoL 2.2.5").</summary>
+    /// <summary>Text beside the wordmark: the reported version, with the short "QoL" tag on OpenCode QoL.</summary>
     public static string Version(string? version, OpenCodeServerProductKind product = OpenCodeServerProductKind.Unknown)
         => string.IsNullOrWhiteSpace(version) ? "不可用" : OpenCodeServerProduct.BesideWordmark(product, version);
 

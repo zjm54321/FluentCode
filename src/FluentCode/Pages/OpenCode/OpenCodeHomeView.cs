@@ -302,7 +302,7 @@ public sealed class OpenCodeHomeView : UserControl
     /// <summary>Real connection facts only: server-reported version, live connected state, and the configured
     /// connection identity (e.g. "WSL · NixOS" / remote host). Unknown parts are omitted, never invented.</summary>
     /// <remarks><paramref name="version"/> is shown as given once it starts with a letter (the page passes
-    /// "QoL v2.2.5" on OpenCode QoL: the wordmark above already says OpenCode); a bare number gets its "v".
+    /// "QoL v2.4.4" on OpenCode QoL: the wordmark above already says OpenCode); a bare number gets its "v".
     /// <paramref name="product"/> is the full product name for the tooltip and the narrator name.</remarks>
     public void SetConnection(string? version, bool connected, string? identity, string product = "OpenCode")
     {

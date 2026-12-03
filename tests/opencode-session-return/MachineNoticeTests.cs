@@ -13,6 +13,17 @@ internal static partial class Program
 
     private const string MachinePlanLeave = "<system-reminder>\n"
         + "You are NO LONGER in Plan mode. The previous Plan restrictions no longer apply. Any Plan mode instructions from earlier in this conversation are no longer active.\n</system-reminder>";
+    private const string CurrentPlanLeave = "You are no longer the Plan agent, so you are NO LONGER in Plan mode. The previous Plan restrictions no longer apply. Any Plan mode instructions from earlier in this conversation are no longer active.";
+
+    private static OpenCodeMessage CurrentPlanMessage(string id, string text, params string[] sources) => new()
+    {
+        Id = id, Type = OpenCodeMessageTypes.System, Text = text, Time = new() { Created = 20 },
+        Description = "Instructions updated: " + string.Join(", ", sources),
+        Metadata = JsonSerializer.SerializeToElement(new { notice = "instructions", instructionSources = sources }),
+    };
+
+    private static string CurrentPlanEnter(string directory)
+        => MachinePlanEnter(directory)["<system-reminder>\n".Length..^"\n</system-reminder>".Length];
 
     private const string MachineGoalFeedback = "The reminder row is still missing.\nNext step: Add the row projection.";
     private const string MachineGoalText = "Continue working toward the active goal.\n\n"
@@ -33,6 +44,24 @@ internal static partial class Program
         var before = _assertions;
         var plan = MachineMessage("msg_machine_plan", MachinePlanEnter("/home/server/.opencode/plan"));
         var goal = MachineMessage("msg_machine_goal", MachineGoalText, goal: true);
+        foreach (var text in new[] { CurrentPlanEnter("/home/server/.opencode/plan"), CurrentPlanEnter(@"C:\Users\Server User\.opencode\plan"), CurrentPlanLeave })
+        {
+            var current = CurrentPlanMessage("msg_plan_v244", text, "core/agent");
+            var sanitized = OpenCodeInstructionNoticeProjection.SanitizeForClient(current);
+            Check(OpenCodeMachineNotice.TryRead(current, out var raw) && raw.Kind == OpenCodeMachineNoticeKind.PlanModeReminder
+                && raw.Text == text && sanitized.Text is null && OpenCodeMachineNotice.TryRead(sanitized, out var projected) && projected == raw,
+                "machine.current-plan-matches-raw-and-sanitized-system-messages");
+            foreach (var other in new[]
+            {
+                current with { Type = "user" }, current with { Type = "assistant" }, current with { Type = "synthetic" },
+                current with { Metadata = null }, current with { Text = "Quoted: " + text }, current with { Text = text + "\n" },
+                CurrentPlanMessage("msg_plan_v244", text, "core/environment"), CurrentPlanMessage("msg_plan_v244", text, "core/environment", "core/agent"),
+            })
+                Check(!OpenCodeMachineNotice.TryRead(other, out _), "machine.current-plan-requires-exact-text-and-agent-instruction-source");
+        }
+        Check(!OpenCodeMachineNotice.TryRead(CurrentPlanMessage("msg_plan_v244", CurrentPlanEnter("/home\n/other"), "core/agent"), out _)
+            && !OpenCodeMachineNotice.TryRead(CurrentPlanMessage("msg_plan_v244", CurrentPlanEnter(" "), "core/agent"), out _),
+            "machine.current-plan-enter-has-exactly-one-nonblank-directory-line");
 
         foreach (var directory in new[] { "/home/server/.opencode/plan", @"C:\Users\Server User\.opencode\plan" })
         {

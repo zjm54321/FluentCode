@@ -41,6 +41,7 @@ internal static partial class Program
     private static void ImageNoticeAndTool(string repo)
     {
         var before = _checks;
+        CurrentBackgroundResults();
 
         // ---- notice: recognised by metadata, never by text ----
         Check(OpenCodeStepRunPresentation.TryReadAsyncCompletion(ImageNotice(), out var done)
@@ -359,6 +360,90 @@ internal static partial class Program
             OpenCodeStepRunPresentation.TryReadAsyncCompletion(ImageNotice(body: "Image request finished."), out var value);
             return value;
         }
+    }
+
+    private static void CurrentBackgroundResults()
+    {
+        static OpenCodeMessage Result(string kind, string attributes, string body, object metadata)
+            => new()
+            {
+                Type = "synthetic", Text = $"<background-result kind=\"{kind}\" {attributes}>\n{body}\n</background-result>",
+                Metadata = JsonSerializer.SerializeToElement(metadata),
+            };
+
+        // Upstream interpolates the final command attribute verbatim, including shell quotes and redirections.
+        const string command = "printf \"%s\" \"<ok>\" > out.txt";
+        const string shellOutput = "  <printf> & output\n  kept";
+        var shell = Result("shell", $"id=\"sh_fixture\" state=\"completed\" command=\"{command}\"", shellOutput, new { source = "shell" });
+        var legacyShell = shell with
+        {
+            Text = "<shell id=\"sh_fixture\" command=\"printf &quot;%s&quot; &quot;&lt;ok&gt;&quot; &gt; out.txt\" state=\"completed\">\n"
+                + shellOutput + "\n</shell>",
+        };
+        foreach (var message in new[] { shell, legacyShell })
+        {
+            Check(OpenCodeShellCompletion.Read(message) is { Id: "sh_fixture", Command: command, State: "completed", Output: shellOutput, Finished: true }
+                && OpenCodeStepRunPresentation.TryReadAsyncCompletion(message, out var completion)
+                && completion is { Kind: OpenCodeAsyncCompletionKind.Shell, Key: "sh_fixture", Target: command, Body: shellOutput },
+                "background.shell-wrapper-preserves-command-and-opaque-output");
+        }
+        Check(OpenCodeShellCompletion.Read(shell with { Text = shell.Text!.Replace("kind=\"shell\"", "kind=\"video\"") }) is null
+            && !OpenCodeStepRunPresentation.TryReadAsyncCompletion(shell with { Type = "user" }, out _),
+            "background.shell-requires-machine-origin-and-matching-unified-kind");
+
+        var subagent = Result("subagent", "sessionID=\"ses_child\" state=\"completed\" description=\"Review > compare\"", "This is the result.",
+            new { source = "subagent", childID = "ses_child", agent = "oracle", state = "completed" });
+        var legacySubagent = subagent with { Text = "<subagent sessionID=\"ses_child\" state=\"completed\" description=\"Review &gt; compare\">This is the result.</subagent>" };
+        foreach (var message in new[] { subagent, legacySubagent })
+            Check(OpenCodeStepRunPresentation.TryReadAsyncCompletion(message, out var result)
+                && result is { Kind: OpenCodeAsyncCompletionKind.Subagent, ChildSessionId: "ses_child", Agent: "oracle",
+                    Target: "Review > compare", Body: "This is the result." }, "background.subagent-keeps-navigation-and-cleans-body");
+        Check(!OpenCodeStepRunPresentation.TryReadAsyncCompletion(subagent with { Text = subagent.Text!.Replace("kind=\"subagent\"", "kind=\"shell\"") }, out _),
+            "background.subagent-rejects-other-unified-kind");
+
+        var image = Result("image", $"id=\"{ImageJob}\" state=\"completed\"", ImageDone,
+            new { source = "generate_image", jobID = ImageJob, state = "completed", path = ImageStem });
+        foreach (var (message, tool) in new[] { (image, "generate_image"), (ImageNotice(), "experimental_image_generate") })
+        {
+            Check(OpenCodeStepRunPresentation.TryReadAsyncCompletion(message, out var result)
+                && result is { Kind: OpenCodeAsyncCompletionKind.Image, ImagePath: ImageStem + ".png", Model: ImageModel }
+                && OpenCodeStepRunPresentation.DescribeAsyncCompletion(result).DetailText is null, "background.image-keeps-verified-preview");
+            Check(OpenCodeToolRowPresentation.Build(ImageCall() with { Name = tool }, result)
+                is { Kind: OpenCodeToolKind.Image, Name: "生成图片", ResultImagePath: ImageStem + ".png", RawToolLabel: "" }
+                && OpenCodeExecuteInnerCatalog.Find(tool)?.Name == "生成图片", "background.image-tool-aliases-use-same-presentation");
+        }
+        Check(OpenCodeStepRunPresentation.TryReadAsyncCompletion(image with { Text = image.Text!.Replace(ImageJob, "image_wrong") }, out var mismatch)
+            && mismatch.ImagePath is null, "background.unified-image-preview-requires-matching-id");
+        Check(!OpenCodeStepRunPresentation.TryReadAsyncCompletion(image with { Text = image.Text!.Replace("kind=\"image\"", "kind=\"video\"") }, out _),
+            "background.image-rejects-other-unified-kind");
+
+        foreach (var (kind, source, tool, label, job, path, body) in new[]
+        {
+            ("video", "generate_video", "generate_video", "生成视频", "video_fixture", "/tmp/clip.mp4", "Video request finished. Saved video: /tmp/clip.mp4."),
+            ("codemode", "codemode", "execute", "脚本执行", "job_fixture", "", "Script output <value> & literal."),
+        })
+        {
+            var message = Result(kind, $"id=\"{job}\" state=\"completed\"", body, new { source, jobID = job, state = "completed", path });
+            var launch = ToolPart(tool, new { status = "completed", input = new { path, prompt = "Scene" },
+                content = new[] { new { type = "text", text = "Result will arrive in this session." } }, metadata = new { jobID = job, path } });
+            Check(OpenCodeToolRowPresentation.Build(launch) is { IsBackground: true, Status: OpenCodeToolRowStatus.Unknown, OutputText: null } pending
+                && pending.Name == label && pending.Summary == "已在后台开始", "background.detached-tool-launch-is-not-its-result");
+            Check(OpenCodeStepRunPresentation.TryReadAsyncCompletion(message, out var done)
+                && OpenCodeStepRunPresentation.DescribeAsyncCompletion(done) is
+                    { Status: OpenCodeToolRowStatus.Completed, DetailMarkdown: false, ImagePath: null } row
+                && row.Name == label + "（后台）" && row.DetailText == body, "background.video-and-script-clean-completed-rows");
+            Check(OpenCodeToolRowPresentation.Build(launch, done) is { Status: OpenCodeToolRowStatus.Completed } linked
+                && linked.Name == label && linked.OutputText == body, "background.launch-row-shows-clean-result");
+            var cancel = Result(kind, $"id=\"{job}\" state=\"cancelled\"", "Cancelled.", new { source, jobID = job, state = "cancelled", path });
+            Check(OpenCodeStepRunPresentation.TryReadAsyncCompletion(cancel, out var cancelled)
+                && OpenCodeStepRunPresentation.DescribeAsyncCompletion(cancelled) is { Status: OpenCodeToolRowStatus.Cancelled, Summary: "已取消" }
+                && OpenCodeToolRowPresentation.Build(launch, cancelled) is { Status: OpenCodeToolRowStatus.Cancelled, Summary: "已取消", ErrorText: null },
+                "background.video-and-script-cancellation-is-neutral-in-both-rows");
+            Check(!OpenCodeStepRunPresentation.TryReadAsyncCompletion(message with { Text = message.Text!.Replace(job, "wrong") }, out _)
+                && !OpenCodeStepRunPresentation.TryReadAsyncCompletion(message with { Metadata = null }, out _), "background.new-jobs-require-matching-machine-envelope");
+        }
+        Check(OpenCodeExecuteInnerCatalog.Find("automation.list")?.Name == "列出自动化"
+            && OpenCodeExecuteInnerCatalog.Find("automation.delete")?.Name == "删除自动化", "background.namespaced-automation-inner-labels");
     }
 
     private static bool OpenCodeToolPartViewGlyph(OpenCodeToolKind kind, string repo)

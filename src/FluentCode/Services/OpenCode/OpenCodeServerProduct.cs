@@ -57,7 +57,7 @@ internal static class OpenCodeServerProduct
         => string.IsNullOrWhiteSpace(version) ? string.Empty
             : kind == OpenCodeServerProductKind.OpenCodeQol ? ShortQolTag + " " + version : version;
 
-    /// <summary>Home connection card, under the wordmark: "v2.2.5" or "QoL v2.2.5"; null when the version is unknown.</summary>
+    /// <summary>Home connection card, under the wordmark: the reported version prefixed by "v" (and "QoL " for the fork).</summary>
     internal static string? HomeVersion(OpenCodeServerProductKind kind, string? version)
     {
         if (string.IsNullOrWhiteSpace(version)) return null;

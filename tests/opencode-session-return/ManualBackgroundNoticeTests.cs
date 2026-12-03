@@ -84,6 +84,30 @@ internal static partial class Program
             && items.Count == 2, "manual.two-jobs-with-one-title-are-two-items");
         Check(OpenCodeManualBackgroundIndex.TryReadNotice(ManualNotice("n", "- shell: sh_01JABCDEF"), out items)
             && items.Single() == ("shell", "sh_01JABCDEF"), "manual.job-id-in-place-of-an-empty-title-is-read");
+        var scripts = ManualNotice("msg_manual_script", "- shell: echo ready\n- codemode: Code Mode script");
+        Check(OpenCodeManualBackgroundIndex.TryReadNotice(scripts, out items)
+            && items.SequenceEqual(new[] { ("shell", "echo ready"), ("codemode", "Code Mode script") }),
+            "manual.v244-code-mode-bullet-is-not-part-of-the-shell-command");
+        var script = call with { Content = new() { call.Content!.Single() with
+        {
+            Name = "execute", State = JsonSerializer.SerializeToElement(new
+            {
+                status = "running", metadata = new { background = true },
+            }),
+        } } };
+        var scriptIndex = new OpenCodeManualBackgroundIndex();
+        Check(!OpenCodeToolRowPresentation.Build(script.Content!.Single()).IsBackground
+            && scriptIndex.Update(new[] { script, scripts }) && scriptIndex.Contains(script.Id!, script.Content!.Single().Id!)
+            && OpenCodeToolRowPresentation.Build(script.Content!.Single(), manualBackground: true)
+                is { Name: "脚本执行", Summary: "后台运行中", IsBackground: true },
+            "manual.v244-execute-progress-flag-allows-association-but-is-not-evidence-of-detachment");
+        ConversationViewTestProbe.Reset();
+        view = new OpenCodeConversationView();
+        view.ApplyMessages(new[] { ManualNotice("msg_manual_script_only", "- codemode: Code Mode script") });
+        Check(Constructed<OpenCodeTimelineChipView>().Single().Content is { Name: "脚本执行（后台）", Summary: "已转入后台", Status: null },
+            "manual.v244-orphan-script-notice-does-not-claim-live-state");
+        view.ClearMessages();
+
         index.Clear();
         var twin = ManualShellCall("msg_manual_twin", "part_manual_twin", "sleep 60");
         var twin2 = ManualShellCall("msg_manual_twin2", "part_manual_twin2", "sleep 60");

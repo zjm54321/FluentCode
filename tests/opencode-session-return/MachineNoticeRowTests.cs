@@ -62,6 +62,19 @@ internal static partial class Program
         view.ClearMessages();
         Check(Constructed<OpenCodeTimelineChipView>().All(row => row.DisposeCount == 1), "machine.clear-disposes-each-row-once");
 
+        ConversationViewTestProbe.Reset();
+        view = new OpenCodeConversationView();
+        var current = CurrentPlanMessage("msg_plan_current_row", CurrentPlanEnter("/home/server/.opencode/plan"), "core/agent");
+        var currentLeave = CurrentPlanMessage("msg_plan_current_leave", CurrentPlanLeave, "core/agent");
+        var reducer = new OpenCodeEventReducer("ses_plan");
+        var received = new[] { current, currentLeave }.Select(OpenCodeInstructionNoticeProjection.SanitizeForClient).ToArray();
+        view.ApplyMessages(reducer.MergeSnapshot(received, reducer.Version));
+        var currentRows = Constructed<OpenCodeTimelineChipView>().ToArray();
+        Check(currentRows.Length == 2 && currentRows.All(row => row.Label == "计划模式提醒")
+            && currentRows.Zip(new[] { current, currentLeave }).All(pair => pair.First.DetailText == pair.Second.Text)
+            && !MachineRawTextShown(view), "machine.current-plan-renders-own-collapsed-row-after-rest-sanitization-and-event-merge");
+        view.ClearMessages();
+
         // Strict text matching must switch the visual kind, rather than keeping a stale raw-text or notice entry.
         ConversationViewTestProbe.Reset();
         view = new OpenCodeConversationView();
