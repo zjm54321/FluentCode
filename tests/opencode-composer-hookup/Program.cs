@@ -1016,10 +1016,12 @@ namespace FluentCode.Pages
         private readonly HashSet<string> _workingSessions = new();
         private void RaiseExecutionState(OpenCodeExecutionStateChangedEventArgs args) { }
         private bool _deliveredNoticeShown;
+        private bool _conversationEventsAttached;
+        private bool IsScrolledToBottom() => true;
         private readonly OpenCodeConversationView _conversationView = new();
         // Native switch timing/frame scheduling is outside this composer-only host.
         private Task TranscriptFirstFrame => Task.CompletedTask;
-        private void RecordRetainedSwitchApply(long started, int messages, OpenCodeSessionOpenKept kept, bool tail) { }
+        private void RecordRetainedSwitchApply(long started, int messages, OpenCodeSessionOpenKept kept, bool tail, bool viewHit = false) { }
         private void RecordRestSwitchApply(long started) { }
         private enum ConnectionState { Connected, Failed }
         internal readonly TextBox Composer = new();
@@ -1286,6 +1288,11 @@ namespace FluentCode.Pages.OpenCode
         internal static bool IsUserBubble(OpenCodeMessage message)
             => message.Type == "user" && !message.IsInternalInitiator && !OpenCodeManualBackgroundIndex.TryReadNotice(message, out _);
         public void PreserveReadingAnchor(Microsoft.UI.Xaml.Controls.ScrollViewer viewport, Func<bool> ownerCurrent) { }
+        internal void ActivateViewport(Microsoft.UI.Xaml.Controls.ScrollViewer viewport) { }
+        internal void PrepareFollowToBottom(Microsoft.UI.Xaml.Controls.ScrollViewer viewport, Func<bool> ownerCurrent, bool animated = false) { }
+        internal Dictionary<string, double> CaptureMeasuredHeights() => new(StringComparer.Ordinal);
+        internal void RestoreMeasuredHeights(IReadOnlyDictionary<string, double>? heights) { }
+        internal void RefreshViewport(Microsoft.UI.Xaml.Controls.ScrollViewer viewport) { }
         public bool IsFollowingBottom => false;
         public event EventHandler? SubagentSessionRequested;
         public event Action<string>? TerminalRequested;

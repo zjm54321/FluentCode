@@ -301,6 +301,7 @@ internal static partial class Program
         Check(setters.SequenceEqual(new[]
             {
                 "OpenCodeConversationView.cs:SessionLinks", "OpenCodeConversationView.cs:SessionLinks", "OpenCodeConversationView.cs:SessionLinks",
+                "OpenCodePage.ConversationViews.cs:_sessionLinks",
                 "OpenCodePage.SessionLinkMenus.cs:_sessionLinks", "OpenCodePage.SessionLinks.cs:_sessionLinks", "OpenCodePage.SessionLinks.cs:_sessionLinks",
                 "OpenCodeQueuedPromptsView.cs:SessionLinks",
             }),
