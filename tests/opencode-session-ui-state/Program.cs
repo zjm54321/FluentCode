@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Xml.Linq;
 using FluentCode.Services.OpenCode;
 
 // Public-API tests of the linked production store/records. No private reflection, copied state
@@ -42,10 +41,11 @@ internal static class Program
         Check(blank.Contains("Style = OpenCodeInteractionUi.TryStyle(\"CaptionTextBlockStyle\"), TextTrimming = TextTrimming.CharacterEllipsis", StringComparison.Ordinal)
             && !blank.Contains("OpenCodeCodeTextBlockStyle", StringComparison.Ordinal),
             "blank.project-path-keeps-caption-trimming-and-no-new-text-selection");
-        XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
-        var page = XDocument.Load(Path.Combine(repo, "src/FluentCode/Pages/OpenCodePage.xaml"));
-        var home = page.Descendants(xaml + "FontIcon").Single(icon => (string?)icon.Attribute("Glyph") == "\uE80F");
-        Check(home.Attribute("FontFamily") is null && (string?)home.Attribute("FontSize") == "16",
+        // The visible Home tab is built by OpenCodePinnedHomeTab (pinned in TabStripHeader); check its icon contract there.
+        var pinnedHome = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/OpenCodePinnedHomeTab.cs"));
+        Check(pinnedHome.Contains("Glyph = \"\\uE80F\",", StringComparison.Ordinal)
+            && pinnedHome.Contains("FontSize = 16,", StringComparison.Ordinal)
+            && !pinnedHome.Contains("FontFamily", StringComparison.Ordinal),
             "shell.home-icon-keeps-glyph-size-with-native-symbol-font-default");
     }
 

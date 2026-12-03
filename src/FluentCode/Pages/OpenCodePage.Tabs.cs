@@ -50,6 +50,8 @@ public sealed partial class OpenCodePage
     private static readonly object HomeSessionTabTag = new();
     private bool _homeNormalizeQueued;
     private bool _homeNormalizeApplying;
+    /// <summary>The Home the user sees, held left of the scrolling tabs; <c>HomeTab</c> is its placeholder in the strip.</summary>
+    private OpenCodePinnedHomeTab? _pinnedHome;
 
     partial void OnBrowserSessionTabOpened(string sessionId);
     partial void OnBrowserSessionTabClosed(string sessionId);
@@ -57,6 +59,7 @@ public sealed partial class OpenCodePage
     private void InitializePinnedHomeTab()
     {
         HomeTab.Tag = HomeSessionTabTag;
+        _pinnedHome ??= new OpenCodePinnedHomeTab(SessionTabs, HomeTab);
         if (_homeActive)
         {
             SelectSessionTabSilently(null);
@@ -124,7 +127,8 @@ public sealed partial class OpenCodePage
     /// <summary>为 TabView 模板内的“+”按钮设置稳定的 AutomationId 与中文名称。</summary>
     private void TagSessionTabAddButton()
     {
-        if (FindDescendant<Button>(SessionTabs, "AddButton") is not { } add)
+        // The pinned Home's row is a TabView too and has a hidden "+" of its own: ask for the strip's.
+        if ((_pinnedHome is { } pinned ? pinned.FindAddButton() : FindDescendant<Button>(SessionTabs, "AddButton")) is not { } add)
         {
             return;
         }

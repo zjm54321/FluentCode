@@ -49,8 +49,8 @@ FluentCode 是基于 .NET 10 与 WinUI 3（Windows App SDK 1.8）构建的原生
   维护 Win32 通知区域托盘图标，处理最小化至托盘与后台监听逻辑。
 
 ### 2.3 OpenCode 核心工作区（`Pages/OpenCodePage.*.cs`）
-- **会话多标签管理（`OpenCodePage.Tabs.cs`）**：
-  管理以固定首页（`HomeTab`）为起点的标签序列，支持多会话独立切换与生命周期管理。
+- **会话多标签管理（`OpenCodePage.Tabs.cs`、`Pages/OpenCode/OpenCodePinnedHomeTab.cs`）**：
+  管理以首页为起点的标签序列，支持多会话独立切换与生命周期管理。用户看到并点击的“首页”放在 `SessionTabs.TabStripHeader` 里的单行原生 `TabView` 中，独立于右侧可滚动的会话列表，因此打开再多会话、滚动到任何位置，首页都始终停在最左侧且不被会话标签盖住，左右滚动按钮也显示在首页右侧；原来的 `HomeTab` 以不可见、不可点击的占位项留在列表第 0 位，让选中状态、设置标签回退、`Ctrl+Tab` 切换以及 `opencode-tabs.json` 格式保持不变。
 - **消息与时间线（`OpenCodeConversationView.cs`）**：
   按逻辑回合增量合并消息。思考过程、工具调用与子代理分别分流至专用呈现器。
 - **输入区（`OpenCodePage.Composer.cs`）**：
