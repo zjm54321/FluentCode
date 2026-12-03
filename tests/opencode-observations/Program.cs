@@ -37,6 +37,10 @@ static partial class Checks
             ("root-only completions preserve child interactions and anchored history", RootOnlyCompletionNotifications),
             ("incremental history and idle backoff resume on activity", IncrementalHistoryAndBackoff),
             ("TUI single SSE silent resync, event reduction and native terminal notifications", EventDrivenObservations),
+            ("global sleep snapshots, job DTO/status contract and 404 capability", GlobalWorkJobs),
+            ("global sleep uses the app SSE with zero tabs, coalesces and reconciles", GlobalWorkSse),
+            ("global sleep releases on read failure, stale work, disable and retired reads", GlobalWorkFences),
+            ("system-only native request lifetime and Windows create/close smoke", SystemSleepGuard),
             ("foreground selected session consumes toasts, retires shown, dispatch races", ForegroundNotifications),
             ("state transitions and source invalidation", State),
             ("pending, remote view and explicit receipt stay separate", PendingView),
@@ -55,7 +59,7 @@ static partial class Checks
             await run().WaitAsync(TimeSpan.FromSeconds(30));
             Console.WriteLine($"PASS {name}: {assertions - before} assertions");
         }
-        Console.WriteLine($"PASS total {assertions}; fake HTTP only; no native registration/show/remove, no live server.");
+        Console.WriteLine($"PASS total {assertions}; fake HTTP only; no real power hold, native notification delivery or live server.");
     }
 
     private static async Task State()

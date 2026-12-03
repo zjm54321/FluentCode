@@ -43,8 +43,8 @@ public partial class App
         {
             _openCodePageSource?.Revoke();
             _openCodePageSource = null;
+            StopOpenCodeMonitorsLocked();
             _ = _completionNotifications?.SuspendInteractionsAsync(_openCodeEndpointIdentity);
-            _openCodeMonitor?.Dispose();
         }
         RaiseAppEvent(OpenCodeSourceChanged, EventArgs.Empty);
         _ = RecoverSshSourceAsync(owner);

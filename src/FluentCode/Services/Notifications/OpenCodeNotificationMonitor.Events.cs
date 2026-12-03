@@ -9,6 +9,13 @@ using FluentCode.Services.OpenCode;
 
 namespace FluentCode.Services.Notifications;
 
+// App-owned, synchronous callbacks from the SSE reader; never call back into App or this monitor.
+internal interface IOpenCodeGlobalEventSink
+{
+    void SetConnected(bool connected);
+    void Observe(string type);
+}
+
 public sealed partial class OpenCodeNotificationMonitor
 {
     private sealed class ObservationRun(CancellationToken token)
@@ -24,6 +31,7 @@ public sealed partial class OpenCodeNotificationMonitor
     }
 
     private ObservationRun? _observationRun;
+    internal IOpenCodeGlobalEventSink? GlobalEventSink { private get; init; }
     internal bool EventStreamConnected { get { lock (_sync) return _observationRun?.Connected == true; } }
 
     private void QueueObservationLocked(string session, StreamState state, bool immediate)
@@ -75,12 +83,15 @@ public sealed partial class OpenCodeNotificationMonitor
                             owner.Connection = connection;
                             owner.Connected = true;
                             owner.Epoch++;
+                            GlobalEventSink?.SetConnected(true);
                             owner.ResyncAll = true;
                             owner.Events.Clear();
                             owner.Wake.Writer.TryWrite(0);
                         }
                         continue;
                     }
+                    // Global consumers see the type before filtering by tab, session ID or directory.
+                    GlobalEventSink?.Observe(item.Type);
                     if (!ChangesNotificationState(item.Type) || NotificationSession(item.Data) is not { } session) continue;
                     if (item.Type is "permission.asked" or "permission.replied" or "form.created" or "form.replied" or "form.cancelled")
                         await TrackInteractionDescendantAsync(owner, session, connection.Token).ConfigureAwait(false);
@@ -105,6 +116,7 @@ public sealed partial class OpenCodeNotificationMonitor
                     {
                         owner.Connected = false;
                         owner.Connection = null;
+                        GlobalEventSink?.SetConnected(false);
                         owner.Events.Clear();
                         owner.Wake.Writer.TryWrite(0);
                     }
