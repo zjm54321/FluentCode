@@ -1,8 +1,10 @@
 using System;
 using System.Linq;
 using FluentCode.Services.OpenCode;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Windows.Foundation;
 
 namespace FluentCode.Pages.OpenCode;
 
@@ -10,12 +12,15 @@ internal sealed partial class OpenCodeComposerView
 {
     private OpenCodeComposerImagePaste? _imagePaste;
     private Guid? _hoverToken;
+    private Point? _chipHoverPoint;
     /// <summary>Set by the page that can open sessions. Without it a pasted session id stays text, as before.</summary>
     internal OpenCodeSessionLinkHost? SessionLinks { get; set; }
     private void OnChipPointerReleased(object sender, PointerRoutedEventArgs args)
     {
         if (_editor is not { } editor || _composing || !IsControlDown()) return;
-        if (editor.HitToken(args.GetCurrentPoint(editor).Position) is { Kind: OpenCodeComposerInlineKind.Link } token)
+        var point = args.GetCurrentPoint(editor);
+        if (point.Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonReleased
+            && editor.HitToken(point.Position) is { Kind: OpenCodeComposerInlineKind.Link } token)
         {
             args.Handled = true;
             if (OpenCodeSessionLink.SessionId(token.Value) is { } session) SessionLinks?.Open(session);
@@ -25,7 +30,13 @@ internal sealed partial class OpenCodeComposerView
     private void OnChipPointerMoved(object sender, PointerRoutedEventArgs args)
     {
         if (_editor is not { } editor || _composing) return;
-        var token = editor.HitToken(args.GetCurrentPoint(editor).Position);
+        _chipHoverPoint = args.GetCurrentPoint(editor).Position;
+        RefreshChipHover();
+    }
+    private void RefreshChipHover()
+    {
+        if (_editor is not { } editor || _chipHoverPoint is not { } point) return;
+        var token = _composing ? null : editor.HitToken(point);
         if (_hoverToken == token?.Id) return;
         _hoverToken = token?.Id;
         object? content = token?.Label;
@@ -35,8 +46,10 @@ internal sealed partial class OpenCodeComposerView
             content = SessionLinks?.Describe(session) ?? session;
         ToolTipService.SetToolTip(editor, content is null ? null : new ToolTip { Content = content });
     }
-    private void OnChipPointerExited(object sender, PointerRoutedEventArgs args)
+    private void OnChipPointerExited(object sender, PointerRoutedEventArgs args) => ClearChipHover();
+    private void ClearChipHover()
     {
+        _chipHoverPoint = null;
         _hoverToken = null;
         if (_editor is { } editor) ToolTipService.SetToolTip(editor, null);
     }
@@ -44,10 +57,14 @@ internal sealed partial class OpenCodeComposerView
     internal OpenCodeComposerLinkSpan? LinkAtCaret()
     {
         if (_editor is not { } editor || _composing) return null;
-        var selection = editor.NativeSelection;
         var document = editor.ModelDocument;
-        var item = document.Objects.FirstOrDefault(x => x.Token.Kind == OpenCodeComposerInlineKind.Link
-            && (x.Position == selection.Start || selection.Start == selection.End && x.Position + 1 == selection.Start));
+        var point = editor.TakeChipContextPoint();
+        var selection = editor.NativeSelection;
+        var item = point is { } pointer
+            ? editor.HitToken(pointer) is { Kind: OpenCodeComposerInlineKind.Link } hit
+                ? document.Objects.FirstOrDefault(x => x.Token.Id == hit.Id) : default
+            : document.Objects.FirstOrDefault(x => x.Token.Kind == OpenCodeComposerInlineKind.Link
+                && (x.Position == selection.Start || selection.Start == selection.End && x.Position + 1 == selection.Start));
         return item.Token is null ? null : new(document.TextOffset(item.Position), item.Token.Value, item.Token.Value);
     }
     internal void ConvertLinkToText(OpenCodeComposerLinkSpan link) => ReplaceLink(link, link.Url);

@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
 using Windows.UI;
 using Windows.UI.ViewManagement;
@@ -41,8 +42,7 @@ public sealed partial class OpenCodeComposerEditor
         internal int Position { get; set; } = -1;
         internal Rect Box { get; set; }
         internal bool Shown { get; set; }
-        internal bool Selected { get; set; }
-        internal Color SelectedColor { get; set; }
+        internal (Color Highlight, Color Ink, bool HighContrast)? SelectionPaint { get; set; }
     }
 
     /// <summary>The layer's panel: its content does not exist for UI Automation.</summary>
@@ -81,7 +81,15 @@ public sealed partial class OpenCodeComposerEditor
     /// <summary>What the layer shows, for measurements: each chip's box in DIPs of the text viewport.</summary>
     internal IReadOnlyList<(Guid Id, int Position, Rect Box, bool Shown, bool Selected)> LiveChipBoxes
         => _chipMap.Where(x => _liveChips.ContainsKey(x.Id)).Select(x => _liveChips[x.Id])
-            .Select(x => (x.Id, x.Position, new Rect(x.Box.X, x.Box.Y + _chipShift.Y - _chipClip.Y, x.Box.Width, x.Box.Height), x.Shown, x.Selected)).ToArray();
+            .Select(x =>
+            {
+                var box = LiveChipViewportBox(x);
+                return (x.Id, x.Position, new Rect(box.X, box.Y, box.Width, box.Height), x.Shown, x.SelectionPaint is not null);
+            }).ToArray();
+
+    private OpenCodeComposerNativeGeometry.ViewportBox LiveChipViewportBox(LiveChip chip)
+        => OpenCodeComposerNativeGeometry.DisplayedBox(new(chip.Box.X, chip.Box.Y, chip.Box.Width, chip.Box.Height),
+            _chipShift.X - _chipClip.X, _chipShift.Y - _chipClip.Y);
 
     // Busy states are not failures: a composition, a guarded write, a render in flight, the native text ahead of the model.
     // An editor that has no size yet (not arranged, or inside a collapsed panel) shows nothing and is not at rest either.
@@ -115,7 +123,13 @@ public sealed partial class OpenCodeComposerEditor
     private void OnChipLayerEvent(object sender, RoutedEventArgs args) => RefreshChipLayer();
     private void OnChipLayerComposition(RichEditBox sender, object args) => RefreshChipLayer();
     private void OnChipLayerSize(object sender, SizeChangedEventArgs args) { RefreshChipLayer(); QueueChipLayerRefresh(); }
-    private void OnChipLayerView(object? sender, ScrollViewerViewChangedEventArgs args) => RefreshChipLayer();
+    internal event Action? ChipViewportChanged;
+
+    private void OnChipLayerView(object? sender, ScrollViewerViewChangedEventArgs args)
+    {
+        RefreshChipLayer();
+        ChipViewportChanged?.Invoke();
+    }
     // RichEdit learns of the focus change after this event: read the selection's state again after this turn.
     private void OnChipLayerFocus(object sender, RoutedEventArgs args) { RefreshChipLayer(); QueueChipLayerRefresh(); }
 
@@ -140,7 +154,6 @@ public sealed partial class OpenCodeComposerEditor
             Grid.SetColumnSpan(layer, Grid.GetColumnSpan(scroller));
             layer.Children.Add(surface);
             root.Children.Insert(root.Children.IndexOf(scroller) + 1, layer);
-            scroller.ViewChanged += OnChipLayerView;
             scroller.SizeChanged += OnChipLayerSize;
             _chipScroller = scroller;
             _chipSurface = surface;
@@ -155,11 +168,7 @@ public sealed partial class OpenCodeComposerEditor
 
     private void DetachChipLayer()
     {
-        if (_chipScroller is { } scroller)
-        {
-            scroller.ViewChanged -= OnChipLayerView;
-            scroller.SizeChanged -= OnChipLayerSize;
-        }
+        if (_chipScroller is { } scroller) scroller.SizeChanged -= OnChipLayerSize;
         if (_chipPresenter is { } presenter) presenter.SizeChanged -= OnChipLayerSize;
         if (_chipLayer is { } layer && VisualTreeHelper.GetParent(layer) is Panel parent) parent.Children.Remove(layer);
         if (_chipLayer is null) return;
@@ -198,10 +207,6 @@ public sealed partial class OpenCodeComposerEditor
         var key = OpenCodeComposerBitmapCache.KeyFor(this, token);
         if (_liveChips.TryGetValue(token.Id, out var current) && current.Visual.Key == key && ReferenceEquals(current.Thumbnail, thumbnail))
             return current;
-        // A picture takes at least one turn to render. A new chip waits one too, so that a change of font or theme has
-        // reached the native editor before the document is written, exactly as with pictures.
-        var turn = new TaskCompletionSource();
-        if (DispatcherQueue.TryEnqueue(() => turn.TrySetResult())) await turn.Task;
         var visual = await OpenCodeComposerBitmapCache.BuildAsync(this, token, thumbnail);
         if (!LiveChips || _chipSurface is not { } surface) return null;
         var cover = new Border { Visibility = Visibility.Collapsed, IsHitTestVisible = false };
@@ -209,7 +214,7 @@ public sealed partial class OpenCodeComposerEditor
         visual.Root.IsHitTestVisible = false;
         // High contrast gives the chip an opaque fill. One DIP on either side stays free for the caret, which the text
         // layer draws underneath.
-        if (key.HighContrast) visual.Border.Margin = new Thickness(1, 0, 1, 0);
+        if (visual.Key.HighContrast) visual.Border.Margin = new Thickness(1, 0, 1, 0);
         surface.Children.Insert(0, cover);
         surface.Children.Add(visual.Root);
         try
@@ -220,7 +225,12 @@ public sealed partial class OpenCodeComposerEditor
                 Id = token.Id, Visual = visual, Plan = plan, Cover = cover, Thumbnail = thumbnail,
                 Placeholder = new(OpenCodeComposerNativeGeometry.TransparentPicture, plan.Width, plan.Height, plan.Ascent, visual.Alt),
                 LabelBrush = visual.Label.Foreground, Fill = visual.Border.Background, Outline = visual.Border.BorderBrush,
-                IconBrush = visual.Icon is IconElement icon ? icon.ReadLocalValue(IconElement.ForegroundProperty) : null,
+                IconBrush = visual.Icon switch
+                {
+                    IconElement icon => icon.ReadLocalValue(IconElement.ForegroundProperty),
+                    Shape shape => shape.Fill,
+                    _ => null,
+                },
             };
         }
         catch
@@ -357,9 +367,7 @@ public sealed partial class OpenCodeComposerEditor
         var clip = new Rect(origin.X, origin.Y, presenter.ActualWidth, presenter.ActualHeight);
         if (!OpenCodeComposerNativeGeometry.IsTrustedPoint(clip.X, clip.Y) || !OpenCodeComposerNativeGeometry.IsTrustedPoint(clip.Width, clip.Height)
             || clip.Width <= 0 || clip.Height <= 0) { reason = "the text viewport is empty"; return false; }
-        const PointOptions options = PointOptions.ClientCoordinates | PointOptions.Start | PointOptions.AllowOffClient;
-        Document.GetRange(0, 0).GetPoint(HorizontalCharacterAlignment.Left, VerticalCharacterAlignment.Top, options, out var storyTop);
-        var viewport = OpenCodeComposerNativeGeometry.Viewport(storyTop.Y, scroller.VerticalOffset);
+        var viewport = ReadTextViewport(scroller.VerticalOffset);
         var placed = new List<(LiveChip Chip, int Position, OpenCodeComposerNativeGeometry.PixelBox Box, OpenCodeComposerNativeGeometry.PixelBox Cover)>();
         for (var index = 0; index < _chipMap.Count; index++)
         {
@@ -370,7 +378,7 @@ public sealed partial class OpenCodeComposerEditor
             if (position < 0) { placed.Add((chip, -1, default, default)); continue; }
             var range = Document.GetRange(position, position + 1);
             range.GetRect(PointOptions.ClientCoordinates | PointOptions.AllowOffClient, out var rect, out _);
-            range.GetPoint(HorizontalCharacterAlignment.Left, VerticalCharacterAlignment.Baseline, options, out var baseline);
+            range.GetPoint(HorizontalCharacterAlignment.Left, VerticalCharacterAlignment.Baseline, TextClientOptions, out var baseline);
             if (!OpenCodeComposerNativeGeometry.IsTrustedPoint(rect.X, rect.Y) || !OpenCodeComposerNativeGeometry.IsTrustedPoint(rect.Width, rect.Height)
                 || rect.Width <= 0 || rect.Height <= 0 || !OpenCodeComposerNativeGeometry.IsTrustedPoint(baseline.X, baseline.Y))
             {
@@ -396,12 +404,14 @@ public sealed partial class OpenCodeComposerEditor
         // RichEdit shows a selection while it has the focus, or always when a colour for the unfocused state is set.
         var selection = Document.Selection;
         int start = selection.StartPosition, end = selection.EndPosition;
-        var shown = start != end && ((selection.Options & SelectionOptions.Active) != 0
-            || SelectionHighlightColorWhenNotFocused is { Color.A: not 0 });
+        var active = (selection.Options & SelectionOptions.Active) != 0;
+        var selectionBrush = active ? SelectionHighlightColor : SelectionHighlightColorWhenNotFocused;
+        var shown = start != end && (active || selectionBrush is { Color.A: not 0 });
         var highContrast = _accessibility.HighContrast;
-        var highlight = highContrast ? _settings.UIElementColor(UIElementType.Highlight) : SelectionHighlightColor?.Color ?? default;
-        var highlightText = highContrast ? _settings.UIElementColor(UIElementType.HighlightText) : Color.FromArgb(255, 255, 255, 255);
+        var highlight = highContrast ? _settings.UIElementColor(UIElementType.Highlight) : selectionBrush?.Color ?? default;
         highlight.A = 255;
+        var ink = OpenCodeComposerNativeGeometry.SelectionInk(highlight.R, highlight.G, highlight.B);
+        var highlightText = highContrast ? _settings.UIElementColor(UIElementType.HighlightText) : Color.FromArgb(255, ink, ink, ink);
 
         if (clip != _chipClip)
         {
@@ -425,7 +435,8 @@ public sealed partial class OpenCodeComposerEditor
             Canvas.SetTop(chip.Cover, cover.Top / scale);
             chip.Cover.Width = cover.Width / scale;
             chip.Cover.Height = cover.Height / scale;
-            Paint(chip, shown && OpenCodeComposerNativeGeometry.SelectionCovers(start, end, position), highlight, highlightText, highContrast);
+            Paint(chip, shown && OpenCodeComposerNativeGeometry.SelectionCovers(start, end, position)
+                ? (highlight, highlightText, highContrast) : null);
         }
         foreach (var chip in _liveChips.Values)
             if (!live.Contains(chip)) { chip.Position = -1; chip.Shown = false; Hide(chip); }
@@ -435,29 +446,32 @@ public sealed partial class OpenCodeComposerEditor
     private static void Hide(LiveChip chip)
     {
         chip.Visual.Root.Opacity = 0;
-        chip.Cover.Visibility = Visibility.Collapsed;
-        chip.Selected = false;
+        Paint(chip, null);
     }
 
     /// <summary>
     /// A selected chip. RichEdit draws a selected picture with inverted colours, which turns the transparent picture into
-    /// a light block; the cover repaints the whole box in the selection colour, and the chip on it takes the colour of
-    /// selected text, as the words around it do.
+    /// a light block; the cover repaints the whole box in the selection colour. Ink must contrast with that actual fill
+    /// (or follow the system's paired highlight text colour in high contrast).
     /// </summary>
-    private static void Paint(LiveChip chip, bool selected, Color highlight, Color text, bool highContrast)
+    private static void Paint(LiveChip chip, (Color Highlight, Color Ink, bool HighContrast)? selection)
     {
-        if (chip.Selected == selected && (!selected || chip.SelectedColor == highlight)) return;
-        chip.Selected = selected;
-        chip.SelectedColor = highlight;
+        if (chip.SelectionPaint == selection) return;
+        chip.SelectionPaint = selection;
         var visual = chip.Visual;
-        chip.Cover.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
-        if (selected)
+        chip.Cover.Visibility = selection is null ? Visibility.Collapsed : Visibility.Visible;
+        if (selection is { } colors)
         {
-            chip.Cover.Background = new SolidColorBrush(highlight);
-            visual.Label.Foreground = new SolidColorBrush(text);
-            visual.Border.Background = highContrast ? new SolidColorBrush(highlight) : new SolidColorBrush(Color.FromArgb(0x24, text.R, text.G, text.B));
-            visual.Border.BorderBrush = highContrast ? new SolidColorBrush(text) : new SolidColorBrush(Color.FromArgb(0x66, text.R, text.G, text.B));
-            if (visual.Icon is IconElement icon) icon.Foreground = new SolidColorBrush(text);
+            var fill = new SolidColorBrush(colors.Highlight);
+            var ink = new SolidColorBrush(colors.Ink);
+            chip.Cover.Background = fill;
+            visual.Label.Foreground = ink;
+            // An extra ink-colored tint under the label would reduce the contrast.
+            visual.Border.Background = fill;
+            visual.Border.BorderBrush = colors.HighContrast ? ink
+                : new SolidColorBrush(Color.FromArgb(0x66, colors.Ink.R, colors.Ink.G, colors.Ink.B));
+            if (visual.Icon is IconElement icon) icon.Foreground = ink;
+            else if (visual.Icon is Shape shape) shape.Fill = ink;
             return;
         }
         visual.Label.Foreground = chip.LabelBrush;
@@ -468,6 +482,7 @@ public sealed partial class OpenCodeComposerEditor
             if (chip.IconBrush is Brush brush) glyph.Foreground = brush;
             else glyph.ClearValue(IconElement.ForegroundProperty);
         }
+        else if (visual.Icon is Shape mark) mark.Fill = chip.IconBrush as Brush;
     }
 
     private static T? Descendant<T>(DependencyObject parent) where T : class

@@ -140,6 +140,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
         LayoutUpdated += (_, _) => { if (_restoreSelectionPending) RestoreReparentedFocus(); };
         RegisterPropertyChangedCallback(FontSizeProperty, (_, _) => QueueNativeRender());
         RegisterPropertyChangedCallback(FontFamilyProperty, (_, _) => QueueNativeRender());
+        RegisterPropertyChangedCallback(IsTextScaleFactorEnabledProperty, (_, _) => QueueNativeRender());
         InitializeChipLayer();
     }
 
@@ -171,16 +172,25 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
 
     protected override void OnApplyTemplate()
     {
+        if (_contentScroller is { } oldScroller)
+        {
+            oldScroller.ContextRequested -= OnChipContextRequested;
+            oldScroller.ViewChanged -= OnChipLayerView;
+        }
         base.OnApplyTemplate();
         _contentScroller = GetTemplateChild("ContentElement") as ScrollViewer;
+        if (_contentScroller is { } scroller)
+        {
+            scroller.ContextRequested += OnChipContextRequested;
+            scroller.ViewChanged += OnChipLayerView;
+        }
         _placeholder = GetTemplateChild("PlaceholderTextContentPresenter") as TextBlock;
         AttachChipLayer();
         try { UpdateLineMetrics(); }
         catch (Exception error) when (OpenCodeComposerNativeGeometry.IsRecoverable(error)) { ReportNativeBoundary("template metrics", error); }
     }
 
-    internal OpenCodeComposerLineMetrics LineMetrics => OpenCodeComposerLineMetrics.Measure(FontFamily, FontSize,
-        IsTextScaleFactorEnabled ? TextScale : 1);
+    internal OpenCodeComposerLineMetrics LineMetrics => OpenCodeComposerLineMetrics.Measure(FontFamily, FontSize, EffectiveTextScale);
 
     private void UpdateLineMetrics()
     {
@@ -188,7 +198,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
         var line = LineMetrics;
         // TOM linear spacing is in points (72/in), not the DIPs (96/in) used by XAML/InsertImage.
         // RichEdit applies text scaling itself, so store the unscaled paragraph metric.
-        var scale = IsTextScaleFactorEnabled ? TextScale : 1;
+        var scale = EffectiveTextScale;
         var spacing = OpenCodeComposerNativeGeometry.ParagraphSpacing(line.Height, scale);
         // TOM rejects formatting on a read-only RichEditBox with E_ACCESSDENIED (e.g. composer locked while
         // disconnected). Formatting is not user input, so lift read-only for this synchronous call only and
@@ -272,19 +282,6 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
         }
     }
     public void SelectAll() => Select(0, Text.Length);
-    internal OpenCodeComposerInlineToken? HitToken(Point point)
-    {
-        if (_composing || _writing != 0 || _renderJobs != 0 || _model.Objects.Count == 0) return null;
-        try
-        {
-            if (NativeBehindModel || !TryTextClientPoint(point, out point)) return null;
-            var position = Document.GetRangeFromPoint(point, PointOptions.ClientCoordinates).StartPosition;
-            foreach (var item in _model.Objects.Where(x => x.Position == position || x.Position + 1 == position))
-                if (TryChipRectangle(item.Position, out var rectangle) && rectangle.Contains(point)) return item.Token;
-        }
-        catch (Exception error) when (OpenCodeComposerNativeGeometry.IsRecoverable(error)) { ReportNativeBoundary("chip hit test", error); }
-        return null;
-    }
     public void CopySelectionToClipboard()
     {
         if (!TryCopySelection()) throw new InvalidOperationException("剪贴板当前不可用，文字未复制。");
@@ -576,7 +573,8 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
             ? options | SelectionOptions.StartActive : options & ~SelectionOptions.StartActive;
     }
     internal double TextScale => _settings.TextScaleFactor;
-    private string StyleKey => $"{ActualTheme}|{_accessibility.HighContrast}|{FontFamily.Source}|{FontSize}|{_settings.TextScaleFactor}|{XamlRoot?.RasterizationScale ?? 1}|{_colorsVersion}|{OpenCodeComposerBitmapCache.OnlineEnabled()}|{OpenCodeComposerBitmapCache.IconOptions()}|{(LiveChips ? "live" : "pictures")}";
+    internal double EffectiveTextScale => IsTextScaleFactorEnabled ? TextScale : 1;
+    private string StyleKey => $"{ActualTheme}|{_accessibility.HighContrast}|{FontFamily.Source}|{FontSize}|{EffectiveTextScale}|{XamlRoot?.RasterizationScale ?? 1}|{_colorsVersion}|{OpenCodeComposerBitmapCache.OnlineEnabled()}|{OpenCodeComposerBitmapCache.IconOptions()}|{(LiveChips ? "live" : "pictures")}";
     private void OnTextScaleChanged(UISettings sender, object args) => DispatcherQueue.TryEnqueue(QueueNativeRender);
     private void OnColorsChanged(UISettings sender, object args) => DispatcherQueue.TryEnqueue(() =>
     {
@@ -611,9 +609,20 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
         var images = new List<(int Position, Guid Id, OpenCodeComposerBitmapCache.Bitmap Bitmap,
             (int Width, int Height, int Ascent) Size, InMemoryRandomAccessStream Stream)>();
         var chips = new List<LiveChip>();
+        var dispatcherOpen = true;
         try
         {
             RefreshReadOnly();
+            // A warm bitmap/live cache must not let this write run inside the font property
+            // callback, before XAML has propagated the new default format to RichEdit.
+            if (_nativeStyle != style)
+            {
+                var turn = new TaskCompletionSource();
+                dispatcherOpen = DispatcherQueue.TryEnqueue(() => turn.SetResult());
+                if (!dispatcherOpen) return;
+                await turn.Task;
+                if (!OwnsRender()) return;
+            }
             foreach (var item in document.Objects)
             {
                 renderingToken = item.Token.Id;
@@ -630,7 +639,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
                 using (var writer = new DataWriter(stream)) { writer.WriteBytes(bitmap.Png); await writer.StoreAsync(); writer.DetachStream(); }
                 stream.Seek(0);
             }
-            if (!IsLoaded || _composing || version != _renderVersion || revision != _revision || !_model.SameContent(document)) return;
+            if (!OwnsRender()) return;
             // The live layer ended while this render was preparing: the finally block renders again, with pictures only.
             if (chips.Count != 0 && (!LiveChips || chips.Count != images.Count)) return;
             _writing++;
@@ -660,7 +669,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
                 ObjectMap = document.Objects.Select(x => (x.Position, x.Token.Id)).ToArray();
                 _canonicalChipSizes.Clear();
                 for (var i = 0; i < document.Objects.Count; i++)
-                    _canonicalChipSizes.Add(document.Objects[i].Token.Id, new(images[i].Size.Width, images[i].Size.Height));
+                    _canonicalChipSizes.Add(document.Objects[i].Token.Id, images[i].Size);
                 CommitLiveChips(document, chips);
             }
             finally
@@ -672,7 +681,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
         }
         catch (Exception error)
         {
-            if (version != _renderVersion || !IsLoaded) return;
+            if (!OwnsRender()) return;
             if (OpenCodeComposerNativeGeometry.IsRecoverable(error) && renderingToken is { } id && _model.SameContent(document))
             {
                 ReportNativeBoundary("chip render; using plain text", error);
@@ -696,7 +705,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
                 RefreshReadOnly();
                 RefreshChipLayer();
                 RestoreReparentedFocus();
-                if (_renderJobs == 0)
+                if (_renderJobs == 0 && dispatcherOpen)
                 {
                     QueueNativeRender(); // A canceled unload render must not strand the next loaded host.
                     DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
@@ -708,6 +717,9 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
             }
             catch (Exception error) when (OpenCodeComposerNativeGeometry.IsRecoverable(error)) { ReportNativeRenderFailure(error); }
         }
+
+        bool OwnsRender() => IsLoaded && !_composing && version == _renderVersion && revision == _revision
+            && _model.SameContent(document) && style == StyleKey;
     }
 
     private static void ReportNativeBoundary(string operation, Exception error)
@@ -768,7 +780,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
         if (_writing != 0 || _renderJobs != 0 || !_native.SameContent(_model)) return Math.Max(line, _lastCompactHeight);
         // TextBlock rejects InlineUIContainer with E_INVALIDARG. Embedded UI belongs to a
         // RichTextBlock Paragraph, even for this disconnected, measurement-only projection.
-        var text = new RichTextBlock { FontFamily = FontFamily, FontSize = OpenCodeComposerNativeGeometry.FontSize(FontSize, IsTextScaleFactorEnabled ? TextScale : 1), FontWeight = FontWeight,
+        var text = new RichTextBlock { FontFamily = FontFamily, FontSize = OpenCodeComposerNativeGeometry.FontSize(FontSize, EffectiveTextScale), FontWeight = FontWeight,
             FontStyle = FontStyle, CharacterSpacing = CharacterSpacing, FlowDirection = FlowDirection, Language = Language,
             IsTextScaleFactorEnabled = false, TextWrapping = TextWrapping.Wrap,
             LineHeight = line, LineStackingStrategy = LineStackingStrategy.BlockLineHeight };

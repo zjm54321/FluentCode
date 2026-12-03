@@ -537,6 +537,8 @@ internal sealed partial class OpenCodeComposerView : StackPanel
             previous.RemoveHandler(PointerReleasedEvent, new PointerEventHandler(OnChipPointerReleased));
             previous.PointerMoved -= OnChipPointerMoved;
             previous.PointerExited -= OnChipPointerExited;
+            previous.ChipViewportChanged -= RefreshChipHover;
+            ClearChipHover();
             previous.PrepareModelOperation = null;
             previous.SessionLabel = null;
             previous.TextCompositionStarted -= OnEditorCompositionStarted;
@@ -549,7 +551,7 @@ internal sealed partial class OpenCodeComposerView : StackPanel
         _editor = editor;
         editor.PrepareModelOperation = PrepareSubmission;
         editor.SessionLabel = id => SessionLinks?.Label(id);
-        OpenCodeComposerBitmapCache.SiteIcon = (link, dark) => OpenCodeLinkChipView.CreateIcon(link, dark);
+        OpenCodeComposerBitmapCache.SiteIcon = (link, dark) => OpenCodeLinkChipView.CreateIcon(link, dark, useFavicon: false);
         OpenCodeComposerBitmapCache.OnlineEnabled = () => OpenCodeLinkChipView.OnlineEnabled;
         OpenCodeComposerBitmapCache.IconOptions = () => OpenCodeLinkChipView.Monochrome.ToString();
         _editorPlaceholder = editor.PlaceholderText;
@@ -584,6 +586,7 @@ internal sealed partial class OpenCodeComposerView : StackPanel
         editor.AddHandler(PointerReleasedEvent, new PointerEventHandler(OnChipPointerReleased), true);
         editor.PointerMoved += OnChipPointerMoved;
         editor.PointerExited += OnChipPointerExited;
+        editor.ChipViewportChanged += RefreshChipHover;
         editor.TextCompositionStarted += OnEditorCompositionStarted;
         editor.TextCompositionEnded += OnEditorCompositionEnded;
         editor.LostFocus += OnEditorLostFocus;
