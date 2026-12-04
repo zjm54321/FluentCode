@@ -487,6 +487,8 @@ internal static partial class OpenCodeToolDetailContent
             if (element.MaxWidth != width) element.MaxWidth = width;
             limit.Applied = width;
         }
+        // The formula viewport is bounded here; its contents deliberately keep their intrinsic width.
+        if (root is OpenCodeMathBlockView) return;
         if (root is TextBlock text && text.TextWrapping != TextWrapping.Wrap) text.TextWrapping = TextWrapping.Wrap;
         if (root is RichTextBlock rich && rich.TextWrapping != TextWrapping.Wrap) rich.TextWrapping = TextWrapping.Wrap;
         if (root is ScrollViewer scroll)
