@@ -22,7 +22,7 @@ internal static partial class OpenCodeLinkChipView
         var label = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Full };
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(0, -1, 0, -1) };
         // The glyph has no colour of its own: it takes the label's, in either theme and under the pointer.
-        var icon = new Viewbox { Child = new FontIcon { Glyph = OpenCodeSessionLinkHost.Glyph, FontSize = 14, Width = 14, Height = 14 }, VerticalAlignment = VerticalAlignment.Center };
+        var icon = new Viewbox { Width = 14, Height = 14, Child = new FontIcon { Glyph = OpenCodeSessionLinkHost.Glyph, FontSize = 14, Width = 14, Height = 14 }, VerticalAlignment = VerticalAlignment.Center };
         content.Children.Add(icon);
         content.Children.Add(label);
         var button = new Button

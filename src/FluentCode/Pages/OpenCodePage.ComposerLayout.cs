@@ -31,6 +31,33 @@ public sealed partial class OpenCodePage
     private bool _composerLayoutPending;
     private bool _composerOverFiveLines;
     private bool _composerOverTwoLines;
+    private XamlRoot? _composerLayoutRoot;
+    private double _composerLayoutScale;
+
+    private void ObserveComposerLayoutRoot()
+    {
+        ReleaseComposerLayoutRoot();
+        _composerLayoutRoot = XamlRoot;
+        if (_composerLayoutRoot is null) return;
+        _composerLayoutScale = _composerLayoutRoot.RasterizationScale;
+        _composerLayoutRoot.Changed += ComposerLayoutRootChanged;
+        UpdateConversationColumns();
+        QueueComposerLayout();
+    }
+
+    private void ReleaseComposerLayoutRoot()
+    {
+        if (_composerLayoutRoot is not null) _composerLayoutRoot.Changed -= ComposerLayoutRootChanged;
+        _composerLayoutRoot = null;
+    }
+
+    private void ComposerLayoutRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
+    {
+        if (_pageReleased || _composerLayoutScale == sender.RasterizationScale) return;
+        _composerLayoutScale = sender.RasterizationScale;
+        UpdateConversationColumns();
+        QueueComposerLayout();
+    }
 
     internal static bool UseSingleRowComposer(bool newSession, bool wide, bool overTwoLines) => !newSession && wide && !overTwoLines;
 

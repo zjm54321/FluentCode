@@ -562,6 +562,10 @@ namespace Microsoft.UI.Xaml
         public void RaiseUnloadedForTest() => Unloaded?.Invoke(this, new());
         public event RoutedEventHandler? Loaded;
         public void RaiseLoadedForTest() => Loaded?.Invoke(this, new());
+        public event Action<object, SizeChangedEventArgs>? SizeChanged;
+        public void RaiseSizeChangedForTest() => SizeChanged?.Invoke(this, new());
+        public int MeasureInvalidations { get; private set; }
+        public void InvalidateMeasure() => MeasureInvalidations++;
         public HorizontalAlignment HorizontalAlignment { get; set; }
         public VerticalAlignment VerticalAlignment { get; set; }
         public Thickness Margin { get; set; }
@@ -571,7 +575,14 @@ namespace Microsoft.UI.Xaml
     }
 
     public class Style { public Dictionary<string,string> BrushKeys { get; } = new(); }
-    public class XamlRoot { public Windows.Foundation.Size Size { get; set; } = new(800, 600); }
+    public class XamlRootChangedEventArgs : EventArgs { }
+    public class XamlRoot
+    {
+        public Windows.Foundation.Size Size { get; set; } = new(800, 600);
+        public double RasterizationScale { get; set; } = 1;
+        public event Action<XamlRoot, XamlRootChangedEventArgs>? Changed;
+        public void RaiseChangedForTest() => Changed?.Invoke(this, new());
+    }
     public class ResourceDictionary : Dictionary<object, object> { }
     public class Application
     {

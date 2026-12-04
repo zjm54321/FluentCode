@@ -10,6 +10,8 @@ internal sealed class OpenCodeConversationWindow
     internal readonly record struct Range(int Start, int End, double Before, double After);
     private readonly Dictionary<string, double> _heights = new(StringComparer.Ordinal);
     private IReadOnlyList<string> _keys = Array.Empty<string>();
+    private double _layoutWidth = double.NaN;
+    private double _layoutScale = double.NaN;
     internal double EstimatedHeight { get; set; } = 80;
     internal double Extent { get; private set; }
 
@@ -30,6 +32,23 @@ internal sealed class OpenCodeConversationWindow
         _keys = Array.Empty<string>();
         _heights.Clear();
         Extent = 0;
+        _layoutWidth = _layoutScale = double.NaN;
+    }
+
+    // Heights measured at another width/DPI cannot describe unrealized rows. Zero heights
+    // are logical hidden rows, not measurements; keep those until visibility changes.
+    internal bool UpdateLayoutConstraints(double width, double scale)
+    {
+        if (!double.IsFinite(width) || width <= 0 || !double.IsFinite(scale) || scale <= 0) return false;
+        if (Math.Abs(width - _layoutWidth) <= 2 && scale == _layoutScale) return false;
+        _layoutWidth = width;
+        _layoutScale = scale;
+        var stale = new List<string>();
+        foreach (var (key, height) in _heights)
+            if (height > 0) stale.Add(key);
+        foreach (var key in stale) _heights.Remove(key);
+        Recalculate();
+        return true;
     }
 
     internal void SetKeys(IReadOnlyList<string> keys)

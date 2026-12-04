@@ -86,6 +86,7 @@ public sealed class OpenCodeConversationView : StackPanel
     private bool _idleSnapshotComplete = true;
     private readonly Dictionary<string, int> _messageIdCounts = new(StringComparer.Ordinal);
     private readonly OpenCodeConversationWindow _window = new();
+    private XamlRoot? _layoutRoot;
     private readonly List<Border> _windowGaps = new();
     private readonly Border _emptyHistoryMarker = new() { Height = 0 };
     private readonly Dictionary<string, bool> _rowExpansion = new(StringComparer.Ordinal);
@@ -132,6 +133,23 @@ public sealed class OpenCodeConversationView : StackPanel
     // subscription order. Pagination observes corrections but never treats them as input.
     internal event Action<bool>? HistoryViewportChanged;
     internal void RefreshViewport(ScrollView viewport) { ConnectViewport(viewport); UpdateWindow(); }
+
+    internal void RefreshLayoutConstraints(double width)
+    {
+        var anchor = _readAnchor ?? _window.Capture(WindowOffset());
+        if (!_window.UpdateLayoutConstraints(width, XamlRoot?.RasterizationScale ?? 1)) return;
+        if (!_followingBottom) _readAnchor = anchor;
+        _idleLayoutVersion = -1;
+        foreach (var entry in _realizedEntries) entry.Element.InvalidateMeasure();
+        InvalidateMeasure();
+        AlignWindow();
+        QueueWindowUpdate();
+    }
+
+    private void LayoutRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
+    {
+        if (!_inactive) RefreshLayoutConstraints(ActualWidth);
+    }
 
     // Turn navigator: loaded user turns only (older pages join when pagination prepends them).
     // Rebuilt once per accepted snapshot; raised only when the turn list itself changed.
@@ -1245,8 +1263,23 @@ public sealed class OpenCodeConversationView : StackPanel
         Spacing = 0;
         Padding = new Thickness(0, 4, 0, 4);
         Unloaded += (_, _) => OpenCodeWorkingClock.Shared.LeaveSeconds(UpdateRetryStatus);
-        Loaded += (_, _) => { JoinRetryClock(); ConnectViewport(); };
-        Unloaded += (_, _) => DisconnectViewport();
+        Loaded += (_, _) =>
+        {
+            JoinRetryClock();
+            ConnectViewport();
+            if (_layoutRoot is not null) _layoutRoot.Changed -= LayoutRootChanged;
+            _layoutRoot = XamlRoot;
+            if (_layoutRoot is not null) _layoutRoot.Changed += LayoutRootChanged;
+            if (!_inactive) RefreshLayoutConstraints(ActualWidth);
+        };
+        Unloaded += (_, _) =>
+        {
+            if (IsLoaded) return;
+            DisconnectViewport();
+            if (_layoutRoot is not null) _layoutRoot.Changed -= LayoutRootChanged;
+            _layoutRoot = null;
+        };
+        SizeChanged += (_, _) => { if (!_inactive) RefreshLayoutConstraints(ActualWidth); };
         LayoutUpdated += (_, _) => { _idleLayoutVersion = RenderVersion; QueueWindowUpdate(); };
     }
 

@@ -122,8 +122,11 @@ internal static partial class Program
             Check(conversation.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(m => m.Identifier.ValueText == name)
                 .DescendantNodes().OfType<InvocationExpressionSyntax>().Any(c => c.Expression.ToString() == "CancelWindowFrame"),
                 "source guard: frame cancellation remains wired to " + name);
-        Check(conversation.ToString().Contains("Unloaded += (_, _) => DisconnectViewport();", StringComparison.Ordinal),
-            "source guard: unload disconnects and cancels the bounded frame handler");
+        Check(conversation.DescendantNodes().OfType<AssignmentExpressionSyntax>()
+            .Where(a => a.IsKind(SyntaxKind.AddAssignmentExpression) && a.Left.ToString() == "Unloaded")
+            .Any(a => a.Right.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(c => c.Expression.ToString() == "DisconnectViewport")
+                && a.Right.ToString().Contains("_layoutRoot.Changed -= LayoutRootChanged", StringComparison.Ordinal)),
+            "source guard: unload disconnects viewport and root observer, cancelling the bounded frame handler");
     }
 
     private static void TimelineResourceContracts(string repo)

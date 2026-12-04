@@ -26,6 +26,8 @@ internal sealed class OpenCodeUserBubbleView
 {
     /// <summary>折叠时的可见高度：Body 文本两行（行高 20）。</summary>
     internal const double CollapsedHeight = 40;
+    // InlineUIContainer aligns its bottom to the baseline, but chips/math paint below it.
+    internal const double InlineDescentPadding = 4;
 
     /// <summary>“卡片选择”行与句子之间的间距；与待投递气泡里附件说明行的间距相同。</summary>
     internal const double CardSelectionGap = 4;
@@ -44,6 +46,9 @@ internal sealed class OpenCodeUserBubbleView
     private bool _expanded;
     private bool _overflows;
     private FrameworkElement? _widthOwner;
+    private XamlRoot? _observedRoot;
+    private double _rasterizationScale;
+    private Windows.Foundation.Size _rootSize;
     private Grid? _cardSelection;
     private TextBlock? _cardSelectionEntries;
 
@@ -54,12 +59,12 @@ internal sealed class OpenCodeUserBubbleView
 
         // The clip holds the content and, under it, the card data of a card click (added when there is one).
         // Built once: the content is never moved to another parent afterwards.
-        _stack = new StackPanel();
+        _stack = new StackPanel { Padding = new Thickness(0, 0, 0, InlineDescentPadding) };
         _stack.Children.Add(content);
         _clip = new ScrollViewer
         {
             Content = _stack,
-            MaxHeight = CollapsedHeight,
+            MaxHeight = CollapsedHeight + InlineDescentPadding,
             VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
             VerticalScrollMode = ScrollMode.Disabled,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
@@ -134,13 +139,24 @@ internal sealed class OpenCodeUserBubbleView
             if (_widthOwner is not null) _widthOwner.SizeChanged -= WidthOwnerChanged;
             _widthOwner = VisualTreeHelper.GetParent(_bubble) as FrameworkElement;
             if (_widthOwner is not null) _widthOwner.SizeChanged += WidthOwnerChanged;
+            if (_observedRoot is not null) _observedRoot.Changed -= RootChanged;
+            _observedRoot = _bubble.XamlRoot;
+            if (_observedRoot is not null)
+            {
+                _rasterizationScale = _observedRoot.RasterizationScale;
+                _rootSize = _observedRoot.Size;
+                _observedRoot.Changed += RootChanged;
+            }
             FitWidth();
+            UpdateOverflow();
         };
         _bubble.Unloaded += (_, _) =>
         {
             if (_bubble.IsLoaded) return; // Keep the newer parent's width subscription.
             if (_widthOwner is not null) _widthOwner.SizeChanged -= WidthOwnerChanged;
             _widthOwner = null;
+            if (_observedRoot is not null) _observedRoot.Changed -= RootChanged;
+            _observedRoot = null;
         };
         ApplyToggleText();
     }
@@ -151,6 +167,16 @@ internal sealed class OpenCodeUserBubbleView
     }
 
     private void WidthOwnerChanged(object sender, SizeChangedEventArgs args) => FitWidth();
+
+    private void RootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
+    {
+        if (_rasterizationScale == sender.RasterizationScale && _rootSize == sender.Size) return;
+        _rasterizationScale = sender.RasterizationScale;
+        _rootSize = sender.Size;
+        FitWidth();
+        _bubble.InvalidateMeasure();
+        UpdateOverflow();
+    }
 
     internal FrameworkElement Element => _bubble;
 
@@ -216,7 +242,7 @@ internal sealed class OpenCodeUserBubbleView
     private void UpdateOverflow()
     {
         var full = Math.Max(_clip.ExtentHeight, _stack.ActualHeight);
-        var overflows = full > CollapsedHeight + 1;
+        var overflows = full > CollapsedHeight + InlineDescentPadding + 1;
         if (overflows == _overflows)
         {
             return;
@@ -229,7 +255,7 @@ internal sealed class OpenCodeUserBubbleView
     internal void SetExpanded(bool expanded)
     {
         _expanded = expanded;
-        _clip.MaxHeight = expanded ? double.PositiveInfinity : CollapsedHeight;
+        _clip.MaxHeight = expanded ? double.PositiveInfinity : CollapsedHeight + InlineDescentPadding;
         _toggle.Visibility = _overflows || expanded ? Visibility.Visible : Visibility.Collapsed;
         ApplyToggleText();
     }

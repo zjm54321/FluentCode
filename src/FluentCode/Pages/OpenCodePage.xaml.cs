@@ -213,6 +213,9 @@ public sealed partial class OpenCodePage : Page
         Composer.TextChanged += (_, _) => Composer_TextChanged();
 
         InitializeMathRendererLifetime();
+        Loaded += (_, _) => { if (!_pageReleased) ObserveComposerLayoutRoot(); };
+        Unloaded += (_, _) => { if (!IsLoaded) ReleaseComposerLayoutRoot(); };
+        PageReleased += (_, _) => ReleaseComposerLayoutRoot();
         this.Loaded += OnPageLoaded;
         this.Unloaded += OnPageUnloaded;
         InitializeSessionStateUi();
