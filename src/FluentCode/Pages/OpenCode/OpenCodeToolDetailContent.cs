@@ -475,6 +475,9 @@ internal static partial class OpenCodeToolDetailContent
 
     internal static void EnforceWrapping(DependencyObject root, double availableWidth = double.PositiveInfinity)
     {
+        // Inline chips are indivisible runs. Their labels and baseline own their metrics,
+        // not the detail tree's recursive width allocation.
+        if (OpenCodeLinkChipView.IsChip(root)) return;
         if (root is FrameworkElement element && double.IsFinite(availableWidth))
         {
             if (element.GetValue(WidthLimitProperty) is not WidthLimit limit)
@@ -509,14 +512,8 @@ internal static partial class OpenCodeToolDetailContent
             var child = VisualTreeHelper.GetChild(root, i);
             var childWidth = availableWidth;
             if (root is Border border) childWidth -= border.Padding.Left + border.Padding.Right;
-            if (root is Grid columns && child is FrameworkElement gridChild && columns.ColumnDefinitions.Count > 0)
-            {
-                var first = Grid.GetColumn(gridChild);
-                var last = Math.Min(columns.ColumnDefinitions.Count, first + Grid.GetColumnSpan(gridChild));
-                var measured = 0d;
-                for (var column = first; column < last; column++) measured += columns.ColumnDefinitions[column].ActualWidth;
-                if (measured > 0) childWidth = Math.Min(childWidth, measured);
-            }
+            // Grid bounds children in its current measure pass. ActualWidth on its columns
+            // still describes the previous pass and must not become a cap during widening.
             if (root is StackPanel { Orientation: Orientation.Horizontal } horizontal && child is FrameworkElement item)
             {
                 var fixedWidth = Math.Max(0, horizontal.Children.Count - 1) * horizontal.Spacing;

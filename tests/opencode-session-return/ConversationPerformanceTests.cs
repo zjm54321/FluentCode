@@ -90,7 +90,53 @@ internal static class ConversationPerformanceTests
             view.ClearMessages();
         }
         Cache();
+        LayoutConstraints();
         Console.WriteLine($"PASS r33 conversation performance: {_checks} assertions (bottom-first, heights, inertia budget/layout, detached lifecycle, LRU).");
+    }
+
+    private static void LayoutConstraints()
+    {
+        var window = new OpenCodeConversationWindow();
+        window.SetKeys(new[] { "visible", "unrealized", "hidden" });
+        Check(window.UpdateLayoutConstraints(760, 1.25), "first finite layout establishes height-cache ownership");
+        window.Measure("visible", 160);
+        window.Measure("unrealized", 240);
+        window.Measure("hidden", 0);
+        Check(!window.UpdateLayoutConstraints(758, 1.25) && window.Height("unrealized") == 240,
+            "two-DIP rounding preserves measured row heights");
+        Check(!window.UpdateLayoutConstraints(0, 1) && window.Height("unrealized") == 240,
+            "transient zero viewport does not replace valid layout ownership");
+        Check(window.UpdateLayoutConstraints(260, 1.25) && window.Height("unrealized") == 80 && window.Height("hidden") == 0,
+            "width change drops stale measured heights without unhiding logical rows");
+        window.Measure("unrealized", 320);
+        Check(window.UpdateLayoutConstraints(260, 1) && window.Height("unrealized") == 80,
+            "125-to-100-percent DPI change invalidates at identical DIP width");
+        Check(window.UpdateLayoutConstraints(760, 1) && window.Extent == 160,
+            "widen restores estimates and recalculates extent");
+        window.Measure("visible", 160);
+        Check(window.UpdateLayoutConstraints(760, 1.25) && window.Height("visible") == 80,
+            "100-to-125-percent DPI return also invalidates");
+
+        var view = new OpenCodeConversationView { IsLoaded = true };
+        view.RaiseLoadedForTest();
+        var root = view.XamlRoot!;
+        var invalidations = view.MeasureInvalidations;
+        root.RasterizationScale = 1.25;
+        root.RaiseChangedForTest();
+        Check(view.MeasureInvalidations > invalidations, "loaded conversation remeasures after DPI change");
+        view.DetachViewport();
+        invalidations = view.MeasureInvalidations;
+        root.RasterizationScale = 1;
+        root.RaiseChangedForTest();
+        Check(view.MeasureInvalidations == invalidations, "parked conversation defers DPI reflow until restoration");
+        view.RefreshLayoutConstraints(260);
+        Check(view.MeasureInvalidations > invalidations, "explicit parked restoration uses current host width and scale");
+        view.IsLoaded = false;
+        view.RaiseUnloadedForTest();
+        invalidations = view.MeasureInvalidations;
+        root.RasterizationScale = 1.25;
+        root.RaiseChangedForTest();
+        Check(view.MeasureInvalidations == invalidations, "unloaded conversation unsubscribes DPI observer");
     }
 
     private static ScrollView Viewport(OpenCodeConversationView view)

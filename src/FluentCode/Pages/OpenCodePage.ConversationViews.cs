@@ -94,6 +94,7 @@ public sealed partial class OpenCodePage
         _conversationView.Visibility = Visibility.Visible;
         AutomationProperties.SetAutomationId(_conversationView, "OpenCodeMessageList");
         _conversationView.ActivateViewport(MessageScroll);
+        _conversationView.RefreshLayoutConstraints(MessageHost.ActualWidth);
         RebaseConversationSwitchCounters();
         _turnOutlineDirty = true;
         QueueTurnNavigatorUpdate();

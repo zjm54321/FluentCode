@@ -64,7 +64,7 @@ public enum OpenCodeRichTextStyle
 /// </para>
 /// <para>
 /// 支持的常用富文本：标题（h1–h6）、段落、粗体/斜体/下划线、有序/无序列表（含嵌套）、引用、
-/// 围栏/缩进代码块（等宽、长行水平滚动）、行内代码、表格（水平滚动、限高）、分隔线、定义列表。
+/// 围栏/缩进代码块（等宽、长行换行）、行内代码、表格（等比例列内换行）、分隔线、定义列表。
 /// 有意<strong>不</strong>支持（降级为纯文本，见合同）：删除线（s/del）、上/下标（sub/sup）、
 /// 链接跳转（<c>a</c> 仅保留文字、不保留 href、不可点击）、HTML 图片、外部资源、任意网页完整 HTML 布局。
 /// </para>
@@ -165,7 +165,6 @@ public sealed class OpenCodeRichTextPresenter
     internal OpenCodeRichTextPresenter(bool nativeUiSandbox)
     {
         _nativeUiSandbox = nativeUiSandbox;
-        _root.SizeChanged += (_, _) => ConstrainBlocks();
         // Reparenting can deliver the old Unloaded after the new Loaded.
         _root.Unloaded += (_, _) =>
         {
@@ -175,7 +174,6 @@ public sealed class OpenCodeRichTextPresenter
         };
         _root.Loaded += async (_, _) =>
         {
-            ConstrainBlocks();
             if (_renderLifetime.IsCanceled) Render(_lastSource, _lastStyle);
             // Child Loaded can precede the presenter's own Loaded. Start those images
             // only now, with the original generation/token and all scope fences intact.
@@ -321,7 +319,6 @@ public sealed class OpenCodeRichTextPresenter
             _root.Children.Add(block);
         }
         OpenCodeMessageContextMenu.Apply(_root, _textContextFlyout ?? (_textOnlyFlyout ??= OpenCodeMessageContextMenu.CreateTextOnly()));
-        ConstrainBlocks();
     }
 
     [ThreadStatic] private static string? _pendingTailUrl;
@@ -348,14 +345,9 @@ public sealed class OpenCodeRichTextPresenter
     }
     private string? _pendingSettle;
 
-    private void ConstrainBlocks()
-    {
-        // A finite viewport reaches tables, inline code and nested quotes/lists, not just the outer scrollbar.
-        // Do not cap the root to its old width: it must grow again when the conversation is resized.
-        if (_root.ActualWidth <= 0) return;
-        foreach (var block in _root.Children)
-            OpenCodeToolDetailContent.EnforceWrapping(block, _root.ActualWidth);
-    }
+    // Native wrapping and star columns consume the parent's finite measure constraint.
+    // Never stamp MaxWidth from this shrink-to-fit root's own ActualWidth: that makes
+    // narrower children the permanent constraint and centers Stretch text above attachments.
 
     private FrameworkElement CreateMarkdownImage(string reference, string alt, string? title, int generation, CancellationToken renderToken)
     {

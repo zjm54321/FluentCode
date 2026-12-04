@@ -106,8 +106,7 @@ $commonHostInput = $commonHost
 $commonText = [IO.File]::ReadAllText($commonHostInput).Replace("`r`n", "`n")
 $anchor = '    public class FrameworkElement : UIElement'
 if ([regex]::Matches($commonText, [regex]::Escape($anchor)).Count -ne 1) { throw 'Missing/ambiguous inert FrameworkElement shape.' }
-$commonText = $commonText.Replace($anchor + "`n    {", $anchor + "`n    {`n        public event Action<object, SizeChangedEventArgs>? SizeChanged { add { } remove { } }")
-if (!$commonText.Contains('event Action<object, SizeChangedEventArgs>')) { throw 'FrameworkElement shim failed.' }
+if (!$commonText.Contains('event Action<object, SizeChangedEventArgs>? SizeChanged')) { throw 'FrameworkElement size-change stimulus missing.' }
 $commonHost = Join-Path $output 'ConversationView.NativeSurface.cs'
 [IO.File]::WriteAllText($commonHost, $commonText)
 $tests = @($commonHost, (Join-Path $PSScriptRoot 'OpenCodePage.TestHost.cs'), (Join-Path $PSScriptRoot 'ChildChat.TestHost.cs'), (Join-Path $PSScriptRoot 'Program.cs'), (Join-Path $PSScriptRoot 'SubagentCompletionNoticeTests.cs'), (Join-Path $PSScriptRoot 'PtyCompletionNoticeTests.cs'), (Join-Path $PSScriptRoot 'GroupFinalizeTests.cs'), (Join-Path $PSScriptRoot 'TranscriptMenuTests.cs'), (Join-Path $PSScriptRoot 'PopupRowTests.cs'))

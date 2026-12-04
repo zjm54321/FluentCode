@@ -109,6 +109,36 @@ if ($LASTEXITCODE -ne 0) { throw "Headless tests failed: $LASTEXITCODE" }
 
 # Execute the actual tab classifier, header/state methods and status slot with inert WinUI
 # surfaces. This verifies geometry/automation contracts, not native rendering or Narrator audio.
+# Independently compile the actual detail wrapping and inline-chip metric/lifetime bodies.
+$detailSource = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCode/OpenCodeToolDetailContent.cs")
+$chipSource = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCode/OpenCodeLinkChipView.cs")
+$widthState = [regex]::Match($detailSource, '(?ms)^    private sealed class WidthLimit\r?\n    \{.*?^    \}.*?^    private static readonly DependencyProperty WidthLimitProperty = .*?new PropertyMetadata\(null\)\);')
+$wrapping = [regex]::Match($detailSource, '(?ms)^    internal static void EnforceWrapping\([^\r\n]*\)\r?\n    \{.*?^    \}')
+$chipMarker = [regex]::Match($chipSource, '(?ms)^    internal static readonly DependencyProperty IsInlineChipProperty = .*?^    internal static bool IsChip[^\r\n]*')
+$alignment = Extract-Method 'OpenCodeLinkChipView.cs' 'AlignInline'
+if (!$widthState.Success -or !$wrapping.Success -or !$chipMarker.Success) { throw 'Missing production wrapping/inline-chip boundary.' }
+$wrappingGenerated = Join-Path $output 'LayoutWrapping.Methods.cs'
+@'
+using System;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+namespace FluentCode.Pages.OpenCode {
+'@ + "`ninternal static partial class OpenCodeToolDetailContent {`n$($widthState.Value)`n$($wrapping.Value)`n}`n" +
+    "internal static partial class OpenCodeLinkChipView {`n$($chipMarker.Value)`n$alignment`n}`n}" |
+    Set-Content -Encoding UTF8 $wrappingGenerated
+$wrappingAssembly = Join-Path $output 'LayoutWrappingTests.dll'
+$wrappingArguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $wrappingAssembly + '"'))
+$wrappingArguments += Get-ChildItem (Join-Path $pack.FullName 'ref/net10.0/*.dll') | ForEach-Object { '/reference:"' + $_.FullName + '"' }
+$wrappingArguments += @($wrappingGenerated, (Join-Path $PSScriptRoot 'LayoutWrappingTests.cs')) | ForEach-Object { '"' + $_ + '"' }
+$wrappingResponse = Join-Path $output 'layout-wrapping.rsp'
+$wrappingArguments | Set-Content -Encoding UTF8 $wrappingResponse
+& $dotnet exec (Join-Path $sdk.FullName 'Roslyn/bincore/csc.dll') "@$wrappingResponse" 2>&1 | Tee-Object -FilePath (Join-Path $output 'layout-wrapping-compile.log')
+if ($LASTEXITCODE -ne 0) { throw "Layout wrapping compilation failed: $LASTEXITCODE" }
+'{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'LayoutWrappingTests.runtimeconfig.json')
+& $dotnet $wrappingAssembly 2>&1 | Tee-Object -FilePath (Join-Path $output 'layout-wrapping-tests.log')
+if ($LASTEXITCODE -ne 0) { throw "Layout wrapping tests failed: $LASTEXITCODE" }
+
 function Extract-TabMember([string]$Text, [string]$Name) {
     $matches = [regex]::Matches($Text, ('(?ms)^    (?:private|internal) [^\r\n]*\b' + [regex]::Escape($Name) + '\([^\r\n]*\)\r?\n    \{.*?^    \}'))
     if ($matches.Count -ne 1) { throw "Missing/ambiguous production tab member: $Name" }
