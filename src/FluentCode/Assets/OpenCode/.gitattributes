@@ -1,4 +1,0 @@
-# Preserve the upstream bundle and license bytes, and the fixture-hashed adapter's canonical line endings.
-Math/tex-svg-full.js binary
-Math/LICENSE -text
-Math/renderer.js text eol=lf

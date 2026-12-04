@@ -4,3 +4,7 @@ tests/native-ui/fixtures/*.oui text eol=lf
 **/packages.lock.json text eol=lf
 # Keep the integrity-verified upstream minified bundle byte-for-byte, without giant text diffs.
 src/FluentCode/Assets/OpenCode/Mermaid/mermaid.min.js binary
+# Preserve the upstream MathJax bundle and license bytes, and the fixture-hashed adapter's canonical line endings.
+src/FluentCode/Assets/OpenCode/Math/tex-svg-full.js binary
+src/FluentCode/Assets/OpenCode/Math/LICENSE -text
+src/FluentCode/Assets/OpenCode/Math/renderer.js text eol=lf
