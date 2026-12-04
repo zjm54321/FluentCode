@@ -19,26 +19,33 @@ $arguments += '"' + (Join-Path $PSScriptRoot 'Program.cs') + '"'
 $arguments += '"' + (Join-Path $PSScriptRoot 'StreamingPerformanceTests.cs') + '"'
 $arguments += '"' + (Join-Path $PSScriptRoot 'TurnCountTests.cs') + '"'
 # Pure production presenter scheduling/conversion and insights: no WinUI runtime or app build.
-foreach ($name in @('OpenCodeSessionInsights.cs', 'OpenCodeContextHeader.cs', 'OpenCodeRichTextRenderGate.cs', 'OpenCodeMarkdownImagePlan.cs')) {
+foreach ($name in @('OpenCodeSessionInsights.cs', 'OpenCodeContextHeader.cs', 'OpenCodeRichTextRenderGate.cs', 'OpenCodeMarkdownImagePlan.cs',
+    'OpenCodeMarkdownMathPlan.cs', 'OpenCodeMathPolicy.cs', 'OpenCodeMathCache.cs')) {
     $arguments += '"' + "$repo/src/FluentCode/Pages/OpenCode/$name" + '"'
 }
 $arguments += '"' + "$repo/src/FluentCode/Services/Rendering/SafeContentRenderer.cs" + '"'
+$arguments += '"' + "$repo/src/FluentCode/Services/Rendering/OpenCodeMathRasterizer.cs" + '"'
+$arguments += '"' + "$PSScriptRoot/MarkdownMathTests.cs" + '"'
 $arguments += '"' + "$PSScriptRoot/SanitizerRegressionTests.cs" + '"'
 $arguments += '"' + "$PSScriptRoot/SessionLinkTargetTests.cs" + '"'
 $arguments += Get-ChildItem "$repo/src/FluentCode/Services/Billion/*.cs" | ForEach-Object { '"' + $_.FullName + '"' }
 $nuget = Join-Path $env:USERPROFILE '.nuget/packages'
 foreach ($relative in @('markdig/1.6.0/lib/net10.0/Markdig.dll', 'htmlsanitizer/11.0.26/lib/net8.0/HtmlSanitizer.dll',
-    'anglesharp/1.10.1/lib/net10.0/AngleSharp.dll', 'anglesharp.css/1.4.1/lib/net10.0/AngleSharp.Css.dll')) {
+    'anglesharp/1.10.1/lib/net10.0/AngleSharp.dll', 'anglesharp.css/1.4.1/lib/net10.0/AngleSharp.Css.dll',
+    'excss/4.3.2/lib/net8.0/ExCSS.dll', 'skiasharp/3.119.4/lib/net10.0/SkiaSharp.dll',
+    'svg.skia/3.2.1/lib/net8.0/Svg.Skia.dll', 'svg.custom/3.2.1/lib/net8.0/Svg.Custom.dll',
+    'svg.model/3.2.1/lib/net8.0/Svg.Model.dll', 'shimskiasharp/3.2.1/lib/net8.0/ShimSkiaSharp.dll')) {
     $reference = Join-Path $nuget $relative
     $arguments += '/reference:"' + $reference + '"'
     Copy-Item $reference $output
 }
+Copy-Item (Join-Path $nuget 'skiasharp.nativeassets.win32/3.119.4/runtimes/win-x64/native/libSkiaSharp.dll') $output
 $rsp = Join-Path $output 'compile.rsp'
 $arguments | Set-Content -Encoding UTF8 $rsp
 & $dotnet exec "$($sdk.FullName)/Roslyn/bincore/csc.dll" "@$rsp" 2>&1 | Tee-Object -FilePath (Join-Path $output 'compile.log')
 if ($LASTEXITCODE -ne 0) { throw "Compilation failed: $LASTEXITCODE" }
 '{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'OpenCodeEventSyncTests.runtimeconfig.json')
-& $dotnet $assembly 2>&1 | Tee-Object -FilePath (Join-Path $output 'tests.log')
+& $dotnet $assembly "$PSScriptRoot/mathjax-svg-fixtures.json" "$repo/src/FluentCode/Assets/OpenCode/Math" 2>&1 | Tee-Object -FilePath (Join-Path $output 'tests.log')
 if ($LASTEXITCODE -ne 0) { throw "Tests failed: $LASTEXITCODE" }
 Write-Output "Evidence directory: $output"
 

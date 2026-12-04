@@ -212,6 +212,7 @@ public sealed partial class OpenCodePage : Page
         // 单按钮与单/多行布局：内容变化刷新按钮模式；高度变化（行数/窗口宽度）切换按钮位置。
         Composer.TextChanged += (_, _) => Composer_TextChanged();
 
+        InitializeMathRendererLifetime();
         this.Loaded += OnPageLoaded;
         this.Unloaded += OnPageUnloaded;
         InitializeSessionStateUi();
@@ -266,6 +267,19 @@ public sealed partial class OpenCodePage : Page
     // ------------------------------------------------------------------
     // 生命周期
     // ------------------------------------------------------------------
+
+    private void InitializeMathRendererLifetime()
+    {
+        XamlRoot? root = null;
+        void Release()
+        {
+            OpenCodeMathRenderer.Release(root);
+            root = null;
+        }
+        Loaded += (_, _) => root = XamlRoot;
+        Unloaded += (_, _) => { if (!IsLoaded) Release(); };
+        PageReleased += (_, _) => Release();
+    }
 
     private void OnPageLoaded(object sender, RoutedEventArgs e)
     {

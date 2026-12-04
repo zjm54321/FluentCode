@@ -30,6 +30,13 @@ foreach ($entry in @{
     rescap = 'http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities'
 }.GetEnumerator()) { $ns.AddNamespace($entry.Key, $entry.Value) }
 function Assert([bool]$Condition, [string]$Message) { if (!$Condition) { throw $Message } }
+$mathAssets = @('index.html', 'renderer.js', 'tex-svg-full.js', 'LICENSE', 'NOTICE.md') | ForEach-Object { "Assets/OpenCode/Math/$_" }
+[xml]$appProject = Get-Content -Raw (Join-Path $repo 'src/FluentCode/FluentCode.csproj')
+$mathContent = $appProject.SelectSingleNode('/Project/ItemGroup/Content[@Include="Assets\OpenCode\Math\**\*"]')
+Assert ($null -ne $mathContent -and $mathContent.CopyToOutputDirectory -eq 'PreserveNewest' -and $mathContent.CopyToPublishDirectory -eq 'PreserveNewest') 'MathJax assets must be included in both build and publish payloads.'
+foreach ($relative in $mathAssets) {
+    Assert (Test-Path -LiteralPath (Join-Path "$repo/src/FluentCode" $relative) -PathType Leaf) "Missing MathJax asset: $relative"
+}
 $identity = $manifest.SelectSingleNode('/f:Package/f:Identity', $ns)
 Assert ($identity.Name -eq 'mingz.SST.OpenCodeDesktop.Fluent' -and $identity.Publisher -eq 'CN=mingz' -and $identity.Version -eq '1.2612.4.0' -and $identity.ProcessorArchitecture -eq 'x64') 'Unexpected package identity/version/publisher/architecture.'
 $family = $manifest.SelectSingleNode('/f:Package/f:Dependencies/f:TargetDeviceFamily', $ns)
@@ -53,6 +60,9 @@ if ($UnpackedDirectory) {
     & (Join-Path $PSScriptRoot 'verify-resource-index.ps1') -PriPath (Join-Path $UnpackedDirectory 'resources.pri') -SourcePriPath $sourcePri -EvidenceRoot $resourceEvidence
     foreach ($relative in @('FluentCode.exe', 'FluentCode.dll', 'resources.pri', 'Microsoft.Terminal.Control.dll', 'Microsoft.UI.Xaml.dll', 'coreclr.dll', 'hostfxr.dll', 'System.Private.CoreLib.dll', 'BrowserRuntime/node.exe', 'BrowserRuntime/sidecar.mjs', 'BrowserRuntime/node_modules/lighthouse/package.json', 'BrowserRuntime/runtime-manifest.json', 'LICENSE', 'licenses/fluentui-system-icons-LICENSE.txt', 'ThirdPartyNotices/WindowsTerminalControl-LICENSE.txt', 'ThirdPartyNotices/OpenCode.txt', 'Assets/AppIcon/app.ico', 'Assets/Square44x44Logo.png', 'Assets/Square150x150Logo.png', 'Assets/StoreLogo.png')) {
         Assert (Test-Path -LiteralPath (Join-Path $UnpackedDirectory $relative) -PathType Leaf) "Missing packaged payload: $relative"
+    }
+    foreach ($relative in $mathAssets) {
+        Assert (Test-Path -LiteralPath (Join-Path $UnpackedDirectory $relative) -PathType Leaf) "Missing packaged MathJax payload: $relative"
     }
     foreach ($relative in @('DevWinUI.dll', 'DevWinUI.Base.dll', 'Microsoft.Graphics.Canvas.dll', 'Microsoft.Graphics.Canvas.Interop.dll', 'Microsoft.Graphics.Canvas.winmd', 'ThirdPartyNotices/DevWinUI.txt')) {
         Assert (Test-Path -LiteralPath (Join-Path $UnpackedDirectory $relative) -PathType Leaf) "Missing DevWinUI/Win2D payload: $relative"

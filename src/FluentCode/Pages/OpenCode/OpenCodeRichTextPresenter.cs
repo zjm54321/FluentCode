@@ -44,7 +44,7 @@ public enum OpenCodeRichTextStyle
 /// <para>
 /// 普通 sealed 业务类（<strong>不是</strong>控件子类）：构造时创建同一实例的根
 /// <see cref="StackPanel"/> 并经 <see cref="Element"/> 暴露；不派生控件、不自定义模板、不重写测量、不自绘、
-/// 普通 Markdown 不创建 WebView；Mermaid 块通过串行、临时的隔离渲染器生成原生图像。
+/// 普通 Markdown 不创建 WebView；Mermaid 和 LaTeX 由独立渲染器生成原生图像。
 /// </para>
 /// <para>
 /// 安全边界（<strong>唯一</strong>复用共享 <see cref="SafeContentRenderer"/>，未削弱其策略）：
@@ -109,7 +109,7 @@ public sealed class OpenCodeRichTextPresenter
     private bool _lastTextIsComplete;
 
     // A native UI card may inherit the transcript's image scope, but must never use it.
-    // This fixed host policy disables images, link/attachment chips and Mermaid's browser renderer.
+    // This fixed host policy disables images, link/attachment chips and the Mermaid and LaTeX browser renderers.
     private readonly bool _nativeUiSandbox;
 
     /// <summary>
@@ -127,6 +127,8 @@ public sealed class OpenCodeRichTextPresenter
     internal OpenCodeSessionLinkHost? SessionLinks { get; set; }
 
     [ThreadStatic] private static ChipContext? _chips;
+    [ThreadStatic] private static MathContext? _math;
+    private sealed record MathContext(OpenCodeMarkdownMathPlan Plan, bool Render);
     private sealed record ChipContext(bool Dark, int PendingTailStart, int Images, int Pdfs,
         OpenCodeSessionLinkHost? Sessions = null, string? PendingSession = null)
     {
@@ -274,7 +276,9 @@ public sealed class OpenCodeRichTextPresenter
                 || _root.ActualTheme == ElementTheme.Default && Application.Current.RequestedTheme == ApplicationTheme.Dark,
                 pendingTail is null ? 0 : 1, AttachmentCounts.Images, AttachmentCounts.Pdfs, SessionLinks, pendingSession);
             _pendingTailUrl = pendingTail?.Url;
-            foreach (var segment in OpenCodeMarkdownImagePlan.Build(source))
+            var math = OpenCodeMarkdownMathPlan.Build(source);
+            _math = math.Formulas.Count == 0 ? null : new(math, Render: !_nativeUiSandbox);
+            foreach (var segment in OpenCodeMarkdownImagePlan.Build(math.MarkdownSource))
             {
                 if (segment.IsImage)
                     blocks.Add(_nativeUiSandbox ? CreatePlainTextBlock("［图片未支持：" + segment.Alt + "］")
@@ -301,13 +305,16 @@ public sealed class OpenCodeRichTextPresenter
         }
         catch (Exception)
         {
-            _chips = null;
             // 绝不截断/丢失原文：完整原文以可选择纯文本展示，并显式标注未渲染。
             blocks = new List<UIElement> { BuildPlainFallback(source) };
             IsPlainFallback = true;
         }
 
-        _chips = null;
+        finally
+        {
+            _chips = null;
+            _math = null;
+        }
         _root.Children.Clear();
         foreach (var block in blocks)
         {
@@ -512,7 +519,7 @@ public sealed class OpenCodeRichTextPresenter
     {
         if (depth > MaximumDepth)
         {
-            return CreatePlainTextBlock(element.TextContent);
+            return CreatePlainTextBlock(RestoreMath(element.TextContent));
         }
 
         switch (element.LocalName)
@@ -533,6 +540,7 @@ public sealed class OpenCodeRichTextPresenter
             case "blockquote":
                 return CreateQuote(element, style, depth);
             case "pre":
+                if (_math?.Plan.WholeDisplay(element.TextContent) is { } formula) return CreateDisplayMath(formula, style);
                 return CreateCodeBlock(element);
             case "table":
                 return CreateTable(element, style, depth);
@@ -588,17 +596,64 @@ public sealed class OpenCodeRichTextPresenter
 
     private static UIElement CreateParagraph(INode node, OpenCodeRichTextStyle style)
     {
+        if (_math?.Plan.WholeDisplay(node.TextContent) is { } formula) return CreateDisplayMath(formula, style);
+        return CreateParagraphContent(node.NodeType == NodeType.Text ? new[] { node } : node.ChildNodes, style)
+            ?? CreatePlainTextBlock(RestoreMath(node.TextContent));
+    }
+
+    private static UIElement? CreateParagraphContent(IEnumerable<INode> nodes, OpenCodeRichTextStyle style)
+    {
         var block = CreateRichTextBlock(style);
         var paragraph = new Paragraph();
-        AppendInlines(paragraph.Inlines, node.ChildNodes, 0);
-        if (paragraph.Inlines.Count == 0)
+        StackPanel? split = null;
+        void Flush()
         {
-            return CreatePlainTextBlock(node.TextContent);
+            if (paragraph.Inlines.Count == 0) return;
+            block.Blocks.Add(paragraph);
+            split!.Children.Add(block);
+            block = CreateRichTextBlock(style);
+            paragraph = new Paragraph();
         }
-
+        foreach (var node in nodes)
+        {
+            if (_math is { } context && node.NodeType == NodeType.Text)
+            {
+                var text = NormalizeInlineText(node.TextContent ?? string.Empty);
+                var at = 0;
+                foreach (var match in context.Plan.Find(text))
+                {
+                    if (!match.Formula.Display) continue;
+                    AppendTextWithMath(paragraph.Inlines, text[at..match.Offset], block, inCode: false);
+                    split ??= new StackPanel { Spacing = 6 };
+                    Flush();
+                    split.Children.Add(CreateDisplayMath(match.Formula, style));
+                    at = match.Offset + match.Length;
+                }
+                if (at != 0)
+                {
+                    AppendTextWithMath(paragraph.Inlines, text[at..], block, inCode: false);
+                    continue;
+                }
+            }
+            if (node is IElement { LocalName: "p" or "pre" } element
+                && _math?.Plan.WholeDisplay(element.TextContent) is { } display)
+            {
+                split ??= new StackPanel { Spacing = 6 };
+                Flush();
+                split.Children.Add(CreateDisplayMath(display, style));
+            }
+            else AppendInlines(paragraph.Inlines, new[] { node }, 0, block);
+        }
+        if (split is not null) { Flush(); return split; }
+        if (paragraph.Inlines.Count == 0) return null;
         block.Blocks.Add(paragraph);
         return block;
     }
+
+    private static UIElement CreateDisplayMath(OpenCodeMathFormula formula, OpenCodeRichTextStyle style)
+        => _math is { Render: true } ? new OpenCodeMathBlockView(formula, style) : CreatePlainTextBlock(formula.Source);
+
+    private static string RestoreMath(string text) => _math?.Plan.Restore(text) ?? text;
 
     private static UIElement CreateHeading(IElement element, OpenCodeRichTextStyle style)
     {
@@ -614,10 +669,10 @@ public sealed class OpenCodeRichTextPresenter
         block.Margin = new Thickness(0, level <= 2 ? 6 : 4, 0, 2);
 
         var paragraph = new Paragraph();
-        AppendInlines(paragraph.Inlines, element.ChildNodes, 0);
+        AppendInlines(paragraph.Inlines, element.ChildNodes, 0, block);
         if (paragraph.Inlines.Count == 0)
         {
-            return CreatePlainTextBlock(element.TextContent);
+            return CreatePlainTextBlock(RestoreMath(element.TextContent));
         }
 
         block.Blocks.Add(paragraph);
@@ -652,23 +707,8 @@ public sealed class OpenCodeRichTextPresenter
 
             // 内容列用 StackPanel + 星列 Grid，保证正文获得有限宽度可换行（不会无限测量）。
             var content = new StackPanel { Spacing = 2, HorizontalAlignment = HorizontalAlignment.Stretch };
-            var paragraph = new Paragraph();
-            foreach (var node in item.ChildNodes)
-            {
-                if (node is IElement nested && nested.LocalName is "ul" or "ol")
-                {
-                    continue;
-                }
-
-                AppendInlines(paragraph.Inlines, new[] { node }, 0);
-            }
-
-            if (paragraph.Inlines.Count > 0)
-            {
-                var block = CreateRichTextBlock(style);
-                block.Blocks.Add(paragraph);
-                content.Children.Add(block);
-            }
+            var inlineNodes = item.ChildNodes.Where(node => node is not IElement { LocalName: "ul" or "ol" });
+            if (CreateParagraphContent(inlineNodes, style) is { } itemText) content.Children.Add(itemText);
 
             foreach (var node in item.ChildNodes)
             {
@@ -681,7 +721,7 @@ public sealed class OpenCodeRichTextPresenter
 
             if (content.Children.Count == 0)
             {
-                content.Children.Add(CreatePlainTextBlock(item.TextContent));
+                content.Children.Add(CreatePlainTextBlock(RestoreMath(item.TextContent)));
             }
 
             Grid.SetColumn(content, 1);
@@ -813,10 +853,10 @@ public sealed class OpenCodeRichTextPresenter
         }
 
         var paragraph = new Paragraph();
-        AppendInlines(paragraph.Inlines, cell.ChildNodes, depth + 1);
+        AppendInlines(paragraph.Inlines, cell.ChildNodes, depth + 1, block);
         if (paragraph.Inlines.Count == 0)
         {
-            paragraph.Inlines.Add(new Run { Text = NormalizeInlineText(cell.TextContent ?? string.Empty) });
+            paragraph.Inlines.Add(new Run { Text = NormalizeInlineText(RestoreMath(cell.TextContent ?? string.Empty)) });
         }
 
         block.Blocks.Add(paragraph);
@@ -846,10 +886,10 @@ public sealed class OpenCodeRichTextPresenter
                 var term = CreateRichTextBlock(style);
                 term.FontWeight = FontWeights.SemiBold;
                 var paragraph = new Paragraph();
-                AppendInlines(paragraph.Inlines, entry.ChildNodes, depth + 1);
+                AppendInlines(paragraph.Inlines, entry.ChildNodes, depth + 1, term);
                 term.Blocks.Add(paragraph.Inlines.Count > 0
                     ? paragraph
-                    : new Paragraph { Inlines = { new Run { Text = NormalizeInlineText(entry.TextContent ?? string.Empty) } } });
+                    : new Paragraph { Inlines = { new Run { Text = NormalizeInlineText(RestoreMath(entry.TextContent ?? string.Empty)) } } });
                 panel.Children.Add(term);
             }
             else if (entry.LocalName == "dd")
@@ -869,7 +909,7 @@ public sealed class OpenCodeRichTextPresenter
 
                 if (definition.Children.Count == 0)
                 {
-                    definition.Children.Add(CreatePlainTextBlock(entry.TextContent));
+                    definition.Children.Add(CreatePlainTextBlock(RestoreMath(entry.TextContent)));
                 }
 
                 panel.Children.Add(definition);
@@ -894,7 +934,7 @@ public sealed class OpenCodeRichTextPresenter
 
     // ------------------------------------------------------------------ 行内构造
 
-    private static void AppendInlines(InlineCollection target, IEnumerable<INode> nodes, int depth, bool inCode = false)
+    private static void AppendInlines(InlineCollection target, IEnumerable<INode> nodes, int depth, RichTextBlock typography, bool inCode = false)
     {
         foreach (var node in nodes)
         {
@@ -905,7 +945,7 @@ public sealed class OpenCodeRichTextPresenter
                     var text = NormalizeInlineText(node.TextContent ?? string.Empty);
                     if (text.Length > 0)
                     {
-                        AppendTextWithChips(target, text, inCode);
+                        AppendTextWithMath(target, text, typography, inCode);
                     }
 
                     break;
@@ -914,12 +954,26 @@ public sealed class OpenCodeRichTextPresenter
                 case NodeType.Element:
                     if (node is IElement element)
                     {
-                        AppendInlineElement(target, element, depth, inCode);
+                        AppendInlineElement(target, element, depth, typography, inCode);
                     }
 
                     break;
             }
         }
+    }
+
+    private static void AppendTextWithMath(InlineCollection target, string text, RichTextBlock typography, bool inCode)
+    {
+        var at = 0;
+        if (_math is { } context)
+            foreach (var match in context.Plan.Find(text))
+            {
+                if (match.Offset > at) AppendTextWithChips(target, text[at..match.Offset], inCode);
+                if (inCode || !context.Render) target.Add(new Run { Text = match.Formula.Source });
+                else target.Add(new InlineUIContainer { Child = new OpenCodeMathInlineView(match.Formula, typography) });
+                at = match.Offset + match.Length;
+            }
+        if (at < text.Length) AppendTextWithChips(target, text[at..], inCode);
     }
 
     /// <summary>
@@ -970,11 +1024,11 @@ public sealed class OpenCodeRichTextPresenter
         if (at < text.Length) target.Add(new Run { Text = text[at..] });
     }
 
-    private static void AppendInlineElement(InlineCollection target, IElement element, int depth, bool inCode = false)
+    private static void AppendInlineElement(InlineCollection target, IElement element, int depth, RichTextBlock typography, bool inCode)
     {
         if (depth > MaximumDepth)
         {
-            var text = NormalizeInlineText(element.TextContent ?? string.Empty);
+            var text = NormalizeInlineText(RestoreMath(element.TextContent ?? string.Empty));
             if (text.Length > 0)
             {
                 target.Add(new Run { Text = text });
@@ -990,20 +1044,20 @@ public sealed class OpenCodeRichTextPresenter
                 break;
             case "strong":
             case "b":
-                AddSpan(target, new Bold(), element, depth, inCode);
+                AddSpan(target, new Bold(), element, depth, typography, inCode);
                 break;
             case "em":
             case "i":
-                AddSpan(target, new Italic(), element, depth, inCode);
+                AddSpan(target, new Italic(), element, depth, typography, inCode);
                 break;
             case "u":
-                AddSpan(target, new Underline(), element, depth, inCode);
+                AddSpan(target, new Underline(), element, depth, typography, inCode);
                 break;
             case "a" when !inCode && _chips is { Sessions: { } host } rendering && rendering.NamedSessions.TryGetValue(element, out var linked):
             {
                 // [words](ses_…) or [words](opencode://session/ses_…): the link's own words on a session chip. Words
                 // that are themselves the id or the link say no more than the chip's own label does.
-                var words = NormalizeInlineText(element.TextContent ?? string.Empty).Trim();
+                var words = NormalizeInlineText(RestoreMath(element.TextContent ?? string.Empty)).Trim();
                 target.Add(new InlineUIContainer { Child = OpenCodeLinkChipView.CreateSessionChip(linked, host, rendering.Dark,
                     words.Length == 0 || OpenCodeSessionLink.SessionId(words, linkTarget: true) is not null ? null : words) });
                 break;
@@ -1017,7 +1071,7 @@ public sealed class OpenCodeRichTextPresenter
                     break;
                 }
                 var span = new Span { FontFamily = MonospaceFont, FontSize = 12 };
-                AppendInlines(span.Inlines, element.ChildNodes, depth + 1, inCode: true);
+                AppendInlines(span.Inlines, element.ChildNodes, depth + 1, typography, inCode: true);
                 if (span.Inlines.Count > 0)
                 {
                     target.Add(span);
@@ -1029,14 +1083,14 @@ public sealed class OpenCodeRichTextPresenter
             default:
                 // a（href 已被移除，仅保留文字、不可点击）、s/del、sub/sup、span 及其他内联：
                 // 直接透传其安全后代（不做删除线/上下标/链接跳转）。
-                AppendInlines(target, element.ChildNodes, depth + 1, inCode);
+                AppendInlines(target, element.ChildNodes, depth + 1, typography, inCode);
                 break;
         }
     }
 
-    private static void AddSpan(InlineCollection target, Span span, IElement element, int depth, bool inCode = false)
+    private static void AddSpan(InlineCollection target, Span span, IElement element, int depth, RichTextBlock typography, bool inCode)
     {
-        AppendInlines(span.Inlines, element.ChildNodes, depth + 1, inCode);
+        AppendInlines(span.Inlines, element.ChildNodes, depth + 1, typography, inCode);
         if (span.Inlines.Count > 0)
         {
             target.Add(span);

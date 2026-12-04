@@ -19,8 +19,9 @@ internal static class Program
     private static OpenCodeEvent Event(string type, string data) => OpenCodeEvent.Parse("{\"type\":\"" + type + "\",\"data\":" + data + "}");
     private static OpenCodeMessage Message(string id, string text) => new() { Id = id, Type = "assistant", Content = new() { new() { Id = "p1", Type = "text", Text = text } }, Time = new() { Created = 10 } };
     private static string Text(OpenCodeEventReducer reducer) => reducer.Messages.Single().Content!.Single().Text!;
-    private static async Task Main()
+    private static async Task Main(string[] args)
     {
+        MarkdownMathTests.Run(args[0], args[1]);
         var reducer = new OpenCodeEventReducer("ses_test");
         reducer.Apply(Event("session.text.started", """{"sessionID":"ses_test","assistantMessageID":"msg_a","ordinal":0}"""));
         reducer.Apply(Event("session.text.delta", """{"sessionID":"ses_test","assistantMessageID":"msg_a","ordinal":0,"delta":"hello"}"""));
