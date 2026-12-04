@@ -84,20 +84,25 @@ internal class OpenCodeMathView : Grid
 
     private void OnLoaded(object sender, RoutedEventArgs args)
     {
-        if (_root is not null || XamlRoot is not { } root) return;
+        if (_root is not null || (XamlRoot ?? _typography?.XamlRoot) is not { } root) return;
         _root = root;
         root.Changed += OnRootChanged;
         if (_typography is not null)
         {
             _sizeListener = _typography.RegisterPropertyChangedCallback(RichTextBlock.FontSizeProperty, OnTypographyChanged);
             _foregroundListener = _typography.RegisterPropertyChangedCallback(RichTextBlock.ForegroundProperty, OnTypographyChanged);
+            _typography.Loaded += OnTypographyLoaded;
         }
         else
         {
             _sizeListener = _fallback.RegisterPropertyChangedCallback(TextBlock.FontSizeProperty, OnTypographyChanged);
             _foregroundListener = _fallback.RegisterPropertyChangedCallback(TextBlock.ForegroundProperty, OnTypographyChanged);
         }
-        Refresh();
+        Refresh(fromLoaded: true);
+        // Inside RichTextBlock's InlineUIContainer, WinUI 3 can deliver Child.Loaded before IsLoaded flips true
+        // or before inherited Foreground resolves; retry once on the next UI turn if still unrendered.
+        if (_visual is null)
+            DispatcherQueue.TryEnqueue(() => Refresh());
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs args)
@@ -107,6 +112,7 @@ internal class OpenCodeMathView : Grid
         _root = null;
         if (_typography is not null)
         {
+            _typography.Loaded -= OnTypographyLoaded;
             _typography.UnregisterPropertyChangedCallback(RichTextBlock.FontSizeProperty, _sizeListener);
             _typography.UnregisterPropertyChangedCallback(RichTextBlock.ForegroundProperty, _foregroundListener);
         }
@@ -122,11 +128,14 @@ internal class OpenCodeMathView : Grid
     }
 
     private void OnRootChanged(XamlRoot sender, XamlRootChangedEventArgs args) => Refresh();
+    private void OnTypographyLoaded(object sender, RoutedEventArgs args) => Refresh();
     private void OnTypographyChanged(DependencyObject sender, DependencyProperty property) => Refresh();
 
-    private void Refresh()
+    private void Refresh() => Refresh(fromLoaded: false);
+
+    private void Refresh(bool fromLoaded)
     {
-        if (_root is not { } root || !IsLoaded) return;
+        if (_root is not { } root || (!fromLoaded && !IsLoaded && !(_typography?.IsLoaded ?? false))) return;
         var size = _typography?.FontSize ?? _fallback.FontSize;
         if (_typography is not null) _fallback.FontSize = size;
         var brush = _typography?.Foreground as SolidColorBrush ?? _fallback.Foreground as SolidColorBrush;
