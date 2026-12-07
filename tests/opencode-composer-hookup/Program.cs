@@ -166,6 +166,7 @@ internal static class Program
         await ReceiptsAndOwners();
         var second = checks - first;
         await LifecycleAndHooks(args[0]);
+        await NotifyDraftSlotTests.Run();
         var third = checks - first - second;
         await AcknowledgmentAndHandoffs();
         var fourth = checks - first - second - third;
@@ -1192,7 +1193,7 @@ namespace FluentCode.Pages
         private bool IsShiftDown() => _shiftDown;
         private void UpdateComposerLayout() { }
         private void SetSendStopMode(OpenCodeComposerSendMode mode, bool hasDraft) { SendMode = mode; StopMode = mode == OpenCodeComposerSendMode.Working; }
-        private Task RefreshMessagesAsync(bool forceFollow = false, bool explicitRefresh = false) { Refreshes++; Refreshed.TrySetResult(true); return RefreshPending; }
+        private Task RefreshMessagesAsync(bool forceFollow = false, bool explicitRefresh = false, bool initial = false) { Refreshes++; Refreshed.TrySetResult(true); return RefreshPending; }
         internal Task? EventCoverage;
         internal void CompleteBindingSnapshot() { _messageHistoryNeedsState = false; _messageHistoryBoundaryKnown = true; }
         private Task? CaptureHealthyEventStream() => EventCoverage;
@@ -1468,7 +1469,8 @@ namespace FluentCode.Pages.OpenCode
         internal void EndDraftSlotTransition()=>RequestRender();
         internal bool TryActivateDraftSlot(OpenCodeComposerToken token,int start,int length)
         {if(!Sync.TryActivateClean(token))return false;editor!.Select(Math.Clamp(start,0,editor.Text.Length),Math.Clamp(length,0,editor.Text.Length-Math.Clamp(start,0,editor.Text.Length)));Lifetime=begin!();Evidence.Refresh();return true;}
-        internal OpenCodeComposerEditorRecovery SuspendDraftSlotForRecovery(string reason){var r=Sync.SuspendForRecovery();Evidence.Refresh();return r;}
+        internal int DraftSlotSuspensions { get; private set; }
+        internal OpenCodeComposerEditorRecovery SuspendDraftSlotForRecovery(string reason){DraftSlotSuspensions++;var r=Sync.SuspendForRecovery();Evidence.Refresh();return r;}
         internal void ResolveDraftSlotRecovery(){Sync.ResolveRecovery();Evidence.Refresh();}
         internal bool TryPresentDraftSlotRecovery(string text){var ok=Sync.TryPresentRecovery(text);Evidence.Refresh();return ok;}
         internal bool PrepareDraftSlotPageUnload()=>Sync.Prepare(); // This harness's native view is live/inert; actual live/unloaded View method is linked in opencode-draft-slots.

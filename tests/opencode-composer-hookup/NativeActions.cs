@@ -884,7 +884,7 @@ namespace FluentCode.Pages
         internal object MessagePageDiagnostics => (_isRefreshing, _refreshQueued, _refreshQueuedInitial,
             _refreshQueuedForceFollow, _refreshQueuedExplicit, _firstMessagesLoading, _messagesResponseEmpty, _messagesLoadError);
         internal int AckInvalidations;
-        internal string? Created;
+        internal string? Created => _sessionItems.Keys.LastOrDefault();
         internal int NewTabRequests;
         internal int NewTabNavigations;
         internal int HomeNavigations;
@@ -965,7 +965,6 @@ namespace FluentCode.Pages
         private void NotifyViewAcknowledgementRendered(IReadOnlyList<OpenCodeMessage> rows, bool visible) { }
         private const bool _hostWindowVisible = false;
         private bool HostAttentionVisible => _hostWindowVisible; // This inert ACK boundary is never foreground.
-        private void InsertSessionItemFirst(OpenCodeSessionInfo session) => Created = session.Id;
         private void RefreshSessionStateUi() { }
         internal Task? NewSessionRefresh;
         internal Action? NewSessionBound;
@@ -1048,7 +1047,6 @@ namespace FluentCode.Pages
             _homeRuntimeSource = Guid.NewGuid().ToString("N");
         }
         private string? _convertNewSessionTabTo { get; set; }
-        private void SelectSessionItem(string id) { }
         partial void OnSessionContextSelected(string id){_homeActive=false;_newSessionDraftActive=false;}
         internal Task CreateBlankSession() => CreateSessionAndSubmitAsync(Snapshot.Token);
         private readonly OpenCodePermissionOverlay _permissionOverlay = new();
@@ -1089,7 +1087,7 @@ namespace FluentCode.Pages.OpenCode
             => Next(decision, ct);
     }
     internal sealed class OpenCodePermissionCard { }
-    internal sealed class InteractionsViewStub
+    internal sealed partial class InteractionsViewStub
     {
         public readonly List<object> Children = new();
         internal int Removed;

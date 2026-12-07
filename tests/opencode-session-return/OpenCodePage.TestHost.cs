@@ -128,6 +128,7 @@ namespace FluentCode.Pages
         private string? _selectedSessionId;
         // L2: blank "新会话" layout flag (production field lives in OpenCodePage.Composer.cs).
         private bool _newSessionDraftActive = false;
+        private Guid? _activeBlankSlotId { get; set; }
         private bool _homeActive = false;
         private void ResetHomeSource() => _homeActive = false;
         // Session-bound file readers (production: OpenCodePage.InstructionFiles.cs / OpenCodePage.ToolImages.cs) are not exercised here.

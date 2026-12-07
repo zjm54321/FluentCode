@@ -4408,7 +4408,7 @@ public sealed partial class OpenCodePage : Page
         int navigationSessionGeneration;
         try
         {
-            InsertSessionItemFirst(located);
+            InsertSessionItemFirst(located); // Catalog metadata only; does not select a tab.
             navigationSessionGeneration = await NavigateToSessionAsync(
                 target.SessionId,
                 CreateVerifiedParentTarget(located, target.SessionId));
@@ -4427,6 +4427,8 @@ public sealed partial class OpenCodePage : Page
             RaiseNavigationHandled(OpenCodeNavigationStatus.ReadFailed, DescribeNavigationReadFailure(ex), target);
             return;
         }
+
+        if (navigationSessionGeneration < 0) return; // Draft guard already showed the reason; no shell warning.
 
         // 本次导航的完整生效证明：页面代际、viewed 快照修订、返回的会话代际与来源/客户端绑定须全部匹配。
         if (navigationPageGeneration != _pageGeneration
@@ -4496,11 +4498,16 @@ public sealed partial class OpenCodePage : Page
         }
     }
 
-    /// <summary>导航用强制会话切换：重置消息与卡片并刷新（保留输入草稿，不触碰 Composer）。</summary>
+    /// <summary>导航用会话切换：保存当前输入草稿后，切换会话并刷新消息与卡片。</summary>
     private async Task<int> NavigateToSessionAsync(string sessionId, SessionReturnTarget? returnTarget = null)
     {
+        if (!TryPrepareDraftSlotNavigation()) return -1;
+
         InvalidateViewAcknowledgement();
         ClearSessionReturnContext();
+        _homeActive = false;
+        _newSessionDraftActive = false;
+        _activeBlankSlotId = null;
         _selectedSessionId = sessionId;
         _sessionMissing = false;
         _sessionGeneration++;
