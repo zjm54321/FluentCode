@@ -610,7 +610,8 @@ public sealed class OpenCodeRichTextPresenter
         {
             if (_math is { } context && node.NodeType == NodeType.Text)
             {
-                var text = NormalizeInlineText(node.TextContent ?? string.Empty);
+                var atLineStart = paragraph.Inlines.Count == 0 || paragraph.Inlines[^1] is LineBreak;
+                var text = NormalizeInlineText(node.TextContent ?? string.Empty, atLineStart);
                 var at = 0;
                 foreach (var match in context.Plan.Find(text))
                 {
@@ -934,7 +935,8 @@ public sealed class OpenCodeRichTextPresenter
             {
                 case NodeType.Text:
                 {
-                    var text = NormalizeInlineText(node.TextContent ?? string.Empty);
+                    var atLineStart = (depth == 0 && target.Count == 0) || (target.Count > 0 && target[^1] is LineBreak);
+                    var text = NormalizeInlineText(node.TextContent ?? string.Empty, atLineStart);
                     if (text.Length > 0)
                     {
                         AppendTextWithMath(target, text, typography, inCode);
@@ -1120,35 +1122,8 @@ public sealed class OpenCodeRichTextPresenter
         return panel;
     }
 
-    /// <summary>把连续的空白（含换行）折叠为单个空格，保留单个前导/尾随空格（贴近 HTML 渲染）。</summary>
-    private static string NormalizeInlineText(string text)
-    {
-        if (text.Length == 0)
-        {
-            return text;
-        }
-
-        var sb = new StringBuilder(text.Length);
-        var previousWasSpace = false;
-        foreach (var ch in text)
-        {
-            if (char.IsWhiteSpace(ch))
-            {
-                if (!previousWasSpace)
-                {
-                    sb.Append(' ');
-                    previousWasSpace = true;
-                }
-            }
-            else
-            {
-                sb.Append(ch);
-                previousWasSpace = false;
-            }
-        }
-
-        return sb.ToString();
-    }
+    private static string NormalizeInlineText(string text, bool atLineStart = false)
+        => OpenCodeMarkdownTextPlan.NormalizeInlineText(text, atLineStart);
 
     private static void CollectTableRows(IElement table, List<IElement> rows)
     {

@@ -109,6 +109,9 @@ internal static class MarkdownMathTests
         Check(OpenCodeMarkdownTextPlan.Build(incomplete.MarkdownSource).SafeHtml.Contains(@"\(", StringComparison.Ordinal), "unclosed backslash opener stays literal");
         var softBreak = OpenCodeMarkdownTextPlan.Build("测试\n测试").SafeHtml;
         Check(softBreak.Contains("<br", StringComparison.Ordinal) && softBreak.Contains("测试", StringComparison.Ordinal), "single newline preserves hard line break");
+        Check(OpenCodeMarkdownTextPlan.NormalizeInlineText("\n测试", atLineStart: true) == "测试", "newline right after <br> does not become a leading space");
+        Check(OpenCodeMarkdownTextPlan.NormalizeInlineText("\n", atLineStart: true) == string.Empty, "standalone newline after <br> before inline element collapses away");
+        Check(OpenCodeMarkdownTextPlan.NormalizeInlineText(" 乙", atLineStart: false) == " 乙", "mid-line leading space between inline elements is preserved");
         Check(OpenCodeMarkdownMathPlan.Build(@"\(a
               +b\)").Formulas.Count == 1, "inline backslash form spans one line break");
         Check(OpenCodeMarkdownMathPlan.Build("$5 to $10. $x$").Formulas.Single().Tex == "x", "currency near formula");
