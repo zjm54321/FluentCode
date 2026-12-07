@@ -75,7 +75,12 @@ internal sealed class OpenCodeComposerDocument
         RawContexts = Array.AsReadOnly(_serialized.Contexts);
     }
 
-    internal static string Normalize(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+    internal static string Normalize(string text)
+        => text.Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace('\r', '\n')
+            .Replace('\v', '\n')
+            .Replace('\u2028', '\n')
+            .Replace('\u2029', '\n');
     internal static OpenCodeComposerDocument Text(string text) => Empty.Replace(0, 0, text);
     internal OpenCodeComposerDocument WithHighWater(int value) => value <= ImageHighWater ? this : new(Runs, value);
     internal OpenCodeComposerDocument Replace(int start, int length, string text)

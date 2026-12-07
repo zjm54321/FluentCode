@@ -499,10 +499,18 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
     }
     private void OnPreviewKey(object sender, KeyRoutedEventArgs args)
     {
+        if (_compositionEnded) FlushEndedComposition();
         CaptureBefore(arm: args.Key is not (VirtualKey.Left or VirtualKey.Right or VirtualKey.Up or VirtualKey.Down or VirtualKey.Home or VirtualKey.End or VirtualKey.Shift or VirtualKey.Control or VirtualKey.Menu));
         if (_composing) return;
         var control = (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control) & CoreVirtualKeyStates.Down) != 0;
         var shift = (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift) & CoreVirtualKeyStates.Down) != 0;
+        // RichEdit maps Shift+Enter to vertical tab (\v); insert a canonical newline directly instead.
+        if (CanEditModel && shift && !control && args.Key == VirtualKey.Enter)
+        {
+            args.Handled = true;
+            ReplaceSelection("\n");
+            return;
+        }
         if (CanEditModel && NativeBehindModel && !control && args.Key is (VirtualKey.Back or VirtualKey.Delete))
         {
             args.Handled = true;

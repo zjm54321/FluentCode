@@ -13,7 +13,10 @@ internal sealed record OpenCodeMarkdownSegment(string Text, bool IsImage = false
 /// <summary>Shared full-render conversion used by the native presenter and offline cadence regressions.</summary>
 internal static class OpenCodeMarkdownTextPlan
 {
-    private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().UsePipeTables().Build();
+    private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
+        .UsePipeTables()
+        .UseSoftlineBreakAsHardlineBreak()
+        .Build();
     private static readonly SafeContentRenderer Renderer = new();
 
     internal static (string Html, string SafeHtml) Build(string source)

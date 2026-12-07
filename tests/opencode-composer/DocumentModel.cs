@@ -39,6 +39,8 @@ internal static partial class Program
             && wire.Contexts.Single().Matches(wire.Text), "single-pass serialization derives mention offsets after raw URLs");
         Check(OpenCodeComposerDocument.Text(wire.Text).Serialize().Text == wire.Text && OpenCodeComposerDocument.Text(wire.Text).Objects.Count == 0,
             "plain-copy round trip preserves raw values without restoring token authority");
+        Check(OpenCodeComposerDocument.Normalize("测试\v测试\r\n三\r四\u2028五\u2029六") == "测试\n测试\n三\n四\n五\n六",
+            "RichEdit vertical tab and Unicode line separators normalize to LF");
         Check(rich.Replace(4, 1, "").ImageHighWater == 1 && rich.Replace(4, 1, "").WithHighWater(3).ImageHighWater == 3, "image high-water survives deletion");
         var imageB = image with { Id = Guid.NewGuid(), AttachmentId = Guid.NewGuid(), Number = 19, Label = "图片 19" };
         var images = OpenCodeComposerDocument.Empty.InsertToken(0, 0, image).InsertToken(1, 0, imageB);

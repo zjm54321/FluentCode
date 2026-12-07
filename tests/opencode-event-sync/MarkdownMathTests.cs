@@ -107,6 +107,8 @@ internal static class MarkdownMathTests
             Check(OpenCodeMarkdownMathPlan.Build(sample).Formulas.Count == 0, "literal " + sample);
         var incomplete = OpenCodeMarkdownMathPlan.Build(@"Streaming \( \frac{a}{b}");
         Check(OpenCodeMarkdownTextPlan.Build(incomplete.MarkdownSource).SafeHtml.Contains(@"\(", StringComparison.Ordinal), "unclosed backslash opener stays literal");
+        var softBreak = OpenCodeMarkdownTextPlan.Build("测试\n测试").SafeHtml;
+        Check(softBreak.Contains("<br", StringComparison.Ordinal) && softBreak.Contains("测试", StringComparison.Ordinal), "single newline preserves hard line break");
         Check(OpenCodeMarkdownMathPlan.Build(@"\(a
               +b\)").Formulas.Count == 1, "inline backslash form spans one line break");
         Check(OpenCodeMarkdownMathPlan.Build("$5 to $10. $x$").Formulas.Single().Tex == "x", "currency near formula");
