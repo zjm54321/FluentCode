@@ -686,7 +686,6 @@
                                                         ScrollViewer.VerticalScrollBarVisibility="Hidden"
                                                         PlaceholderText="你的下一个好主意是?"
                                                         KeyDown="Composer_KeyDown"
-                                                        KeyUp="Composer_KeyUp"
                                                         AutomationProperties.AutomationId="OpenCodeComposer"
                                                         AutomationProperties.Name="消息输入" />
                                                     <Button x:Name="ComposerExpandButton" Width="32" Height="32" MinWidth="0" Padding="0"

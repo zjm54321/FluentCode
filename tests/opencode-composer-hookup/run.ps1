@@ -67,6 +67,8 @@ $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCodePage.MessageBinding.cs"
 $sources += Get-Item (Join-Path $PSScriptRoot 'Program.cs')
 $sources += Get-Item (Join-Path $PSScriptRoot 'NotifyDraftSlotTests.cs')
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeNotificationIntegration.cs"
+$sources += Get-Item (Join-Path $PSScriptRoot 'EnterImeTests.cs')
+$sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerComposition.cs"
 $sources += Get-Item (Join-Path $PSScriptRoot 'PickerEscape.cs')
 # Execute the actual shared-flyout Escape callback against an explicit Hide double, without loading WinUI.
 $pickerFlyout = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCode/OpenCodePickerFlyout.cs")
@@ -110,6 +112,7 @@ $page = [IO.File]::ReadAllText($pagePath)
 $names = @('SourceReady', 'IsCurrentBindingFields', 'IsCurrentBinding', 'CreateOperationToken', 'TryStartRead', 'EnterGateAsync',
     'SendStopButton_Click', 'ShouldStopSelectedSession', 'TryHandleComposerEnter', 'Composer_KeyDown',
     'Composer_PreviewKeyDown', 'Composer_KeyUp', 'Composer_LostFocus', 'Composer_TextChanged', 'UpdateComposerButtons',
+    'Composer_TextCompositionStarted', 'Composer_TextCompositionEnded', 'IsEnterKeyDown',
     'InterruptSelectedSessionAsync', 'OrderMessages', 'ObserveExecutionState',
     'SettleInteraction', 'HandleProtectedPermissionAtSubmit', 'HandleProtectedFormAtSubmit', 'ApplyNavigationResult',
     'ProcessNavigationTargetAsync', 'LocateSessionAsync', 'NavigateToSessionAsync', 'BindingLost',
@@ -134,6 +137,11 @@ $browser = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCodePage.Brows
 $browserStop = [regex]::Match($browser, '(?ms)^    private async Task InterruptBrowserTurnAsync\([^\r\n]*\).*?^    \}\r?$')
 if (!$browserStop.Success) { throw 'Missing production browser Stop member.' }
 $members += $browserStop.Value
+$enterKeyUp = [regex]::Match($page, 'Composer\.AddHandler\(\s*UIElement\.KeyUpEvent,\s*new KeyEventHandler\(Composer_KeyUp\),\s*handledEventsToo:\s*true\);')
+if (!$enterKeyUp.Success -or [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCodePage.xaml").Contains('KeyUp="Composer_KeyUp"')) {
+    throw 'Composer KeyUp must be registered once with handledEventsToo.'
+}
+$members += "    private void HookEnterKeyUp() { $($enterKeyUp.Value) }"
 @'
 using System;
 using System.Collections.Generic;
@@ -145,14 +153,34 @@ using FluentCode.Pages.OpenCode;
 using FluentCode.Services.Notifications;
 using FluentCode.Services.OpenCode;
 using FluentCode.Services.OpenCode.Browser;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
+using Windows.UI.Core;
 namespace FluentCode.Pages;
 public sealed partial class OpenCodePage {
 '@ + "`n" + ($members -join "`n") + "`n}" | Set-Content -Encoding UTF8 $generated
 $sources += Get-Item $generated
+# Run the real native drain and view settlement with controllable dispatcher/TSF boundaries.
+function Get-ImeBlocks($text, $names) {
+    foreach ($name in $names) {
+        $member = [regex]::Match($text, "(?ms)^    (?:private|internal) [^\r\n]*\b$name\([^\r\n]*\)\r?`n    \{.*?^    \}\r?$")
+        if (!$member.Success) { throw "Missing IME member: $name" }
+        $member.Value
+    }
+}
+$editor = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerEditor.cs")
+$editorIme = Get-ImeBlocks $editor @('BeginNativeComposition', 'EndNativeComposition', 'FlushEndedComposition')
+$viewIme = Get-ImeBlocks $view @('OnEditorCompositionStarted', 'OnEditorCompositionEnded', 'OnEditorLostFocus',
+    'CompleteCompositionAfterCommit', 'BeginDraftSlotTransition')
+$viewIme += [regex]::Match($view, '(?m)^    internal bool IsCompositionSettling => [^;]+;').Value
+$viewIme += [regex]::Match($view, '(?m)^    internal bool TryDeferCompositionSubmit\([^\r\n]+\r?\n        => [^;]+;').Value
+$viewIme += [regex]::Match($view, '(?m)^    internal void CancelDeferredCompositionSubmit\(\) => [^;]+;').Value
+$imeGenerated = Join-Path $output 'ComposerImeMembers.cs'
+"using System; using Microsoft.UI.Dispatching; using Microsoft.UI.Xaml; using Microsoft.UI.Xaml.Controls; namespace FluentCode.Pages.OpenCode; internal sealed partial class OpenCodeComposerView {`n$($viewIme -join "`n")`n} internal sealed partial class ImeEditorDouble {`n$($editorIme -join "`n")`n}" | Set-Content -Encoding UTF8 $imeGenerated
+$sources += Get-Item $imeGenerated
 # AgentIntegration implements this EventSync partial; only the declaration belongs in the page shell.
 $eventSync = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCodePage.EventSync.cs")
 $refreshDeclaration = [regex]::Match($eventSync, '(?m)^    partial void RefreshAgentSelectorDisplay\(\);')

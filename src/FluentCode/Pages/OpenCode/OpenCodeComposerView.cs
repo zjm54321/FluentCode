@@ -221,6 +221,7 @@ internal sealed partial class OpenCodeComposerView : StackPanel
         // Read-only input evidence over the EXISTING ledger (no second ledger/timer); lifetime changes invalidate captures.
         _inputEvidence = new OpenCodeComposerInputEvidenceSource(() => _sync, () => _lifetime.IsLive, () => _lifetime.Generation, () => _composing);
         _composition.Changed += active => CompositionChanged?.Invoke(active);
+        _lifetime.Invalidated += _composition.CancelDeferredSubmit;
         _lifetime.Invalidated += _inputEvidence.LifetimeChanged;
         Loaded += (_, _) =>
         {
@@ -507,6 +508,12 @@ internal sealed partial class OpenCodeComposerView : StackPanel
     internal OpenCodeComposerSnapshot? Snapshot => _snapshot;
     internal bool IsMenuVisible => _menuShown;
     internal bool IsAutocompleteVisible => _menuShown || _mentionShown;
+    internal bool IsCompositionSettling => _composition.IsSettling;
+
+    internal bool TryDeferCompositionSubmit(Action submit)
+        => _lifetime.IsLive && _slotTransitionDepth == 0 && !IsAutocompleteVisible && _composition.TryDeferSubmit(submit);
+
+    internal void CancelDeferredCompositionSubmit() => _composition.CancelDeferredSubmit();
 
     internal bool PrepareShellMode()
     {
@@ -646,7 +653,9 @@ internal sealed partial class OpenCodeComposerView : StackPanel
 
     private void OnEditorLostFocus(object sender, RoutedEventArgs e)
     {
-        if (!ReferenceEquals(sender, _editor) || !_composing) return;
+        if (!ReferenceEquals(sender, _editor)) return;
+        CancelDeferredCompositionSubmit();
+        if (!_composition.InPreedit) return;
         var version = _composition.End();
         _inputEvidence.CompositionChanged();
         CompleteCompositionAfterCommit(version);
@@ -657,8 +666,11 @@ internal sealed partial class OpenCodeComposerView : StackPanel
         var generation = _lifetime.Generation;
         // TextCompositionEnded can precede the final TextChanging/TextChanged/SelectionChanged.
         // Keep their reconciliation and mention caret snapping away from TSF's commit stack.
-        _dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        _dispatcher.TryEnqueue(DispatcherQueuePriority.Normal, () =>
         {
+            if (!_composition.CanComplete(version)) return;
+            _editor?.FlushEndedComposition();
+            if (_editor?.IsComposing == true) return; // Loss of focus alone is not the native Ended signal.
             if (!_composition.TryComplete(version)) return;
             _inputEvidence.Refresh();
             if (_lifetime.IsCurrent(generation))
@@ -667,6 +679,8 @@ internal sealed partial class OpenCodeComposerView : StackPanel
                 WakeAfterComposition();
             }
             CompositionSettled?.Invoke(this, EventArgs.Empty);
+            var submit = _composition.TakeDeferredSubmit(version);
+            if (_lifetime.IsCurrent(generation) && !IsAutocompleteVisible) submit?.Invoke();
         });
     }
 
@@ -704,7 +718,11 @@ internal sealed partial class OpenCodeComposerView : StackPanel
         _lifetime.OnEditorAttached(); // Existing generation fences queued UI and accepted-draft handoffs.
     }
 
-    internal void BeginDraftSlotTransition() => _slotTransitionDepth++;
+    internal void BeginDraftSlotTransition()
+    {
+        CancelDeferredCompositionSubmit();
+        _slotTransitionDepth++;
+    }
     internal void EndDraftSlotTransition()
     {
         if (_slotTransitionDepth > 0) _slotTransitionDepth--;
@@ -982,6 +1000,12 @@ internal sealed partial class OpenCodeComposerView : StackPanel
         TimeSpan sinceCompositionEnded, bool enterLatched, bool pageBusy)
     {
         ArgumentNullException.ThrowIfNull(e);
+        if (e.Key == VirtualKey.Enter && shift) return OpenCodeComposerKeyDecision.Pass;
+        if (_composition.IsSettling && e.Key == VirtualKey.Enter)
+        {
+            e.Handled = true;
+            return OpenCodeComposerKeyDecision.Swallow;
+        }
         if (isComposing || _composing) return OpenCodeComposerKeyDecision.Pass;
         var key = e.Key switch
         {
@@ -997,7 +1021,7 @@ internal sealed partial class OpenCodeComposerView : StackPanel
         if (!_lifetime.IsLive || !_dispatcher.HasThreadAccess)
         {
             // No live view: never let a key reach Send through a menu we cannot verify.
-            if (key == OpenCodeComposerKey.Enter && !shift && !isComposing) { e.Handled = true; return new(OpenCodeComposerKeyAction.Swallow, true, true); }
+            if (key == OpenCodeComposerKey.Enter) { e.Handled = true; return OpenCodeComposerKeyDecision.Swallow; }
             return OpenCodeComposerKeyDecision.Pass;
         }
         if (_mentionShown && HandleMentionKey(key, shift, isComposing, sinceCompositionEnded, enterLatched) is { } mention)
@@ -1511,7 +1535,9 @@ internal sealed partial class OpenCodeComposerView : StackPanel
     private OpenCodeComposerKeyDecision? HandleMentionKey(OpenCodeComposerKey key, bool shift, bool isComposing,
         TimeSpan sinceCompositionEnded, bool enterLatched)
     {
-        if (isComposing || sinceCompositionEnded < OpenCodeComposerInputPolicy.ImeEnterGuard) return null;
+        if (isComposing) return null;
+        if (_composition.IsSettling || sinceCompositionEnded < OpenCodeComposerInputPolicy.ImeEnterGuard)
+            return key == OpenCodeComposerKey.Enter && !shift ? OpenCodeComposerKeyDecision.Swallow : null;
         var hasRows = _mentionRows.Count > 0;
         switch (key)
         {

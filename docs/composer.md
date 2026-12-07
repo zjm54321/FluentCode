@@ -20,7 +20,8 @@ EditorSync 保留 baseline / input revision / 提交 ACK / reentrant predecessor
 
 ## 组合输入、呈现与全屏
 
-- TSF 组合期间不改写原生文档、移动选区或提交文档；Ended 后保留版本校验及低优先级 drain，再确认最终提交。只读恢复可读取可见 preedit，不把它变成已提交模型。
+- TSF 组合期间不改写原生文档、移动选区或提交文档；Ended 后仍保留写保护，下一次 Normal 优先级调度先读取原生编辑器的最终文本，再释放视图保护并确认编辑。只读恢复可读取可见 preedit，不把它变成已提交模型。
+- 预编辑期间 Enter 交给输入法；若 Enter 确认了组合，接下来 80 ms 内的尾随 Enter 被消费，不换行也不发送。若用空格、数字键等确认，不启用该保护窗口：收尾期间按下的新 Enter 在最终文本确认后最多发送一次，新的组合、Escape、失焦或切换草稿会取消这次发送。Shift+Enter 始终保留换行；全屏普通编辑仍用 Enter 换行、Ctrl+Enter 发送。
 - 工具栏智能体 / 模型 / 强度在组合开始时按原有禁用样式变暗，在提交或取消的原生回调 drain 后恢复。composition state 独立通知页面刷新两处工具栏，不依赖 preedit 的模型文本事件（RichEdit 组合期间本来就不能发布模型编辑）。普通非 IME 输入不额外禁用工具栏。
 - `@` 候选的 USER-edit arm 必须跨越相同文档的 ACK-only snapshot delivery：`Reconcile` 即使内容不变也会交付 snapshot；只有 `EditorSync.IsWriting` 的真实应用写回可以清除 arm，不能在候选计算前把刚确认的输入撤销。`/` 仍按已确认修订打开目录，组合提交后在 drain 边界评估。`!` 通过派生控件 `OnCharacterReceived` 的 base 前 `PreviewCharacterReceived`、仅在真实前置 caret=0 时进入独立终端；不能依赖 RichEdit 类处理器已消费的普通 CharacterReceived 事件，也不把 `!` 写入消息草稿。
 - 仍为微软官方 WinUI RichEditBox；子类显式使用 `DefaultRichEditBoxStyle`，使其沿用旧 TextBox 的现代 TextControl 背景、边框、圆角和焦点资源，而不是子类的旧版默认模板。普通模式 padding 仍为 `12,9,12,9`；占位符只占一行，不能用 CJK 占位符撑高空编辑器。

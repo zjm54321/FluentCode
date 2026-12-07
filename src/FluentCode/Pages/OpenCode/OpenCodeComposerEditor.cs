@@ -42,6 +42,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
     private int _renderJobs;
     private bool _loaded;
     private bool _composing;
+    private bool _compositionEnded;
     private bool _armed;
     private bool _requestedReadOnly;
     private Guid _draft;
@@ -131,6 +132,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
             _renderVersion++;
             _compositionVersion++;
             _composing = false;
+            _compositionEnded = false;
             _imeBefore = null;
             _settings.TextScaleFactorChanged -= OnTextScaleChanged;
             _settings.ColorValuesChanged -= OnColorsChanged;
@@ -311,25 +313,34 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
     {
         _pendingHighSurrogate = null;
         _composing = true;
+        _compositionEnded = false;
         _compositionVersion++;
         _imeBefore = _model;
         _imeSelection = ReadSelection();
     }
     internal void EndNativeComposition()
     {
+        _compositionEnded = true;
         var version = ++_compositionVersion;
-        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Normal, () =>
         {
-            if (!_composing || version != _compositionVersion || _imeBefore is null) return;
-            var before = _imeBefore;
-            _imeBefore = null;
-            _composing = false;
-            if (ReadStory() != before.Story) ObserveNative(before, _imeSelection);
-            DocumentChanged?.Invoke();
-            QueueNativeRender();
-            QueueChipGeometryCheck();
-            QueueChipLayerRefresh();
+            if (version == _compositionVersion) FlushEndedComposition();
         });
+    }
+
+    // Called off the TSF stack, either by our own queue or by the view before it releases its write guard.
+    internal void FlushEndedComposition()
+    {
+        if (!_compositionEnded) return;
+        _compositionEnded = false;
+        if (!_composing || _imeBefore is not { } before) return;
+        _imeBefore = null;
+        _composing = false;
+        if (ReadStory() != before.Story) ObserveNative(before, _imeSelection);
+        DocumentChanged?.Invoke();
+        QueueNativeRender();
+        QueueChipGeometryCheck();
+        QueueChipLayerRefresh();
     }
     internal bool TryReparent(Panel target, int? index = null)
     {

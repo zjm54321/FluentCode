@@ -205,6 +205,7 @@ public sealed partial class OpenCodePage : Page
             UIElement.PreviewKeyDownEvent,
             new KeyEventHandler(Composer_PreviewKeyDown),
             handledEventsToo: true);
+        Composer.AddHandler(UIElement.KeyUpEvent, new KeyEventHandler(Composer_KeyUp), handledEventsToo: true);
 
         // 焦点离开后组合/修饰键状态不可能继续成立：清除跟踪值，避免事件缺失导致的粘滞误判。
         Composer.LostFocus += Composer_LostFocus;
@@ -3626,6 +3627,8 @@ public sealed partial class OpenCodePage : Page
     // 输入框：Enter 发送 / Shift+Enter 换行 / IME 组合不误发
     // ------------------------------------------------------------------
 
+    private bool _compositionEndedWithEnter;
+
     private void Composer_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key == VirtualKey.Shift)
@@ -3643,23 +3646,46 @@ public sealed partial class OpenCodePage : Page
     /// </summary>
     private void Composer_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
+        // RichEdit/IME may consume a key-up. Only a real fresh press can recover a missed release.
+        if (e.Key == VirtualKey.Enter && e.KeyStatus.RepeatCount > 0 && !e.KeyStatus.WasKeyDown)
+            _enterDown = false;
+        if (e.Key == VirtualKey.Escape) _composerView?.CancelDeferredCompositionSubmit();
         TryHandleComposerEnter(e);
     }
 
     /// <summary>
     /// Enter 发送统一判定（PreviewKeyDown 主路径与 KeyDown 兜底共用；重复触发幂等，不会重复提交）：
-    /// Shift+Enter 换行、IME 组合中的候选确认、组合刚结束的确认键一律不发送且不置 Handled。
+    /// Shift+Enter 和 IME 预编辑交给原生编辑器；已结束组合的确认键不再产生换行。
     /// </summary>
     private void TryHandleComposerEnter(KeyRoutedEventArgs e)
     {
         if (!_pageActive || _composerView is null || e.Handled) return;
-        if (FullScreenComposerActive && !_composerView.IsAutocompleteVisible && !_isComposing)
+        var fullScreen = FullScreenComposerActive;
+        var settling = _composerView.IsCompositionSettling;
+        var shift = IsShiftDown();
+        if (e.Key == VirtualKey.Enter && shift) return;
+        var sinceEnded = _compositionEndedWithEnter ? DateTimeOffset.UtcNow - _lastCompositionEndedAt : TimeSpan.MaxValue;
+        if (fullScreen && !_composerView.IsAutocompleteVisible && !_isComposing && !settling)
         {
             if (e.Key == VirtualKey.Escape) { e.Handled = true; CloseFullScreenComposer(focus: true); return; }
-            if (e.Key == VirtualKey.Enter && !FullScreenControlDown) return;
+            if (e.Key == VirtualKey.Enter && sinceEnded >= OpenCodeComposerInputPolicy.ImeEnterGuard && !FullScreenControlDown) return;
         }
-        var decision = _composerView.HandleEditorKey(e, IsShiftDown(), _isComposing,
-            DateTimeOffset.UtcNow - _lastCompositionEndedAt, _enterDown, _isSending || _composerPickerPending);
+        var held = _enterDown || (e.Key == VirtualKey.Enter && e.KeyStatus.WasKeyDown);
+        var busy = _isSending || _composerPickerPending;
+        if (settling && e.Key == VirtualKey.Enter)
+        {
+            e.Handled = true;
+            if (!_compositionEndedWithEnter && !held && !busy && (!fullScreen || FullScreenControlDown)
+                && _composerView.TryDeferCompositionSubmit(() =>
+                {
+                    if (!_pageActive || FullScreenComposerActive != fullScreen) return;
+                    if (fullScreen) SubmitFullScreenComposer();
+                    else RequestComposerSubmission();
+                }))
+                _enterDown = true;
+            return;
+        }
+        var decision = _composerView.HandleEditorKey(e, shift, _isComposing, sinceEnded, held, busy);
         if (decision.LatchEnter) _enterDown = true;
         if (decision.Action == OpenCodeComposerKeyAction.Submit)
         {
@@ -3673,6 +3699,7 @@ public sealed partial class OpenCodePage : Page
     /// </summary>
     private void Composer_LostFocus(object sender, RoutedEventArgs e)
     {
+        _composerView?.CancelDeferredCompositionSubmit();
         // The view releases composition only after native commit callbacks have drained.
         _isComposing = _composerView?.InputEvidence.Composing == true;
         _shiftDown = false;
@@ -3696,14 +3723,28 @@ public sealed partial class OpenCodePage : Page
 
     private void Composer_TextCompositionStarted(RichEditBox sender, TextCompositionStartedEventArgs args)
     {
+        _compositionEndedWithEnter = false;
         _isComposing = true;
     }
 
     private void Composer_TextCompositionEnded(RichEditBox sender, TextCompositionEndedEventArgs args)
     {
-        _lastCompositionEndedAt = DateTimeOffset.UtcNow;
+        _compositionEndedWithEnter = IsEnterKeyDown();
+        _lastCompositionEndedAt = _compositionEndedWithEnter ? DateTimeOffset.UtcNow : DateTimeOffset.MinValue;
         // CompositionSettled resumes overlays/layout. Disabling/focusing here can terminate TSF's
         // still-pending final commit and leave the next Chinese composition unable to start.
+    }
+
+    private static bool IsEnterKeyDown()
+    {
+        try
+        {
+            return (InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Enter) & CoreVirtualKeyStates.Down) != 0;
+        }
+        catch
+        {
+            return true; // If the physical key state is unknown, do not turn an IME confirmation into a send.
+        }
     }
 
     private bool IsShiftDown()
