@@ -40,7 +40,8 @@ internal static partial class Program
             text += "nihao";
             sync.OnTextChanging();
             sync.WriteSnapshot(f.Core.Snapshot);
-            Check(writes == initialWrites && text.EndsWith("nihao", StringComparison.Ordinal)
+            Check(composition.InPreedit && !composition.IsSettling && composition.IsActive
+                && writes == initialWrites && text.EndsWith("nihao", StringComparison.Ordinal)
                 && sync.Reconcile() && sync.BaselineToken == basis && !sync.Prepare(),
                 "IME preedit blocks direct programmatic writes, baseline adoption and submission");
 
@@ -48,9 +49,11 @@ internal static partial class Program
             text = text[..^5] + committed;
             sync.OnTextChanging();
             sync.WriteSnapshot(f.Core.Snapshot);
-            Check(composition.IsActive && writes == initialWrites && text.EndsWith(committed, StringComparison.Ordinal),
+            Check(composition.IsActive && composition.IsSettling && !composition.InPreedit
+                && writes == initialWrites && text.EndsWith(committed, StringComparison.Ordinal),
                 "IME final TextChanged/SelectionChanged still belongs to the native commit, not application writers");
-            Check(composition.TryComplete(ended) && sync.Prepare() && f.Core.Snapshot.Text == text
+            Check(composition.TryComplete(ended) && !composition.IsSettling && !composition.InPreedit && !composition.IsActive
+                && sync.Prepare() && f.Core.Snapshot.Text == text
                 && writes == initialWrites,
                 "drained commit acknowledges Chinese text without Text reassignment or caret reset");
         }
@@ -89,11 +92,11 @@ internal static partial class Program
         composition.Start();
         var firstEnd = composition.End();
         composition.Start();
-        Check(!composition.TryComplete(firstEnd) && composition.IsActive,
+        Check(!composition.TryComplete(firstEnd) && composition.InPreedit && composition.IsActive,
             "queued previous composition end cannot release a newer composition's guard");
         var secondEnd = composition.End();
         composition.Reset();
-        Check(!composition.TryComplete(secondEnd) && !composition.IsActive,
+        Check(!composition.TryComplete(secondEnd) && !composition.IsActive && !composition.IsSettling && !composition.InPreedit,
             "reattachment invalidates a queued composition completion");
         toolbar.Clear();
         composition.Start();
@@ -104,13 +107,19 @@ internal static partial class Program
         Check(toolbar.SequenceEqual(new[] { false, true }), "canceled composition undims the toolbar even with no text edit");
 
         var view = File.ReadAllText(Path.Combine(SplashRepo(), "src/FluentCode/Pages/OpenCode/OpenCodeComposerView.cs"));
-        Check(view.Contains("DispatcherQueuePriority.Low") && view.Contains("!_composition.TryComplete(version)")
+        Check(view.Contains("DispatcherQueuePriority.Normal") && view.Contains("!_composition.TryComplete(version)")
             && view.Contains("if (_composing) { RequestRender(); return; }")
             && view.Contains("if (_composing) return;")
             && view.Contains("if (isComposing || _composing) return OpenCodeComposerKeyDecision.Pass;")
             && view.Contains("if (!string.Equals(editor.Text, text, StringComparison.Ordinal))")
             && view.Contains("editor.ApplySnapshot(snapshot)") && view.Contains("editor.Observation"),
             "WinUI hookup defers commit release, flush/reconciliation and redundant native Text/selection writes");
+        var enter = new OpenCodeComposerKeyState(OpenCodeComposerKey.Enter, false, false, false, TimeSpan.Zero,
+            false, true, true, false);
+        Check(OpenCodeComposerInputPolicy.DecideKey(enter) == OpenCodeComposerKeyDecision.Swallow
+            && OpenCodeComposerInputPolicy.DecideKey(enter with { Shift = true }) == OpenCodeComposerKeyDecision.Pass
+            && OpenCodeComposerInputPolicy.DecideKey(enter with { IsComposing = true }) == OpenCodeComposerKeyDecision.Pass,
+            "IME guard consumes post-Ended Enter without latching it or accepting a menu row; Shift and preedit still pass");
         var page = File.ReadAllText(Path.Combine(SplashRepo(), "src/FluentCode/Pages/OpenCodePage.Composer.cs"));
         Check(page.Contains("_composerView.CompositionSettled +=") && page.Contains("QueueDeferredComposerOverlayRefresh();"),
             "page overlays resume at the same drained composition boundary, never the raw Ended callback");

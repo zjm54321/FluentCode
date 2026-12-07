@@ -166,6 +166,7 @@ internal static class Program
         await ReceiptsAndOwners();
         var second = checks - first;
         await LifecycleAndHooks(args[0]);
+        await EnterImeTests.Run();
         var third = checks - first - second;
         await AcknowledgmentAndHandoffs();
         var fourth = checks - first - second - third;
@@ -1075,6 +1076,7 @@ namespace FluentCode.Pages
             // Initial unread selection is exercised via the actual latest-GET pagination harness.
             _messageHistoryBoundaryKnown = true; _messageHistoryNeedsState = false;
             InitializeAgentSelector(); InitializeComposer();
+            HookEnterKeyUp();
             _messageBinding = new(source, _sourceRevision, _sourceGeneration, _pageGeneration, client, _selectedSessionId!, "/synthetic");
             BindComposer();
             _composerView!.StateChanged += (_, _) => { };
@@ -1242,7 +1244,7 @@ namespace Microsoft.UI.Xaml.Controls
 {
     public enum InfoBarSeverity { Informational, Warning, Error, Success }
     public sealed class TextChangedEventArgs : EventArgs { }
-    public sealed class TextBox { public string Text = ""; public bool IsEnabled; public FocusState FocusState; public int Focuses; public int SelectionStart, SelectionLength; public void Select(int start, int length) { SelectionStart = start; SelectionLength = length; } public void Focus(FocusState state) { FocusState = state; Focuses++; } }
+    public sealed partial class TextBox { public string Text = ""; public bool IsEnabled; public FocusState FocusState; public int Focuses; public int SelectionStart, SelectionLength; public void Select(int start, int length) { SelectionStart = start; SelectionLength = length; } public void Focus(FocusState state) { FocusState = state; Focuses++; } }
     public sealed class Button { public bool IsEnabled; public Visibility Visibility; }
     public sealed class TabViewItem { public object? Tag; public object? Header; public object? IconSource; public bool IsClosable; }
     public sealed class FontIconSource { public string? Glyph; }
@@ -1251,7 +1253,7 @@ namespace Microsoft.UI.Xaml.Controls
     public sealed class ProgressRing { public bool IsActive; public Visibility Visibility; }
     public sealed class Panel { public List<object> Children = new(); public Visibility Visibility; }
 }
-namespace Microsoft.UI.Xaml.Input { public sealed class KeyRoutedEventArgs : EventArgs { public VirtualKey Key; public bool Handled; } }
+namespace Microsoft.UI.Xaml.Input { public sealed partial class KeyRoutedEventArgs : EventArgs { public VirtualKey Key; public bool Handled; } }
 namespace Microsoft.UI.Xaml.Automation { public static class AutomationProperties { public static void SetAutomationId(object value, string id) { } public static void SetName(object value, string name) { } } }
 namespace Windows.System { public enum VirtualKey { Enter, Shift, Up, Down, Escape, Divide } }
 namespace Windows.Storage
@@ -1346,7 +1348,7 @@ namespace FluentCode.Pages.OpenCode
     public sealed class OpenCodeComposerAttachmentRemovedEventArgs(OpenCodeComposerToken token, Guid id) : EventArgs { public OpenCodeComposerToken Token => token; public Guid Id => id; }
     internal sealed class OpenCodeComposerAttachmentImageEventArgs : EventArgs { }
     internal static class OpenCodeComposerAttachmentImageViewer { internal static void Open(OpenCodeComposerAttachmentImageEventArgs e) { } } // Native viewer; page wiring only.
-    internal sealed class OpenCodeComposerView(Func<OpenCodeComposerSnapshot> source,
+    internal sealed partial class OpenCodeComposerView(Func<OpenCodeComposerSnapshot> source,
         Func<OpenCodeComposerCatalogLifetime>? begin = null, Action<OpenCodeComposerCatalogLifetime>? end = null)
     {
         // View/native scheduler double around REAL ledger/handoff/lifetime helpers. It does not emulate
@@ -1447,6 +1449,7 @@ namespace FluentCode.Pages.OpenCode
         internal void AttachEditor(TextBox value, Func<bool> isComposing)
         {
             editor = value; composing = isComposing;
+            InitializeImeDouble();
             Sync = new(source, () => editor.Text, text => { editor.Text = text; Evidence?.RecordTextChanging(); },
                 composing, (token, text, carry) => {
                     var paste = imagePaste; imagePaste = null;
@@ -1464,8 +1467,7 @@ namespace FluentCode.Pages.OpenCode
         internal void NotifyEditorTextChanged() { Sync.Flush(); Evidence.Refresh(); }
         internal bool PrepareSubmission() { var clean = Sync.Prepare(); Evidence.Refresh(); return clean; }
         internal bool PrepareClientTextApplication() => PrepareSubmission();
-        internal void BeginDraftSlotTransition(){}
-        internal void EndDraftSlotTransition()=>RequestRender();
+        internal void EndDraftSlotTransition(){_slotTransitionDepth--;RequestRender();}
         internal bool TryActivateDraftSlot(OpenCodeComposerToken token,int start,int length)
         {if(!Sync.TryActivateClean(token))return false;editor!.Select(Math.Clamp(start,0,editor.Text.Length),Math.Clamp(length,0,editor.Text.Length-Math.Clamp(start,0,editor.Text.Length)));Lifetime=begin!();Evidence.Refresh();return true;}
         internal OpenCodeComposerEditorRecovery SuspendDraftSlotForRecovery(string reason){var r=Sync.SuspendForRecovery();Evidence.Refresh();return r;}

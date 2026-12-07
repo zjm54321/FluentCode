@@ -45,10 +45,11 @@ internal readonly record struct OpenCodeComposerKeyState(
     bool Busy);
 
 /// <param name="Handled">Value for <c>e.Handled</c> (only ever set to true; PassThrough leaves it alone).</param>
-/// <param name="LatchEnter">Caller sets its Enter-held latch; it is released only by Enter KeyUp / focus loss.</param>
+/// <param name="LatchEnter">Caller sets its Enter-held latch until release, focus loss or a fresh physical press.</param>
 internal readonly record struct OpenCodeComposerKeyDecision(OpenCodeComposerKeyAction Action, bool Handled, bool LatchEnter)
 {
     internal static readonly OpenCodeComposerKeyDecision Pass = new(OpenCodeComposerKeyAction.PassThrough, false, false);
+    internal static readonly OpenCodeComposerKeyDecision Swallow = new(OpenCodeComposerKeyAction.Swallow, true, false);
 }
 
 /// <summary>Which existing path a Send click / eligible Enter should take.</summary>
@@ -87,7 +88,8 @@ internal static class OpenCodeComposerInputPolicy
         switch (s.Key)
         {
             case OpenCodeComposerKey.Enter:
-                if (s.Shift || imeGuarded) return OpenCodeComposerKeyDecision.Pass;
+                if (s.Shift || s.IsComposing) return OpenCodeComposerKeyDecision.Pass;
+                if (imeGuarded) return OpenCodeComposerKeyDecision.Swallow;
                 if (s.MenuVisible)
                 {
                     // Menu acceptance consumes this Enter and latches: a held/auto-repeated Enter
