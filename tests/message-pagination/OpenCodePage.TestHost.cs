@@ -242,6 +242,7 @@ namespace FluentCode.Pages
         private void DeselectSessionForNewTab() { DeletedBindings++; _selectedSessionId = null; CancelSessionOperations(); ResetMessagePaginationState(); }
         private void BindComposer() { Bindings++; if (_selectedSessionId is { } id) HomeSwitchRequests.Add(id); }
         // Draft/agent native integration is outside this headless message-binding host.
+        private Guid? _activeBlankSlotId { get; set; }
         private bool TryPrepareDraftSlotNavigation() => true;
         private void RestoreDraftSlotTabSelection() { }
         private void ForceSuspendDraftSlot(string reason) { }

@@ -65,6 +65,8 @@ $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeOperationRecov
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCodePage.MessagePagination.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCodePage.MessageBinding.cs"
 $sources += Get-Item (Join-Path $PSScriptRoot 'Program.cs')
+$sources += Get-Item (Join-Path $PSScriptRoot 'NotifyDraftSlotTests.cs')
+$sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeNotificationIntegration.cs"
 $sources += Get-Item (Join-Path $PSScriptRoot 'PickerEscape.cs')
 # Execute the actual shared-flyout Escape callback against an explicit Hide double, without loading WinUI.
 $pickerFlyout = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCode/OpenCodePickerFlyout.cs")
@@ -109,7 +111,9 @@ $names = @('SourceReady', 'IsCurrentBindingFields', 'IsCurrentBinding', 'CreateO
     'SendStopButton_Click', 'ShouldStopSelectedSession', 'TryHandleComposerEnter', 'Composer_KeyDown',
     'Composer_PreviewKeyDown', 'Composer_KeyUp', 'Composer_LostFocus', 'Composer_TextChanged', 'UpdateComposerButtons',
     'InterruptSelectedSessionAsync', 'OrderMessages', 'ObserveExecutionState',
-    'SettleInteraction', 'HandleProtectedPermissionAtSubmit', 'HandleProtectedFormAtSubmit', 'ApplyNavigationResult')
+    'SettleInteraction', 'HandleProtectedPermissionAtSubmit', 'HandleProtectedFormAtSubmit', 'ApplyNavigationResult',
+    'ProcessNavigationTargetAsync', 'LocateSessionAsync', 'NavigateToSessionAsync', 'BindingLost',
+    'DescribeNavigationReadFailure', 'IsRootSession', 'InsertSessionItemFirst', 'SelectSessionItem')
 $members = @()
 foreach ($name in $names) {
     $matches = [regex]::Matches($page, ('(?m)^    private [^\r\n]*\b' + [regex]::Escape($name) + '(?:<T>)?(?:\(| =>)'))
