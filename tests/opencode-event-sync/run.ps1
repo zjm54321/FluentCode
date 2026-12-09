@@ -30,8 +30,8 @@ $arguments += '"' + "$PSScriptRoot/SanitizerRegressionTests.cs" + '"'
 $arguments += '"' + "$PSScriptRoot/SessionLinkTargetTests.cs" + '"'
 $arguments += Get-ChildItem "$repo/src/FluentCode/Services/Billion/*.cs" | ForEach-Object { '"' + $_.FullName + '"' }
 $nuget = Join-Path $env:USERPROFILE '.nuget/packages'
-foreach ($relative in @('markdig/1.6.0/lib/net10.0/Markdig.dll', 'htmlsanitizer/11.0.26/lib/net8.0/HtmlSanitizer.dll',
-    'anglesharp/1.10.1/lib/net10.0/AngleSharp.dll', 'anglesharp.css/1.4.1/lib/net10.0/AngleSharp.Css.dll',
+foreach ($relative in @('markdig/1.6.0/lib/net10.0/Markdig.dll', 'htmlsanitizer/11.0.74/lib/net8.0/HtmlSanitizer.dll',
+    'anglesharp/1.11.0/lib/net10.0/AngleSharp.dll', 'anglesharp.css/1.6.0/lib/net10.0/AngleSharp.Css.dll',
     'excss/4.3.2/lib/net8.0/ExCSS.dll', 'skiasharp/3.119.4/lib/net10.0/SkiaSharp.dll',
     'svg.skia/3.2.1/lib/net8.0/Svg.Skia.dll', 'svg.custom/3.2.1/lib/net8.0/Svg.Custom.dll',
     'svg.model/3.2.1/lib/net8.0/Svg.Model.dll', 'shimskiasharp/3.2.1/lib/net8.0/ShimSkiaSharp.dll')) {
