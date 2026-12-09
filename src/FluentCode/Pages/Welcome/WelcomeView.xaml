@@ -18,7 +18,7 @@
 
         <Border x:Name="Bloom" Grid.RowSpan="2" IsHitTestVisible="False" />
 
-        <!-- 标题栏可拖动区（MainWindow 欢迎态时经 Window.SetTitleBar 登记）。 -->
+        <!-- 标题栏可拖动区（MainWindow 在欢迎态下根据实际位置登记拖动矩形）。 -->
         <Grid x:Name="DragRegion" Background="Transparent"
               AutomationProperties.AutomationId="FluentCodeWelcomeDragRegion" />
 

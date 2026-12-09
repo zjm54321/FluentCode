@@ -10,6 +10,7 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Dispatching;
+using Windows.Foundation;
 using Windows.Foundation.Collections;
 
 namespace FluentCode.Pages;
@@ -123,6 +124,45 @@ public sealed partial class OpenCodePage
             MirrorSessionSelection(selected, userInitiated: false);
 
         UpdateSessionTabsEmptyState();
+    }
+
+    /// <summary>Measures only the space above the first interactive title-bar control.</summary>
+    internal TitleBarDragRegionCalculator.TopStrip? MeasureTitleBarTopStrip(XamlRoot root)
+    {
+        if (_pinnedHome is not { } pinned
+            || Top(SessionTabs) is not { } stripTop || Top(pinned.Tab) is not { } interactiveTop) return null;
+        var (add, scrollLeft, scrollRight) = pinned.TitleBarButtons;
+        if (SessionTabs.IsAddTabButtonVisible)
+        {
+            if (Top(add) is not { } addTop) return null;
+            interactiveTop = Math.Min(interactiveTop, addTop);
+        }
+        // Don't claim the top row before the template parts (including overflow arrows) can be measured.
+        if (scrollLeft is null || scrollRight is null) return null;
+        IncludeScrollButton(scrollLeft);
+        IncludeScrollButton(scrollRight);
+
+        foreach (var item in SessionTabs.TabItems)
+        {
+            if (interactiveTop <= stripTop) return null;
+            if (item is TabViewItem tab && tab.IsHitTestVisible && Top(tab) is { } tabTop)
+                interactiveTop = Math.Min(interactiveTop, tabTop);
+        }
+        return interactiveTop > stripTop ? new(stripTop, interactiveTop) : null;
+
+        void IncludeScrollButton(FrameworkElement button)
+        {
+            if (button.Visibility == Visibility.Visible)
+                interactiveTop = Top(button) is { } top ? Math.Min(interactiveTop, top) : stripTop;
+        }
+
+        double? Top(FrameworkElement? element)
+        {
+            if (element is not { IsLoaded: true, Visibility: Visibility.Visible, ActualWidth: > 0, ActualHeight: > 0 }
+                || element.XamlRoot != root) return null;
+            var top = element.TransformToVisual(null).TransformBounds(new Rect(0, 0, element.ActualWidth, element.ActualHeight)).Y;
+            return double.IsFinite(top) ? top : null;
+        }
     }
 
     /// <summary>为 TabView 模板内的“+”按钮设置稳定的 AutomationId 与中文名称。</summary>

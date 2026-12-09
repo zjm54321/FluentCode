@@ -33,7 +33,7 @@ public sealed partial class OpenCodePage
     /// <summary>设置标签已关闭（宿主据此释放设置页订阅）。</summary>
     internal event EventHandler<FrameworkElement>? SettingsTabClosed;
 
-    /// <summary>标签行右侧的可拖动空白（宿主经 Window.SetTitleBar 登记为标题栏拖动区）。</summary>
+    /// <summary>标签行右侧的可拖动空白（宿主从其实际位置计算拖动矩形）。</summary>
     internal FrameworkElement TitleBarDragElement => TitleBarDragRegion;
 
     internal bool IsSettingsTabSelected => _settingsTab is not null && ReferenceEquals(SessionTabs.SelectedItem, _settingsTab);

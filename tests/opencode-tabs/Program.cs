@@ -44,6 +44,7 @@ internal static class Program
             NothingPublishedAfterShutdownSave();
             ByIdRowsAreNotLoadedDepth();
             PageContracts();
+            TitleBarDragRegionCalculatorTests.Run();
         }
         finally
         {

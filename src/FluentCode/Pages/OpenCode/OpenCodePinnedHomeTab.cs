@@ -64,6 +64,7 @@ internal sealed class OpenCodePinnedHomeTab
     private FrameworkElement? _viewerLine;
     private FrameworkElement? _headLine;
     private Border? _decreaseContainer;
+    private Border? _increaseContainer;
     private ScrollViewer? _viewer;
     private Control? _list;
     private Button? _addButton;
@@ -135,6 +136,10 @@ internal sealed class OpenCodePinnedHomeTab
 
     /// <summary>The Home tab the user sees.</summary>
     internal TabViewItem Tab => _home;
+
+    /// <summary>Stock template controls that may limit the non-interactive strip above the tabs.</summary>
+    internal (Button? Add, Border? ScrollLeft, Border? ScrollRight) TitleBarButtons
+        => (_addButton, _decreaseContainer, _increaseContainer);
 
     /// <summary>The "+" of the session strip (the pinned row has a hidden one of its own).</summary>
     internal Button? FindAddButton()
@@ -355,6 +360,9 @@ internal sealed class OpenCodePinnedHomeTab
                     var padding = container.Padding;
                     container.Padding = new Thickness(Math.Max(padding.Left, HomeEdgeInList + 2), padding.Top, padding.Right, padding.Bottom);
                     break;
+                case "ScrollIncreaseButtonContainer" when part is Border increase:
+                    _increaseContainer = increase;
+                    break;
                 case "ScrollViewer" when part is ScrollViewer viewer && _viewer is null:
                     _viewer = viewer;
                     viewer.RegisterPropertyChangedCallback(ScrollViewer.ComputedHorizontalScrollBarVisibilityProperty, Viewer_OverflowChanged);
@@ -387,7 +395,7 @@ internal sealed class OpenCodePinnedHomeTab
 
         _partsFound = _pinPresenter is not null && _pinList is not null && _homeSeparator is not null && _placeholderSeparator is not null
             && _stripLine is not null && _viewerLine is not null && _headLine is not null && _decreaseContainer is not null
-            && _viewer is not null && _list is not null && _addButton is not null;
+            && _increaseContainer is not null && _viewer is not null && _list is not null && _addButton is not null;
     }
 
     /// <summary>The named elements under <paramref name="root"/>; the pinned row is never entered from the strip.</summary>

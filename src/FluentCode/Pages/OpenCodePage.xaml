@@ -135,7 +135,7 @@
             </TabView.TabItems>
 
             <!-- FluentCode：TabView 即窗口标题栏（资源管理器式）。标签行透明，透出窗口 Mica（原外框色）；
-                 右侧剩余空白为可拖动区域（MainWindow.TitleBar.cs 经 Window.SetTitleBar 登记），
+                 右侧剩余空白为可拖动区域（MainWindow.TitleBar.cs 根据实时布局登记拖动矩形），
                  MinWidth 由宿主按系统 caption 按钮宽度设置，标签不会被窗口按钮遮住。 -->
             <TabView.TabStripFooter>
                 <Grid x:Name="TitleBarDragRegion" Background="Transparent" MinWidth="138"
