@@ -91,6 +91,11 @@ namespace FluentCode.Pages.OpenCode
         public bool Mirrored { get; init; }
         public string? AutomationId { get; init; }
     }
+    internal static class OpenCodeContextMenu
+    {
+        internal static Microsoft.UI.Xaml.Controls.Flyout Create(IEnumerable<OpenCodeContextCommand?> commands)
+            => new Microsoft.UI.Xaml.Controls.Flyout();
+    }
     internal static class OpenCodeMessageContextMenu
     {
         internal static OpenCodeMessageMenuProbe Create(Func<string?>? wholeText, Func<OpenCodeRollbackMenuState?>? rollback = null,
@@ -100,6 +105,7 @@ namespace FluentCode.Pages.OpenCode
             ConversationViewTestProbe.Record("Construct", menu);
             return menu;
         }
+        internal static void Copy(string? text, FrameworkElement? anchor = null) { }
     }
 
     public sealed class OpenCodeRichTextPresenter
