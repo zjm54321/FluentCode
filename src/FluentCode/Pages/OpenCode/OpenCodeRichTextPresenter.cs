@@ -1102,6 +1102,7 @@ public sealed class OpenCodeRichTextPresenter
 
     private static UIElement BuildPlainFallback(string source)
     {
+        const int chunkChars = 4000;
         var panel = new StackPanel { Spacing = 4, HorizontalAlignment = HorizontalAlignment.Stretch };
         panel.Children.Add(new TextBlock
         {
@@ -1110,15 +1111,29 @@ public sealed class OpenCodeRichTextPresenter
             Opacity = 0.65,
             TextWrapping = TextWrapping.Wrap,
         });
-        panel.Children.Add(new TextBlock
+        // 完整原文，不截断；超大文本按段拆分到多个 TextBlock，避免单个 TextBlock 超出 dwmcorei 表面上限。
+        var offset = 0;
+        while (offset < source.Length || (source.Length == 0 && offset == 0))
         {
-            // 完整原文，不截断；等宽便于阅读原始标记。
-            Text = source,
-            FontFamily = MonospaceFont,
-            FontSize = 12,
-            TextWrapping = TextWrapping.Wrap,
-            IsTextSelectionEnabled = true,
-        });
+            var end = Math.Min(source.Length, offset + chunkChars);
+            if (end < source.Length)
+            {
+                var breakAt = source.LastIndexOf('\n', end - 1, Math.Min(512, end - offset));
+                if (breakAt > offset) end = breakAt + 1;
+                else if (char.IsHighSurrogate(source[end - 1])) end--;
+            }
+
+            panel.Children.Add(new TextBlock
+            {
+                Text = source[offset..end],
+                FontFamily = MonospaceFont,
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
+                IsTextSelectionEnabled = true,
+            });
+            if (source.Length == 0) break;
+            offset = end;
+        }
         return panel;
     }
 

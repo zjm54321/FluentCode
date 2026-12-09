@@ -918,11 +918,12 @@ public sealed class OpenCodeConversationView : StackPanel
         }
     }
 
-    // Not a Button/detail source: errors offer text selection/copy and a native tooltip only.
+    // Not a Button/detail source: errors offer bounded text selection/copy, bounded tooltip, and full-error copy menu.
     private sealed class AssistantErrorRow
     {
         private readonly FontIcon _icon = new() { Glyph = "\uEB90", FontSize = 16, Width = 16, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _text = OpenCodeInteractionUi.StyledText(string.Empty, OpenCodeInteractionUi.CaptionStyleKey, selectable: true);
+        private string _fullText = string.Empty;
         internal Grid Element { get; } = new() { ColumnSpacing = 8, Height = 32, Margin = new Thickness(13, 0, 8, 0) };
 
         internal AssistantErrorRow()
@@ -933,18 +934,29 @@ public sealed class OpenCodeConversationView : StackPanel
             _text.TextTrimming = TextTrimming.CharacterEllipsis;
             _text.MaxLines = 1;
             _text.VerticalAlignment = VerticalAlignment.Center;
+            var flyout = OpenCodeContextMenu.Create(new OpenCodeContextCommand?[]
+            {
+                new("复制完整错误", "\uE8C8", () => OpenCodeMessageContextMenu.Copy(_fullText, _text)),
+            });
+            _text.ContextFlyout = flyout;
+            Element.ContextFlyout = flyout;
             Grid.SetColumn(_text, 1);
             Element.Children.Add(_icon); Element.Children.Add(_text);
             AutomationProperties.SetAutomationId(Element, "OpenCodeAssistantError");
         }
 
-        internal void Apply(string rawText)
+        internal void Apply(string rawText, string? metaSuffix = null)
         {
-            _text.Text = rawText;
+            _fullText = string.IsNullOrEmpty(metaSuffix) ? rawText : rawText + metaSuffix;
+            var summary = OpenCodeDisplayText.ErrorSummary(rawText);
+            if (!string.IsNullOrEmpty(metaSuffix)) summary += metaSuffix;
+            _text.Text = summary;
             OpenCodeToolTheme.Apply(_text, OpenCodeInteractionUi.CaptionForeground(OpenCodeInteractionUi.CriticalBrushKey));
             OpenCodeToolTheme.Apply(_icon, OpenCodeToolTheme.Icon(OpenCodeInteractionUi.CriticalBrushKey));
-            AutomationProperties.SetName(Element, rawText);
-            ToolTipService.SetToolTip(_text, rawText);
+            AutomationProperties.SetName(Element, summary);
+            var preview = OpenCodeDisplayText.ErrorPreview(rawText, truncatedHint: "右键可复制完整错误");
+            if (!string.IsNullOrEmpty(metaSuffix)) preview += "\n" + metaSuffix.Trim('（', '）');
+            ToolTipService.SetToolTip(_text, preview);
         }
     }
 
@@ -1156,7 +1168,9 @@ public sealed class OpenCodeConversationView : StackPanel
             _retryStatus.Text = text;
             AutomationProperties.SetName(_retryStatus, text);
         }
-        ToolTipService.SetToolTip(_retryStatus, _retryStatus.Text + (string.IsNullOrWhiteSpace(_retryMessage) ? string.Empty : "：" + _retryMessage));
+        ToolTipService.SetToolTip(_retryStatus, _retryStatus.Text + (string.IsNullOrWhiteSpace(_retryMessage)
+            ? string.Empty
+            : "：" + OpenCodeDisplayText.ErrorPreview(_retryMessage)));
     }
 
     private void JoinRetryClock()
@@ -2664,12 +2678,9 @@ public sealed class OpenCodeConversationView : StackPanel
             {
                 meta.Add("HTTP " + statusCode.ToString(CultureInfo.InvariantCulture));
             }
-            if (meta.Count > 0)
-            {
-                text += "（" + string.Join(", ", meta) + "）";
-            }
+            var metaSuffix = meta.Count > 0 ? "（" + string.Join(", ", meta) + "）" : null;
 
-            errorRow.Apply(text);
+            errorRow.Apply(text, metaSuffix);
             errorRow.Element.Visibility = Visibility.Visible;
         }
         else
@@ -2685,7 +2696,12 @@ public sealed class OpenCodeConversationView : StackPanel
                 : "服务端记录了重试";
             if (!string.IsNullOrWhiteSpace(retry.Error?.Message))
             {
-                text += "；最近错误：" + retry.Error!.Message;
+                text += "；最近错误：" + OpenCodeDisplayText.ErrorSummary(retry.Error!.Message);
+                ToolTipService.SetToolTip(retryText, OpenCodeDisplayText.ErrorPreview(retry.Error!.Message));
+            }
+            else
+            {
+                ToolTipService.SetToolTip(retryText, null);
             }
 
             retryText.Text = text;
@@ -3883,7 +3899,7 @@ public sealed class OpenCodeConversationView : StackPanel
         if (message.Status == OpenCodeCompactionStatuses.Failed &&
             !string.IsNullOrWhiteSpace(message.Error?.Message))
         {
-            text += "；错误：" + message.Error!.Message;
+            text += "；错误：" + OpenCodeDisplayText.ErrorSummary(message.Error!.Message);
         }
 
         return text;

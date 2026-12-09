@@ -15,7 +15,14 @@ internal static partial class OpenCodeToolDetailBuiltins
         var panel = new StackPanel { Spacing = 12 };
         // Native error InfoBar is owned by the enclosing detail surface. Preserve invalid-call prose here as well.
         if (model.ToolName == "invalid" && model.Status != OpenCodeToolRowStatus.Error)
-            panel.Children.Add(new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Error, Title = "无效的工具调用", Message = model.ErrorText ?? model.OutputText ?? "服务端未提供错误详情" });
+            panel.Children.Add(new InfoBar
+            {
+                IsOpen = true,
+                IsClosable = false,
+                Severity = InfoBarSeverity.Error,
+                Title = "无效的工具调用",
+                Message = OpenCodeDisplayText.ErrorPreview(model.ErrorText ?? model.OutputText ?? "服务端未提供错误详情"),
+            });
         if (OpenCodeToolDetailBuiltinData.Input(model) is { } input)
             panel.Children.Add(Section("输入", JsonProperties(input, compact)));
         else if (model.InputText is { } rawInput) panel.Children.Add(Section("输入", RawExcerpt(rawInput, compact ? 8 : int.MaxValue)));

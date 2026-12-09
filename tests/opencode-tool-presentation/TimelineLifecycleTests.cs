@@ -180,6 +180,11 @@ internal static partial class Program
             && error.Contains("OpenCodeToolTheme.Apply(_icon, OpenCodeToolTheme.Icon(OpenCodeInteractionUi.CriticalBrushKey))", StringComparison.Ordinal)
             && !error.Contains(".Foreground =", StringComparison.Ordinal) && !Regex.IsMatch(error, appResources),
             "assistant error label and icon each retain their own live critical foreground");
+        Check(error.Contains("OpenCodeDisplayText.ErrorSummary(rawText)", StringComparison.Ordinal)
+            && error.Contains("OpenCodeDisplayText.ErrorPreview(rawText", StringComparison.Ordinal)
+            && !error.Contains("_text.Text = rawText;", StringComparison.Ordinal)
+            && !error.Contains("SetToolTip(_text, rawText)", StringComparison.Ordinal),
+            "assistant error row bounds TextBlock and ToolTip strings instead of feeding raw multi-hundred-KB payloads to dwmcorei");
         foreach (var name in new[] { "ShowCurrentRetry", "CreateAssistantEntry" })
         {
             var method = conversation.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(m => m.Identifier.ValueText == name).ToString();

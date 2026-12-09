@@ -1246,7 +1246,7 @@ internal static class OpenCodeToolRowPresentation
             }
 
             case OpenCodeToolStatuses.Error:
-                return new OpenCodeQuestionFallback(title, "已跳过此提问" + (state.Error?.Message is { Length: > 0 } msg ? "（" + msg + "）" : string.Empty), false, true);
+                return new OpenCodeQuestionFallback(title, "已跳过此提问" + (state.Error?.Message is { Length: > 0 } msg ? "（" + OpenCodeDisplayText.ErrorSummary(msg) + "）" : string.Empty), false, true);
 
             case OpenCodeToolStatuses.Streaming:
             case OpenCodeToolStatuses.Running:

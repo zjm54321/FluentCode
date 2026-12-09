@@ -206,7 +206,9 @@ internal static partial class OpenCodeToolDetailContent
                 IsOpen = true,
                 IsClosable = false,
                 Title = ErrorTitle(model.ErrorText),
-                Message = model.ErrorText ?? "（服务端未提供错误详情）",
+                Message = model.ErrorText is { Length: > 0 } errText
+                    ? OpenCodeDisplayText.ErrorPreview(errText)
+                    : "（服务端未提供错误详情）",
             });
         }
 
@@ -741,7 +743,9 @@ internal static partial class OpenCodeToolDetailContent
 
         if (model.ErrorText is { } error && model.Status == OpenCodeToolRowStatus.Error)
         {
-            var text = OpenCodeInteractionUi.StyledText(error, OpenCodeInteractionUi.BodyStyleKey, true);
+            var text = OpenCodeInteractionUi.StyledText(
+                OpenCodeDisplayText.ErrorPreview(error, OpenCodeDisplayText.DetailErrorMaxChars),
+                OpenCodeInteractionUi.BodyStyleKey, true);
             OpenCodeToolTheme.Apply(text, OpenCodeToolTheme.Text(OpenCodeToolTheme.Critical, OpenCodeInteractionUi.BodyStyleKey));
             text.TextWrapping = TextWrapping.Wrap;
             panel.Children.Add(Section("错误", text));

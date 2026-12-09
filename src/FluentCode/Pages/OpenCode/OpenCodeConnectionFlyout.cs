@@ -410,7 +410,7 @@ internal static class OpenCodeConnectionFlyout
             var rows = new List<(string, string)> { ("状态", DescribeMcpStatus(status)) };
             if (entry.Server.Status?.Error is { Length: > 0 } error)
             {
-                rows.Add(("错误", error));
+                rows.Add(("错误", OpenCodeDisplayText.ErrorPreview(error)));
             }
 
             page.Children.Add(OpenCodeSessionInsightsView.Table(rows, IsMonospaceRow));
@@ -455,7 +455,7 @@ internal static class OpenCodeConnectionFlyout
                 else if (plugin.Source?.Updating == true) rows.Add(("更新", "正在更新"));
                 if (plugin.Source?.Path is { Length: > 0 } path) rows.Add(("路径", path));
                 rows.Add(("功能", DescribeFeatures(plugin.Features)));
-                if (plugin.State?.Error is { Length: > 0 } error) rows.Add(("错误", error));
+                if (plugin.State?.Error is { Length: > 0 } error) rows.Add(("错误", OpenCodeDisplayText.ErrorPreview(error)));
                 page.Children.Add(OpenCodeSessionInsightsView.Table(rows, IsMonospaceRow));
                 if (entry.Runtime.Availability != OpenCodeCapabilityAvailability.Available)
                 {

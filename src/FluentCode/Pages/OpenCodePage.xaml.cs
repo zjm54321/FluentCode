@@ -3860,8 +3860,8 @@ public sealed partial class OpenCodePage : Page
         if (severity == InfoBarSeverity.Success) return;
         MessageBar.ActionButton = null; // 撤回“复制内容”等一次性操作按钮不跨消息残留。
         MessageBar.Severity = severity;
-        MessageBar.Title = title;
-        MessageBar.Message = message;
+        MessageBar.Title = OpenCodeDisplayText.ErrorSummary(title);
+        MessageBar.Message = OpenCodeDisplayText.ErrorPreview(message);
         MessageBar.IsOpen = true;
     }
 

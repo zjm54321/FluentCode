@@ -25,6 +25,28 @@ internal static partial class Program
         Check(OpenCodeDisplayText.Line("👩\u200D💻 ok") == "👩\u200D💻 ok", "ZWJ emoji sequences survive");
         Check(OpenCodeDisplayText.Line("\r\n \t") == string.Empty && OpenCodeDisplayText.Line(null) == string.Empty, "whitespace-only is empty");
 
+        // ---- bounded error summaries/previews (prevent dwmcorei.dll 0x80070057 on 770 KB bridge error payloads) ----
+        var hugeError = "provider.internal: api_error: stream ended\nrequest payload: " + new string('x', 770_000);
+        var summary = OpenCodeDisplayText.ErrorSummary(hugeError);
+        Check(summary.Length <= OpenCodeDisplayText.ErrorSummaryMaxChars + 1
+            && summary.StartsWith("provider.internal: api_error: stream ended request payload:", StringComparison.Ordinal)
+            && summary.EndsWith('…') && !summary.Contains('\n', StringComparison.Ordinal),
+            "giant multi-line error collapses into a bounded single-line summary");
+        Check(OpenCodeDisplayText.ErrorSummary("aborted: Step interrupted") == "aborted: Step interrupted",
+            "short error summary stays verbatim without ellipsis");
+        var emojiBoundary = new string('a', 9) + "😀tail";
+        var emojiCut = OpenCodeDisplayText.ErrorSummary(emojiBoundary, maxChars: 10);
+        Check(emojiCut == "aaaaaaaaa…" && !char.IsSurrogate(emojiCut[^2]),
+            "error summary never splits a UTF-16 surrogate pair");
+        var preview = OpenCodeDisplayText.ErrorPreview(hugeError, truncatedHint: "右键可复制完整错误");
+        Check(preview.Contains("provider.internal: api_error: stream ended\nrequest payload:", StringComparison.Ordinal)
+            && preview.Contains("已省略约", StringComparison.Ordinal)
+            && preview.Contains("右键可复制完整错误", StringComparison.Ordinal)
+            && preview.Length < OpenCodeDisplayText.ErrorPreviewMaxChars + 80,
+            "giant error preview preserves early line breaks, caps length, and appends omission + copy hint");
+        Check(OpenCodeDisplayText.ErrorPreview("line1\nline2") == "line1\nline2",
+            "short multi-line error preview stays exact");
+
         // Stored data is untouched: replay keeps the exact content; only the status token is repaired ("in\r_progress" was real).
         using (var document = JsonDocument.Parse(JsonSerializer.Serialize(new
         {
