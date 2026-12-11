@@ -1076,7 +1076,15 @@ namespace Microsoft.UI.Xaml.Controls
 {
     public sealed class ListView { public object? SelectedItem; public int Focuses; public bool Focus(FocusState state) { Focuses++; return true; } }
     public sealed class TextBlock { public string Text = ""; }
-    public sealed class ScrollViewer { public double VerticalOffset, ScrollableHeight; public void UpdateLayout() { } public void ChangeView(double? x, double? y, double? zoom, bool disableAnimation) { VerticalOffset = y ?? VerticalOffset; } }
+    public enum ScrollingInteractionState { Idle }
+    public sealed class ScrollViewer
+    {
+        public double VerticalOffset, ScrollableHeight;
+        public ScrollingInteractionState State => ScrollingInteractionState.Idle;
+        public event Action<ScrollViewer, object>? StateChanged { add { } remove { } }
+        public void UpdateLayout() { }
+        public void ChangeView(double? x, double? y, double? zoom, bool disableAnimation) { VerticalOffset = y ?? VerticalOffset; }
+    }
 }
 namespace FluentCode.Pages.OpenCode
 {

@@ -31,6 +31,7 @@ public sealed partial class OpenCodePage
     private MessageBinding? _messageBinding;
     partial void ParkConversationView();
     partial void RestoreConversationView(MessageWindow window, ref bool hit);
+    partial void DeferWarmSwitchMetadata();
     partial void PruneConversationViews();
     partial void ClearRetainedConversationViews();
     private bool _messageWindowAccepted;
@@ -223,6 +224,7 @@ public sealed partial class OpenCodePage
         var window = _retainedMessageWindows[index];
         var viewHit = false;
         RestoreConversationView(window, ref viewHit);
+        if (viewHit) DeferWarmSwitchMetadata();
         _retainedMessageWindows.RemoveAt(index);
         _messageWindowPreview = window;
         _olderMessages = window.Older;

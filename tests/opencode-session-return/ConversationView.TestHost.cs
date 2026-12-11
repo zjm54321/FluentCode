@@ -420,7 +420,8 @@ namespace FluentCode.Pages.OpenCode
         internal OpenCodeUserBubbleView(FrameworkElement content, bool delivered = true, FrameworkElement? attachments = null)
         {
             Delivered = delivered;
-            Element = new Border { Child = content };
+            // A new WinUI row has no measured height until its first viewport layout.
+            Element = new Border { Child = content, ActualHeight = 0 };
             ConversationViewTestProbe.Record("Construct", this, Element, content);
         }
     }
@@ -538,6 +539,13 @@ namespace Microsoft.UI.Xaml
         public event EventHandler<object>? PointerExited { add { } remove { } }
         public event EventHandler<object>? GotFocus { add { } remove { } }
         public event EventHandler<object>? LostFocus { add { } remove { } }
+        public event Action<object, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs>? Tapped;
+        internal bool TapForTest()
+        {
+            var args = new Microsoft.UI.Xaml.Input.TappedRoutedEventArgs();
+            Tapped?.Invoke(this, args);
+            return args.Handled;
+        }
         public static readonly object PointerPressedEvent = new(), PointerWheelChangedEvent = new(), KeyDownEvent = new();
         public void AddHandler(object routedEvent, object handler, bool handledEventsToo) { }
         public void RemoveHandler(object routedEvent, object handler) { }
@@ -842,6 +850,8 @@ namespace Microsoft.UI.Xaml.Controls
         public ScrollingInteractionState State { get; private set; }
         public new event Action<ScrollView, object>? ViewChanged;
         public event Action<ScrollView, object>? StateChanged;
+        internal int ScrollCalls { get; private set; }
+        internal ScrollingAnimationMode LastScrollAnimation { get; private set; }
         public void SetStateForTest(ScrollingInteractionState state)
         {
             State = state;
@@ -849,6 +859,8 @@ namespace Microsoft.UI.Xaml.Controls
         }
         public int ScrollTo(double horizontal, double vertical, ScrollingScrollOptions options)
         {
+            ScrollCalls++;
+            LastScrollAnimation = options.AnimationMode;
             _ = horizontal;
             ChangeView(null, vertical, null, options.AnimationMode == ScrollingAnimationMode.Disabled);
             return 1;
@@ -875,6 +887,7 @@ namespace Microsoft.UI.Xaml.Input
 {
     public class PointerRoutedEventArgs : RoutedEventArgs { }
     public class KeyRoutedEventArgs : RoutedEventArgs { }
+    public class TappedRoutedEventArgs : RoutedEventArgs { public bool Handled { get; set; } }
     public delegate void PointerEventHandler(object sender, PointerRoutedEventArgs e);
     public delegate void KeyEventHandler(object sender, KeyRoutedEventArgs e);
     public static class FocusManager

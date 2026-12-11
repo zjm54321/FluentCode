@@ -304,6 +304,7 @@ public sealed class OpenCodeConversationView : StackPanel
         _requestedOffset = null;
         _animateNextScroll = _animatingScroll = _animateJump = false;
         OpenCodeWorkingClock.Shared.LeaveSeconds(UpdateRetryStatus);
+        foreach (var entry in _realizedEntries) entry.Timestamp?.SetActive(false);
         OpenCodeToolDetailPopup.CloseForSubtree(this);
         HideContextFlyouts(this);
     }
@@ -320,6 +321,7 @@ public sealed class OpenCodeConversationView : StackPanel
         _inactive = false;
         ConnectViewport(viewport);
         JoinRetryClock();
+        foreach (var entry in _realizedEntries) entry.Timestamp?.SetActive(entry.TimelineVisible);
     }
 
     private void WindowPointerInput(object sender, PointerRoutedEventArgs e) { _readerIntentVersion++; CaptureInteractionAnchor(); }
@@ -407,7 +409,24 @@ public sealed class OpenCodeConversationView : StackPanel
         _scrollOwnerCurrent = ownerCurrent;
         _followingBottom = false;
         _animateNextScroll = false;
-        _readAnchor = _window.Capture(WindowOffset());
+        var offset = WindowOffset();
+        _readAnchor = _window.Capture(offset);
+        if (IsLoaded && viewport.State == ScrollingInteractionState.Idle)
+        {
+            // Layout is settled. Take the actual top-visible row, before replacing
+            // any leading spacer with the older page's estimated extent.
+            foreach (var entry in _realizedEntries)
+            {
+                var element = entry.Element;
+                if (element.Visibility != Visibility.Visible || element.ActualHeight <= 0) continue;
+                var top = element.TransformToVisual(this).TransformPoint(new Point(0, 0)).Y - Padding.Top - element.Margin.Top;
+                var height = element.ActualHeight + element.Margin.Top + element.Margin.Bottom;
+                if (offset < top || offset >= top + height) continue;
+                _readAnchor = new(entry.Key, offset - top);
+                break;
+            }
+            MeasureRealizedRows();
+        }
     }
 
     // The page supplies its page/session fences; ClearMessages also invalidates queued callbacks.
@@ -461,7 +480,7 @@ public sealed class OpenCodeConversationView : StackPanel
         if (height <= 0) height = 800;
         var offset = _animatingScroll || _userScrolling ? WindowOffset() : _followingBottom ? Math.Max(0, _window.Extent - height)
             : _window.Restore(_readAnchor, _viewport is null ? 0 : WindowOffset());
-        return _window.Select(offset, height, Math.Max(height, 800));
+        return _window.Select(offset, height, Math.Clamp(height * 0.75, 400, 700));
     }
 
     private void UpdateWindow(bool measureAnchor = true)
@@ -964,6 +983,7 @@ public sealed class OpenCodeConversationView : StackPanel
     {
         internal string? IdleMessageId { get; set; }
         internal double? IdleWatermark { get; set; }
+        internal OpenCodeTimestampView? Timestamp { get; init; }
         public required string Key { get; init; }
         public string? MessageType { get; set; }
         public string Fingerprint { get; set; } = string.Empty;
@@ -2593,6 +2613,9 @@ public sealed class OpenCodeConversationView : StackPanel
 
         var parts = message.Content ?? new List<OpenCodeContentPart>();
         var newEntries = new List<PartEntry>(parts.Count);
+        var previousByKey = new Dictionary<string, PartEntry>(partEntries.Count, StringComparer.Ordinal);
+        foreach (var entry in partEntries) previousByKey.TryAdd(entry.Key, entry);
+        var handled = new HashSet<PartEntry>();
         foreach (var (part, partKey, fileIndex) in TimelineParts(parts))
         {
             var kind = part.Type ?? "?";
@@ -2601,15 +2624,7 @@ public sealed class OpenCodeConversationView : StackPanel
             var manual = message.Id is { } parent && part.Id is { } manualPartId && _manualBackground.Contains(parent, manualPartId);
             var fingerprint = ComputeFingerprint(part) + "\n" + CompletionSignature(completion) + "\nmanual:" + manual;
 
-            PartEntry? existing = null;
-            foreach (var candidate in partEntries)
-            {
-                if (candidate.Key == partKey)
-                {
-                    existing = candidate;
-                    break;
-                }
-            }
+            previousByKey.TryGetValue(partKey, out var existing);
 
             if (existing is not null && existing.Kind == kind && (existing.LastPart?.Name == "native_ui") == (part.Name == "native_ui"))
             {
@@ -2623,6 +2638,7 @@ public sealed class OpenCodeConversationView : StackPanel
                 }
 
                 newEntries.Add(existing);
+                handled.Add(existing);
             }
             else
             {
@@ -2631,7 +2647,8 @@ public sealed class OpenCodeConversationView : StackPanel
                     // 同一 id 的部件类型发生变化（罕见）：退订旧控制器后移除元素并重建。
                     existing.Dispose?.Invoke();
                     DetachPart(existing);
-                    partEntries.Remove(existing);
+                    previousByKey.Remove(partKey);
+                    handled.Add(existing);
                 }
 
                 var entry = kind is OpenCodePartTypes.Tool or OpenCodePartTypes.Reasoning && part.Name != "native_ui"
@@ -2646,10 +2663,9 @@ public sealed class OpenCodeConversationView : StackPanel
         }
 
         // 移除消失的部件。
-        var retained = new HashSet<PartEntry>(newEntries);
         foreach (var entry in partEntries)
         {
-            if (!retained.Contains(entry))
+            if (!handled.Contains(entry))
             {
                 entry.Dispose?.Invoke();
                 DetachPart(entry);
@@ -3317,6 +3333,7 @@ public sealed class OpenCodeConversationView : StackPanel
             else if (_window.Height(entry.Key) == 0) _window.Measure(entry.Key, _window.EstimatedHeight);
             if (!entry.Realized) continue;
             entry.Element.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            entry.Timestamp?.SetActive(visible && !_inactive);
             // Never replace Snapshot/IdleWatermark: receipts still use the real latest raw idle.
             if (caption is not null) entry.Update(caption);
         }
@@ -3768,7 +3785,7 @@ public sealed class OpenCodeConversationView : StackPanel
         return new Entry { Key = key, Element = root, Update = Apply, Dispose = summary.Dispose };
     }
 
-    /// <summary>回合结束：居中分隔线 + “回合结束 · 成功 · 12:04”；可读名称保留“回合结束：成功”。</summary>
+    /// <summary>回合结束：居中分隔线、结果与可切换的时间；可读名称保留“回合结束：成功”。</summary>
     private static Entry CreateIdleEntry(string key, OpenCodeMessage message)
     {
         var text = new TextBlock
@@ -3777,25 +3794,33 @@ public sealed class OpenCodeConversationView : StackPanel
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             IsTextSelectionEnabled = true,
-            Margin = new Thickness(12, 0, 12, 0),
         };
         ApplyStyle(text, "CaptionSubtleTextBlockStyle");
+        var timestampLabel = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+        ApplyStyle(timestampLabel, "CaptionSubtleTextBlockStyle");
+        var timestamp = new OpenCodeTimestampView(timestampLabel, " · ");
+        var caption = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 12, 0) };
+        caption.Children.Add(text);
+        caption.Children.Add(timestampLabel);
         var leftLine = CreateSeparatorLine();
         var rightLine = CreateSeparatorLine();
         var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
         row.Children.Add(leftLine);
-        row.Children.Add(text);
+        row.Children.Add(caption);
         row.Children.Add(rightLine);
-        SetIdleColumns(row, leftLine, text, rightLine);
+        SetIdleColumns(row, leftLine, caption, rightLine);
 
         void Apply(OpenCodeMessage m)
         {
             text.Text = DescribeIdleSeparator(m);
+            DateTimeOffset? created = m.Time is { Created: > 0 and <= 253402300799999 } time
+                ? DateTimeOffset.FromUnixTimeMilliseconds((long)time.Created) : null;
+            timestamp.Bind(created, DateTimeOffset.UtcNow);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(row, DescribeIdle(m).Trim('—', ' '));
         }
 
         Apply(message);
-        return new Entry { Key = key, Element = row, Update = Apply };
+        return new Entry { Key = key, Element = row, Update = Apply, Timestamp = timestamp, Dispose = timestamp.Dispose };
     }
 
     private static string DescribeIdleSeparator(OpenCodeMessage message)
@@ -3803,21 +3828,7 @@ public sealed class OpenCodeConversationView : StackPanel
         var outcome = DescribeIdle(message).Trim('—', ' ');
         const string prefix = "回合结束：";
         var label = outcome.StartsWith(prefix, StringComparison.Ordinal) ? outcome[prefix.Length..] : outcome;
-        var text = "回合结束 · " + label;
-        if (message.Time is { Created: > 0 } time)
-        {
-            try
-            {
-                text += " · " + DateTimeOffset.FromUnixTimeMilliseconds((long)time.Created).ToLocalTime()
-                    .ToString("HH:mm", CultureInfo.InvariantCulture);
-            }
-            catch (ArgumentOutOfRangeException)
-            {
-                // 时间超出范围时不显示时间。
-            }
-        }
-
-        return text;
+        return "回合结束 · " + label;
     }
 
     private static string DescribeIdle(OpenCodeMessage message)

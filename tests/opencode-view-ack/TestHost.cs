@@ -53,8 +53,11 @@ namespace Microsoft.UI.Xaml.Controls
         public event EventHandler<object>? SelectionChanged;
     }
     public class ScrollViewChangedEventArgs : EventArgs { }
+    public enum ScrollingInteractionState { Idle }
     public class ScrollView : Microsoft.UI.Xaml.Element
     {
+        public ScrollingInteractionState State => ScrollingInteractionState.Idle;
+        public event Action<ScrollView, object>? StateChanged { add { } remove { } }
         public double VerticalOffset { get; private set; }
         public double ScrollableHeight => 0;
         public void UpdateLayout() { }

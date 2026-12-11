@@ -90,7 +90,8 @@ $production = @()
 @('OpenCodeConversationView.cs', 'OpenCodeConversationWindow.cs', 'OpenCodeConversationViewCache.cs', 'OpenCodeTurnOutline.cs', 'OpenCodeTurnEndProjection.cs', 'OpenCodeErrorRecoveryProjection.cs', 'OpenCodeSubagentPresentation.cs', 'OpenCodeSubagentTaskTitles.cs', 'OpenCodeAgentIcons.cs',
     'OpenCodeBrowserToolPresentation.cs', 'OpenCodeToolRowPresentation.cs', 'OpenCodeLineDiff.cs', 'OpenCodeStepRunPresentation.cs', 'OpenCodeToolDetailBuiltinData.cs', 'OpenCodeDisplayText.cs', 'OpenCodeSessionToolData.cs', 'OpenCodeExecuteInnerCatalog.cs', 'OpenCodeContextStatusParser.cs',
     'OpenCodeSessionTracking.cs', 'OpenCodeNotificationIntegration.cs', 'OpenCodeChildChatReadSession.cs', 'OpenCodeMarkdownImageScope.cs', 'OpenCodeInteractionUi.cs', 'OpenCodeWorkingClock.cs',
-    'OpenCodeShellTerminalText.cs', 'OpenCodeShellTerminalPreview.cs', 'OpenCodeMessageRollbackPolicy.cs', 'OpenCodeSessionLinkHost.cs') | ForEach-Object {
+    'OpenCodeShellTerminalText.cs', 'OpenCodeShellTerminalPreview.cs', 'OpenCodeMessageRollbackPolicy.cs', 'OpenCodeSessionLinkHost.cs',
+    'OpenCodeTimestampFormatter.cs', 'OpenCodeTimestampView.cs') | ForEach-Object {
     $production += Join-Path "$repo/src/FluentCode/Pages/OpenCode" $_
 }
 $production += Join-Path "$repo/src/FluentCode/Services/NativeUi" 'NativeUiHostContracts.cs'

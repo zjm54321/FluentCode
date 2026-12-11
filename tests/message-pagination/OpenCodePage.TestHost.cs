@@ -56,8 +56,17 @@ namespace Microsoft.UI.Xaml.Controls
         public Microsoft.UI.Xaml.TextTrimming TextTrimming { get; set; }
     }
 
+    public enum ScrollingInteractionState { Idle, Interaction, Inertia, Animation }
     public partial class ScrollView
     {
+        public ScrollingInteractionState State { get; private set; }
+        public event Action<ScrollView, object>? StateChanged;
+        internal bool HasIdleWaiter => StateChanged is not null;
+        internal void SetState(ScrollingInteractionState state)
+        {
+            State = state;
+            StateChanged?.Invoke(this, new());
+        }
         public double VerticalOffset { get; set; }
 
         public double ScrollableHeight { get; set; }
@@ -106,7 +115,9 @@ namespace FluentCode.Pages
         { if (owns()) IsFollowingBottom = true; }
         internal int Anchors;
         internal bool IsFollowingBottom { get; set; }
-        public void PreserveReadingAnchor(Microsoft.UI.Xaml.Controls.ScrollView viewport, Func<bool> ownerCurrent) => Anchors++;
+        internal double? AnchorOffset;
+        public void PreserveReadingAnchor(Microsoft.UI.Xaml.Controls.ScrollView viewport, Func<bool> ownerCurrent)
+        { Anchors++; AnchorOffset = viewport.VerticalOffset; }
         public IReadOnlyList<OpenCodeMessage> Children { get; private set; } = Array.Empty<OpenCodeMessage>();
         public List<IReadOnlyList<OpenCodeMessage>> Applied { get; } = new();
         public bool? TurnActivity { get; private set; }
@@ -413,6 +424,9 @@ namespace FluentCode.Pages
             ? string.Join(",", System.Linq.Enumerable.Select(System.Linq.Enumerable.Concat(slot.Older, slot.Latest), message => message.Id)) : "none";
         internal Task TestSwitchOnlyAsync(string id, string? directory = null) => SwitchToSessionAsync(id, directory: directory);
         internal int TestAnchors => _conversationView.Anchors;
+        internal double? TestAnchorOffset => _conversationView.AnchorOffset;
+        internal bool TestHasIdleWaiter => MessageScroll.HasIdleWaiter;
+        internal void TestScrollState(ScrollingInteractionState state) => MessageScroll.SetState(state);
         internal void TestFollowBottom(bool following) => _conversationView.IsFollowingBottom = following;
         internal bool TestHistoryGap => _messageHistoryGap;
         internal Task TestNavigateAsync(string id) => NavigateToSessionAsync(id);

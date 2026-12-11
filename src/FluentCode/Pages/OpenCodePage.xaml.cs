@@ -3999,6 +3999,23 @@ public sealed partial class OpenCodePage : Page
         UpdateComposerSecondaryActions(isWorking, buttons.CanSend && SendStopButton.IsEnabled, snapshot);
     }
 
+    private SessionSwitchPerformance? _deferredWarmSwitchMetadata;
+    private bool WarmSwitchMetadataPending => _deferredWarmSwitchMetadata is { } sample
+        && IsCurrentSwitchPerformance(sample) && SourceReady && !_sessionMissing && !_homeActive && !_newSessionDraftActive;
+
+    partial void DeferWarmSwitchMetadata()
+    {
+        if (_sessionSwitchPerformance is not { } sample || !IsCurrentSwitchPerformance(sample)
+            || sample.Frame.Task.IsCompleted || ReferenceEquals(_deferredWarmSwitchMetadata, sample)) return;
+        _deferredWarmSwitchMetadata = sample;
+        RunAfterTranscriptFirstFrame(() =>
+        {
+            if (!ReferenceEquals(_deferredWarmSwitchMetadata, sample)) return;
+            _deferredWarmSwitchMetadata = null;
+            if (IsCurrentSwitchPerformance(sample) && SourceReady) RefreshRightPanelMetadata();
+        });
+    }
+
     private void UpdateEmptyState()
     {
         RefreshRightPanelMetadata();

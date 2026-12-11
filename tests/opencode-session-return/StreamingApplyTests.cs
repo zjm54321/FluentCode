@@ -140,7 +140,9 @@ internal static class StreamingApplyTests
         var prepended = new OpenCodeMessage { Id = "msg_prepend", Type = "user", Text = "older", Time = new() { Created = 0.5 } };
         heights[prepended.Id!] = 80;
         view.ApplyMessages(new[] { prepended }.Concat(messages).ToList());
-        Check(Math.Abs(viewport.VerticalOffset - (inputOffset + 80)) < 0.5, "Pagination prepend corrects only by the inserted height.");
+        var insertedHeight = ConversationPerformanceTests.Window(view).Height(prepended.Id!);
+        Check(Math.Abs(viewport.VerticalOffset - (inputOffset + insertedHeight)) < 0.5,
+            "Pagination prepend corrects only by the inserted row's provisional height; existing spacers do not resize.");
         Check(messages.Select(message => message.Id).SequenceEqual(before), "Anchor corrections do not mutate the accepted snapshot.");
         view.IsLoaded = false;
         view.RaiseUnloadedForTest();

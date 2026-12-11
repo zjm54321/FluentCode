@@ -57,11 +57,6 @@ public sealed partial class OpenCodePage
             && TryCaptureInsightsBinding(out _);
         OpenCodeInsightsBinding? owner = null;
         if (hasSession) TryCaptureInsightsBinding(out owner);
-        if (_rightPanelDisplayedOwner != owner)
-        {
-            ClearRightPanelCopyHint();
-            _rightPanelDisplayedOwner = owner;
-        }
         if (_rightPanelMetadataOwner != owner)
         {
             _rightPanelMetadataOwner = null;
@@ -72,10 +67,18 @@ public sealed partial class OpenCodePage
         if (owner is not null) _sessionItems.TryGetValue(owner.SessionId, out known);
         var directory = owner is not null && IsSameMessageBinding(owner.SessionId, _messageBinding?.Directory)
             ? _messageBinding!.Directory : known?.Location?.Directory;
+        // Attachment ownership must follow the binding immediately, even when a
+        // cached transcript gets the first frame before the metadata labels.
+        RefreshPersistentPtyScope(owner, directory);
+        if (owner is not null && WarmSwitchMetadataPending) return;
+        if (_rightPanelDisplayedOwner != owner)
+        {
+            ClearRightPanelCopyHint();
+            _rightPanelDisplayedOwner = owner;
+        }
         var session = OpenCodeRightPanelPresentation.Create(hasSession, owner?.SessionId,
             _rightPanelSessionState?.Title ?? known?.Title, directory);
         view.RenderSession(session);
-        RefreshPersistentPtyScope(owner, directory);
         RightPanelHeaderSlot.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
         // Bottom-right card: read-only current directory above the OpenCode version row.
         RightPanelDirectorySlot.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;

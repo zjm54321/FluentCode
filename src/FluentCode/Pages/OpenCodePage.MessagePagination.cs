@@ -51,7 +51,7 @@ namespace FluentCode.Pages;
 /// 不符则只合并其已到达的旧页内容（该页恒老于当前窗口与已加载历史），绝不推进/覆盖新链游标，
 /// 也不弹出属于已作废链的停止提示。会话切换/来源失效/卸载调用
 /// <see cref="ResetMessagePaginationState"/> 重置游标、已用游标、链状态/代际、两段消息缓存与在途标记。
-/// prepend 后按可滚动高度增量恢复阅读位置（有界复核，用户已滚动则不争夺）；首次进入与主动发送
+/// prepend 等惯性滚动结束后以可见行及其行内偏移恢复阅读位置；首次进入与主动发送
 /// 的既有跟随（滚底）逻辑不变。
 /// </para>
 /// </remarks>
@@ -838,6 +838,12 @@ public sealed partial class OpenCodePage
 
             var takenTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
             var data = response.Data ?? new List<OpenCodeMessage>();
+            if (data.Count > 0 && MessageScroll.State != ScrollingInteractionState.Idle)
+            {
+                using var idleLifetime = CancellationTokenSource.CreateLinkedTokenSource(ct, historyRead.Source!.RevocationToken);
+                await WaitForOlderPageIdleAsync(idleLifetime.Token);
+                if (!IsCurrentMessageHistoryRead(historyRead)) return;
+            }
             var nextKind = ClassifyMessageCursor(response.Cursor?.Next, out var next);
 
             // 链代际：本次响应属于发起时的链。刷新在途期间重建链（递增链代际）后，本响应的旧页内容
@@ -905,6 +911,7 @@ public sealed partial class OpenCodePage
             _messageChainState = MessagePaginationChainState.Active;
             UpdateLoadOlderMessagesUi();
         }
+        catch (OperationCanceledException) { }
         catch (Exception)
         {
             if (IsCurrentMessageHistoryRead(historyRead))
@@ -922,6 +929,24 @@ public sealed partial class OpenCodePage
                 OnStagedRevertChanged();
             }
         }
+    }
+
+    private async Task WaitForOlderPageIdleAsync(CancellationToken ct)
+    {
+        // Keep the request single-flight, but don't change the extent under a native
+        // thumb drag or inertial pan. Run after the view's own Idle event handlers.
+        while (MessageScroll.State != ScrollingInteractionState.Idle)
+        {
+            var idle = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            void StateChanged(object sender, object args)
+            {
+                if (MessageScroll.State == ScrollingInteractionState.Idle) idle.TrySetResult();
+            }
+            MessageScroll.StateChanged += StateChanged;
+            try { await idle.Task.WaitAsync(ct); }
+            finally { MessageScroll.StateChanged -= StateChanged; }
+        }
+        ct.ThrowIfCancellationRequested();
     }
 
     /// <summary>

@@ -64,10 +64,9 @@ internal static class ConversationPerformanceTests
                 view.RefreshViewport(viewport);
                 CompositionTarget.Frame();
             }
-            var model = new OpenCodeConversationWindow();
-            model.RestoreHeights(view.CaptureMeasuredHeights());
-            model.SetKeys(messages.Select(message => message.Id!).ToArray());
-            var range = model.Select(Math.Max(0, viewport.VerticalOffset - view.Padding.Top), viewport.ViewportHeight, 800);
+            var model = Window(view);
+            var range = model.Select(Math.Max(0, viewport.VerticalOffset - view.Padding.Top), viewport.ViewportHeight,
+                Math.Clamp(viewport.ViewportHeight * 0.75, 400, 700));
             Check(Enumerable.Range(range.Start, range.End - range.Start).All(Realized(view).Contains),
                 $"settled pass realizes entire needed window without the inertia batch limit (range={range.Start}..{range.End}, realized={string.Join(',', Realized(view))})");
             var offset = viewport.VerticalOffset;
@@ -91,6 +90,8 @@ internal static class ConversationPerformanceTests
         }
         Cache();
         LayoutConstraints();
+        FenwickMatchesLinear();
+        PrependKeepsExactAnchor();
         Console.WriteLine($"PASS r33 conversation performance: {_checks} assertions (bottom-first, heights, inertia budget/layout, detached lifecycle, LRU).");
     }
 
@@ -146,13 +147,120 @@ internal static class ConversationPerformanceTests
         {
             foreach (var element in view.Children.OfType<FrameworkElement>())
                 if (element.Height <= 0) element.ActualHeight = Math.Max(0, 160 - element.Margin.Top - element.Margin.Bottom);
-            viewport.ScrollableHeight = Math.Max(0, view.Padding.Top + view.Padding.Bottom
-                + view.Children.OfType<FrameworkElement>().Sum(element =>
-                    (element.Height > 0 ? element.Height : element.ActualHeight) + element.Margin.Top + element.Margin.Bottom)
-                - viewport.ViewportHeight);
+            var top = view.Padding.Top;
+            foreach (var element in view.Children.OfType<FrameworkElement>())
+            {
+                element.TestTop = top + element.Margin.Top;
+                top += (element.Height > 0 ? element.Height : element.ActualHeight) + element.Margin.Top + element.Margin.Bottom;
+            }
+            viewport.ScrollableHeight = Math.Max(0, top + view.Padding.Bottom - viewport.ViewportHeight);
             view.RaiseLayoutUpdatedForTest();
         };
         return viewport;
+    }
+
+    private static void FenwickMatchesLinear()
+    {
+        var model = new OpenCodeConversationWindow();
+        var keys = Enumerable.Range(0, 70).Select(i => "row_" + i).ToList();
+        var measured = new Dictionary<string, double>(StringComparer.Ordinal);
+        var estimates = new Dictionary<string, double>(StringComparer.Ordinal);
+        var estimate = 80d;
+        void StructureChanged()
+        {
+            foreach (var stale in measured.Keys.Where(key => !keys.Contains(key)).ToArray()) measured.Remove(stale);
+            foreach (var stale in estimates.Keys.Where(key => !keys.Contains(key)).ToArray()) estimates.Remove(stale);
+            estimate = measured.Values.Any(height => height > 0) ? Math.Clamp(measured.Values.Where(value => value > 0).Average(), 64, 320) : 80;
+            foreach (var key in keys) estimates.TryAdd(key, estimate);
+            model.SetKeys(keys.ToArray());
+            Check(model.EstimatedHeight == estimate, "structural edit uses clamped measured mean");
+        }
+        void Measure(int index, double height)
+        {
+            model.Measure(keys[index], height);
+            measured[keys[index]] = height;
+        }
+        void Compare()
+        {
+            var heights = keys.Select(key => measured.GetValueOrDefault(key, estimates[key])).ToArray();
+            var extent = heights.Sum();
+            Check(Math.Abs(model.Extent - extent) < 1e-6, "indexed extent equals simple sum");
+            var offsets = Enumerable.Range(0, 37).Select(i => i * 173d + 0.125)
+                .Concat(new[] { -20d, 0, extent, extent + 1 });
+            foreach (var offset in offsets)
+            {
+                var low = Math.Max(0, offset - 115);
+                var high = offset + 413;
+                var start = 0; var before = 0d;
+                while (start < heights.Length && before + heights[start] <= low) before += heights[start++];
+                var end = start; var top = before;
+                while (end < heights.Length && top < high) top += heights[end++];
+                var actual = model.Select(offset, 298, 115);
+                Check(actual.Start == start && actual.End == end && Math.Abs(actual.Before - before) < 1e-6
+                    && Math.Abs(actual.After - (extent - top)) < 1e-6, "indexed range and both spacers match linear scan");
+                var anchorIndex = 0; top = 0;
+                while (anchorIndex < heights.Length && (heights[anchorIndex] == 0 || top + heights[anchorIndex] <= offset))
+                    top += heights[anchorIndex++];
+                if (anchorIndex == heights.Length) { anchorIndex--; top -= heights[anchorIndex]; }
+                var anchor = model.Capture(offset);
+                Check(anchor is { } value && value.Key == keys[anchorIndex] && Math.Abs(value.Offset - (offset - top)) < 1e-6,
+                    "indexed anchor matches linear scan, including hidden rows and out-of-range fallback");
+                Check(Math.Abs(model.Restore(anchor, -1) - offset) < 1e-6, "indexed prefix restores intra-row offset");
+            }
+        }
+        StructureChanged(); Compare();
+        for (var i = 0; i < keys.Count; i += 2) Measure(i, i % 4 == 0 ? 0 : 390);
+        Compare();
+        var saved = model.Capture(484);
+        keys.InsertRange(0, new[] { "prepend_a", "prepend_b" });
+        StructureChanged(); Compare();
+        Check(model.Height("prepend_a") == 320 && model.Height("row_1") == 80
+            && model.Capture(model.Restore(saved, -1))?.Key == saved?.Key, "prepend estimates new rows only, keeps existing spacers, and restores the original key");
+        Measure(0, 25);
+        keys.Insert(29, "insert");
+        StructureChanged(); Compare();
+        Check(model.UpdateLayoutConstraints(500, 1), "width invalidation accepted");
+        foreach (var key in measured.Where(pair => pair.Value > 0).Select(pair => pair.Key).ToArray()) measured.Remove(key);
+        foreach (var key in keys) estimates[key] = 80;
+        Compare();
+        for (var i = 0; i < keys.Count; i++) Measure(i, 0);
+        Compare();
+        Check(model.Select(0, 0, 0) == new OpenCodeConversationWindow.Range(keys.Count, keys.Count, 0, 0),
+            "all-hidden exact boundary skips all zero-height rows");
+        Check(model.Restore(new("absent", 3), 17) == 17, "missing anchor retains fallback");
+    }
+
+    internal static OpenCodeConversationWindow Window(OpenCodeConversationView view)
+        => (OpenCodeConversationWindow)typeof(OpenCodeConversationView).GetField("_window", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(view)!;
+
+    private static void PrependKeepsExactAnchor()
+    {
+        var messages = Enumerable.Range(40, 80).Select(i => new OpenCodeMessage
+        { Id = "r33_" + i, Type = "user", Text = "question", Time = new() { Created = i + 1 } }).ToList();
+        var view = new OpenCodeConversationView { IsLoaded = true, TestTop = 0 };
+        var viewport = Viewport(view);
+        view.ActivateViewport(viewport);
+        view.ApplyMessages(messages);
+        viewport.ScrollForTest(view.Padding.Top + 37, intermediate: false);
+        CompositionTarget.Frame();
+        viewport.LayoutForTest!();
+        var previous = viewport.VerticalOffset;
+        var scrolls = viewport.ScrollCalls;
+        view.PreserveReadingAnchor(viewport, () => true);
+        messages.InsertRange(0, Enumerable.Range(0, 40).Select(i => new OpenCodeMessage
+        { Id = "r33_" + i, Type = "user", Text = "older", Time = new() { Created = i + 1 } }));
+        view.ApplyMessages(messages);
+        var prefix = Window(view).Restore(new("r33_40", 0), -1);
+        Check(Math.Abs(viewport.VerticalOffset - (previous + 40 * 160)) < .5 && Realized(view).Contains(40),
+            $"prepend keeps the realized anchor at the same intra-row offset (previous={previous}, current={viewport.VerticalOffset}, "
+            + $"estimate={Window(view).EstimatedHeight}, prefix={prefix}, "
+            + $"realized={string.Join(',', Realized(view))})");
+        viewport.LayoutForTest!();
+        CompositionTarget.Frame();
+        Check(viewport.ScrollCalls == scrolls + 1 && viewport.LastScrollAnimation == ScrollingAnimationMode.Disabled,
+            "exact prepend issues one non-animated offset adjustment");
+        view.DetachViewport();
+        view.ClearMessages();
     }
 
     private static List<int> Realized(OpenCodeConversationView view)

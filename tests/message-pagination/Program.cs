@@ -342,6 +342,7 @@ internal static partial class Program
                 ("Home attention truth table: observed completion, durable-only unread, questions, permissions and protection", HomeAttentionTruthTable),
                 ("Home native/global metadata, loaded depth, visible/reconnect repair, shared flight and backoff", () => HomeRefreshRegressions()),
                 ("Home native row/ring/grid identity, viewport/focus, open menu, project ring and calendar", () => { HomeViewRefreshRegressions(); return Task.CompletedTask; }),
+                ("Home timestamps have an exact tooltip and consume taps without navigation", () => { HomeTimestampToggle(); return Task.CompletedTask; }),
                 ("PF2 independent refresh reads share one round-trip; unknown/canceled display snapshots stay fenced", ParallelRefreshReads),
                 ("PF2 workflow events survive handoff; stream identity/gap/boundary checks retain fallback", WorkflowEventCoverage),
                 ("warm direct/Home first real text body applies with state AND messages held", BindingFirstBodyWithoutNetworkWait),
@@ -369,6 +370,7 @@ internal static partial class Program
                 ("same-session rollback epoch rejects latest/older and late finally", AcceptedHistoryRaces),
                 ("whole send deferral and authoritative effects refresh", SendHistoryWorkflow),
                 ("scroll-to-top auto-load is upward-only, single-flight and gated", ScrollTopAutoLoad),
+                ("ready older page waits through inertia, anchors at idle, and discards stale binding", OlderApplyWaitsForIdle),
                 ("held SSE readiness does not block REST paint; bounded first-ready/reconnect repair", FirstPaintAndRepair),
                 ("inflight deltas beat snapshot; stale readiness ignored; workflow reconciliation deferred", SnapshotAndReadinessFences),
                 ("authoritative SSE/active REST publish composer activity without stale overwrite", ActivityPublication),
@@ -692,6 +694,44 @@ internal static partial class Program
         }
 
         return true;
+    }
+
+    private static async Task OlderApplyWaitsForIdle()
+    {
+        var backend = new Backend();
+        backend.OnRequest(_ => Task.FromResult(Page(1, 100, "next")));
+        using var client = backend.CreateClient();
+        var page = new OpenCodePage();
+        page.TestActivate(Session, client);
+        page.TestApplyRefresh(Asc(101, 200), "older", true);
+        page.TestFollowBottom(false);
+        page.TestScroll(195, 4000, restoringViewport: true);
+        page.TestScrollState(Microsoft.UI.Xaml.Controls.ScrollingInteractionState.Inertia);
+        var anchors = page.TestAnchors;
+        var apply = page.TestLoadOlderAsync();
+        Check(page.TestHasIdleWaiter && !apply.IsCompleted && page.TestOlderBusy, "completed HTTP remains single-flight until idle");
+        Check(SameIds(Ids(page), 101, 200) && page.TestAnchors == anchors && page.TestNextCursor == "older",
+            "no extent, anchor, or cursor changes during inertia");
+        await page.TestLoadOlderAsync();
+        Check(backend.Queries.Count == 1, "no concurrent fetch while older response is waiting");
+        page.TestScroll(41, 4000, restoringViewport: true);
+        page.TestScrollState(Microsoft.UI.Xaml.Controls.ScrollingInteractionState.Idle);
+        await apply;
+        Check(SameIds(Ids(page), 1, 200) && page.TestAnchors == anchors + 1 && page.TestAnchorOffset == 41,
+            "prepend captures the settled offset once, rather than the HTTP arrival offset");
+        Check(page.TestNextCursor == "next" && !page.TestHasIdleWaiter && !page.TestOlderBusy, "current page advances cursor and removes its waiter");
+
+        page.TestScrollState(Microsoft.UI.Xaml.Controls.ScrollingInteractionState.Interaction);
+        apply = page.TestLoadOlderAsync();
+        Check(page.TestHasIdleWaiter, "a thumb drag also defers the older response");
+        page.TestActivate("other", client);
+        page.TestHardReset();
+        page.TestApplyRefresh(Asc(260, 262), "other-next", true);
+        anchors = page.TestAnchors;
+        page.TestScrollState(Microsoft.UI.Xaml.Controls.ScrollingInteractionState.Idle);
+        await apply;
+        Check(SameIds(Ids(page), 260, 262) && page.TestNextCursor == "other-next"
+            && page.TestAnchors == anchors && !page.TestHasIdleWaiter, "idle after a switch cannot apply or anchor the old page");
     }
 
     private static async Task AcceptedHistoryRaces()

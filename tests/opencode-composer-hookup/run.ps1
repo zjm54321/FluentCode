@@ -44,6 +44,7 @@ $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCodePage.SteerChat.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCodePage.SessionActivityIntegration.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerActivityPolicy.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeHomeProjection.cs"
+$sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeTimestampFormatter.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeModelPresentation.cs"
 $sources += Get-Item (Join-Path $PSScriptRoot 'ComposerActivity.cs')
 $sources += Get-Item (Join-Path $PSScriptRoot 'PromptRecovery.cs')
