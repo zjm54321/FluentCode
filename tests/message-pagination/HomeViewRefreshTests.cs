@@ -9,6 +9,26 @@ using Microsoft.UI.Xaml.Input;
 
 internal static partial class Program
 {
+    private static void HomeTimestampToggle()
+    {
+        var stamp = DateTimeOffset.UtcNow.AddMinutes(-5).AddSeconds(-2);
+        var project = new OpenCodeHomeProjectKey("home-source", "/project/worktree");
+        var session = new OpenCodeHomeSession(project, new()
+        {
+            Id = "ses_timestamp", Title = "timestamp", Location = new() { Directory = project.Directory },
+            Time = new() { Created = 1, Updated = stamp.ToUnixTimeMilliseconds() },
+        });
+        stamp = DateTimeOffset.FromUnixTimeMilliseconds(stamp.ToUnixTimeMilliseconds());
+        var view = new OpenCodeHomeView();
+        view.TestSnapshot(new(1, [new(project, "project")], [session]));
+        var label = (TextBlock)((Grid)view.TestItem("ses_timestamp").Content!).Children[3];
+        var expected = OpenCodeTimestampFormatter.FormatDisplay(stamp, DateTimeOffset.UtcNow, exact: true);
+        Check(label.Text == "5 分钟前" && (string?)label.Tooltip == expected, "Home shows relative text and an exact tooltip");
+        Check(label.Tap() && label.Text == expected, "Home timestamp consumes the tap before session navigation");
+        view.TestSnapshot(new(2, [new(project, "project")], [session with { Info = session.Info with { Title = "renamed" } }]));
+        Check(label.Text == expected && label.Tap() && label.Text == "5 分钟前", "Home retains exact mode across metadata refresh, then toggles back");
+    }
+
     private static void HomeViewRefreshRegressions(Action<bool, string>? check = null)
     {
         check ??= Check;

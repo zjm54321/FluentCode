@@ -186,20 +186,15 @@ public static class OpenCodeHomeProjection
         || session.Project.Directory.Contains(query, StringComparison.OrdinalIgnoreCase)
         || names.TryGetValue(session.Project, out var name) && (name ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Right-aligned row time: clock for today/yesterday, weekday for this week, date otherwise.</summary>
-    public static string TimeLabel(OpenCodeHomeSessionRow row, TimeZoneInfo zone)
+    internal static DateTimeOffset? DisplayTimestamp(OpenCodeHomeSessionRow row)
+        => row.Tone is OpenCodeHomeTone.Working or OpenCodeHomeTone.WorkingNeedsAction or OpenCodeHomeTone.QuestionBlocked
+            ? null : row.Updated;
+
+    /// <summary>Right-aligned live status or relative/absolute local timestamp; date grouping is separate.</summary>
+    public static string TimeLabel(OpenCodeHomeSessionRow row, DateTimeOffset now)
     {
         if (row.Tone is OpenCodeHomeTone.Working or OpenCodeHomeTone.WorkingNeedsAction) return "进行中";
         if (row.Tone == OpenCodeHomeTone.QuestionBlocked) return "等你回答";
-        if (row.Updated is not { } updated) return string.Empty;
-        var local = TimeZoneInfo.ConvertTime(updated, zone);
-        var invariant = System.Globalization.CultureInfo.InvariantCulture;
-        return row.DateGroup switch
-        {
-            OpenCodeHomeDateGroup.Today or OpenCodeHomeDateGroup.Yesterday => local.ToString("HH:mm", invariant),
-            OpenCodeHomeDateGroup.ThisWeek => "周" + "日一二三四五六"[(int)local.DayOfWeek],
-            _ => local.Year == TimeZoneInfo.ConvertTime(DateTimeOffset.Now, zone).Year
-                ? local.Month + "月" + local.Day + "日" : local.ToString("yyyy/M/d", invariant),
-        };
+        return row.Updated is { } updated ? OpenCodeTimestampFormatter.FormatDisplay(updated, now, exact: false) : "";
     }
 }

@@ -538,15 +538,16 @@ internal static partial class OpenCodeToolDetailBuiltins
         Grid.SetColumn(text, 1);
         grid.Children.Add(text);
 
-        var updated = OpenCodeSessionToolData.DescribeUpdated(session.Updated, now);
+        var updated = OpenCodeSessionToolData.UpdatedTimestamp(session.Updated);
         if (updated is not null || trouble is not null)
         {
             var side = new StackPanel { Spacing = 0, HorizontalAlignment = HorizontalAlignment.Right };
-            if (updated is not null)
+            if (updated is { } stamp)
             {
-                var time = OpenCodeToolDetailContent.Caption(updated);
+                var time = OpenCodeToolDetailContent.Caption("");
                 time.TextWrapping = TextWrapping.NoWrap;
                 time.HorizontalAlignment = HorizontalAlignment.Right;
+                new OpenCodeTimestampView(time).Bind(stamp, now);
                 side.Children.Add(time);
             }
 

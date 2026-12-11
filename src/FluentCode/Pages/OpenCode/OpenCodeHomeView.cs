@@ -700,8 +700,8 @@ public sealed class OpenCodeHomeView : UserControl
 
     private void RefreshSessionsCore()
     {
-        var zone = TimeZoneInfo.Local;
-        var rows = OpenCodeHomeProjection.Rows(_snapshot, SelectedProject, _search.Text, DateTimeOffset.Now, zone);
+        var now = DateTimeOffset.UtcNow;
+        var rows = OpenCodeHomeProjection.Rows(_snapshot, SelectedProject, _search.Text, now, TimeZoneInfo.Local);
         if (_openSessionMenus.Count > 0)
         {
             // Keep the popup's native owner in place until it closes. Its target metadata and live
@@ -709,7 +709,7 @@ public sealed class OpenCodeHomeView : UserControl
             foreach (var item in _sessions.Items.OfType<ListViewItem>())
                 if (item.Tag is OpenCodeHomeSessionRow old
                     && rows.FirstOrDefault(row => SessionKey(row).Equals(SessionKey(old))) is { } row)
-                    SessionItem(row, zone, item);
+                    SessionItem(row, now, item);
             return;
         }
         // Real deletion/archive leaves the source snapshot; filters and search do not animate as deletions.
@@ -762,11 +762,11 @@ public sealed class OpenCodeHomeView : UserControl
             {
                 current = (ListViewItem)_sessions.Items[existing];
                 if (existing != index) { _sessions.Items.RemoveAt(existing); _sessions.Items.Insert(index, current); }
-                if (row is not null && !Equals(current.Tag, row)) SessionItem(row, zone, current);
+                if (row is not null && !Equals(current.Tag, row)) SessionItem(row, now, current);
             }
             else
             {
-                current = row is not null ? SessionItem(row, zone) : key is LoadingMoreKey or LoadMoreFailedKey ? TailItem(key) : HeaderItem(key);
+                current = row is not null ? SessionItem(row, now) : key is LoadingMoreKey or LoadMoreFailedKey ? TailItem(key) : HeaderItem(key);
                 _sessions.Items.Insert(index, current);
             }
             if (row is null && _headerCounts.TryGetValue(key, out var count))
@@ -853,18 +853,18 @@ public sealed class OpenCodeHomeView : UserControl
     private static object SessionKey(OpenCodeHomeSessionRow row) => (row.Session.Project.SourceId, row.Session.Info.Id);
     private static object? ItemKey(ListViewItem item) => item.Tag is OpenCodeHomeSessionRow row ? SessionKey(row) : item.Tag;
 
-    private ListViewItem SessionItem(OpenCodeHomeSessionRow row, TimeZoneInfo zone, ListViewItem? item = null)
+    private ListViewItem SessionItem(OpenCodeHomeSessionRow row, DateTimeOffset now, ListViewItem? item = null)
     {
         if (item is not null)
         {
-            UpdateSessionItem(row, zone, item);
+            UpdateSessionItem(row, now, item);
             return item;
         }
         var grid = new Grid { Tag = row, ColumnSpacing = 12, Padding = new Thickness(0, 2, 0, 2) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MaxWidth = 200 });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(56) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var working = row.Tone is OpenCodeHomeTone.Working or OpenCodeHomeTone.WorkingNeedsAction;
         FrameworkElement indicator;
         if (working)
@@ -924,7 +924,11 @@ public sealed class OpenCodeHomeView : UserControl
         OpenCodeToolTheme.Apply(project, OpenCodeToolTheme.Text(OpenCodeToolTheme.TextTertiary, "CaptionTextBlockStyle"));
         Grid.SetColumn(project, 2);
         grid.Children.Add(project);
-        var time = Label(OpenCodeHomeProjection.TimeLabel(row, zone), "CaptionTextBlockStyle");
+        var time = Label("", "CaptionTextBlockStyle");
+        var timestamp = new OpenCodeTimestampView(time);
+        time.Tag = timestamp;
+        var updated = OpenCodeHomeProjection.DisplayTimestamp(row);
+        timestamp.Bind(updated, now, updated is null ? OpenCodeHomeProjection.TimeLabel(row, now) : "");
         time.HorizontalAlignment = HorizontalAlignment.Right;
         OpenCodeToolTheme.Apply(time, OpenCodeToolTheme.Text(row.Tone == OpenCodeHomeTone.QuestionBlocked ? OpenCodeToolTheme.Caution
             : working ? OpenCodeToolTheme.Accent : OpenCodeToolTheme.TextTertiary, "CaptionTextBlockStyle"));
@@ -954,7 +958,7 @@ public sealed class OpenCodeHomeView : UserControl
         return item;
     }
 
-    private void UpdateSessionItem(OpenCodeHomeSessionRow row, TimeZoneInfo zone, ListViewItem item)
+    private void UpdateSessionItem(OpenCodeHomeSessionRow row, DateTimeOffset now, ListViewItem item)
     {
         var grid = (Grid)item.Content!;
         var badges = (Grid)grid.Children[0];
@@ -1005,7 +1009,8 @@ public sealed class OpenCodeHomeView : UserControl
         title.Style = OpenCodeInteractionUi.TryStyle(row.NeedsAttention ? "BodyStrongTextBlockStyle" : "BodyTextBlockStyle");
         ((TextBlock)grid.Children[2]).Text = row.ProjectName;
         var time = (TextBlock)grid.Children[3];
-        time.Text = OpenCodeHomeProjection.TimeLabel(row, zone);
+        var updated = OpenCodeHomeProjection.DisplayTimestamp(row);
+        ((OpenCodeTimestampView)time.Tag!).Bind(updated, now, updated is null ? OpenCodeHomeProjection.TimeLabel(row, now) : "");
         OpenCodeToolTheme.Apply(time, OpenCodeToolTheme.Text(row.Tone == OpenCodeHomeTone.QuestionBlocked ? OpenCodeToolTheme.Caution
             : working ? OpenCodeToolTheme.Accent : OpenCodeToolTheme.TextTertiary, "CaptionTextBlockStyle"));
         grid.Tag = row;

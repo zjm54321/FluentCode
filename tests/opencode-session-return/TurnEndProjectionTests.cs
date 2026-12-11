@@ -31,6 +31,7 @@ internal static class TurnEndProjectionTests
         PageBoundary();
         HiddenRows();
         RealSequenceFixture();
+        LiveTimestamps();
         ConversationViewTestProbe.Reset();
         Console.WriteLine($"PASS turn-end collapse: {_checks} assertions (pure projection, replay, live append, pagination, hidden rows, real-sequence fixture, raw idle receipt).");
     }
@@ -171,7 +172,35 @@ internal static class TurnEndProjectionTests
     private static IReadOnlyList<string?> VisibleIdleKeys(OpenCodeConversationView view) => Entries(view)
         .Where(entry => Snapshot(entry).Type == "idle" && (bool)entry.GetType().GetProperty("TimelineVisible", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(entry)!)
         .Select(entry => Snapshot(entry).Id).ToArray();
-    private static string Caption(FrameworkElement element) => ((Panel)element).Children.OfType<TextBlock>().Single().Text;
+    private static TextBlock[] CaptionLabels(FrameworkElement element) => ((Panel)element).Children.OfType<StackPanel>().Single().Children.OfType<TextBlock>().ToArray();
+    private static string Caption(FrameworkElement element) => string.Concat(CaptionLabels(element).Select(label => label.Text));
     private static string ExpectedCaption(OpenCodeMessage message, string outcome) => "回合结束 · " + outcome + " · "
-        + DateTimeOffset.FromUnixTimeMilliseconds((long)message.Time!.Created).ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        + OpenCodeTimestampFormatter.FormatDisplay(DateTimeOffset.FromUnixTimeMilliseconds((long)message.Time!.Created), DateTimeOffset.UtcNow, exact: false);
+
+    private static void LiveTimestamps()
+    {
+        var stamp = DateTimeOffset.UtcNow.AddSeconds(-5);
+        var message = Idle(1) with { Time = new() { Created = stamp.ToUnixTimeMilliseconds() } };
+        var view = new OpenCodeConversationView();
+        view.ApplyMessages(new[] { message });
+        var label = CaptionLabels(Element(Entries(view).Single()))[1];
+        label.IsLoaded = true;
+        label.RaiseLoadedForTest();
+        Check(label.Text == " · 刚刚", "loaded separator shows relative timestamp");
+        OpenCodeWorkingClock.Shared.TickSeconds(stamp.AddMinutes(1));
+        Check(label.Text == " · 1 分钟前", "shared clock refreshes the loaded separator at the minute boundary");
+        Check(label.TapForTest() && label.Text == " · " + OpenCodeTimestampFormatter.FormatDisplay(stamp, DateTimeOffset.UtcNow, exact: true),
+            "separator tap handles the gesture and toggles exact local time");
+        Check(label.TapForTest() && label.Text == " · 刚刚", "second tap toggles back to relative");
+        view.DetachViewport();
+        OpenCodeWorkingClock.Shared.TickSeconds(stamp.AddMinutes(5));
+        Check(label.Text == " · 刚刚", "parked separator unsubscribes");
+        view.ActivateViewport(new ScrollView());
+        OpenCodeWorkingClock.Shared.TickSeconds(stamp.AddHours(12));
+        Check(label.Text == " · " + OpenCodeTimestampFormatter.FormatDisplay(stamp, stamp.AddHours(12), exact: false),
+            "separator changes to date and time at twelve hours");
+        label.RaiseUnloadedForTest();
+        view.ClearMessages();
+        Check(!label.TapForTest(), "disposing the entry removes its tap handler");
+    }
 }

@@ -302,20 +302,13 @@ internal static class OpenCodeSessionToolData
         }
     }
 
-    /// <summary>"刚刚" / "5 分钟前" / "3 小时前" / "昨天 14:20" / "3月2日" / "2025年3月2日"; null for implausible timestamps.</summary>
+    internal static DateTimeOffset? UpdatedTimestamp(double? epochMs)
+        => OpenCodeStepRunPresentation.IsPlausibleTimestamp(epochMs)
+            ? DateTimeOffset.FromUnixTimeMilliseconds((long)epochMs!.Value) : null;
+
+    /// <summary>Relative or absolute local update time; null for implausible timestamps.</summary>
     internal static string? DescribeUpdated(double? epochMs, DateTimeOffset now)
-    {
-        if (!OpenCodeStepRunPresentation.IsPlausibleTimestamp(epochMs)) return null;
-        var time = DateTimeOffset.FromUnixTimeMilliseconds((long)epochMs!.Value).ToOffset(now.Offset);
-        var elapsed = now - time;
-        if (elapsed < TimeSpan.FromMinutes(1)) return "刚刚";
-        if (elapsed < TimeSpan.FromHours(1)) return ((int)elapsed.TotalMinutes).ToString(CultureInfo.InvariantCulture) + " 分钟前";
-        if (time.Date == now.Date) return ((int)elapsed.TotalHours).ToString(CultureInfo.InvariantCulture) + " 小时前";
-        if (time.Date == now.Date.AddDays(-1)) return "昨天 " + time.ToString("HH:mm", CultureInfo.InvariantCulture);
-        return time.Year == now.Year
-            ? time.Month.ToString(CultureInfo.InvariantCulture) + "月" + time.Day.ToString(CultureInfo.InvariantCulture) + "日"
-            : time.Year.ToString(CultureInfo.InvariantCulture) + "年" + time.Month.ToString(CultureInfo.InvariantCulture) + "月" + time.Day.ToString(CultureInfo.InvariantCulture) + "日";
-    }
+        => UpdatedTimestamp(epochMs) is { } timestamp ? OpenCodeTimestampFormatter.FormatDisplay(timestamp, now, exact: false) : null;
 
     // ------------------------------------------------------------------ session_read
 

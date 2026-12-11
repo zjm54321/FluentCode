@@ -70,6 +70,15 @@ namespace Microsoft.UI.Xaml
         public CornerRadius CornerRadius { get; set; }
         public Style? Style { get; set; }
         internal string? ThemeKey;
+        public event Action<object, RoutedEventArgs>? Loaded { add { } remove { } }
+        public event Action<object, RoutedEventArgs>? Unloaded { add { } remove { } }
+        public event Action<object, Input.TappedRoutedEventArgs>? Tapped;
+        internal bool Tap()
+        {
+            var args = new Input.TappedRoutedEventArgs();
+            Tapped?.Invoke(this, args);
+            return args.Handled;
+        }
         public virtual void UpdateLayout() { }
         public Microsoft.UI.Xaml.Media.FakeTransform TransformToVisual(FrameworkElement target)
             => new(() => Top - (target is ScrollViewer scroll ? scroll.VerticalOffset : 0));
@@ -78,6 +87,7 @@ namespace Microsoft.UI.Xaml
 namespace Microsoft.UI.Xaml.Input
 {
     public sealed class KeyRoutedEventArgs : EventArgs { public Windows.System.VirtualKey Key; public bool Handled; }
+    public sealed class TappedRoutedEventArgs : EventArgs { public bool Handled; }
     public static class FocusManager
     {
         internal static DependencyObject? Current;
@@ -195,7 +205,7 @@ namespace Microsoft.UI.Xaml.Controls
         public bool ChangeView(double? horizontal, double? vertical, float? zoom, bool disableAnimation)
         { if (vertical is { } value) VerticalOffset = value; ViewChanges++; return true; }
     }
-    public static class ToolTipService { public static void SetToolTip(DependencyObject element, object value) => element.Tooltip = value; }
+    public static class ToolTipService { public static void SetToolTip(DependencyObject element, object? value) => element.Tooltip = value; }
 }
 namespace Microsoft.UI.Xaml.Controls.Primitives
 {
