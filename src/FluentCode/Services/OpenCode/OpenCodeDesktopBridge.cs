@@ -86,5 +86,12 @@ internal sealed class OpenCodeDesktopBridge
             return new(true, negotiated, capabilities.EnumerateArray().Select(item => item.GetString()!).ToArray());
         }
         catch (OpenCodePluginRpcException ex) when (ex.IsUnsupported) { return new(false, null, Array.Empty<string>()); }
+        catch (OpenCodeException error)
+        {
+            OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Bridge,
+                error is OpenCodeTimeoutException ? OpenCodeRuntimeLog.Event.Timeout : OpenCodeRuntimeLog.Event.HelloFailed,
+                hresult: error.HResult, status: (error as OpenCodePluginRpcException)?.StatusCode);
+            throw;
+        }
     }
 }

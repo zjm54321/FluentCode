@@ -70,7 +70,7 @@ $extracted = Join-Path $output 'OpenCodePage.Extracted.cs'
 ($header + "`r`n" + ($methods -join "`r`n`r`n") + "`r`n}`r`n") | Set-Content -Encoding UTF8 $extracted
 
 $production = @()
-@('OpenCodeClient.cs', 'OpenCodeClient.Interactions.cs', 'OpenCodeClient.Agents.cs', 'OpenCodeClient.View.cs',
+@('OpenCodeRuntimeLog.cs', 'OpenCodeClient.cs', 'OpenCodeClient.Interactions.cs', 'OpenCodeClient.Agents.cs', 'OpenCodeClient.View.cs',
     'OpenCodeClient.Prompts.cs', 'OpenCodeClient.Attachments.cs', 'OpenCodeClient.Skills.cs',
     'OpenCodeDesktopBridge.cs', 'OpenCodeClient.PluginRpc.cs', 'OpenCodeModelFavoritesRpc.cs',
     'OpenCodeClient.SessionInfo.cs', 'OpenCodeClient.SessionControls.cs', 'OpenCodeDtos.SessionControls.cs', 'OpenCodeClient.ImageFiles.cs', 'OpenCodeImageFile.cs', 'OpenCodeAttachment.cs', 'OpenCodeDtos.Commands.cs', 'OpenCodeClientOptions.cs', 'OpenCodeSocketTransport.cs', 'OpenCodeAuthenticationMode.cs', 'OpenCodeConstants.cs',

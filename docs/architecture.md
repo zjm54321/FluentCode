@@ -93,6 +93,7 @@ FluentCode 严格遵循最小权限与隔离存储原则：
   |---|---|---|
   | `logs\crash.log` | 未处理异常的类型、HRESULT 和调用栈 | 只追加，不自动清理 |
   | `logs\session-open.log` | 打开会话的计时记录：每个事件一行，只有次数、字节数和毫秒数 | 最多 256 KiB；写满时丢弃较早的一半 |
+  | `logs\runtime.log` | 应用警告和错误，包括已处理的界面异常、HTTP/SSE、会话核对和 Desktop Bridge 故障；仅记录 UTC 时间、级别、固定事件名和可选的 HRESULT / HTTP 状态，不含提示词、凭据或服务器响应 | UTF-8，每个事件一行，后台写入；最多 256 KiB，写满时丢弃较早的一半 |
 
 - `logs\session-open.log`（`Services/OpenCode/OpenCodeSessionOpenLog.cs`，正式版也写）用来回答“打开一个会话到底慢在哪一步”。每行以 UTC 时间和 `v=<版本号>` 开头，后面是事件名和固定顺序的 `键=值`：
 

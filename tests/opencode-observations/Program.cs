@@ -53,7 +53,8 @@ static partial class Checks
             ("view clears unread, already-selected completions stay read, child results and owner/source fences", ViewedSessionAttention),
             ("startup/reconnect never invent unread completions", RestartBaseline),
             ("exact idle receipt, busy veto, interrupted stop and durable restart", ViewReceiptLifecycle),
-            ("actual App dispatch, gate, expiry and covered ACK paths", AppPaths) })
+            ("actual App dispatch, gate, expiry and covered ACK paths", AppPaths),
+            ("persistent runtime warnings redact, roll and never wait for disk", RuntimeLog) })
         {
             int before = assertions;
             await run().WaitAsync(TimeSpan.FromSeconds(30));

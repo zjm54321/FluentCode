@@ -11,7 +11,7 @@ $arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enabl
 $arguments += Get-ChildItem "$($pack.FullName)/ref/net10.0/*.dll" | ForEach-Object { '/reference:"' + $_.FullName + '"' }
 @(
  'OpenCodeAuthenticationMode.cs','OpenCodeClientOptions.cs','OpenCodeSocketTransport.cs','OpenCodeExceptions.cs','OpenCodeJson.cs','OpenCodeConstants.cs',
- 'OpenCodeClient.cs','OpenCodeClient.Interactions.cs','OpenCodeClient.Agents.cs','OpenCodeClient.SessionControls.cs',
+ 'OpenCodeRuntimeLog.cs','OpenCodeClient.cs','OpenCodeClient.Interactions.cs','OpenCodeClient.Agents.cs','OpenCodeClient.SessionControls.cs',
  'OpenCodeClient.Prompts.cs','OpenCodeClient.Attachments.cs','OpenCodeClient.Skills.cs','OpenCodeAttachment.cs','OpenCodeDtos.Commands.cs',
  'OpenCodeDtos.SessionControls.cs','OpenCodeDtos.Common.cs','OpenCodeDtos.Location.cs','OpenCodeDtos.Sessions.cs',
  'OpenCodeDtos.Messages.cs','OpenCodeDtos.Inbox.cs','OpenCodeDtos.Permissions.cs','OpenCodeDtos.Forms.cs','OpenCodeDtos.Agents.cs',

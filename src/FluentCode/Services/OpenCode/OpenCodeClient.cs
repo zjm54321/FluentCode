@@ -585,17 +585,23 @@ public sealed partial class OpenCodeClient : IDisposable
             var response = await _httpClient
                 .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
                 .ConfigureAwait(false);
+            if ((int)response.StatusCode is >= 400 and not 404)
+                OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Http, OpenCodeRuntimeLog.Event.Status,
+                    error: (int)response.StatusCode >= 500, status: (int)response.StatusCode);
             if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
                 ReportConnectionFailure(unreachable: false);
             return response;
         }
-        catch (HttpRequestException error) when (error.HttpRequestError is HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError)
+        catch (HttpRequestException error)
         {
-            ReportConnectionFailure(unreachable: true);
+            OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Http, OpenCodeRuntimeLog.Event.TransportFailed, hresult: error.HResult);
+            if (error.HttpRequestError is HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError)
+                ReportConnectionFailure(unreachable: true);
             throw;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
+            OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Http, OpenCodeRuntimeLog.Event.Timeout);
             ReportConnectionFailure(unreachable: true); // Handler's bounded connect timeout, not caller cancellation.
             throw;
         }
@@ -650,10 +656,13 @@ public sealed partial class OpenCodeClient : IDisposable
         }
         catch (OperationCanceledException)
         {
+            if (timeoutCts.IsCancellationRequested)
+                OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Http, OpenCodeRuntimeLog.Event.Timeout);
             throw new OpenCodeTimeoutException($"OpenCode 请求超时（{label}）。");
         }
         catch (JsonException)
         {
+            OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Http, OpenCodeRuntimeLog.Event.InvalidResponse);
             throw new OpenCodeProtocolException($"响应不是合法 JSON（{label}）。");
         }
         catch (HttpRequestException)
@@ -662,6 +671,7 @@ public sealed partial class OpenCodeClient : IDisposable
         }
         catch (IOException)
         {
+            OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Http, OpenCodeRuntimeLog.Event.TransportFailed);
             throw new OpenCodeTransportException($"OpenCode 响应读取失败（{label}）。");
         }
     }

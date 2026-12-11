@@ -1,5 +1,6 @@
 using System;
 using FluentCode.Services.Notifications;
+using FluentCode.Services.OpenCode;
 using FluentCode.Services.Taskbar;
 
 namespace FluentCode;
@@ -63,6 +64,18 @@ public partial class App
             if (_integrationDiagnostics.Count == 128) _integrationDiagnostics.Dequeue();
             _integrationDiagnostics.Enqueue(diagnostic);
         }
+        var failed = error is not null || interaction?.Status == NotificationInteractionStatus.Failed
+            || taskbar?.Status == TaskbarOperationStatus.NativeError;
+        var warning = failed || interaction?.Status is NotificationInteractionStatus.OutcomeUnknown or NotificationInteractionStatus.Unavailable
+            || observation?.Kind == OpenCodeNotificationObservationKind.ReadFailed
+            || taskbar?.Status is TaskbarOperationStatus.WrongThread or TaskbarOperationStatus.InvalidSnapshot
+                or TaskbarOperationStatus.InvalidWindow or TaskbarOperationStatus.UnsupportedPlatform
+            || code.EndsWith("-failed", StringComparison.Ordinal) || code.EndsWith("-unavailable", StringComparison.Ordinal)
+            || code is "activation-ipc-rejected" or "navigation-queue-overflow" or "navigation-stale-endpoint"
+                or "opencode-credential-missing" or "opencode-basic-credential-required";
+        if (warning)
+            OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.App, OpenCodeRuntimeLog.Event.Diagnostic,
+                failed, error?.HResult ?? taskbar?.HResult, interaction?.HttpStatusCode, code);
         PostToApp(() =>
         {
             if (!IsCurrentOpenCodeCallback(monitor, source, revision)) return;

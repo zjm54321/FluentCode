@@ -21,5 +21,6 @@ public partial class App
 
     /// <summary>Best effort at shutdown: what is queued is written, and the wait is bounded to about 200 ms.</summary>
     private static Task FlushSessionOpenLogAsync()
-        => OpenCodeSessionOpenLog.Shared.FlushAsync(TimeSpan.FromMilliseconds(200));
+        => Task.WhenAll(OpenCodeSessionOpenLog.Shared.FlushAsync(TimeSpan.FromMilliseconds(200)),
+            OpenCodeRuntimeLog.Shared.FlushAsync(TimeSpan.FromMilliseconds(200)));
 }

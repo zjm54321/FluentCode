@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using FluentCode.Services.OpenCode;
 using Microsoft.UI.Xaml;
 
 namespace FluentCode;
@@ -20,6 +21,8 @@ public partial class App : Application
 
         this.UnhandledException += (sender, e) =>
         {
+            OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Ui, OpenCodeRuntimeLog.Event.HandledException,
+                error: true, hresult: e.Exception.HResult);
             try
             {
                 string directory = Path.Combine(Services.Configuration.AppDataPaths.GetRootDirectory(null), "logs");
@@ -47,6 +50,8 @@ public partial class App : Application
             if (_window is not null) { ShowMainWindow(); return; }
             if (!await BecomePrimaryInstanceAsync()) { Exit(); return; }
             if (_closing) return;
+            OpenCodeRuntimeLog.Shared.Configure(
+                static () => Path.Combine(Services.Configuration.AppDataPaths.GetRootDirectory(null), "logs", "runtime.log"));
             // 用户字体（F11）必须在任何界面创建前写入应用资源；失败时保持默认字体，不阻断启动。
             try { await Services.Appearance.AppFonts.InitializeAsync(FluentCode.Services.Configuration.AppServices.Settings); }
             catch (Exception ex) { RecordDiagnostic("app-fonts-initialize-failed", error: ex); }

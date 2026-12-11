@@ -137,6 +137,14 @@ internal sealed class OpenCodeSessionOpenLog
         if (Enabled) Write(FormatReconcile(connected, Tag(sessionId), request, applyMs));
     }
 
+    internal static void WriteRefreshFailure(Exception error, bool reconciling)
+    {
+        if (!reconciling) return;
+        OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Reconcile,
+            error is OpenCodeTimeoutException ? OpenCodeRuntimeLog.Event.Timeout : OpenCodeRuntimeLog.Event.RefreshFailed,
+            hresult: error.HResult, status: (error as OpenCodeApiException)?.StatusCode);
+    }
+
     internal void WritePage(OpenCodeSessionPageKind kind, string? sessionId, OpenCodeSessionOpenRequest request,
         double? applyMs)
     {

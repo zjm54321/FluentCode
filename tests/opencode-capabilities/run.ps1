@@ -15,7 +15,7 @@ $arguments += Get-ChildItem (Join-Path $referencePack.FullName 'ref/net10.0/*.dl
 # Explicit source list: real transport + its required partials/DTOs, no parallel usage lane or WinUI pairing.
 @(
     'OpenCodeAuthenticationMode.cs', 'OpenCodeClientOptions.cs', 'OpenCodeSocketTransport.cs', 'OpenCodeExceptions.cs', 'OpenCodeJson.cs',
-    'OpenCodeConstants.cs', 'OpenCodeClient.cs', 'OpenCodeClient.Interactions.cs', 'OpenCodeClient.Agents.cs',
+    'OpenCodeConstants.cs', 'OpenCodeRuntimeLog.cs', 'OpenCodeClient.cs', 'OpenCodeClient.Interactions.cs', 'OpenCodeClient.Agents.cs',
     'OpenCodeClient.SessionControls.cs', 'OpenCodeDtos.SessionControls.cs',
     'OpenCodeClient.Prompts.cs', 'OpenCodeClient.Attachments.cs', 'OpenCodeClient.Skills.cs', 'OpenCodeAttachment.cs', 'OpenCodeDtos.Commands.cs',
     'OpenCodeDtos.Common.cs', 'OpenCodeDtos.Location.cs', 'OpenCodeDtos.Sessions.cs', 'OpenCodeDtos.Messages.cs',

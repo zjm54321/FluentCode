@@ -60,7 +60,7 @@ public sealed partial class OpenCodeClient
     {
         using var connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         connectTimeout.CancelAfter(_timeout);
-        using var response = await SendAsync(HttpMethod.Get, "api/event", null, null, connectTimeout.Token).ConfigureAwait(false);
+        using var response = await ConnectEventsAsync(connectTimeout.Token, cancellationToken).ConfigureAwait(false);
         connectTimeout.CancelAfter(Timeout.InfiniteTimeSpan); // Header timeout only; body remains a long-lived cancellable stream.
         if (!response.IsSuccessStatusCode)
             throw new OpenCodeApiException((int)response.StatusCode, null, null,
@@ -79,20 +79,33 @@ public sealed partial class OpenCodeClient
             catch (OperationCanceledException)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Sse, OpenCodeRuntimeLog.Event.Timeout);
                 throw new OpenCodeTransportException("OpenCode 事件流读取超时；需要重新订阅并刷新。");
+            }
+            catch (IOException)
+            {
+                if (!cancellationToken.IsCancellationRequested)
+                    OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Sse, OpenCodeRuntimeLog.Event.TransportFailed);
+                throw;
             }
             finally { readIdle.CancelAfter(Timeout.InfiniteTimeSpan); }
             if (line is null) break;
             if (line.Length == 0)
             {
                 if (eventName == "effect/http-api/stream/failure")
+                {
+                    OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Sse, OpenCodeRuntimeLog.Event.Disconnected);
                     throw new OpenCodeProtocolException("OpenCode 事件流已中断；需要重新订阅并刷新。");
+                }
                 if (data.Length > 0)
                 {
                     OpenCodeEvent item;
                     try { item = OpenCodeEvent.Parse(data.ToString()); }
                     catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException)
-                    { throw new OpenCodeProtocolException("OpenCode 事件流不符合 V2 契约。"); }
+                    {
+                        OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Sse, OpenCodeRuntimeLog.Event.InvalidResponse);
+                        throw new OpenCodeProtocolException("OpenCode 事件流不符合 V2 契约。");
+                    }
                     yield return item;
                 }
                 data.Clear();
@@ -105,7 +118,19 @@ public sealed partial class OpenCodeClient
             }
             else if (line.StartsWith("event:", StringComparison.Ordinal)) eventName = line[6..].Trim();
         }
+        if (!cancellationToken.IsCancellationRequested)
+            OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Sse, OpenCodeRuntimeLog.Event.Disconnected);
         throw new OpenCodeTransportException("OpenCode 事件流已结束；需要重新订阅并刷新。");
+    }
+
+    private async Task<HttpResponseMessage> ConnectEventsAsync(CancellationToken connectToken, CancellationToken lifetime)
+    {
+        try { return await SendAsync(HttpMethod.Get, "api/event", null, null, connectToken).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (!lifetime.IsCancellationRequested)
+        {
+            OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Sse, OpenCodeRuntimeLog.Event.Timeout);
+            throw;
+        }
     }
 
     private sealed class EventActivityStream(Stream inner, CancellationTokenSource idle, TimeSpan timeout) : Stream

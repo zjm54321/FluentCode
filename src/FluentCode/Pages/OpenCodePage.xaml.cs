@@ -997,6 +997,7 @@ public sealed partial class OpenCodePage : Page
         if (!_messageWindowAccepted) _firstMessagesLoading = true;
         UpdateEmptyState();
         var ct = _sessionCts?.Token ?? CancellationToken.None;
+        var reconciling = _eventReconciliationPending || _messageHistoryNeedsState;
 
         try
         {
@@ -1068,38 +1069,42 @@ public sealed partial class OpenCodePage : Page
                 SetMessageLoadFailure(refreshOwner);
                 if (OwnsMessageRefresh(refreshOwner) && IsCurrentMessageHistoryRead(historyRead))
                 {
+                    OpenCodeSessionOpenLog.WriteRefreshFailure(ex, reconciling);
                     HandleApiException(ex, "消息刷新");
                 }
 
                 return;
             }
-            catch (OpenCodeTransportException)
+            catch (OpenCodeTransportException ex)
             {
                 SetMessageLoadFailure(refreshOwner);
                 if (OwnsMessageRefresh(refreshOwner) && IsCurrentMessageHistoryRead(historyRead))
                 {
+                    OpenCodeSessionOpenLog.WriteRefreshFailure(ex, reconciling);
                     SetConnectionState(ConnectionState.Failed);
                     ShowMessage(InfoBarSeverity.Error, "无法连接 OpenCode 服务", "消息刷新失败（本页会自动重试）。");
                 }
 
                 return;
             }
-            catch (OpenCodeTimeoutException)
+            catch (OpenCodeTimeoutException ex)
             {
                 SetMessageLoadFailure(refreshOwner);
                 if (OwnsMessageRefresh(refreshOwner) && IsCurrentMessageHistoryRead(historyRead))
                 {
+                    OpenCodeSessionOpenLog.WriteRefreshFailure(ex, reconciling);
                     SetConnectionState(ConnectionState.Failed);
                     ShowMessage(InfoBarSeverity.Error, "消息刷新超时", "客户端 30 秒内未完成本次请求（本页会自动重试）。");
                 }
 
                 return;
             }
-            catch (OpenCodeProtocolException)
+            catch (OpenCodeProtocolException ex)
             {
                 SetMessageLoadFailure(refreshOwner);
                 if (OwnsMessageRefresh(refreshOwner) && IsCurrentMessageHistoryRead(historyRead))
                 {
+                    OpenCodeSessionOpenLog.WriteRefreshFailure(ex, reconciling);
                     ShowMessage(InfoBarSeverity.Error, "响应不符合契约", "消息响应不符合已核实的 V2 契约；已保留当前已渲染内容。");
                 }
 
@@ -1160,11 +1165,12 @@ public sealed partial class OpenCodePage : Page
                 await RefreshAuxiliaryAsync(auxiliaryRead, sessionId,
                     () => OwnsMessageRefresh(refreshOwner) && IsCurrentMessageHistoryRead(historyRead));
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             SetMessageLoadFailure(refreshOwner);
             if (OwnsMessageRefresh(refreshOwner) && IsCurrentMessageHistoryRead(historyRead))
             {
+                OpenCodeSessionOpenLog.WriteRefreshFailure(ex, reconciling);
                 ShowMessage(InfoBarSeverity.Error, "消息刷新失败", "发生未预期错误；已保留当前已渲染内容。");
             }
         }
