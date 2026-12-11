@@ -5,8 +5,7 @@ namespace FluentCode.Pages;
 
 public sealed partial class OpenCodePage
 {
-    // The tree's own return button lives in the left drawer. A child session hides the composer, and with it the
-    // narrow-layout drawer toggle, so whenever that drawer is not resident and open the footer carries the same action.
+    // Keep a direct return action when the tree's own return button is not resident.
     internal static bool ShowChildFooterReturn(bool childSession, bool hasVerifiedParent, bool drawerResidentAndOpen)
         => childSession && hasVerifiedParent && !drawerResidentAndOpen;
 
@@ -20,10 +19,12 @@ public sealed partial class OpenCodePage
     {
         RefreshChildBrowserButton();
         var verified = _treeParentTarget is not null && _treeBinding is { } binding && IsTreeCurrent(binding);
-        var drawer = SessionPane.DisplayMode == SplitViewDisplayMode.Inline && SessionPane.IsPaneOpen;
-        ChildReturnButton.Visibility = ShowChildFooterReturn(IsChildComposerSession && _pageActive && !_sessionMissing, verified, drawer)
+        var childSession = IsChildComposerSession && _pageActive && !_sessionMissing;
+        var leftResidentAndOpen = SessionPane.DisplayMode == SplitViewDisplayMode.Inline && SessionPane.IsPaneOpen;
+        ChildReturnButton.Visibility = ShowChildFooterReturn(childSession, verified, leftResidentAndOpen)
             ? Visibility.Visible : Visibility.Collapsed;
         ChildReturnButton.IsEnabled = !_treeParentReturnBusy;
+        RefreshChildDrawerButtons(childSession, leftResidentAndOpen);
     }
 
     // Same verified-parent route as the tree button: no separate navigation or ancestry guess.

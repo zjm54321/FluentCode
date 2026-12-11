@@ -50,7 +50,8 @@ internal static class OpenCodeToolTheme
 
     /// <summary>Grid 背景样式。</summary>
     internal static Style? Grid(string backgroundKey) => Get("Grid", null, ("Background", backgroundKey));
-    internal static Style? ScrollSurface(string backgroundKey) => Get("ScrollViewer", null, ("Background", backgroundKey));
+    internal static Style? ScrollSurface(string backgroundKey, string targetType = "ScrollViewer")
+        => Get(targetType, null, ("Background", backgroundKey));
 
     /// <summary>
     /// ProgressRing 前景色样式（只含 Foreground 的 ThemeResource Setter；模板仍来自控件默认样式）。
@@ -475,7 +476,8 @@ internal static partial class OpenCodeToolDetailContent
     private static readonly DependencyProperty WidthLimitProperty = DependencyProperty.RegisterAttached(
         "DetailWidthLimit", typeof(object), typeof(OpenCodeToolDetailContent), new PropertyMetadata(null));
 
-    internal static void EnforceWrapping(DependencyObject root, double availableWidth = double.PositiveInfinity)
+    internal static void EnforceWrapping(DependencyObject root, double availableWidth = double.PositiveInfinity,
+        bool preserveHorizontalViewports = false)
     {
         // Inline chips are indivisible runs. Their labels and baseline own their metrics,
         // not the detail tree's recursive width allocation.
@@ -498,6 +500,8 @@ internal static partial class OpenCodeToolDetailContent
         if (root is RichTextBlock rich && rich.TextWrapping != TextWrapping.Wrap) rich.TextWrapping = TextWrapping.Wrap;
         if (root is ScrollViewer scroll)
         {
+            // Native UI carousels and zoomable media bound the viewport, not its scrollable content.
+            if (preserveHorizontalViewports && scroll.HorizontalScrollMode == ScrollMode.Enabled) return;
             if (scroll.HorizontalScrollMode != ScrollMode.Disabled) scroll.HorizontalScrollMode = ScrollMode.Disabled;
             if (scroll.HorizontalScrollBarVisibility != ScrollBarVisibility.Disabled) scroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
             if (scroll.HorizontalOffset > 0) scroll.ChangeView(0, null, null, true);
@@ -530,7 +534,7 @@ internal static partial class OpenCodeToolDetailContent
                     childWidth = Math.Max(0, availableWidth - fixedWidth) / flexible;
             }
             if (child is FrameworkElement margins) childWidth -= margins.Margin.Left + margins.Margin.Right;
-            EnforceWrapping(child, Math.Max(0, childWidth));
+            EnforceWrapping(child, Math.Max(0, childWidth), preserveHorizontalViewports);
         }
     }
 

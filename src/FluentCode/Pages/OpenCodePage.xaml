@@ -547,7 +547,14 @@
                                      is not resident), stop centred in the remaining width so the two never overlap. Same column as the composer. -->
                                 <Grid x:Name="ChildFooter" Grid.Row="6" ColumnSpacing="8"
                                       MaxWidth="{StaticResource OpenCodeTimelineMaxWidth}" ColumnDefinitions="Auto,*,Auto">
-                                    <Button x:Name="ChildReturnButton" Height="40" Padding="12,0" Margin="0,12,0,8" Visibility="Collapsed"
+                                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,12,0,8">
+                                    <Button x:Name="ChildLeftDrawerButton" Width="32" MinWidth="0" Height="40" Padding="0"
+                                            Visibility="Collapsed" Click="ComposerSubagentsButton_Click"
+                                            AutomationProperties.AutomationId="OpenCodeChildLeftDrawer"
+                                            AutomationProperties.Name="会话侧栏" ToolTipService.ToolTip="会话侧栏">
+                                        <FontIcon Glyph="&#xE8F8;" FontSize="16" />
+                                    </Button>
+                                    <Button x:Name="ChildReturnButton" Height="40" Padding="12,0" Visibility="Collapsed"
                                             HorizontalAlignment="Left" VerticalAlignment="Center"
                                             Click="ChildReturnButton_Click"
                                             AutomationProperties.AutomationId="OpenCodeChildReturn"
@@ -557,6 +564,7 @@
                                             <TextBlock Text="返回" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
+                                    </StackPanel>
                                 <Grid x:Name="ChildStopHost" Grid.Column="1" Visibility="Collapsed" Margin="0,12,0,8" HorizontalAlignment="Center">
                                     <Button x:Name="ChildStopButton" Height="40" Padding="20,0"
                                             Style="{StaticResource AccentButtonStyle}"
@@ -569,7 +577,8 @@
                                         </StackPanel>
                                     </Button>
                                 </Grid>
-                                    <Button x:Name="ChildBrowserButton" Grid.Column="2" Height="40" Padding="12,0" Margin="0,12,0,8"
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" Margin="0,12,0,8">
+                                    <Button x:Name="ChildBrowserButton" Height="40" Padding="12,0"
                                             Visibility="Collapsed" Click="ChildBrowserButton_Click"
                                             AutomationProperties.AutomationId="OpenCodeChildBrowser"
                                             AutomationProperties.Name="子智能体浏览器" ToolTipService.ToolTip="子智能体浏览器">
@@ -578,6 +587,13 @@
                                             <TextBlock Text="浏览器" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
+                                    <Button x:Name="ChildRightDrawerButton" Width="32" MinWidth="0" Height="40" Padding="0"
+                                            Visibility="Collapsed" Click="SessionInsightsButton_Click"
+                                            AutomationProperties.AutomationId="OpenCodeChildRightDrawer"
+                                            AutomationProperties.Name="概况" ToolTipService.ToolTip="概况">
+                                        <FontIcon Glyph="&#xE9D2;" FontSize="14" />
+                                    </Button>
+                                    </StackPanel>
                                 </Grid>
 
                                 <!-- Row 6 输入区单元格：输入卡片 + 权限遮罩宿主（同一单元格，遮罩盖在输入区之上；L5 填充）。

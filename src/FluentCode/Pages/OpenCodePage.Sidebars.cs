@@ -391,8 +391,17 @@ public sealed partial class OpenCodePage
         if (_sidebarLayout.RightOpen)
         {
             OpenSessionInsightsPane();
-            if (!_sidebarLayout.IsWide) _overviewFlyout.ShowAt(SessionInsightsButton);
+            if (!_sidebarLayout.IsWide) _overviewFlyout.ShowAt((FrameworkElement)sender);
         }
+    }
+
+    private void RefreshChildDrawerButtons(bool childSession, bool leftResidentAndOpen)
+    {
+        var rightResidentAndOpen = InsightsPane.DisplayMode == SplitViewDisplayMode.Inline && InsightsPane.IsPaneOpen
+            && WorkspaceGrid.Visibility == Visibility.Visible;
+        ChildLeftDrawerButton.Visibility = childSession && !leftResidentAndOpen ? Visibility.Visible : Visibility.Collapsed;
+        ChildRightDrawerButton.Visibility = childSession && !rightResidentAndOpen ? Visibility.Visible : Visibility.Collapsed;
+        ChildRightDrawerButton.IsEnabled = SessionInsightsButton.IsEnabled;
     }
 
     private void OpenBillionSettingsPane()
@@ -401,7 +410,7 @@ public sealed partial class OpenCodePage
         if (_sidebarLayout.Drawer != OpenCodeSidebarDrawer.Right)
             _sidebarLayout = _sidebarLayout.Toggle(OpenCodeSidebarDrawer.Right);
         ApplySidebarLayout();
-        _overviewFlyout.ShowAt(SessionInsightsButton);
+        _overviewFlyout.ShowAt(ChildRightDrawerButton.Visibility == Visibility.Visible ? ChildRightDrawerButton : SessionInsightsButton);
     }
 
     private void DismissSidebarDrawers()
@@ -415,7 +424,10 @@ public sealed partial class OpenCodePage
         if (e.Key != VirtualKey.Escape || _sidebarLayout.Drawer == OpenCodeSidebarDrawer.None) return;
         var drawer = _sidebarLayout.Drawer;
         DismissSidebarDrawers();
-        (drawer == OpenCodeSidebarDrawer.Left ? (Control)ComposerSubagentsButton : SessionInsightsButton).Focus(FocusState.Programmatic);
+        var trigger = drawer == OpenCodeSidebarDrawer.Left
+            ? (ChildLeftDrawerButton.Visibility == Visibility.Visible ? ChildLeftDrawerButton : ComposerSubagentsButton)
+            : (ChildRightDrawerButton.Visibility == Visibility.Visible ? ChildRightDrawerButton : SessionInsightsButton);
+        trigger.Focus(FocusState.Programmatic);
         e.Handled = true;
     }
 

@@ -58,6 +58,17 @@ internal static class LayoutWrappingTests
         OpenCodeToolDetailContent.EnforceWrapping(grid, 260);
         OpenCodeToolDetailContent.EnforceWrapping(grid, 760);
         Check(bounded.MaxWidth == 420, "widen preserves intentional original width limit");
+        var viewport = new ScrollViewer { HorizontalScrollMode = ScrollMode.Enabled,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalOffset = 84 };
+        var carousel = new StackPanel { Orientation = Orientation.Horizontal };
+        viewport.Children.Add(carousel);
+        OpenCodeToolDetailContent.EnforceWrapping(viewport, 260, preserveHorizontalViewports: true);
+        Check(viewport.MaxWidth == 260 && viewport.HorizontalScrollMode == ScrollMode.Enabled
+            && viewport.HorizontalScrollBarVisibility == ScrollBarVisibility.Auto && viewport.HorizontalOffset == 84
+            && double.IsPositiveInfinity(carousel.MaxWidth), "child preview bounds carousel viewport without touching scrollable content");
+        OpenCodeToolDetailContent.EnforceWrapping(viewport, 260);
+        Check(viewport.HorizontalScrollMode == ScrollMode.Disabled && viewport.HorizontalOffset == 0,
+            "ordinary detail wrapping still disables stray horizontal scrolling");
         Console.WriteLine($"PASS layout wrapping: {_checks} assertions; production wrapping/inline alignment bodies with inert metrics.");
     }
 }

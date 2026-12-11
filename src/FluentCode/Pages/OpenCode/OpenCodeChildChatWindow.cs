@@ -26,7 +26,7 @@ internal sealed class OpenCodeChildChatWindow
     private readonly OpenCodeConversationView _timeline = new();
     private readonly TextBlock _status;
     private readonly Button _maximize;
-    private readonly ScrollViewer _scroller;
+    private readonly ScrollView _scroller;
     private readonly XamlRoot _root;
     private readonly CancellationTokenSource _lifetime;
     private readonly CancellationToken _token;
@@ -62,16 +62,17 @@ internal sealed class OpenCodeChildChatWindow
         Grid.SetColumn(actions, 1);
         header.Children.Add(title);
         header.Children.Add(actions);
-        _scroller = new ScrollViewer
+        _scroller = new ScrollView
         {
             Content = _timeline,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            HorizontalScrollMode = ScrollMode.Disabled,
+            VerticalScrollBarVisibility = ScrollingScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollingScrollBarVisibility.Hidden,
+            HorizontalScrollMode = ScrollingScrollMode.Disabled,
+            ContentOrientation = ScrollingContentOrientation.Vertical,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Padding = new Thickness(4, 0, 8, 0),
         };
-        OpenCodeToolTheme.Apply(_scroller, OpenCodeToolTheme.ScrollSurface(OpenCodeToolTheme.SolidBase));
+        OpenCodeToolTheme.Apply(_scroller, OpenCodeToolTheme.ScrollSurface(OpenCodeToolTheme.SolidBase, "ScrollView"));
         // Keep group expansion/scrolling; suppress detail popups in this nested renderer.
         OpenCodeToolDetailPopup.SetSuppressDetails(_timeline, true);
         // Integration supplies explicit CHILD/session image context here; never inherit the parent's resolver.
@@ -132,18 +133,13 @@ internal sealed class OpenCodeChildChatWindow
     internal void ShowMessages(OpenCodeSessionMessagesResponse response)
     {
         if (!IsOpen) return;
+        _timeline.PrepareFollowToBottom(_scroller, () => IsOpen);
         _timeline.ApplyMessages(OpenCodeChildChatReadSession.OrderMessages(response.Data));
         _status.Text = response.Cursor?.Next is { Length: > 0 }
             ? "只读快照 · 最近 100 条消息 · 最大化可查看完整会话"
             : (_timeline.Children.Count == 0 ? "该子会话暂无消息" : "只读快照 · 最多最近 100 条消息 · 最大化可进入完整会话");
         _maximize.IsEnabled = true;
         _actions.MarkLoaded();
-        _scroller.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
-        {
-            if (!IsOpen) return;
-            _scroller.UpdateLayout();
-            _scroller.ChangeView(null, _scroller.ScrollableHeight, null, true);
-        });
     }
 
     internal void ShowError(string message)
@@ -197,8 +193,7 @@ internal sealed class OpenCodeChildChatWindow
             var width = Math.Max(0, _scroller.Width - _scroller.Padding.Left - _scroller.Padding.Right - 16);
             if (_scroller.ViewportWidth > 0) width = Math.Min(width, _scroller.ViewportWidth);
             if (_timeline.Width != width) _timeline.Width = width;
-            OpenCodeToolDetailContent.EnforceWrapping(_timeline, width);
-            if (_scroller.HorizontalOffset > 0) _scroller.ChangeView(0, null, null, true);
+            OpenCodeToolDetailContent.EnforceWrapping(_timeline, width, preserveHorizontalViewports: true);
         }
         finally { _constrainingViewport = false; }
     }

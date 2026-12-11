@@ -169,6 +169,8 @@ public sealed partial class OpenCodePage
                 && acceptedSession.Id == binding.SessionId ? acceptedSession
                 : await TreeReadAsync(binding, () => binding.Client.GetSessionInfoAsync(binding.SessionId, ct), ct);
             if (!Current()) return;
+            var directory = session.Location?.Directory;
+            _treeDirectory = directory;
             _treeParentTarget = CreateVerifiedParentTarget(session, binding.SessionId);
             if (_treeParentTarget is not null)
             {
@@ -176,9 +178,7 @@ public sealed partial class OpenCodePage
                 RefreshChildReturnButton();
                 return; // A child session replaces the entire tree card; do not load its own agent tree.
             }
-            var directory = session.Location?.Directory;
             if (string.IsNullOrWhiteSpace(directory)) { _treeHint = "会话目录不可用"; RenderAgentTree(); return; }
-            _treeDirectory = directory;
             var agents = SelectorCurrent() && _agentSelector.CurrentSessionInfo?.Location?.Directory == directory
                 && _agentSelector.AgentCatalog is { } acceptedAgents ? acceptedAgents
                 : (await TreeReadAsync(binding, () => binding.Client.ListAgentsAsync(directory, ct), ct)).Data ?? new();
@@ -492,13 +492,13 @@ public sealed partial class OpenCodePage
         var binding = _treeBinding;
         // Both tree items and timeline calls use this route. A just-created call need not have
         // reached the tree cache yet; the real session's ParentId below is the ownership check.
-        if (binding is null || !IsTreeCurrent(binding) || _subagentNavigationBusy) return;
+        if (binding is null || !IsTreeCurrent(binding) || _treeCts is not { } lifetime || _subagentNavigationBusy) return;
         _subagentNavigationBusy = true;
-        var ct = _treeCts!.Token;
+        var ct = lifetime.Token;
         try
         {
             var child = await TreeReadAsync(binding, () => binding.Client.GetSessionInfoAsync(id, ct), ct);
-            if (!IsTreeCurrent(binding) || ct.IsCancellationRequested) return;
+            if (_treeBinding != binding || !IsTreeCurrent(binding) || ct.IsCancellationRequested) return;
             if (child.ParentId != binding.SessionId) { ShowMessage(InfoBarSeverity.Warning, "无法确认子会话归属", "该子会话不再属于当前会话。"); return; }
             DismissSidebarDrawers();
             SelectSessionItem(id);

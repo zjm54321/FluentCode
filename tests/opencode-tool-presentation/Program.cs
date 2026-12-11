@@ -102,15 +102,34 @@ internal static partial class Program
             Check(new OpenCodeToolRowModel { ToolName = id }.RawToolLabel.Length == 0, id + " has no raw-id badge");
         Check(new OpenCodeToolRowModel { ToolName = "my_custom_tool" }.RawToolLabel == "my_custom_tool", "uncatalogued snake_case tool keeps its raw id pill");
 
-        var now = new DateTimeOffset(2026, 11, 6, 20, 0, 0, TimeSpan.Zero);
+        static DateTimeOffset Local(int year, int month, int day, int hour, int minute = 0, int second = 0)
+            => new(new DateTime(year, month, day, hour, minute, second, DateTimeKind.Local));
+        var now = Local(2026, 11, 6, 20);
         double At(DateTimeOffset time) => time.ToUnixTimeMilliseconds();
         Check(OpenCodeSessionToolData.DescribeUpdated(At(now.AddSeconds(-20)), now) == "刚刚"
             && OpenCodeSessionToolData.DescribeUpdated(At(now.AddMinutes(-5)), now) == "5 分钟前"
             && OpenCodeSessionToolData.DescribeUpdated(At(now.AddHours(-3)), now) == "3 小时前"
-            && OpenCodeSessionToolData.DescribeUpdated(At(new DateTimeOffset(2026, 11, 5, 14, 20, 0, TimeSpan.Zero)), now) == "昨天 14:20"
-            && OpenCodeSessionToolData.DescribeUpdated(At(new DateTimeOffset(2026, 3, 2, 9, 0, 0, TimeSpan.Zero)), now) == "3月2日"
-            && OpenCodeSessionToolData.DescribeUpdated(At(new DateTimeOffset(2025, 3, 2, 9, 0, 0, TimeSpan.Zero)), now) == "2025年3月2日"
+            && OpenCodeSessionToolData.DescribeUpdated(At(Local(2026, 11, 5, 14, 20)), now) == "11月5日 14:20"
+            && OpenCodeSessionToolData.DescribeUpdated(At(Local(2026, 3, 2, 9)), now) == "3月2日 09:00"
+            && OpenCodeSessionToolData.DescribeUpdated(At(Local(2025, 3, 2, 9)), now) == "2025年3月2日 09:00"
             && OpenCodeSessionToolData.DescribeUpdated(5, now) is null && OpenCodeSessionToolData.DescribeUpdated(null, now) is null, "relative update times");
+        string Render(TimeSpan elapsed) => OpenCodeTimestampFormatter.FormatDisplay(now - elapsed, now, exact: false);
+        Check(Render(TimeSpan.Zero) == "刚刚" && Render(TimeSpan.FromMinutes(1).Subtract(TimeSpan.FromTicks(1))) == "刚刚", "relative time starts at zero and floors sub-minute values");
+        Check(Render(TimeSpan.FromMinutes(1)) == "1 分钟前" && Render(TimeSpan.FromHours(1).Subtract(TimeSpan.FromTicks(1))) == "59 分钟前", "minute labels use elapsed whole minutes");
+        Check(Render(TimeSpan.FromHours(1)) == "1 小时前" && Render(TimeSpan.FromHours(12).Subtract(TimeSpan.FromTicks(1))) == "11 小时前", "hour labels run up to but not including twelve hours");
+        Check(Render(TimeSpan.FromHours(12)) == "11月6日 08:00" && Render(TimeSpan.FromTicks(-1)) == "11月6日 20:00", "twelve hours and future skew both use date and time");
+        var recent = Local(2026, 11, 6, 19, 49, 5);
+        Check(OpenCodeTimestampFormatter.FormatDisplay(recent, now, exact: true) == "11月6日 19:49:05"
+            && OpenCodeTimestampFormatter.FormatDisplay(recent, now, exact: false) == "10 分钟前", "exact toggle exposes seconds without changing selected instant");
+        var lastYear = Local(2025, 12, 31, 23, 59, 42);
+        var jan = Local(2026, 1, 1, 0);
+        Check(OpenCodeTimestampFormatter.FormatDisplay(lastYear.ToUniversalTime(), jan.ToUniversalTime(), exact: true) == "2025年12月31日 23:59:42"
+            && OpenCodeTimestampFormatter.FormatDisplay(lastYear, jan, exact: false) == "刚刚"
+            && OpenCodeTimestampFormatter.FormatDisplay(lastYear, jan.AddHours(12), exact: false) == "2025年12月31日 23:59", "local year governs exact and absolute display across New Year");
+        Check(OpenCodeTimestampFormatter.NeedsLiveRefresh(now.AddMinutes(1), now)
+            && !OpenCodeTimestampFormatter.NeedsLiveRefresh(now.AddMinutes(1).AddTicks(1), now)
+            && OpenCodeTimestampFormatter.NeedsLiveRefresh(now.AddHours(-12).AddTicks(1), now)
+            && !OpenCodeTimestampFormatter.NeedsLiveRefresh(now.AddHours(-12), now), "live-refresh bounds are inclusive at -1 minute and exclusive at twelve hours");
     }
 
     private static void QuestionAndDuration()

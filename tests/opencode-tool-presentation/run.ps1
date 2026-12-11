@@ -84,7 +84,7 @@ foreach ($name in @('OpenCodeConstants.cs', 'OpenCodeJson.cs', 'OpenCodeExceptio
 }
 foreach ($name in @('OpenCodeToolRowPresentation.cs', 'OpenCodeDetailPopupLayout.cs', 'OpenCodeStepRunPresentation.cs', 'OpenCodeLineDiff.cs',
     'OpenCodeToolDetailBuiltinData.cs', 'OpenCodeDisplayText.cs', 'OpenCodeBrowserToolPresentation.cs', 'OpenCodeSubagentPresentation.cs',
-    'OpenCodeExecuteInnerCatalog.cs', 'OpenCodeSessionToolData.cs', 'OpenCodeContextStatusParser.cs', 'OpenCodeWorkingPhrases.cs', 'OpenCodeWorkingClock.cs',
+    'OpenCodeExecuteInnerCatalog.cs', 'OpenCodeSessionToolData.cs', 'OpenCodeTimestampFormatter.cs', 'OpenCodeContextStatusParser.cs', 'OpenCodeWorkingPhrases.cs', 'OpenCodeWorkingClock.cs',
     'OpenCodeWorkingFamily.cs', 'OpenCodeModelPresentation.cs', 'OpenCodeAgentIcons.cs', 'OpenCodeAgentMentionScope.cs', 'OpenCodeAgentTreeProjection.cs', 'OpenCodeComposerNativeDialogModels.cs', 'OpenCodeComposerInputPolicy.cs')) {
     $production += Join-Path "$repo/src/FluentCode/Pages/OpenCode" $name
 }
@@ -113,7 +113,7 @@ if ($LASTEXITCODE -ne 0) { throw "Headless tests failed: $LASTEXITCODE" }
 $detailSource = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCode/OpenCodeToolDetailContent.cs")
 $chipSource = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCode/OpenCodeLinkChipView.cs")
 $widthState = [regex]::Match($detailSource, '(?ms)^    private sealed class WidthLimit\r?\n    \{.*?^    \}.*?^    private static readonly DependencyProperty WidthLimitProperty = .*?new PropertyMetadata\(null\)\);')
-$wrapping = [regex]::Match($detailSource, '(?ms)^    internal static void EnforceWrapping\([^\r\n]*\)\r?\n    \{.*?^    \}')
+$wrapping = [regex]::Match($detailSource, '(?ms)^    internal static void EnforceWrapping\([^)]*\)\r?\n    \{.*?^    \}')
 $chipMarker = [regex]::Match($chipSource, '(?ms)^    internal static readonly DependencyProperty IsInlineChipProperty = .*?^    internal static bool IsChip[^\r\n]*')
 $alignment = Extract-Method 'OpenCodeLinkChipView.cs' 'AlignInline'
 if (!$widthState.Success -or !$wrapping.Success -or !$chipMarker.Success) { throw 'Missing production wrapping/inline-chip boundary.' }

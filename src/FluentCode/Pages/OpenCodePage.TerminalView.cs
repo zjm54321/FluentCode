@@ -68,10 +68,16 @@ public sealed partial class OpenCodePage
     private void OpenTerminalView(OpenCodeShellTerminalRequest request)
     {
         var binding = CaptureTreeBinding();
-        if (binding is null || _treeDirectory is null) return;
+        if (binding is null || !IsTreeCurrent(binding)) return;
+        var sessionDirectory = ReferenceEquals(_agentSelectorSource, binding.Source)
+            && _agentSelectorRevision == binding.Revision && _agentSelectorSessionId == binding.SessionId
+            && _agentSelector.CurrentSessionInfo is { } session && session.Id == binding.SessionId
+            ? session.Location?.Directory : null;
+        var treeCurrent = _treeBinding == binding;
+        var directory = (treeCurrent ? _treeDirectory : null) ?? sessionDirectory ?? string.Empty;
         request = OpenCodeShellTerminalState.ResolveRequest(request, _olderMessages.Concat(_latestMessages));
-        var shell = request.ShellId is { } id && _treeShells.TryGetValue(id, out var known) ? known
-            : new OpenCodeTreeShell(request.ShellId ?? "recorded:" + Guid.NewGuid().ToString("N"), request.Command, _treeDirectory,
+        var shell = treeCurrent && request.ShellId is { } id && _treeShells.TryGetValue(id, out var known) ? known
+            : new OpenCodeTreeShell(request.ShellId ?? "recorded:" + Guid.NewGuid().ToString("N"), request.Command, directory,
                 OpenCodeTreeShellKind.Foreground, request.Running ? OpenCodeTreeStatus.Running : request.Failed ? OpenCodeTreeStatus.Failed
                     : request.Completed ? OpenCodeTreeStatus.Succeeded : OpenCodeTreeStatus.Unknown, request.Exit, request.Output, request.Completed);
         if (!shell.Completed && request.Completed)
