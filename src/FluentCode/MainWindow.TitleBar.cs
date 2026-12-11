@@ -16,6 +16,8 @@ public sealed partial class MainWindow
     private AppWindowTitleBar? _appWindowTitleBar;
     private XamlRoot? _hookedXamlRoot;
     private bool _titleBarClosed;
+    private bool _dragRectsDirty;
+    private bool _dragRectsQueued;
     private FrameworkElement? _titleBarElement;
     private Pages.OpenCodePage? _titleBarTabsPage;
     private TitleBarDragRegionCalculator.Regions? _lastDragRects;
@@ -57,20 +59,18 @@ public sealed partial class MainWindow
 
     private void TitleBarAppWindow_Changed(AppWindow sender, AppWindowChangedEventArgs args)
     {
-        if (args.DidSizeChange || args.DidPositionChange || args.DidPresenterChange) RefreshTitleBarGeometry();
+        if (args.DidSizeChange || args.DidPresenterChange) RefreshTitleBarGeometry();
     }
 
-    private void TitleBar_SizeChanged(object sender, SizeChangedEventArgs args) => UpdateDragRectangles();
+    private void TitleBar_SizeChanged(object sender, SizeChangedEventArgs args) => InvalidateTitleBarDragRectangles();
 
     private void TitleBarTarget_Loaded(object sender, RoutedEventArgs args) => RefreshTitleBarGeometry();
-
-    private void TitleBarTarget_LayoutUpdated(object? sender, object args) => UpdateDragRectangles();
 
     /// <summary>按当前界面（欢迎页 / 会话标签）登记拖动区；切换时调用。</summary>
     private void UpdateTitleBarTarget()
     {
         if (_appWindowTitleBar == null || _titleBarClosed) return;
-        _titleBarTabsPage = _welcome is null ? ContentFrame.Content as Pages.OpenCodePage : null;
+        HookTitleBarTabs(_welcome is null ? ContentFrame.Content as Pages.OpenCodePage : null);
         var target = _welcome?.TitleBarDragElement ?? _titleBarTabsPage?.TitleBarDragElement;
         HookTitleBarTarget(target);
         RefreshTitleBarGeometry();
@@ -83,21 +83,37 @@ public sealed partial class MainWindow
         {
             old.Loaded -= TitleBarTarget_Loaded;
             old.SizeChanged -= TitleBar_SizeChanged;
-            old.LayoutUpdated -= TitleBarTarget_LayoutUpdated;
         }
         _titleBarElement = target;
         if (target is not null)
         {
             target.Loaded += TitleBarTarget_Loaded;
             target.SizeChanged += TitleBar_SizeChanged;
-            target.LayoutUpdated += TitleBarTarget_LayoutUpdated;
         }
     }
 
-    private void RefreshTitleBarGeometry()
+    private void HookTitleBarTabs(Pages.OpenCodePage? page)
     {
-        UpdateCaptionInset();
-        UpdateDragRectangles();
+        if (ReferenceEquals(page, _titleBarTabsPage)) return;
+        if (_titleBarTabsPage is { } old) old.TitleBarTabGeometryChanged -= InvalidateTitleBarDragRectangles;
+        _titleBarTabsPage = page;
+        if (page is not null) page.TitleBarTabGeometryChanged += InvalidateTitleBarDragRectangles;
+    }
+
+    private void RefreshTitleBarGeometry() => UpdateCaptionInset();
+
+    private void InvalidateTitleBarDragRectangles()
+    {
+        if (_titleBarClosed) return;
+        _dragRectsDirty = true;
+        if (_dragRectsQueued || _titleBarTabsPage?.IsDraggingTab == true) return;
+        _dragRectsQueued = DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            _dragRectsQueued = false;
+            if (!_dragRectsDirty || _titleBarClosed || _titleBarTabsPage?.IsDraggingTab == true) return;
+            _dragRectsDirty = false;
+            UpdateDragRectangles();
+        });
     }
 
     private void UpdateDragRectangles()
@@ -116,7 +132,6 @@ public sealed partial class MainWindow
         var regions = TitleBarDragRegionCalculator.Calculate(targetBounds,
             _titleBarTabsPage?.MeasureTitleBarTopStrip(root), root.RasterizationScale,
             size.Width, size.Height, _appWindowTitleBar.RightInset);
-        // LayoutUpdated also fires for unrelated content (including streaming messages).
         if (_lastDragRects == regions) return;
         _appWindowTitleBar.SetDragRectangles(regions switch
         {
@@ -141,6 +156,7 @@ public sealed partial class MainWindow
         double inset = _appWindowTitleBar.RightInset / scale;
         if (!double.IsFinite(inset) || inset < 0) return;
         (ContentFrame.Content as Pages.OpenCodePage)?.SetTitleBarCaptionInset(inset);
+        InvalidateTitleBarDragRectangles();
     }
 
     private void TitleBarRoot_ActualThemeChanged(FrameworkElement sender, object args) => UpdateCaptionColors();
@@ -173,6 +189,6 @@ public sealed partial class MainWindow
         if (_hookedXamlRoot != null) _hookedXamlRoot.Changed -= XamlRoot_Changed;
         _hookedXamlRoot = null;
         HookTitleBarTarget(null);
-        _titleBarTabsPage = null;
+        HookTitleBarTabs(null);
     }
 }

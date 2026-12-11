@@ -83,7 +83,7 @@ public sealed partial class OpenCodePage
     }
 
     /// <summary>选择变化的最先一步：按当前选中项显示/收起设置覆盖层。返回 true 表示本次选择已完全处理。</summary>
-    private bool SyncSettingsSurface(SelectionChangedEventArgs? args)
+    private bool SyncSettingsSurface(object? previousSelection)
     {
         var selected = SessionTabs.SelectedItem;
         if (_settingsTab is not null && ReferenceEquals(selected, _settingsTab))
@@ -91,7 +91,7 @@ public sealed partial class OpenCodePage
             if (!_settingsSurfaceShown)
             {
                 // 记录被覆盖的标签：之后的静默选择若仍指向它，说明会话状态未变，停留在设置。
-                _settingsUnderItem = args is { RemovedItems.Count: > 0 } ? args.RemovedItems[0] : _settingsUnderItem ?? HomeTab;
+                _settingsUnderItem = previousSelection ?? _settingsUnderItem ?? HomeTab;
                 SetSettingsSurface(true);
             }
             return true;

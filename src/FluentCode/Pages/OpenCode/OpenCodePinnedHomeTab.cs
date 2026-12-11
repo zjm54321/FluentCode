@@ -54,6 +54,7 @@ internal sealed class OpenCodePinnedHomeTab
     private readonly TabView _pin;
     private readonly TabViewItem _home;
     private bool _syncing;
+    private bool _dragging;
     private bool _partsFound;
     private int _findAttempts;
     private ContentPresenter? _pinPresenter;
@@ -151,8 +152,35 @@ internal sealed class OpenCodePinnedHomeTab
     /// <summary>Applies everything again; safe to call at any time.</summary>
     internal void Refresh()
     {
+        if (_dragging) return;
         if (!_partsFound) FindParts(force: true);
         Sync();
+    }
+
+    internal void BeginDrag() => _dragging = true;
+
+    internal void EndDrag(TabViewItem? dragged)
+    {
+        _dragging = false;
+        VisualStateManager.GoToState(_strip, "NormalBottomBorderLine", false);
+        if (_stripLine is { } line && Grid.GetColumnSpan(line) > 1) Grid.SetColumnSpan(line, 1);
+        ApplyStripLine();
+        foreach (var item in _strip.TabItems)
+        {
+            if (item is not TabViewItem { IsLoaded: true } tab) continue;
+            VisualStateManager.GoToState(tab, "NotDragging", false);
+            VisualStateManager.GoToState(tab, "NoReorderHint", false);
+        }
+        ResetDragState(dragged);
+        ResetDragState(_home);
+        Sync();
+    }
+
+    private static void ResetDragState(TabViewItem? tab)
+    {
+        if (tab is null) return;
+        VisualStateManager.GoToState(tab, tab.IsSelected ? "Selected" : "Normal", false);
+        VisualStateManager.GoToState(tab, "NoIndicator", false);
     }
 
     private void Part_Loaded(object sender, RoutedEventArgs e) => Refresh();
@@ -161,7 +189,7 @@ internal sealed class OpenCodePinnedHomeTab
 
     private void Pin_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_syncing) return;
+        if (_syncing || _dragging) return;
         // A click (or Enter / Space) on the visible Home: the selection the same click made when Home was an item of the strip.
         if (_pin.SelectedIndex == 0 && _pin.IsLoaded && !ReferenceEquals(_strip.SelectedItem, _placeholder)) _strip.SelectedItem = _placeholder;
         Sync(); // Whatever the page decided, the visible Home shows it.
@@ -171,6 +199,7 @@ internal sealed class OpenCodePinnedHomeTab
 
     private void Sync()
     {
+        if (_dragging) return;
         if (!_partsFound) FindParts(force: false);
         var first = _strip.TabItems.IndexOf(_placeholder);
         // Before the strip's first layout only the index is known.
@@ -204,7 +233,7 @@ internal sealed class OpenCodePinnedHomeTab
 
     private void CopySeparator()
     {
-        if (_homeSeparator is null) return;
+        if (_dragging || _homeSeparator is null) return;
         if (_viewer?.ComputedHorizontalScrollBarVisibility == Visibility.Visible)
         {
             _homeSeparator.Opacity = _pin.SelectedIndex == 0 ? 0 : 1;
@@ -219,12 +248,11 @@ internal sealed class OpenCodePinnedHomeTab
 
     /// <summary>
     /// The strip's leading hairline sits in column 0 (Auto) of TabContainerGrid: leaving a left margin on it while
-    /// idle widens column 0 past the pinned row's overlap. Keep it invisible with zero margin normally, and shift it
-    /// past Home only while a tab drag stretches it across the bar (SingleBottomBorderLine).
+    /// idle widens column 0 past the pinned row's overlap. Do not fight the stock drag state; reset at drop.
     /// </summary>
     private void ApplyStripLine()
     {
-        if (_stripLine is null) return;
+        if (_dragging || _stripLine is null) return;
         var spanning = Grid.GetColumnSpan(_stripLine) > 1;
         _stripLine.Opacity = spanning ? 1 : 0;
         _stripLine.Margin = spanning ? new Thickness(RowHead + HomeWidth, 0, 0, 0) : new Thickness(0);

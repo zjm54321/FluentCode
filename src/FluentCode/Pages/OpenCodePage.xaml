@@ -114,7 +114,7 @@
             Grid.Row="0"
             TabWidthMode="Equal"
             CanReorderTabs="True"
-            CanDragTabs="False"
+            CanDragTabs="True"
             AllowDropTabs="True"
             SelectedIndex="0"
             IsAddTabButtonVisible="True"
@@ -122,6 +122,9 @@
             AddTabButtonClick="SessionTabs_AddTabButtonClick"
             TabCloseRequested="SessionTabs_TabCloseRequested"
             TabItemsChanged="SessionTabs_TabItemsChanged"
+            TabDragStarting="SessionTabs_TabDragStarting"
+            TabDragCompleted="SessionTabs_TabDragCompleted"
+            SizeChanged="SessionTabs_SizeChanged"
             SelectionChanged="SessionTabs_SelectionChanged"
             AutomationProperties.AutomationId="OpenCodeSessionTabs"
             AutomationProperties.Name="已打开的会话">

@@ -52,6 +52,11 @@ public sealed partial class OpenCodePage
     private static readonly object HomeSessionTabTag = new();
     private bool _homeNormalizeQueued;
     private bool _homeNormalizeApplying;
+    private bool _isDraggingTab;
+    private long _tabDragGeneration;
+    private object? _selectedTabBeforeDrag;
+    internal bool IsDraggingTab => _isDraggingTab;
+    internal event Action? TitleBarTabGeometryChanged;
     /// <summary>The Home the user sees, held left of the scrolling tabs; <c>HomeTab</c> is its placeholder in the strip.</summary>
     private OpenCodePinnedHomeTab? _pinnedHome;
 
@@ -73,35 +78,87 @@ public sealed partial class OpenCodePage
 
     private void SessionTabs_TabItemsChanged(TabView sender, IVectorChangedEventArgs args)
     {
+        if (_isDraggingTab || _homeNormalizeApplying) return;
         QueuePinnedHomeNormalization();
         OnSavedTabsChanged();
+        TitleBarTabGeometryChanged?.Invoke();
+    }
+
+    private void SessionTabs_SizeChanged(object sender, SizeChangedEventArgs args)
+    {
+        if (!_isDraggingTab) TitleBarTabGeometryChanged?.Invoke();
+    }
+
+    private void SessionTabs_TabDragStarting(TabView sender, TabViewTabDragStartingEventArgs args)
+    {
+        if (ReferenceEquals(args.Tab, HomeTab)) { args.Cancel = true; return; }
+        if (!_isDraggingTab) _selectedTabBeforeDrag = sender.SelectedItem;
+        _isDraggingTab = true;
+        _tabDragGeneration++;
+        _pinnedHome?.BeginDrag();
+    }
+
+    private void SessionTabs_TabDragCompleted(TabView sender, TabViewTabDragCompletedEventArgs args)
+    {
+        if (!_isDraggingTab) return;
+        var drag = _tabDragGeneration;
+        var page = _pageGeneration;
+        var dragged = args.Tab as TabViewItem;
+        if (!DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Normal, () =>
+        {
+            if (drag != _tabDragGeneration) return;
+            var previousSelection = _selectedTabBeforeDrag;
+            _selectedTabBeforeDrag = null;
+            _isDraggingTab = false;
+            if (_pageActive && page == _pageGeneration) NormalizePinnedHome(HomeTab);
+            _pinnedHome?.EndDrag(dragged);
+            if (!_pageActive || page != _pageGeneration) return;
+            if (!ReferenceEquals(previousSelection, sender.SelectedItem)) ReconcileTabSelection(previousSelection);
+            OnSavedTabsChanged();
+            TitleBarTabGeometryChanged?.Invoke();
+        }))
+        {
+            _isDraggingTab = false;
+            _selectedTabBeforeDrag = null;
+            _pinnedHome?.EndDrag(dragged);
+        }
     }
 
     private void QueuePinnedHomeNormalization()
     {
-        if (_homeNormalizeApplying || _homeNormalizeQueued || !_pageActive || HomeTab is not { } home
+        if (_isDraggingTab || _homeNormalizeApplying || _homeNormalizeQueued || !_pageActive || HomeTab is not { } home
             || SessionTabs.TabItems.IndexOf(home) <= 0) return;
         _homeNormalizeQueued = true;
         var page = _pageGeneration;
         if (!DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
         {
             _homeNormalizeQueued = false;
-            if (!_pageActive || !ReferenceEquals(HomeTab, home)) return;
+            if (_isDraggingTab || !_pageActive || !ReferenceEquals(HomeTab, home)) return;
             if (page != _pageGeneration) { QueuePinnedHomeNormalization(); return; }
-            var index = SessionTabs.TabItems.IndexOf(home);
-            if (index <= 0) return; // Never manufacture a replacement during a native temporary removal.
-            var selected = SessionTabs.SelectedItem; // Execution-time identity, not the queued old selection.
-            var suppress = _suppressTabSelection;
-            _homeNormalizeApplying = true;
-            _suppressTabSelection = true;
-            try
+            if (NormalizePinnedHome(home))
             {
-                SessionTabs.TabItems.RemoveAt(index);
-                SessionTabs.TabItems.Insert(0, home);
-                if (selected is not null && SessionTabs.TabItems.Contains(selected)) SessionTabs.SelectedItem = selected;
+                OnSavedTabsChanged();
+                TitleBarTabGeometryChanged?.Invoke();
             }
-            finally { _suppressTabSelection = suppress; _homeNormalizeApplying = false; }
         })) _homeNormalizeQueued = false;
+    }
+
+    private bool NormalizePinnedHome(TabViewItem home)
+    {
+        var index = SessionTabs.TabItems.IndexOf(home);
+        if (index <= 0) return false; // Never manufacture a replacement during a native temporary removal.
+        var selected = SessionTabs.SelectedItem; // Execution-time identity, not the queued old selection.
+        var suppress = _suppressTabSelection;
+        _homeNormalizeApplying = true;
+        _suppressTabSelection = true;
+        try
+        {
+            SessionTabs.TabItems.RemoveAt(index);
+            SessionTabs.TabItems.Insert(0, home);
+            if (selected is not null && SessionTabs.TabItems.Contains(selected)) SessionTabs.SelectedItem = selected;
+        }
+        finally { _suppressTabSelection = suppress; _homeNormalizeApplying = false; }
+        return true;
     }
 
     // ------------------------------------------------------------------
@@ -111,6 +168,7 @@ public sealed partial class OpenCodePage
     private void SessionTabs_Loaded(object sender, RoutedEventArgs e)
     {
         TagSessionTabAddButton();
+        TitleBarTabGeometryChanged?.Invoke();
         QueuePinnedHomeNormalization();
         if (_sessionTabsInitialized)
         {
@@ -339,9 +397,15 @@ public sealed partial class OpenCodePage
 
     private void SessionTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (_isDraggingTab || _homeNormalizeApplying) return;
+        ReconcileTabSelection(e.RemovedItems.Count > 0 ? e.RemovedItems[0] : null);
+    }
+
+    private void ReconcileTabSelection(object? previousSelection)
+    {
         OnTabSelectionMoved();
         // 设置标签：覆盖层随选中项显示/收起（静默选择也要同步）；回到被覆盖的同一标签时不再重新导航。
-        if (SyncSettingsSurface(e))
+        if (SyncSettingsSurface(previousSelection))
         {
             return;
         }
