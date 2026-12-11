@@ -98,7 +98,6 @@ internal sealed class OpenCodePersistentPtyRenderer : Grid, IDisposable, IOpenCo
         AutomationProperties.SetName(this, "持久终端画面");
         Unloaded += (_, _) => { if (!IsLoaded) CloseSurface(); };
         SizeChanged += (_, _) => ScheduleViewportResize();
-        LayoutUpdated += (_, _) => ScheduleViewportResize();
     }
 
     internal async Task<bool> InitializeAsync(OpenCodePersistentPtyViewContext context, int columns, int rows, CancellationToken cancellationToken = default)
@@ -197,7 +196,8 @@ internal sealed class OpenCodePersistentPtyRenderer : Grid, IDisposable, IOpenCo
         if (!_writable || Blocked()) return Task.CompletedTask;
         var proposed = _terminal!.MeasureViewport();
         if (!OpenCodePersistentPtyRendererPolicy.ValidGeometry(proposed.Columns, proposed.Rows)) throw new InvalidDataException("终端尺寸不受支持。");
-        if (proposed == _terminal.TerminalSize || proposed == _lastResizeProposal) return Task.CompletedTask;
+        if (proposed == _terminal.TerminalSize) { _lastResizeProposal = null; return Task.CompletedTask; }
+        if (proposed == _lastResizeProposal) return Task.CompletedTask;
         _lastResizeProposal = proposed;
         ResizeRequested?.Invoke(new(context, proposed.Columns, proposed.Rows));
         return Task.CompletedTask;
@@ -215,15 +215,8 @@ internal sealed class OpenCodePersistentPtyRenderer : Grid, IDisposable, IOpenCo
 
     private void ScheduleViewportResize()
     {
-        if (_disposed || _shellViewport || !_ready || !_writable || _resetting || Blocked() || _resizeTimer is null || _terminal is null) return;
-        try
-        {
-            var size = _terminal.MeasureViewport();
-            if (size == _terminal.TerminalSize) { _lastResizeProposal = null; _resizeTimer.Stop(); return; }
-            if (size == _lastResizeProposal || _resizeTimer.IsRunning) return;
-            _resizeTimer.Start();
-        }
-        catch (InvalidOperationException) { }
+        if (_disposed || _shellViewport || !_ready || !_writable || _resetting || Blocked() || _resizeTimer is not { IsRunning: false } timer) return;
+        timer.Start();
     }
     private void AutoResizeTick(DispatcherQueueTimer sender, object args)
     { if (_context is { } context && _ready && _writable && !_resetting) { try { _ = RequestResizeAsync(context); } catch (Exception error) when (error is InvalidOperationException or InvalidDataException) { } } }
@@ -273,8 +266,13 @@ internal sealed class OpenCodePersistentPtyRenderer : Grid, IDisposable, IOpenCo
     {
         ClearLayers();
         foreach (var layer in layers)
-            _layers.Add((layer, layer.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => { if (Blocked()) _airspace?.Hide(); })));
+            _layers.Add((layer, layer.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => AirspaceLayersChanged())));
+        AirspaceLayersChanged();
+    }
+    private void AirspaceLayersChanged()
+    {
         if (Blocked()) _airspace?.Hide();
+        else { _airspace?.Hold(); ScheduleViewportResize(); }
     }
     internal void SetPresentationVisible(bool visible)
     { _presented = visible; if (!visible) _airspace?.Hide(); else _airspace?.Hold(); }

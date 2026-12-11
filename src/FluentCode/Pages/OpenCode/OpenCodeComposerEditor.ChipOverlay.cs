@@ -117,21 +117,21 @@ public sealed partial class OpenCodeComposerEditor
         RegisterPropertyChangedCallback(SelectionHighlightColorWhenNotFocusedProperty, OnChipLayerProperty);
     }
 
-    private void OnChipLayerProperty(DependencyObject sender, DependencyProperty property) => RefreshChipLayer();
+    private void OnChipLayerProperty(DependencyObject sender, DependencyProperty property) => QueueChipLayerRefresh();
 
-    private void OnChipLayerTextChanging(RichEditBox sender, RichEditBoxTextChangingEventArgs args) => RefreshChipLayer();
-    private void OnChipLayerEvent(object sender, RoutedEventArgs args) => RefreshChipLayer();
-    private void OnChipLayerComposition(RichEditBox sender, object args) => RefreshChipLayer();
-    private void OnChipLayerSize(object sender, SizeChangedEventArgs args) { RefreshChipLayer(); QueueChipLayerRefresh(); }
+    private void OnChipLayerTextChanging(RichEditBox sender, RichEditBoxTextChangingEventArgs args) => QueueChipLayerRefresh();
+    private void OnChipLayerEvent(object sender, RoutedEventArgs args) => QueueChipLayerRefresh();
+    private void OnChipLayerComposition(RichEditBox sender, object args) => QueueChipLayerRefresh();
+    private void OnChipLayerSize(object sender, SizeChangedEventArgs args) => QueueChipLayerRefresh();
     internal event Action? ChipViewportChanged;
 
     private void OnChipLayerView(object? sender, ScrollViewerViewChangedEventArgs args)
     {
-        RefreshChipLayer();
+        QueueChipLayerRefresh();
         ChipViewportChanged?.Invoke();
     }
     // RichEdit learns of the focus change after this event: read the selection's state again after this turn.
-    private void OnChipLayerFocus(object sender, RoutedEventArgs args) { RefreshChipLayer(); QueueChipLayerRefresh(); }
+    private void OnChipLayerFocus(object sender, RoutedEventArgs args) => QueueChipLayerRefresh();
 
     /// <summary>Puts the layer into the editor's own template, above the text, so that it travels with the editor.</summary>
     private void AttachChipLayer()
@@ -271,9 +271,9 @@ public sealed partial class OpenCodeComposerEditor
 
     private void QueueChipLayerRefresh()
     {
-        if (_chipRefreshQueued || !LiveChips || !OpenCodeComposerNativeGeometry.OverlayReads(_liveChips.Count)) return;
-        _chipRefreshQueued = true;
-        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        if (_model.Objects.Count == 0 && _liveChips.Count == 0) { _chipRechecked = false; return; }
+        if (_chipRefreshQueued || !LiveChips || _liveChips.Count == 0) return;
+        _chipRefreshQueued = DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
             _chipRefreshQueued = false;
             RefreshChipLayer();

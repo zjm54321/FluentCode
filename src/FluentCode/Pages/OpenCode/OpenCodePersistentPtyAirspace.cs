@@ -18,16 +18,18 @@ internal sealed class OpenCodePersistentPtyAirspace : IDisposable
     private readonly TerminalControl _terminal;
     private readonly Func<bool> _blocked;
     private readonly Action<Action> _protocol;
+    private readonly XamlRoot? _xamlRoot;
     private readonly FrameworkElement? _root;
     private readonly WindowMessageMonitor? _window;
-    private readonly DispatcherQueueTimer _timer;
+    private readonly DispatcherQueueTimer _settleTimer;
+    private readonly List<(UIElement Element, long Visibility, long Opacity)> _ancestors = new();
     private readonly PointerEventHandler _beforePointer;
     private readonly KeyEventHandler _beforeKey;
     private Rect _bounds;
-    private int _stableFrames;
-    // No fixed entrance delay: the floating card holds Renderer.SuppressAirspace() until its entrance animation
-    // reports completion (OpenCodePage.ShowPersistentPtyOverlay); bounds must then still be stable for 3 frames.
     private long _quietUntil;
+    private bool _geometryDirty = true;
+    private Popup? _blockingPopup;
+    private bool _ancestorsVisible;
     private bool _moving, _disposed, _restoreFocus;
     internal bool IsVisible { get; private set; }
 
@@ -36,7 +38,20 @@ internal sealed class OpenCodePersistentPtyAirspace : IDisposable
         _owner = owner; _terminal = terminal; _blocked = blocked;
         _protocol = protocol;
         _beforePointer = new PointerEventHandler(BeforePointer); _beforeKey = new KeyEventHandler(BeforeKey);
-        _root = owner.XamlRoot?.Content as FrameworkElement;
+        _xamlRoot = owner.XamlRoot;
+        _root = _xamlRoot?.Content as FrameworkElement;
+        _settleTimer = owner.DispatcherQueue.CreateTimer();
+        _settleTimer.IsRepeating = false;
+        _settleTimer.Tick += SettleTick;
+        owner.SizeChanged += SizeChanged;
+        owner.EffectiveViewportChanged += ViewportChanged;
+        if (_xamlRoot is not null) _xamlRoot.Changed += RootChanged;
+        for (DependencyObject? node = owner; node is not null; node = VisualTreeHelper.GetParent(node))
+            if (node is UIElement element)
+                _ancestors.Add((element,
+                    element.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, AncestorChanged),
+                    element.RegisterPropertyChangedCallback(UIElement.OpacityProperty, AncestorChanged)));
+        _ancestorsVisible = AncestorsVisible();
         if (_root is not null)
         {
             _root.LayoutUpdated += Layout;
@@ -49,23 +64,26 @@ internal sealed class OpenCodePersistentPtyAirspace : IDisposable
             _window = new WindowMessageMonitor(Microsoft.UI.Win32Interop.GetWindowFromWindowId(windowId));
             _window.WindowMessageReceived += WindowMessage;
         }
-        CompositionTarget.Rendering += Rendering;
-        _timer = owner.DispatcherQueue.CreateTimer();
-        _timer.Interval = TimeSpan.FromMilliseconds(32);
-        _timer.Tick += TimerTick;
-        _timer.Start(); // Also settles bounds while a locked desktop throttles composition frames.
-        Hide();
+        Hold(80);
     }
 
     internal void Hide()
     {
-        if (IsVisible && _terminal.HasTerminalFocus) _restoreFocus = true;
-        if (IsVisible) { IsVisible = false; _protocol(() => _terminal.SetHostVisible(false)); }
-        else _terminal.SetHostVisible(false);
+        _settleTimer.Stop();
+        if (!IsVisible) return;
+        if (_terminal.HasTerminalFocus) _restoreFocus = true;
+        IsVisible = false;
+        _protocol(() => _terminal.SetHostVisible(false));
     }
 
     internal void Hold(int milliseconds = 100)
-    { _quietUntil = Math.Max(_quietUntil, Environment.TickCount64 + milliseconds); _stableFrames = 0; Hide(); }
+    {
+        if (_disposed) return;
+        _geometryDirty = true;
+        _quietUntil = Math.Max(_quietUntil, Environment.TickCount64 + milliseconds);
+        Hide();
+        QueueSettle();
+    }
 
     internal void RestoreFocusWhenVisible() => _restoreFocus = true;
 
@@ -88,21 +106,64 @@ internal sealed class OpenCodePersistentPtyAirspace : IDisposable
             case 0x0005: case 0x02E0: Hold(120); break; // WM_SIZE / WM_DPICHANGED
         }
     }
-    private void Layout(object? sender, object args) => Update();
-    private void Rendering(object? sender, object args) => Update();
-    private void TimerTick(DispatcherQueueTimer sender, object args) => Update();
-
-    private void Update()
+    private void SizeChanged(object sender, SizeChangedEventArgs args) => _geometryDirty = true;
+    private void ViewportChanged(FrameworkElement sender, EffectiveViewportChangedEventArgs args) => _geometryDirty = true;
+    private void RootChanged(XamlRoot sender, XamlRootChangedEventArgs args) => Hold(80);
+    private void AncestorChanged(DependencyObject sender, DependencyProperty property)
     {
-        if (_disposed) return;
-        if (_moving || _blocked() || !_owner.IsLoaded || _owner.XamlRoot is null || !AncestorsVisible(_owner)) { Hide(); return; }
+        _ancestorsVisible = AncestorsVisible();
+        if (CanShow()) Hold(80);
+        else Hide();
+    }
+
+    private bool CanShow() => !_disposed && !_moving && !_blocked() && _owner.IsLoaded
+        && _owner.XamlRoot is not null && _ancestorsVisible;
+
+    private void QueueSettle()
+    {
+        if (!CanShow() || _blockingPopup is not null || _settleTimer.IsRunning) return;
+        _settleTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(1, _quietUntil - Environment.TickCount64));
+        _settleTimer.Start();
+    }
+
+    private void Layout(object? sender, object args)
+    {
+        if (!CanShow()) { Hide(); return; }
+        // WinUI has no root-level Popup.Opened event. Keep this synchronous as a backstop for
+        // popups not opened through a renderer lease, including keyboard and delayed tooltips.
+        // With no popup and no viewport/layout invalidation, there are no geometry reads.
+        if (CheckLayout() && !IsVisible) QueueSettle();
+    }
+
+    private bool CheckLayout()
+    {
         try
         {
-            var bounds = _owner.TransformToVisual(_root).TransformBounds(new Rect(0, 0, _owner.ActualWidth, _owner.ActualHeight));
-            if (bounds.Width <= 0 || bounds.Height <= 0) { Hide(); return; }
-            if (bounds != _bounds) { _bounds = bounds; Hold(80); }
-            else _stableFrames++;
-            if (OverlappingPopup(bounds) || Environment.TickCount64 < _quietUntil || _stableFrames < 3) { Hide(); return; }
+            if (_geometryDirty)
+            {
+                var bounds = _owner.TransformToVisual(_root).TransformBounds(new Rect(0, 0, _owner.ActualWidth, _owner.ActualHeight));
+                _geometryDirty = false;
+                if (bounds != _bounds)
+                {
+                    _bounds = bounds;
+                    _quietUntil = Math.Max(_quietUntil, Environment.TickCount64 + 80);
+                    Hide();
+                }
+            }
+            TrackBlockingPopup(FindOverlappingPopup(_bounds));
+            if (_blockingPopup is not null || _bounds.Width <= 0 || _bounds.Height <= 0) { Hide(); return false; }
+            return true;
+        }
+        catch (InvalidOperationException) { Hide(); return false; }
+    }
+
+    private void SettleTick(DispatcherQueueTimer sender, object args)
+    {
+        sender.Stop();
+        if (!CanShow() || !CheckLayout()) return;
+        if (Environment.TickCount64 < _quietUntil) { QueueSettle(); return; }
+        try
+        {
             _terminal.UpdateHostBounds();
             if (!IsVisible) { _protocol(() => _terminal.SetHostVisible(true)); IsVisible = true; }
             if (_restoreFocus)
@@ -114,26 +175,41 @@ internal sealed class OpenCodePersistentPtyAirspace : IDisposable
         catch (InvalidOperationException) { Hide(); }
     }
 
-    private bool OverlappingPopup(Rect bounds)
+    private void TrackBlockingPopup(Popup? popup)
+    {
+        if (ReferenceEquals(popup, _blockingPopup)) return;
+        if (_blockingPopup is { } previous) previous.Closed -= BlockingPopupClosed;
+        _blockingPopup = popup;
+        if (popup is not null) popup.Closed += BlockingPopupClosed;
+    }
+
+    private void BlockingPopupClosed(object? sender, object args)
+    {
+        if (!ReferenceEquals(sender, _blockingPopup)) return;
+        TrackBlockingPopup(null);
+        Hold(80);
+    }
+
+    private Popup? FindOverlappingPopup(Rect bounds)
     {
         foreach (var popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(_owner.XamlRoot))
         {
-            if (popup.Child is not FrameworkElement child || child.ActualWidth <= 0 || child.ActualHeight <= 0) return true;
+            if (popup.Child is not FrameworkElement child || child.ActualWidth <= 0 || child.ActualHeight <= 0) return popup;
             try
             {
                 var rectangle = child.TransformToVisual(_root).TransformBounds(new Rect(0, 0, child.ActualWidth, child.ActualHeight));
                 rectangle.Intersect(bounds);
-                if (!rectangle.IsEmpty && rectangle.Width > 0 && rectangle.Height > 0) return true;
+                if (!rectangle.IsEmpty && rectangle.Width > 0 && rectangle.Height > 0) return popup;
             }
-            catch (InvalidOperationException) { return true; }
+            catch (InvalidOperationException) { return popup; }
         }
-        return false;
+        return null;
     }
 
-    private static bool AncestorsVisible(DependencyObject node)
+    private bool AncestorsVisible()
     {
-        for (DependencyObject? current = node; current is not null; current = VisualTreeHelper.GetParent(current))
-            if (current is UIElement element && (element.Visibility != Visibility.Visible || element.Opacity < 1)) return false;
+        foreach (var (element, _, _) in _ancestors)
+            if (element.Visibility != Visibility.Visible || element.Opacity < 1) return false;
         return true;
     }
     private static bool Within(DependencyObject? node, DependencyObject owner)
@@ -145,9 +221,17 @@ internal sealed class OpenCodePersistentPtyAirspace : IDisposable
     {
         if (_disposed) return;
         _disposed = true; Hide();
-        _timer.Stop();
-        _timer.Tick -= TimerTick;
-        CompositionTarget.Rendering -= Rendering;
+        TrackBlockingPopup(null);
+        _settleTimer.Tick -= SettleTick;
+        _owner.SizeChanged -= SizeChanged;
+        _owner.EffectiveViewportChanged -= ViewportChanged;
+        if (_xamlRoot is not null) _xamlRoot.Changed -= RootChanged;
+        foreach (var (element, visibility, opacity) in _ancestors)
+        {
+            element.UnregisterPropertyChangedCallback(UIElement.VisibilityProperty, visibility);
+            element.UnregisterPropertyChangedCallback(UIElement.OpacityProperty, opacity);
+        }
+        _ancestors.Clear();
         if (_window is not null) { _window.WindowMessageReceived -= WindowMessage; _window.Dispose(); }
         if (_root is not null)
         {

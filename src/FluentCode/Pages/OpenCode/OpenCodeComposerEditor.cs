@@ -57,6 +57,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
     private TextBlock? _placeholder;
     private double _lastContentHeight;
     private double _lastCompactHeight;
+    private (string Font, double Size, double Scale, OpenCodeComposerLineMetrics Metrics)? _lineMetricsCache;
     private bool NativeBehindModel => !_native.SameContent(_model) || ReadStory() != _model.Story;
     internal bool NativeLayoutPending => NativeBehindModel || _renderJobs != 0;
     internal event Action<CharacterReceivedRoutedEventArgs>? PreviewCharacterReceived;
@@ -71,6 +72,8 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
     /// <summary>What a session chip pasted here shows (the title, else the short id); null where sessions cannot be opened.</summary>
     internal Func<string, string?>? SessionLabel { get; set; }
     internal OpenCodeComposerDocument ModelDocument => _model;
+    internal long NativeMeasurementVersion { get; private set; }
+    internal double NativeMeasurementWidth => _contentScroller?.ViewportWidth ?? 0;
     internal OpenCodeComposerDocumentObservation? Observation => _observation;
     internal OpenCodeComposerSelection NativeSelection => _selection;
     internal IReadOnlyList<(int Position, Guid Id)> ObjectMap { get; private set; } = Array.Empty<(int, Guid)>();
@@ -104,9 +107,12 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
         KeyUp += (_, _) => { _armed = false; CaptureBefore(); };
         SelectionChanged += (_, _) =>
         {
-            if (_writing != 0 || _composing || !_native.SameContent(_model) || ReadStory() != _model.Story) return;
+            if (_writing != 0 || _composing || !_native.SameContent(_model)) return;
+            // RichEdit can move the selection during its edit notification. Verify the story once
+            // against the accepted native document before trusting coordinates for the next receipt.
+            if (ReadStory() != _native.Story) return;
             _selection = ReadSelection();
-            if (!_armed && ReadStory() == _native.Story) _before = _selection;
+            if (!_armed) _before = _selection;
         };
         TextChanging += (_, args) =>
         {
@@ -192,7 +198,20 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
         catch (Exception error) when (OpenCodeComposerNativeGeometry.IsRecoverable(error)) { ReportNativeBoundary("template metrics", error); }
     }
 
-    internal OpenCodeComposerLineMetrics LineMetrics => OpenCodeComposerLineMetrics.Measure(FontFamily, FontSize, EffectiveTextScale);
+    internal OpenCodeComposerLineMetrics LineMetrics
+    {
+        get
+        {
+            var family = FontFamily;
+            var size = FontSize;
+            var scale = EffectiveTextScale;
+            if (_lineMetricsCache is { } cached && cached.Font == family.Source && cached.Size == size && cached.Scale == scale)
+                return cached.Metrics;
+            var metrics = OpenCodeComposerLineMetrics.Measure(family, size, scale);
+            _lineMetricsCache = (family.Source, size, scale, metrics);
+            return metrics;
+        }
+    }
 
     private void UpdateLineMetrics()
     {
@@ -684,6 +703,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
                 if (ReadStory() != document.Story) throw new InvalidOperationException("Native composer patch did not preserve the exact model story.");
                 _native = document;
                 _nativeStyle = style;
+                NativeMeasurementVersion++;
                 _before = _selection;
                 ObjectMap = document.Objects.Select(x => (x.Position, x.Token.Id)).ToArray();
                 _canonicalChipSizes.Clear();
@@ -722,7 +742,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
             try
             {
                 RefreshReadOnly();
-                RefreshChipLayer();
+                QueueChipLayerRefresh();
                 RestoreReparentedFocus();
                 if (_renderJobs == 0 && dispatcherOpen)
                 {
@@ -765,38 +785,44 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
         catch (Exception notification) when (OpenCodeComposerNativeGeometry.IsRecoverable(notification)) { ReportNativeBoundary("native failure notification", notification); }
     }
 
-    internal double MeasureContentHeight()
+    internal double MeasureContentHeight() { TryMeasureContentHeight(out var height); return height; }
+
+    internal bool TryMeasureContentHeight(out double height)
     {
         // RichEdit reflows at Arrange, not at a speculative child.Measure(width). Get the first
         // and last laid-out lines from TOM, including off-viewport text. The surface DesiredSize
         // is clipped to its viewport once scrolling is enabled; it is NOT the document extent.
         var chrome = Padding.Top + Padding.Bottom + BorderThickness.Top + BorderThickness.Bottom;
         var line = LineMetrics.Height;
-        var previous = Math.Max(line + chrome, _lastContentHeight);
-        if (_contentScroller is null || !IsLoaded || _writing != 0 || _renderJobs != 0) return previous;
+        height = Math.Max(line + chrome, _lastContentHeight);
+        if (_contentScroller is null || !IsLoaded || _writing != 0 || _renderJobs != 0) return false;
         try
         {
             const PointOptions options = PointOptions.ClientCoordinates | PointOptions.Start | PointOptions.AllowOffClient;
             Document.GetRange(0, 0).GetPoint(HorizontalCharacterAlignment.Left, VerticalCharacterAlignment.Top, options, out var first);
             var end = ReadStory().Length;
             Document.GetRange(end, end).GetPoint(HorizontalCharacterAlignment.Left, VerticalCharacterAlignment.Top, options, out var last);
-            var height = Math.Max(line, last.Y - first.Y + line) + chrome;
-            if (!double.IsFinite(height) || height <= 0) throw new ArgumentException("Native composer height must be finite and positive.");
-            return _lastContentHeight = height;
+            var measured = Math.Max(line, last.Y - first.Y + line) + chrome;
+            if (!double.IsFinite(measured) || measured <= 0) throw new ArgumentException("Native composer height must be finite and positive.");
+            height = _lastContentHeight = measured;
+            return true;
         }
         catch (Exception error) when (OpenCodeComposerNativeGeometry.IsRecoverable(error))
         {
             ReportNativeBoundary("native height", error);
-            return previous; // Keep the last arranged viewport until the next native-layout wake-up.
+            return false; // Keep the last arranged viewport until the next native-layout wake-up.
         }
     }
 
-    internal double MeasureCompactContentHeight(double width)
+    internal double MeasureCompactContentHeight(double width) { TryMeasureCompactContentHeight(width, out var height); return height; }
+
+    internal bool TryMeasureCompactContentHeight(double width, out double height)
     {
         // This projection chooses toolbar ROWS only, never the editor's height. Its invariant
         // compact width prevents the wide/compact row choice from measuring its own output.
         var line = LineMetrics.Height;
-        if (_writing != 0 || _renderJobs != 0 || !_native.SameContent(_model)) return Math.Max(line, _lastCompactHeight);
+        height = Math.Max(line, _lastCompactHeight);
+        if (_writing != 0 || _renderJobs != 0 || !_native.SameContent(_model)) return false;
         // TextBlock rejects InlineUIContainer with E_INVALIDARG. Embedded UI belongs to a
         // RichTextBlock Paragraph, even for this disconnected, measurement-only projection.
         var text = new RichTextBlock { FontFamily = FontFamily, FontSize = OpenCodeComposerNativeGeometry.FontSize(FontSize, EffectiveTextScale), FontWeight = FontWeight,
@@ -814,12 +840,13 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
             else
             {
                 var token = (OpenCodeComposerInlineToken)run;
-                if (!_canonicalChipSizes.TryGetValue(token.Id, out var size)) return Math.Max(line, _lastCompactHeight);
+                if (!_canonicalChipSizes.TryGetValue(token.Id, out var size)) return false;
                 var image = OpenCodeComposerNativeGeometry.ImageSize(size.Width, size.Height, 0);
                 paragraph.Inlines.Add(new InlineUIContainer { Child = new Border { Width = image.Width, Height = 0 } });
             }
         }
         text.Measure(new(Math.Max(1, width), double.PositiveInfinity));
-        return _lastCompactHeight = Math.Max(line, text.DesiredSize.Height);
+        height = _lastCompactHeight = Math.Max(line, text.DesiredSize.Height);
+        return true;
     }
 }

@@ -33,6 +33,12 @@ public sealed partial class OpenCodePage
     private bool _composerOverTwoLines;
     private XamlRoot? _composerLayoutRoot;
     private double _composerLayoutScale;
+    private readonly record struct ComposerMeasureKey(string Story, OpenCodeComposerDocument? ChipDocument, long NativeVersion,
+        string FontFamily, double FontSize, double TextScale, double RasterScale, double Line,
+        Windows.UI.Text.FontWeight FontWeight, Windows.UI.Text.FontStyle FontStyle,
+        int CharacterSpacing, FlowDirection FlowDirection, string Language);
+    private (ComposerMeasureKey Key, double Width, double Height)? _compactComposerMeasure;
+    private (ComposerMeasureKey Key, double Width, double Viewport, Thickness Padding, Thickness Stroke, double Height)? _nativeComposerMeasure;
 
     private void ObserveComposerLayoutRoot()
     {
@@ -49,6 +55,8 @@ public sealed partial class OpenCodePage
     {
         if (_composerLayoutRoot is not null) _composerLayoutRoot.Changed -= ComposerLayoutRootChanged;
         _composerLayoutRoot = null;
+        _compactComposerMeasure = null;
+        _nativeComposerMeasure = null;
     }
 
     private void ComposerLayoutRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
@@ -132,18 +140,39 @@ public sealed partial class OpenCodePage
         var stroke = Composer.BorderThickness;
         var chrome = padding.Top + padding.Bottom + stroke.Top + stroke.Bottom;
         var horizontalChrome = padding.Left + padding.Right + stroke.Left + stroke.Right;
+        var document = Composer.ModelDocument;
+        var key = new ComposerMeasureKey(document.Story, document.Objects.Count == 0 ? null : document,
+            Composer.NativeMeasurementVersion, Composer.FontFamily.Source, Composer.FontSize, Composer.EffectiveTextScale,
+            _composerLayoutScale, line, Composer.FontWeight, Composer.FontStyle,
+            Composer.CharacterSpacing, Composer.FlowDirection, Composer.Language);
         // Always test the hypothetical single-row width, even while the editor spans all columns.
         // Testing the expanded editor would otherwise bounce between two and three wrapped lines.
         var singleRowWidth = ComposerSingleRowTextWidth(ComposerInputLayout.ActualWidth,
             ComposerToolbarLeft.ActualWidth, ComposerActions.ActualWidth, ComposerInputLayout.ColumnSpacing, horizontalChrome);
-        var compactHeight = Composer.MeasureCompactContentHeight(singleRowWidth);
-        _composerOverTwoLines = !_newSessionDraftActive && _sidebarLayout.IsWide
-            && ComposerOverTwoLines(compactHeight, line, _composerOverTwoLines);
+        if (!_newSessionDraftActive && _sidebarLayout.IsWide)
+        {
+            double compactHeight;
+            if (_compactComposerMeasure is { } cached && cached.Key == key && cached.Width == singleRowWidth)
+                compactHeight = cached.Height;
+            else if (Composer.TryMeasureCompactContentHeight(singleRowWidth, out compactHeight))
+                _compactComposerMeasure = (key, singleRowWidth, compactHeight);
+            _composerOverTwoLines = ComposerOverTwoLines(compactHeight, line, _composerOverTwoLines);
+        }
+        else _composerOverTwoLines = false;
         var singleRow = UseSingleRowComposer(_newSessionDraftActive, _sidebarLayout.IsWide, _composerOverTwoLines);
         ArrangeComposerRows(singleRow);
         UpdateComposerToolbarLayout();
         // Grow/expand/scrollbar decisions use only the native surface's actually arranged width.
-        var contentHeight = Math.Max(line, Composer.MeasureContentHeight() - chrome);
+        var width = Composer.ActualWidth;
+        var viewport = Composer.NativeMeasurementWidth;
+        var currentPadding = Composer.Padding;
+        double measuredHeight;
+        if (_nativeComposerMeasure is { } measured && measured.Key == key && measured.Width == width
+            && measured.Viewport == viewport && measured.Padding == currentPadding && measured.Stroke == stroke)
+            measuredHeight = measured.Height;
+        else if (Composer.TryMeasureContentHeight(out measuredHeight))
+            _nativeComposerMeasure = (key, width, viewport, currentPadding, stroke, measuredHeight);
+        var contentHeight = Math.Max(line, measuredHeight - chrome);
         var maximum = OpenCodeComposerHeightPolicy.ViewportHeight(line, chrome);
         Composer.MinHeight = OpenCodeComposerHeightPolicy.MinimumHeight(contentHeight, line, chrome);
         if (Math.Abs(Composer.MaxHeight - maximum) > 0.5) Composer.MaxHeight = maximum;
