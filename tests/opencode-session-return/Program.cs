@@ -31,6 +31,7 @@ internal static partial class Program
         MachineNoticeRecognition();
         MachineNoticeRows(args[0]);
         CodeModeCatalogNotices();
+        InformationalNotices();
         ImageCompletionNotices();
         GroupFinalizesWhenFollowed();
         TranscriptMessageMenus();

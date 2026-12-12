@@ -304,7 +304,7 @@ public sealed class OpenCodeConversationView : StackPanel
         _requestedOffset = null;
         _animateNextScroll = _animatingScroll = _animateJump = false;
         OpenCodeWorkingClock.Shared.LeaveSeconds(UpdateRetryStatus);
-        foreach (var entry in _realizedEntries) entry.Timestamp?.SetActive(false);
+        foreach (var entry in _realizedEntries) entry.SetTimestampActive(false);
         OpenCodeToolDetailPopup.CloseForSubtree(this);
         HideContextFlyouts(this);
     }
@@ -321,7 +321,7 @@ public sealed class OpenCodeConversationView : StackPanel
         _inactive = false;
         ConnectViewport(viewport);
         JoinRetryClock();
-        foreach (var entry in _realizedEntries) entry.Timestamp?.SetActive(entry.TimelineVisible);
+        foreach (var entry in _realizedEntries) entry.SetTimestampActive(entry.TimelineVisible);
     }
 
     private void WindowPointerInput(object sender, PointerRoutedEventArgs e) { _readerIntentVersion++; CaptureInteractionAnchor(); }
@@ -1009,6 +1009,7 @@ public sealed class OpenCodeConversationView : StackPanel
         public bool IsManualBackgroundNotice { get; init; }
         public bool IsMachineNotice { get; init; }
         internal NoticePlacement? Notice { get; init; }
+        internal void SetTimestampActive(bool active) => (Notice is { } notice ? notice.StandaloneTimestamp : Timestamp)?.SetActive(active);
 
         /// <summary>assistant 条目中工具调用所关联异步完成通知的签名（变化时就地更新以刷新原始调用行）。</summary>
         public string AsyncSignature { get; set; } = string.Empty;
@@ -1021,18 +1022,24 @@ public sealed class OpenCodeConversationView : StackPanel
         public Action? Dispose { get; init; }
     }
 
-    // A notice can be a follower or a standalone row without changing its transcript entry.
-    private sealed class NoticePlacement(FrameworkElement? row, OpenCodeTimelineChipView? catalogChip, bool isCatalog,
-        Action<bool>? setFolded)
+    private enum NoticeKind { Instruction, Catalog, Machine, Skill, Compaction, AgentSwitch, ModelSwitch, Interrupted, Restart }
+
+    private sealed record NoticeVisual(FrameworkElement Element, Action Dispose,
+        Action<OpenCodeMessage>? Update = null, Action<bool>? SetFolded = null, OpenCodeTimelineChipView? Chip = null);
+
+    // The source entry owns its individual visual, even when the processing leader hosts it.
+    private sealed class NoticePlacement(NoticeKind kind)
     {
-        internal FrameworkElement? Row { get; } = row;
-        internal OpenCodeTimelineChipView? CatalogChip { get; } = catalogChip;
-        internal bool IsCatalog { get; } = isCatalog;
-        internal Action<bool>? SetFolded { get; } = setFolded;
+        internal NoticeKind Kind { get; } = kind;
+        internal NoticeVisual? Visual { get; set; }
+        internal OpenCodeTimelineChipView? CoalescedChip { get; set; }
+        internal OpenCodeTimestampView? StandaloneTimestamp { get; set; }
         internal StepRun? Run { get; set; }
         internal bool Folded { get; set; }
-        internal OpenCodeMessage[]? CatalogMessages { get; set; }
-        internal bool CatalogFolded { get; set; }
+        internal StepRun? LeadingGroup { get; set; }
+        internal OpenCodeMessage[]? ProjectedMessages { get; set; }
+        internal OpenCodeTimelineChipView? ProjectedChip { get; set; }
+        internal bool ProjectedFolded { get; set; }
         private OpenCodeCodeModeCatalogNotice? _catalog;
 
         internal OpenCodeCodeModeCatalogNotice Catalog(string body)
@@ -1040,6 +1047,22 @@ public sealed class OpenCodeConversationView : StackPanel
             if (_catalog is null || !ReferenceEquals(_catalog.Body, body))
                 _catalog = OpenCodeCodeModeCatalogNotice.Parse(body);
             return _catalog;
+        }
+
+        internal void ReleaseRow()
+        {
+            if (Run?.Leaves[0] is { } leaf)
+            {
+                DetachPart(leaf);
+                leaf.Element = null!;
+            }
+            if (ReferenceEquals(Visual?.Chip, ProjectedChip))
+            {
+                ProjectedMessages = null;
+                ProjectedChip = null;
+            }
+            Visual?.Dispose();
+            Visual = null;
         }
     }
 
@@ -1109,6 +1132,7 @@ public sealed class OpenCodeConversationView : StackPanel
         public required OpenCodeToolGroupView Group { get; init; }
 
         public required AssistantState Owner { get; init; }
+        public Entry? InformationalEntry { get; init; }
 
         public List<OpenCodeToolRowModel> Tools { get; } = new();
         public List<PartEntry> Leaves { get; } = new();
@@ -1127,6 +1151,7 @@ public sealed class OpenCodeConversationView : StackPanel
 
         /// <summary>本段是跨消息链的后续段（头部隐藏，跟随链首展开状态）。</summary>
         public bool IsFollower { get; set; }
+        public bool IsHostedPrefix { get; set; }
         public bool HasVisibleLeaves { get; set; } = true;
         public StepRun[]? AppliedRuns { get; set; }
         public bool? AppliedExpansion { get; set; }
@@ -1550,11 +1575,11 @@ public sealed class OpenCodeConversationView : StackPanel
             // Dispose，也不会因 _byKey.Remove(旧 key) 误删随后新建的同 key 条目。
             var projection = projections[i];
             var isNotice = projection.Instruction;
-            var isCatalog = isNotice && IsCatalogNotice(message);
             var isAsync = projection.Completion is not null;
             var isManual = projection.Manual;
             var isMachine = projection.MachineNotice;
             var isInitiator = projection.Initiator;
+            var noticeKind = isAsync || isManual || isInitiator ? null : ClassifyNotice(message, isNotice, isMachine);
             if (_byKey.ContainsKey(key)) lastKnownIndex = i;
             var retainedVisual = _byKey.TryGetValue(key, out var prior) && prior.Realized;
             var realize = i >= range.Start && i < range.End && (_window.Height(key) > 0 || retainedVisual)
@@ -1562,7 +1587,7 @@ public sealed class OpenCodeConversationView : StackPanel
             if (_byKey.TryGetValue(key, out var replaced)
                 && (replaced.Realized != realize || replaced.IsInstructionNotice != isNotice || replaced.IsInitiatorChip != isInitiator
                     || replaced.IsAsyncCompletion != isAsync || replaced.IsManualBackgroundNotice != isManual
-                    || replaced.IsMachineNotice != isMachine || (replaced.Notice?.IsCatalog == true) != isCatalog))
+                    || replaced.IsMachineNotice != isMachine || replaced.Notice?.Kind != noticeKind))
             {
                 replaced.Dispose?.Invoke();
                 if (replaced.Realized) Children.Remove(replaced.Element);
@@ -1578,7 +1603,7 @@ public sealed class OpenCodeConversationView : StackPanel
                 var taskTitle = ResolveTaskTitle(message);
                 var asyncSignature = ComputeAsyncSignature(message);
                 if (!string.Equals(existing.Fingerprint, fingerprint, StringComparison.Ordinal) ||
-                    (isNotice && existing.Snapshot?.InstructionBody != message.InstructionBody) ||
+                    ((isNotice || isMachine) && existing.Snapshot?.InstructionBody != message.InstructionBody) ||
                     !string.Equals(existing.TaskTitle, taskTitle, StringComparison.Ordinal) ||
                     !string.Equals(existing.AsyncSignature, asyncSignature, StringComparison.Ordinal) ||
                     !string.Equals(existing.RecoverySignature, recoverySignature, StringComparison.Ordinal))
@@ -1813,6 +1838,22 @@ public sealed class OpenCodeConversationView : StackPanel
         => message.Type == OpenCodeMessageTypes.System
             && OpenCodeInstructionNoticeProjection.IsCodeModeCatalogBody(CatalogBody(message));
 
+    private const string InterruptedNoticeText = "The previous response was interrupted. Continue from where you left off without repeating completed content.";
+
+    private static NoticeKind? ClassifyNotice(OpenCodeMessage message, bool instruction, bool machine)
+        => instruction ? IsCatalogNotice(message) ? NoticeKind.Catalog : NoticeKind.Instruction
+            : machine ? NoticeKind.Machine
+            : message.Type switch
+            {
+                OpenCodeMessageTypes.Skill => NoticeKind.Skill,
+                OpenCodeMessageTypes.Compaction => NoticeKind.Compaction,
+                OpenCodeMessageTypes.AgentSwitched => NoticeKind.AgentSwitch,
+                OpenCodeMessageTypes.ModelSwitched => NoticeKind.ModelSwitch,
+                OpenCodeMessageTypes.System or OpenCodeMessageTypes.Synthetic when message.Text == InterruptedNoticeText => NoticeKind.Interrupted,
+                OpenCodeMessageTypes.System or OpenCodeMessageTypes.Synthetic when message.Text == OpenCodeNoticeDismissals.AutomaticRestartText => NoticeKind.Restart,
+                _ => null,
+            };
+
     /// <summary>指令正文仅保留给显式只读查看，不进入时间线文本或指纹。</summary>
     private static bool TryGetInstructionNotice(OpenCodeMessage message, out OpenCodeInstructionNotice notice)
     {
@@ -2018,9 +2059,9 @@ public sealed class OpenCodeConversationView : StackPanel
             && notice.Kind == OpenCodeAsyncCompletionKind.Subagent;
         var manual = !instruction && !async && OpenCodeManualBackgroundIndex.TryReadNotice(message, out _);
         var machine = !instruction && !async && !manual && OpenCodeMachineNotice.TryRead(message, out _);
-        if (instruction || machine)
-            return CreateInformationalNoticeEntry(key, instruction, isCatalog: instruction && IsCatalogNotice(message));
         var initiator = !instruction && !async && !manual && !machine && OpenCodeStepRunPresentation.IsInternalInitiator(message);
+        if (!async && !manual && !initiator && ClassifyNotice(message, instruction, machine) is { } kind)
+            return CreateInformationalNoticeEntry(key, message, kind, realized: false);
         var process = !instruction && (async || manual || initiator || message.Type is OpenCodeMessageTypes.Shell or OpenCodeMessageTypes.LocationSwitched);
         var state = !subagentNotice && (process || !instruction && message.Type == OpenCodeMessageTypes.Assistant && !initiator)
             ? new AssistantState { Message = message, IsProcessNotice = process } : null;
@@ -2146,9 +2187,9 @@ public sealed class OpenCodeConversationView : StackPanel
     private Entry CreateEntry(string key, OpenCodeMessage message)
     {
         // 指令通知优先：命中即只构造安全通知呈现，绝不先建 Synthetic/Assistant 正文或 Subagent 包装。
-        if (IsInstructionMessage(message) && TryGetInstructionNotice(message, out var notice))
+        if (IsInstructionMessage(message))
         {
-            return CreateInstructionNoticeEntry(key, message, notice);
+            return CreateInformationalNoticeEntry(key, message, IsCatalogNotice(message) ? NoticeKind.Catalog : NoticeKind.Instruction);
         }
 
         // 异步完成通知（后台终端 / 子任务 / 插件后台任务）：工具样式的紧凑行，完整结果在详情中。
@@ -2161,13 +2202,16 @@ public sealed class OpenCodeConversationView : StackPanel
             return CreateManualBackgroundNoticeEntry(key, message);
 
         if (OpenCodeMachineNotice.TryRead(message, out _))
-            return CreateMachineNoticeEntry(key, message);
+            return CreateInformationalNoticeEntry(key, message, NoticeKind.Machine);
 
         // 插件内部触发消息（SLIM_INTERNAL_INITIATOR 等标记）：只显示一行紧凑提示，全文仅在悬停详情中。
         if (OpenCodeStepRunPresentation.IsInternalInitiator(message))
         {
             return CreateInitiatorChipEntry(key, message);
         }
+
+        if (ClassifyNotice(message, instruction: false, machine: false) is { } kind)
+            return CreateInformationalNoticeEntry(key, message, kind);
 
         switch (message.Type)
         {
@@ -2180,15 +2224,8 @@ public sealed class OpenCodeConversationView : StackPanel
             case OpenCodeMessageTypes.Synthetic:
             case OpenCodeMessageTypes.System:
                 return CreateSyntheticEntry(key, message, DescribePlainText);
-            case OpenCodeMessageTypes.Skill:
-                return CreateCaptionEntry(key, message, DescribeSkill);
             case OpenCodeMessageTypes.Shell:
                 return CreateShellEntry(key, message);
-            case OpenCodeMessageTypes.Compaction:
-                return CreateCompactionEntry(key, message);
-            case OpenCodeMessageTypes.AgentSwitched:
-            case OpenCodeMessageTypes.ModelSwitched:
-                return CreateModelSwitchEntry(key, message);
             case OpenCodeMessageTypes.LocationSwitched:
                 return CreateDirectoryEntry(key, message);
             default:
@@ -2210,7 +2247,7 @@ public sealed class OpenCodeConversationView : StackPanel
     }
 
     // One row per reminder. Only the shared detail holds the body.
-    private static Entry CreateMachineNoticeEntry(string key, OpenCodeMessage message)
+    private static NoticeVisual CreateMachineNoticeVisual(OpenCodeMessage message)
     {
         var chip = new OpenCodeTimelineChipView("OpenCodeMachineNotice", "\uE946");
         void Apply(OpenCodeMessage current)
@@ -2218,7 +2255,7 @@ public sealed class OpenCodeConversationView : StackPanel
             if (OpenCodeMachineNotice.TryRead(current, out var notice)) chip.UpdateRow(MachineNoticeRow(notice));
         }
         Apply(message);
-        return CreateInformationalNoticeEntry(key, false, chip.Element, Apply, chip.Dispose);
+        return new(chip.Element, chip.Dispose, Apply, Chip: chip);
     }
 
     private static OpenCodeTimelineRowContent MachineNoticeRow(OpenCodeMachineNotice notice)
@@ -2312,38 +2349,62 @@ public sealed class OpenCodeConversationView : StackPanel
         };
     }
 
-    private static Entry CreateModelSwitchEntry(string key, OpenCodeMessage message)
+    private static NoticeVisual CreateModelSwitchVisual(OpenCodeMessage message)
     {
         var view = new OpenCodeTurnChipView(message);
-        return new Entry { Key = key, Element = view.Element, Update = view.Update, Dispose = view.Dispose };
+        return new(view.Element, view.Dispose, view.Update, view.SetFolded);
     }
 
-    private static Entry CreateInstructionNoticeEntry(string key, OpenCodeMessage message, OpenCodeInstructionNotice notice)
+    private static NoticeVisual CreateInstructionNoticeVisual(OpenCodeMessage message)
     {
-        if (IsCatalogNotice(message))
-        {
-            var chip = new OpenCodeTimelineChipView("OpenCodeCodeModeCatalogNotice", "\uE946", trailingTimestamp: true);
-            return CreateInformationalNoticeEntry(key, true, chip.Element, dispose: chip.Dispose, catalogChip: chip, isCatalog: true);
-        }
+        TryGetInstructionNotice(message, out var notice);
         var view = new OpenCodeInstructionNoticeView(notice);
-        return CreateInformationalNoticeEntry(key, true, view.Element, m =>
+        return new(view.Element, view.Dispose, m =>
         {
             if (TryGetInstructionNotice(m, out var updated)) view.Update(updated);
-        }, view.Dispose, setFolded: view.SetFolded);
+        }, view.SetFolded);
     }
 
-    private static Entry CreateInformationalNoticeEntry(string key, bool instruction, FrameworkElement? row = null,
-        Action<OpenCodeMessage>? update = null, Action? dispose = null, OpenCodeTimelineChipView? catalogChip = null,
-        bool isCatalog = false, Action<bool>? setFolded = null)
+    private static NoticeVisual CreateNoticeVisual(NoticeKind kind, OpenCodeMessage message)
+        => kind switch
+        {
+            NoticeKind.Instruction => CreateInstructionNoticeVisual(message),
+            NoticeKind.Machine => CreateMachineNoticeVisual(message),
+            NoticeKind.Compaction => CreateCompactionVisual(message),
+            NoticeKind.AgentSwitch or NoticeKind.ModelSwitch => CreateModelSwitchVisual(message),
+            NoticeKind.Catalog => CreateNoticeChip("OpenCodeCodeModeCatalogNotice", "\uE946", trailingTimestamp: true),
+            NoticeKind.Skill => CreateNoticeChip("OpenCodeSkillNotice", "\uE8A5", message, DescribeSkillNotice),
+            NoticeKind.Interrupted => CreateNoticeChip("OpenCodeInterruptedNotice", "\uE7BA", message,
+                m => SimpleNotice("上次响应已中断，继续处理", m.Text)),
+            NoticeKind.Restart => CreateNoticeChip("OpenCodeRestartNotice", "\uE7BA", message,
+                m => SimpleNotice("重启后继续", m.Text)),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+        };
+
+    private static OpenCodeTimelineRowContent SimpleNotice(string label, string? body)
+        => new(label, string.Empty, string.Empty, null, label, label, Array.Empty<OpenCodeToolProperty>(), body);
+
+    private static NoticeVisual CreateNoticeChip(string automationId, string glyph, OpenCodeMessage? message = null,
+        Func<OpenCodeMessage, OpenCodeTimelineRowContent>? describe = null, bool trailingTimestamp = false)
     {
-        var notice = new NoticePlacement(row, catalogChip, isCatalog, setFolded);
-        var root = row is null ? null : new StackPanel();
-        if (root is not null) root.Children.Add(row!);
+        var chip = new OpenCodeTimelineChipView(automationId, glyph, trailingTimestamp: trailingTimestamp);
+        void Apply(OpenCodeMessage current)
+        {
+            if (describe is not null) chip.UpdateRow(describe(current));
+        }
+        if (message is not null) Apply(message);
+        return new(chip.Element, chip.Dispose, Apply, Chip: chip);
+    }
+
+    private static Entry CreateInformationalNoticeEntry(string key, OpenCodeMessage message, NoticeKind kind, bool realized = true)
+    {
+        var notice = new NoticePlacement(kind);
+        if (realized) notice.Visual = CreateNoticeVisual(kind, message);
         return new Entry
         {
-            Key = key, Element = root!, IsInstructionNotice = instruction, IsMachineNotice = !instruction,
-            Notice = notice, Timestamp = catalogChip?.Timestamp, Update = update ?? (_ => { }),
-            Dispose = () => { dispose?.Invoke(); notice.Run?.Group.Dispose(); },
+            Key = key, Element = realized ? new StackPanel() : null!, IsInstructionNotice = kind is NoticeKind.Instruction or NoticeKind.Catalog,
+            IsMachineNotice = kind == NoticeKind.Machine, Notice = notice, Update = m => notice.Visual?.Update?.Invoke(m),
+            Dispose = () => { notice.ReleaseRow(); notice.CoalescedChip?.Dispose(); notice.Run?.Group.Dispose(); },
         };
     }
 
@@ -2353,10 +2414,11 @@ public sealed class OpenCodeConversationView : StackPanel
         {
             Group = new OpenCodeToolGroupView(entry.Key + "/notice", OnStepGroupToggled),
             Owner = new AssistantState { Element = entry.Element, IsProcessNotice = true },
+            InformationalEntry = entry,
         };
         run.Leaves.Add(new PartEntry
         {
-            Key = entry.Key, Kind = "notice", Element = notice.Row!, Host = entry.Element as Panel,
+            Key = entry.Key, Kind = "notice", Element = notice.Visual?.Element!, Host = entry.Element as Panel,
             IsInformational = true, Update = (_, _, _) => { },
         });
         return run;
@@ -3108,8 +3170,15 @@ public sealed class OpenCodeConversationView : StackPanel
     /// </summary>
     private void ApplyStepChains(int startIndex = 0)
     {
+        // A partial projection must include a preceding notice run: its standalone leader
+        // may change even if the only new/changed message is the first visible step.
+        while (startIndex > 0 && (_entries[startIndex - 1].Notice is not null
+            || _entries[startIndex - 1].Assistant is { Runs.Count: 0, HasBoundary: false, CompletionShown: false }))
+            startIndex--;
+
         var chains = new List<List<StepRun>>();
-        var leadingInitiators = new List<StepRun>();
+        var pendingNotices = new List<(Entry Entry, NoticePlacement Notice, int Index)>();
+        var leadingInitiators = new List<(StepRun Run, int Index)>();
         List<StepRun>? open = null;
         // Only the newest chain with nothing visible after it may stay live. Any later text / boundary / chain
         // means the model has moved on: earlier groups finalize ("已处理", frozen duration) and collapse by default.
@@ -3120,23 +3189,31 @@ public sealed class OpenCodeConversationView : StackPanel
             var entry = _entries[index];
             if (entry.Notice is { } notice)
             {
-                // Only an already-open chain can absorb an informational row. A notice never starts a chain
-                // or reaches back across prose, an idle marker, or a new user message.
+                notice.LeadingGroup = null;
                 notice.Folded = open is not null;
-                if (open is not null) open.Add(notice.Run ??= CreateNoticeRun(entry, notice));
+                if (open is not null)
+                {
+                    var run = notice.Run ??= CreateNoticeRun(entry, notice);
+                    run.IsHostedPrefix = false;
+                    open.Add(run);
+                }
+                else pendingNotices.Add((entry, notice, index));
                 continue;
             }
             var state = entry.Assistant;
             if (entry.IsInitiatorChip && state is not null)
             {
                 // Fold into the surrounding chain without opening/closing it or moving its live tail.
+                foreach (var run in state.Runs) run.IsHostedPrefix = false;
                 if (chains.Count > 0) chains[^1].AddRange(state.Runs);
-                else leadingInitiators.AddRange(state.Runs);
+                else foreach (var run in state.Runs) leadingInitiators.Add((run, index));
                 continue;
             }
             if (state is null)
             {
+                pendingNotices.Clear();
                 open = null;
+                trailing = null;
                 continue;
             }
 
@@ -3144,6 +3221,7 @@ public sealed class OpenCodeConversationView : StackPanel
             {
                 if (state.HasBoundary || state.CompletionShown)
                 {
+                    pendingNotices.Clear();
                     open = null;
                     trailing = null;
                 }
@@ -3155,6 +3233,7 @@ public sealed class OpenCodeConversationView : StackPanel
                 continue;
             }
 
+            if (!state.Runs[0].StartsMessage) pendingNotices.Clear();
             for (var r = 0; r < state.Runs.Count; r++)
             {
                 var run = state.Runs[r];
@@ -3164,15 +3243,40 @@ public sealed class OpenCodeConversationView : StackPanel
                 }
                 else
                 {
-                    open = new List<StepRun>(leadingInitiators) { run };
+                    open = new List<StepRun>();
+                    if (r == 0 && pendingNotices.Count > 0)
+                    {
+                        // Merge the prefix in transcript order, but put its visuals under
+                        // this processing run's stable header, not above it in separate hosts.
+                        var initiatorIndex = 0;
+                        foreach (var (source, pending, sourceIndex) in pendingNotices)
+                        {
+                            while (initiatorIndex < leadingInitiators.Count && leadingInitiators[initiatorIndex].Index < sourceIndex)
+                                open.Add(leadingInitiators[initiatorIndex++].Run);
+                            pending.LeadingGroup = run;
+                            pending.Folded = true;
+                            open.Add(pending.Run ??= CreateNoticeRun(source, pending));
+                        }
+                        while (initiatorIndex < leadingInitiators.Count)
+                            open.Add(leadingInitiators[initiatorIndex++].Run);
+                        foreach (var prefix in open) prefix.IsHostedPrefix = true;
+                        pendingNotices.Clear();
+                    }
+                    else
+                    {
+                        foreach (var (initiator, _) in leadingInitiators) open.Add(initiator);
+                    }
                     leadingInitiators.Clear();
+                    open.Add(run);
                     chains.Add(open);
                 }
                 trailing = open;
 
             }
 
-            if (!state.Runs[^1].EndsMessage)
+            if (!state.Runs[^1].EndsMessage || state.Message is { } message
+                && (message.Error is not null && !_recoveredErrorMessages.Contains(message)
+                    || message.Retry is not null && !_recoveredRetryMessages.Contains(message)))
             {
                 open = null;
                 trailing = null;
@@ -3180,7 +3284,7 @@ public sealed class OpenCodeConversationView : StackPanel
         }
 
         // With no surrounding work yet, keep internal rows under one neutral processed header.
-        if (leadingInitiators.Count > 0) chains.Add(leadingInitiators);
+        if (leadingInitiators.Count > 0) chains.Add(leadingInitiators.Select(item => item.Run).ToList());
 
         // A completed assistant message is only a step boundary. Latch activity for the whole
         // latest turn until idle/new user or an authoritative selected-session terminal signal.
@@ -3216,7 +3320,8 @@ public sealed class OpenCodeConversationView : StackPanel
         var nowActive = new HashSet<string>(StringComparer.Ordinal);
         foreach (var chain in chains)
         {
-            var leader = chain[0];
+            var leaderIndex = chain.FindIndex(run => !run.IsHostedPrefix);
+            var leader = chain[leaderIndex];
             bool? expansionChoice = _groupExpansion.TryGetValue(leader.Group.GroupId, out var chosen) ? chosen : null;
             // Live only while the turn runs AND this chain is still the trailing segment of the transcript.
             var activeTurn = wholeTurnActive && ReferenceEquals(chain, trailing)
@@ -3294,7 +3399,7 @@ public sealed class OpenCodeConversationView : StackPanel
                 endedAt,
                 activeTurn,
                 now, authoritativeTurnState: true);
-            var leaderId = chain[0].Group.GroupId;
+            var leaderId = leader.Group.GroupId;
             var expanded = ResolveExpansion(leaderId, summary.IsActive, nowActive);
             // B17: decorative working phrases follow only real state — the latest visible step and the model
             // that is actually executing (including a new assistant with no visible parts yet), never the UI dropdown.
@@ -3315,18 +3420,19 @@ public sealed class OpenCodeConversationView : StackPanel
                 ? currentModel.Name + (string.IsNullOrWhiteSpace(currentModel.Target) ? string.Empty : " · " + currentModel.Target.Replace('\r', ' ').Replace('\n', ' '))
                     + (string.IsNullOrEmpty(currentModel.StatusText) ? string.Empty : " · " + currentModel.StatusText)
                 : currentLeaf?.IsReasoning == true ? (currentLeaf.ReasoningStatus == OpenCodeToolRowStatus.Streaming ? "思考中…" : "思考 · 已完成") : "处理中…";
-            chain[0].Group.SetCurrentStep(currentStep);
+            leader.Group.SetCurrentStep(currentStep);
             var latestReasoning = currentLeaf?.IsReasoning == true && currentLeaf.ReasoningStatus == OpenCodeToolRowStatus.Streaming;
             var anyToolRunning = tools.Exists(t => t.Status is OpenCodeToolRowStatus.Running or OpenCodeToolRowStatus.Streaming);
             var runningTool = currentModel is { IsActive: true } ? currentModel : tools.FindLast(t => t.IsActive);
             // Missing model on the newest message means unknown; never borrow a previous step's model.
             var executingModelId = summary.IsActive ? executingAssistant?.Model?.Id : null;
-            chain[0].Group.SetWorkingContext(latestReasoning, anyToolRunning, executingModelId, runningTool);
+            leader.Group.SetWorkingContext(latestReasoning, anyToolRunning, executingModelId, runningTool);
             foreach (var part in leaves) part.SetDetailAnchor?.Invoke(null);
             for (var k = 0; k < chain.Count; k++)
             {
-                chain[k].IsFollower = k > 0;
-                var leaf = leaves.Count == 1 && k == 0 && !leaves[0].ForceGroup ? leaves[0] : null;
+                var isLeader = k == leaderIndex;
+                chain[k].IsFollower = !isLeader;
+                var leaf = leaves.Count == 1 && isLeader && !leaves[0].ForceGroup ? leaves[0] : null;
                 leaf?.SetDetailAnchor?.Invoke(summary.IsActive ? null : chain[k].Group.DetailAnchor);
                 var leafModel = leaf?.Presentation?.Invoke()
                     ?? (leaf is null ? null : StepModel(leaf));
@@ -3336,23 +3442,36 @@ public sealed class OpenCodeConversationView : StackPanel
                     leaf is null ? null : leafModel?.Status ?? (leaf.IsReasoning ? leaf.ReasoningStatus : null));
                 chain[k].Group.SetBackgroundAction(leaf?.BackgroundAction?.Invoke());
                 chain[k].Group.SetInlineLeaf(leaf?.InlinePresentation == true && !summary.IsActive);
-                chain[k].Group.Update(summary, expanded, headerVisible: k == 0);
-                if (chain[k].Owner.Element is not null && chain[k].Group.ShowsItems)
+                chain[k].Group.Update(summary, expanded, headerVisible: isLeader);
+                if (k >= leaderIndex && chain[k].Owner.Element is not null && chain[k].Group.ShowsItems)
                 {
                     var items = new List<UIElement>();
-                    foreach (var part in chain[k].Leaves)
+                    var host = chain[k].Group.ItemsHost;
+                    void AddItems(StepRun source)
                     {
-                        part.EnsureVisual?.Invoke();
-                        if (part.Element is null) continue;
-                        var host = chain[k].Group.ItemsHost;
-                        if (part.Host is not null && !ReferenceEquals(part.Host, host)) part.Host.Children.Remove(part.Element);
-                        part.Host = host;
-                        part.Element.Visibility = leaves.Contains(part) ? Visibility.Visible : Visibility.Collapsed;
-                        items.Add(part.Element);
+                        if (source.InformationalEntry is { } entry)
+                        {
+                            var notice = entry.Notice!;
+                            var visual = notice.Visual ??= CreateNoticeVisual(notice.Kind, entry.Snapshot!);
+                            visual.SetFolded?.Invoke(true);
+                            source.Leaves[0].Element = visual.Element;
+                        }
+                        foreach (var part in source.Leaves)
+                        {
+                            part.EnsureVisual?.Invoke();
+                            if (part.Element is null) continue;
+                            if (part.Host is not null && !ReferenceEquals(part.Host, host)) part.Host.Children.Remove(part.Element);
+                            part.Host = host;
+                            part.Element.Visibility = leaves.Contains(part) ? Visibility.Visible : Visibility.Collapsed;
+                            items.Add(part.Element);
+                        }
                     }
-                    AlignChildren(chain[k].Group.ItemsHost, items);
+                    if (isLeader)
+                        for (var prefix = 0; prefix < leaderIndex; prefix++) AddItems(chain[prefix]);
+                    AddItems(chain[k]);
+                    AlignChildren(host, items);
                 }
-                chain[k].Group.SetVisibility(k == 0 || (leaves.Count > 1 && chain[k].HasVisibleLeaves));
+                chain[k].Group.SetVisibility(isLeader || k > leaderIndex && leaves.Count > 1 && chain[k].HasVisibleLeaves);
             }
             leader.AppliedRuns = chain.ToArray();
             leader.AppliedExpansion = expansionChoice;
@@ -3374,7 +3493,7 @@ public sealed class OpenCodeConversationView : StackPanel
             var hasVisibleRun = false;
             foreach (var run in state.Runs)
             {
-                if (!run.IsFollower || (run.HasVisibleLeaves && run.Group.IsExpanded))
+                if (!run.IsFollower || (!run.IsHostedPrefix && run.HasVisibleLeaves && run.Group.IsExpanded))
                 {
                     hasVisibleRun = true;
                     break;
@@ -3404,46 +3523,81 @@ public sealed class OpenCodeConversationView : StackPanel
     {
         for (var index = startIndex; index < _entries.Count; index++)
         {
-            if (_entries[index].Notice is not { } notice) continue;
-            var end = index + 1;
-            if (notice.IsCatalog && !notice.Folded)
-            {
-                while (end < _entries.Count && _entries[end].Notice is { IsCatalog: true, Folded: false }) end++;
-            }
             var entry = _entries[index];
-            var visible = !notice.Folded || notice.Run is { HasVisibleLeaves: true, Group.IsExpanded: true };
-            PlaceNotice(entry, notice, visible);
-            if (visible && notice.CatalogChip is not null) ProjectCatalogRow(index, end, notice);
+            if (entry.Notice is not { } notice) continue;
+            if (notice.Folded)
+            {
+                var leading = notice.LeadingGroup;
+                var visible = leading is null && notice.Run is { HasVisibleLeaves: true, Group.IsExpanded: true };
+                var hosted = leading is { Owner.Element: not null, Group.IsExpanded: true };
+                if (!entry.Realized && !hosted) notice.ReleaseRow();
+                if ((visible || hosted) && notice.Kind == NoticeKind.Catalog && notice.Visual?.Chip is { } catalog)
+                    ProjectNoticeRow(index, index + 1, notice, catalog);
+                PlaceNotice(entry, notice, visible, visible && entry.Realized ? notice.Run!.Group.Element : null);
+                continue;
+            }
+
+            var end = index + 1;
+            while (end < _entries.Count && _entries[end].Notice is { Folded: false }) end++;
+            FrameworkElement? row = null;
+            OpenCodeTimelineChipView? chip = null;
+            if (entry.Realized)
+            {
+                var single = notice.Visual!;
+                if (notice.Kind == NoticeKind.Catalog && AllNoticesAre(index, end, NoticeKind.Catalog))
+                    chip = single.Chip;
+                else if (end - index > 1)
+                    chip = notice.CoalescedChip ??= new OpenCodeTimelineChipView("OpenCodeCoalescedNotice", "\uE946", trailingTimestamp: true);
+                else
+                    single.SetFolded?.Invoke(false);
+                if (chip is not null) ProjectNoticeRow(index, end, notice, chip);
+                row = chip?.Element ?? single.Element;
+            }
+            else notice.ReleaseRow();
+            PlaceNotice(entry, notice, true, row, chip);
             for (var follower = index + 1; follower < end; follower++)
             {
                 var absorbed = _entries[follower];
+                if (!absorbed.Realized) absorbed.Notice!.ReleaseRow();
                 PlaceNotice(absorbed, absorbed.Notice!, false);
             }
             index = end - 1;
         }
     }
 
-    private void PlaceNotice(Entry entry, NoticePlacement notice, bool visible)
+    private bool AllNoticesAre(int start, int end, NoticeKind kind)
     {
-        var wasVisible = entry.TimelineVisible;
+        for (var index = start; index < end; index++)
+            if (_entries[index].Notice!.Kind != kind) return false;
+        return true;
+    }
+
+    private void PlaceNotice(Entry entry, NoticePlacement notice, bool visible, FrameworkElement? child = null,
+        OpenCodeTimelineChipView? standaloneChip = null)
+    {
         entry.TimelineVisible = visible;
         if (!visible) _window.Measure(entry.Key, 0);
         else if (_window.Height(entry.Key) == 0) _window.Measure(entry.Key, _window.EstimatedHeight);
         if (entry.Element is not StackPanel host) return;
+
+        var standaloneTimestamp = standaloneChip?.Timestamp;
+        if (!ReferenceEquals(notice.StandaloneTimestamp, standaloneTimestamp))
+            notice.StandaloneTimestamp?.SetActive(false);
+        notice.StandaloneTimestamp = standaloneTimestamp;
+        entry.SetTimestampActive(visible && !_inactive);
         host.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        entry.Timestamp?.SetActive(visible && !_inactive);
-        if (!visible)
+        if (child is null)
         {
-            if (wasVisible) notice.CatalogChip?.CloseDetail();
+            notice.CoalescedChip?.CloseDetail();
+            if (notice.LeadingGroup?.Group.IsExpanded != true) notice.Visual?.Chip?.CloseDetail();
             return;
         }
 
-        notice.SetFolded?.Invoke(notice.Folded);
-        var leaf = notice.Run?.Leaves[0];
-        var child = notice.Folded ? notice.Run!.Group.Element : notice.Row!;
-        if (!notice.Folded && leaf?.Host is { } previous && !ReferenceEquals(previous, host))
-            previous.Children.Remove(child);
-        if (!notice.Folded && leaf is not null) leaf.Host = host;
+        if (!notice.Folded && ReferenceEquals(child, notice.Visual?.Element) && notice.Run?.Leaves[0] is { } leaf)
+        {
+            if (!ReferenceEquals(leaf.Host, host)) DetachPart(leaf);
+            leaf.Host = host;
+        }
         if (!host.Children.Contains(child))
         {
             host.Children.Clear();
@@ -3451,10 +3605,11 @@ public sealed class OpenCodeConversationView : StackPanel
         }
     }
 
-    private void ProjectCatalogRow(int start, int end, NoticePlacement notice)
+    private void ProjectNoticeRow(int start, int end, NoticePlacement notice, OpenCodeTimelineChipView chip)
     {
         var count = end - start;
-        if (notice.CatalogFolded == notice.Folded && notice.CatalogMessages is { } previous && previous.Length == count)
+        if (ReferenceEquals(chip, notice.ProjectedChip) && notice.ProjectedFolded == notice.Folded
+            && notice.ProjectedMessages is { } previous && previous.Length == count)
         {
             var same = true;
             for (var i = 0; i < count && same; i++) same = ReferenceEquals(previous[i], _entries[start + i].Snapshot);
@@ -3463,37 +3618,120 @@ public sealed class OpenCodeConversationView : StackPanel
 
         var messages = new OpenCodeMessage[count];
         var properties = new List<OpenCodeToolProperty>();
-        var summary = string.Empty;
+        var labels = new List<string>();
+        var sources = new List<string>();
+        var catalogSummary = string.Empty;
         DateTimeOffset? timestamp = null;
+        var allCatalog = AllNoticesAre(start, end, NoticeKind.Catalog);
+        var allInstructions = !allCatalog && AllNoticesAre(start, end, NoticeKind.Instruction);
         for (var i = 0; i < count; i++)
         {
             var entry = _entries[start + i];
             var current = messages[i] = entry.Snapshot!;
-            var catalog = entry.Notice!.Catalog(CatalogBody(current) ?? OpenCodeInstructionNoticeProjection.CodeModeCatalogPrefix);
+            var item = entry.Notice!;
             timestamp = current.Time is { Created: >= 0 and <= 253402300799999 } time
                 ? DateTimeOffset.UnixEpoch.AddMilliseconds(time.Created) : null;
-            summary = catalog.Summary;
-            AddCatalogDetails(properties, catalog, timestamp, i, count);
+            if (count > 1)
+                properties.Add(new(0, (allCatalog ? "更新 " : "记录 ") + (i + 1).ToString(CultureInfo.InvariantCulture),
+                    string.Empty, OpenCodeToolPropertyKind.Group));
+            var depth = count > 1 ? 1 : 0;
+            if (count > 1 || timestamp.HasValue)
+                properties.Add(new(depth, "时间", timestamp?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss.fff zzz", CultureInfo.InvariantCulture)
+                    ?? "未提供", OpenCodeToolPropertyKind.Text));
+            if (item.Kind == NoticeKind.Catalog)
+            {
+                var catalog = item.Catalog(CatalogBody(current) ?? OpenCodeInstructionNoticeProjection.CodeModeCatalogPrefix);
+                catalogSummary = catalog.Summary;
+                labels.Add(OpenCodeCodeModeCatalogNotice.Title);
+                if (count > 1) properties.Add(new(depth, "类型", OpenCodeCodeModeCatalogNotice.Title, OpenCodeToolPropertyKind.Text));
+                AddCatalogDetails(properties, catalog, depth);
+            }
+            else
+                labels.Add(AddNoticeDetails(properties, current, item.Kind, depth, sources));
         }
 
+        var number = count.ToString(CultureInfo.InvariantCulture);
+        var distinctLabels = labels.Distinct(StringComparer.Ordinal).ToArray();
         var label = count == 1 ? OpenCodeCodeModeCatalogNotice.Title
-            : "Code Mode 工具目录已更新（已合并 " + count.ToString(CultureInfo.InvariantCulture) + " 次）";
-        var chip = notice.CatalogChip!;
+            : allCatalog ? "Code Mode 工具目录已更新（已合并 " + number + " 次）"
+            : (allInstructions ? "指令已更新" : distinctLabels.Length == 1 ? distinctLabels[0] : "系统更新与提醒") + "（已合并 " + number + " 项）";
+        var summary = allCatalog ? catalogSummary
+            : allInstructions ? string.Join("、", sources.Distinct(StringComparer.Ordinal))
+            : distinctLabels.Length == 1 ? string.Empty : string.Join(" · ", distinctLabels);
         chip.BindTimestamp(notice.Folded ? null : timestamp);
-        chip.UpdateRow(new(label, string.Empty, summary, null, label + " · " + summary, label, properties, null));
-        notice.CatalogMessages = messages;
-        notice.CatalogFolded = notice.Folded;
+        chip.UpdateRow(new(label, string.Empty, summary, null, summary.Length == 0 ? label : label + " · " + summary, label, properties, null));
+        notice.ProjectedMessages = messages;
+        notice.ProjectedChip = chip;
+        notice.ProjectedFolded = notice.Folded;
     }
 
-    private static void AddCatalogDetails(List<OpenCodeToolProperty> properties, OpenCodeCodeModeCatalogNotice catalog,
-        DateTimeOffset? timestamp, int index, int count)
+    private static string AddNoticeDetails(List<OpenCodeToolProperty> properties, OpenCodeMessage message, NoticeKind kind, int depth,
+        List<string> sources)
     {
-        var depth = count > 1 ? 1 : 0;
-        if (count > 1)
-            properties.Add(new(0, "更新 " + (index + 1).ToString(CultureInfo.InvariantCulture), string.Empty, OpenCodeToolPropertyKind.Group));
-        if (count > 1 || timestamp.HasValue)
-            properties.Add(new(depth, "时间", timestamp?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss.fff zzz", CultureInfo.InvariantCulture)
-                ?? "未提供", OpenCodeToolPropertyKind.Text));
+        var typeIndex = properties.Count;
+        properties.Add(default!); // Keep the type ahead of any fields supplied by the notice.
+        string label;
+        switch (kind)
+        {
+            case NoticeKind.Instruction:
+                TryGetInstructionNotice(message, out var instruction);
+                var names = instruction.SourceKeys.Select(OpenCodeStepRunPresentation.ShortSourceName).ToArray();
+                sources.AddRange(names);
+                label = "指令 " + (names.Length == 0 ? "来源未提供" : string.Join("、", names));
+                Add("摘要", instruction.Summary);
+                foreach (var source in instruction.SourceKeys) Add("来源", source);
+                Add("原文", instruction.Body, OpenCodeToolPropertyKind.Block);
+                break;
+            case NoticeKind.Machine:
+                OpenCodeMachineNotice.TryRead(message, out var machine);
+                label = MachineNoticeRow(machine).Name;
+                Add("原文", machine.Text, OpenCodeToolPropertyKind.Block);
+                break;
+            case NoticeKind.Skill:
+                label = "加载技能";
+                Add("名称", message.Name ?? message.Skill);
+                if (message.Skill != message.Name) Add("技能 ID", message.Skill);
+                Add("原文", message.Text, OpenCodeToolPropertyKind.Block);
+                break;
+            case NoticeKind.Compaction:
+                label = "上下文压缩";
+                Add("状态", DescribeCompaction(message));
+                Add("摘要", message.Summary, OpenCodeToolPropertyKind.Block);
+                Add("最近内容", message.Recent, OpenCodeToolPropertyKind.Block);
+                Add("错误详情", message.Error?.Message, OpenCodeToolPropertyKind.Block);
+                break;
+            case NoticeKind.AgentSwitch:
+                label = "切换智能体";
+                Add("当前智能体", message.Agent);
+                Add("先前智能体", message.Previous is { ValueKind: JsonValueKind.String } oldAgent ? oldAgent.GetString() : null);
+                break;
+            case NoticeKind.ModelSwitch:
+                label = OpenCodeTurnChipView.IsEffortOnly(message) ? "切换推理强度" : "切换模型";
+                Add("当前模型", message.Model?.Id);
+                Add("提供方", message.Model?.ProviderId);
+                Add("推理强度", message.Model?.Variant);
+                if (message.Previous is { ValueKind: JsonValueKind.Object } oldModel)
+                    Add("先前模型", oldModel.GetRawText(), OpenCodeToolPropertyKind.Block);
+                break;
+            case NoticeKind.Interrupted:
+            case NoticeKind.Restart:
+                label = kind == NoticeKind.Interrupted ? "上次响应已中断，继续处理" : "重启后继续";
+                Add("原文", message.Text, OpenCodeToolPropertyKind.Block);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(kind));
+        }
+        properties[typeIndex] = new(depth, "类型", label, OpenCodeToolPropertyKind.Text);
+        return label;
+
+        void Add(string key, string? value, OpenCodeToolPropertyKind propertyKind = OpenCodeToolPropertyKind.Text)
+        {
+            if (!string.IsNullOrEmpty(value)) properties.Add(new(depth, key, value, propertyKind));
+        }
+    }
+
+    private static void AddCatalogDetails(List<OpenCodeToolProperty> properties, OpenCodeCodeModeCatalogNotice catalog, int depth)
+    {
         properties.Add(new(depth, "摘要", catalog.Summary, OpenCodeToolPropertyKind.Text));
         foreach (var facts in catalog.Changes.GroupBy(change => change.Kind))
         {
@@ -3829,15 +4067,6 @@ public sealed class OpenCodeConversationView : StackPanel
     /// </summary>
     private Entry CreateSyntheticEntry(string key, OpenCodeMessage message, Func<OpenCodeMessage, string> describe)
     {
-        const string interrupted = "The previous response was interrupted. Continue from where you left off without repeating completed content.";
-        if (message.Text == interrupted)
-        {
-            var notice = new OpenCodeTimelineChipView("OpenCodeInterruptedNotice", "\uE7BA");
-            void ApplyNotice(OpenCodeMessage current) => notice.Update("上次响应已中断，继续处理", "上次响应已中断，继续处理", "中断后继续",
-                Array.Empty<OpenCodeToolProperty>(), current.Text);
-            ApplyNotice(message);
-            return new Entry { Key = key, Element = notice.Element, Update = ApplyNotice, Dispose = notice.Dispose };
-        }
         var subagentMarker = CreateSubagentMarker(HorizontalAlignment.Center);
         var text = new TextBlock
         {
@@ -3868,7 +4097,7 @@ public sealed class OpenCodeConversationView : StackPanel
 
         void Apply(OpenCodeMessage m)
         {
-            text.Text = m.Type is OpenCodeMessageTypes.Synthetic or OpenCodeMessageTypes.System && m.Text == OpenCodeNoticeDismissals.AutomaticRestartText ? OpenCodeNoticeDismissals.DisplayNoticeText(m.Text) : describe(m);
+            text.Text = describe(m);
             // 旧消息级标记让位给完成卡片，避免重复展示。
             subagentMarker.Visibility = Visibility.Collapsed;
             subagentCompletion.Update(
@@ -3937,46 +4166,19 @@ public sealed class OpenCodeConversationView : StackPanel
     }
 
     /// <summary>
-    /// 上下文压缩：居中说明行；有摘要时下方是一行“压缩摘要”（与工具行一致：悬停预览、点击 / Enter 固定、Esc 关闭），
-    /// 摘要全文只在共享详情浮层中按 Markdown 显示，不在时间线中展开。
+    /// 上下文压缩：一行显示状态与简短摘要，摘要全文只在共享详情浮层中按 Markdown 显示。
     /// </summary>
-    private static Entry CreateCompactionEntry(string key, OpenCodeMessage message)
+    private static NoticeVisual CreateCompactionVisual(OpenCodeMessage message)
     {
-        var caption = new TextBlock
+        return CreateNoticeChip("OpenCodeCompactionSummary", "\uE8A5", message, m =>
         {
-            FontSize = 12,
-            Opacity = 0.65,
-            TextWrapping = TextWrapping.Wrap,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            IsTextSelectionEnabled = true,
-        };
-        var summary = new OpenCodeTimelineChipView("OpenCodeCompactionSummary", "\uE8A5");
-        summary.Element.Visibility = Visibility.Collapsed;
-
-        var root = new StackPanel
-        {
-            Spacing = 6,
-            Children = { caption, summary.Element },
-        };
-
-        void Apply(OpenCodeMessage m)
-        {
-            caption.Text = DescribeCompaction(m);
-            if (string.IsNullOrWhiteSpace(m.Summary))
-            {
-                summary.Element.Visibility = Visibility.Collapsed;
-                return;
-            }
-
-            var preview = OpenCodeStepRunPresentation.DescribeReasoningPreview(m.Summary);
-            summary.UpdateRow(new OpenCodeTimelineRowContent("压缩摘要", string.Empty, preview, null,
-                "压缩摘要" + (preview.Length > 0 ? "：" + preview : string.Empty), "压缩摘要",
-                Array.Empty<OpenCodeToolProperty>(), m.Summary, DetailMarkdown: true));
-            summary.Element.Visibility = Visibility.Visible;
-        }
-
-        Apply(message);
-        return new Entry { Key = key, Element = root, Update = Apply, Dispose = summary.Dispose };
+            var label = m.Status == OpenCodeCompactionStatuses.Completed ? "已压缩上下文" : "上下文压缩";
+            var summary = OpenCodeStepRunPresentation.DescribeReasoningPreview(m.Summary);
+            var status = DescribeCompaction(m);
+            return new(label, string.Empty, summary.Length == 0 ? status : summary, null,
+                status, "压缩摘要", new[] { new OpenCodeToolProperty(0, "状态", status, OpenCodeToolPropertyKind.Text) },
+                m.Summary, DetailMarkdown: true);
+        });
     }
 
     /// <summary>回合结束：居中分隔线、结果与可切换的时间；可读名称保留“回合结束：成功”。</summary>
@@ -4050,11 +4252,11 @@ public sealed class OpenCodeConversationView : StackPanel
         return string.IsNullOrWhiteSpace(message.Description) ? "（无文本）" : message.Description!;
     }
 
-    private static string DescribeSkill(OpenCodeMessage message)
+    private static OpenCodeTimelineRowContent DescribeSkillNotice(OpenCodeMessage message)
     {
         var name = message.Name ?? message.Skill ?? "（未命名）";
-        var text = string.IsNullOrWhiteSpace(message.Text) ? string.Empty : "：" + message.Text;
-        return "技能调用：" + name + text;
+        return new("加载技能", name, string.Empty, null, "加载技能 " + name, "加载技能",
+            Array.Empty<OpenCodeToolProperty>(), message.Text);
     }
 
     private static string DescribeShell(OpenCodeMessage message)

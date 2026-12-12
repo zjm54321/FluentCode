@@ -24,11 +24,12 @@ internal static partial class Program
         var view = new OpenCodeConversationView();
         var history = new[] { user, plan, leave, goal };
         view.ApplyMessages(history);
-        var rows = Constructed<OpenCodeTimelineChipView>().ToArray();
+        var rows = Constructed<OpenCodeTimelineChipView>().Where(row => row.AutomationId == "OpenCodeMachineNotice").ToArray();
         Check(rows.Length == 3 && rows.Select(row => row.Label).SequenceEqual(new[] { "计划模式提醒", "计划模式提醒", "目标续跑" }),
-            "machine.each-consecutive-message-is-its-own-compact-row");
-        Check(rows.All(row => ConversationViewTestProbe.IsAttachedTo(row.Element, view))
-            && !Constructed<OpenCodeToolGroupView>().Any(), "machine.reminders-are-not-merged-into-a-processing-group");
+            "machine.preserves-each-consecutive-message-presentation");
+        var combined = VisibleChips(view).Single();
+        Check(combined.Label == "系统更新与提醒（已合并 3 项）" && !Constructed<OpenCodeToolGroupView>().Any(),
+            "machine.standalone-reminders-merge-without-starting-a-processing-group");
         foreach (var (row, message) in rows.Zip(history.Skip(1)))
             Check(row.Content is { Target: "", Summary: "", Status: null, DetailMarkdown: false } content
                 && content.AccessibleName == content.Name && content.DetailTitle == content.Name
@@ -41,12 +42,12 @@ internal static partial class Program
 
         // Repeated accepted snapshots reuse the same rows. Prepending history adds rows without replacing the tail.
         Check(view.TryApplyRefreshedMessages(history.Select(message => message with { }).ToArray())
-            && Constructed<OpenCodeTimelineChipView>().Count() == 3 && rows.All(row => row.DisposeCount == 0),
+            && Constructed<OpenCodeTimelineChipView>().Count() == 4 && rows.All(row => row.DisposeCount == 0),
             "machine.unchanged-authoritative-history-reuses-rows");
         var older = MachineMessage("msg_machine_older_row", MachinePlanLeave);
         history = new[] { older }.Concat(history).ToArray();
         view.ApplyMessages(history);
-        Check(Constructed<OpenCodeTimelineChipView>().Count() == 4 && rows.All(row => row.DisposeCount == 0)
+        Check(Constructed<OpenCodeTimelineChipView>().Count() == 5 && rows.All(row => row.DisposeCount == 0)
             && !MachineRawTextShown(view), "machine.history-prepend-keeps-each-existing-reminder-and-detail");
 
         var reply = new OpenCodeMessage { Id = "msg_machine_stream", Type = "assistant", Time = new() { Created = 30 },
@@ -69,9 +70,10 @@ internal static partial class Program
         var reducer = new OpenCodeEventReducer("ses_plan");
         var received = new[] { current, currentLeave }.Select(OpenCodeInstructionNoticeProjection.SanitizeForClient).ToArray();
         view.ApplyMessages(reducer.MergeSnapshot(received, reducer.Version));
-        var currentRows = Constructed<OpenCodeTimelineChipView>().ToArray();
+        var currentRows = Constructed<OpenCodeTimelineChipView>().Where(row => row.AutomationId == "OpenCodeMachineNotice").ToArray();
         Check(currentRows.Length == 2 && currentRows.All(row => row.Label == "计划模式提醒")
             && currentRows.Zip(new[] { current, currentLeave }).All(pair => pair.First.DetailText == pair.Second.Text)
+            && VisibleChips(view).Single().Label == "计划模式提醒（已合并 2 项）"
             && !MachineRawTextShown(view), "machine.current-plan-renders-own-collapsed-row-after-rest-sanitization-and-event-merge");
         view.ClearMessages();
 
@@ -84,7 +86,8 @@ internal static partial class Program
             "machine.partial-plan-template-keeps-the-existing-plain-text-fallback");
         view.ApplyMessages(new[] { plan });
         var matched = Constructed<OpenCodeTimelineChipView>().Single();
-        Check(matched.Content.DetailText == plan.Text && !MachineRawTextShown(view),
+        Check(matched.AutomationId == "OpenCodeMachineNotice" && matched.Content.DetailText == plan.Text
+            && VisibleChips(view).Single() == matched && !MachineRawTextShown(view),
             "machine.complete-template-replaces-raw-text-with-a-row");
         var sameIdGoal = goal with { Id = plan.Id };
         view.ApplyMessages(new[] { sameIdGoal });

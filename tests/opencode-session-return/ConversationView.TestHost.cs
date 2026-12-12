@@ -310,6 +310,8 @@ namespace FluentCode.Pages.OpenCode
         internal int DisposeCount { get; private set; }
         internal void Update(OpenCodeStepRunSummary summary, bool expanded, bool headerVisible)
         {
+            // Native groups hide the items region while collapsed unless it is a direct row.
+            _items.Visibility = InlineLeaf || OpenLeaf is not null || expanded ? Visibility.Visible : Visibility.Collapsed;
             if (Summary == summary && IsExpanded == expanded && HeaderVisible == headerVisible) return;
             Summary = summary;
             IsExpanded = expanded;
@@ -373,6 +375,7 @@ namespace FluentCode.Pages.OpenCode
         internal string Label { get; private set; } = string.Empty;
         internal string? DetailText { get; private set; }
         internal OpenCodeTimelineRowContent Content { get; private set; } = new(string.Empty, string.Empty, string.Empty, null, string.Empty, string.Empty, Array.Empty<OpenCodeToolProperty>(), null);
+        internal string AutomationId => Microsoft.UI.Xaml.Automation.AutomationProperties.GetAutomationId(Element);
         internal Action? LinkInvoked { get; private set; }
         internal bool CompletionNotice { get; }
         internal bool Cancelled { get; private set; }
@@ -457,11 +460,16 @@ namespace FluentCode.Pages.OpenCode
     internal sealed class OpenCodeTurnChipView
     {
         internal FrameworkElement Element { get; } = new StackPanel();
+        internal string AutomationId { get; }
+        internal bool Folded { get; private set; }
         internal OpenCodeTurnChipView(OpenCodeMessage message)
         {
+            AutomationId = message.Type == OpenCodeMessageTypes.AgentSwitched ? "OpenCodeAgentSwitch" : "OpenCodeModelSwitch";
             ConversationViewTestProbe.Record("Construct", this, message, Element);
             Update(message);
         }
+        internal void SetFolded(bool folded) => Folded = folded;
+        internal static bool IsEffortOnly(OpenCodeMessage message) => false; // No selector/catalog behavior in this host.
         internal void Update(OpenCodeMessage message) { }
         internal void Dispose() { }
     }

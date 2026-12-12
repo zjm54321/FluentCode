@@ -61,10 +61,10 @@ internal static partial class Program
         Check(Source("OpenCodeToolDetailContent.cs").Contains("top.Children.Add(BuildToolImages(model, options));", StringComparison.Ordinal)
             && !images.Contains("thumbnail", StringComparison.Ordinal) && !images.Contains("openLarge", StringComparison.Ordinal),
             "popup.tool-images-render-only-inside-the-detail");
-        var compaction = conversation[conversation.IndexOf("private static Entry CreateCompactionEntry", StringComparison.Ordinal)..];
+        var compaction = conversation[conversation.IndexOf("private static NoticeVisual CreateCompactionVisual", StringComparison.Ordinal)..];
         compaction = compaction[..compaction.IndexOf("private static Entry CreateIdleEntry", StringComparison.Ordinal)];
         Check(!compaction.Contains("Expander", StringComparison.Ordinal)
-            && compaction.Contains("new OpenCodeTimelineChipView(\"OpenCodeCompactionSummary\"", StringComparison.Ordinal)
+            && compaction.Contains("CreateNoticeChip(\"OpenCodeCompactionSummary\"", StringComparison.Ordinal)
             && compaction.Contains("DetailMarkdown: true", StringComparison.Ordinal),
             "popup.compaction-summary-is-a-detail-row-not-an-expander");
         Console.WriteLine($"PASS popup row routing: {_assertions - before} source-contract assertions; no native UI.");
@@ -110,13 +110,13 @@ internal static partial class Program
         };
         view.ApplyMessages(new[] { compaction });
         var row = Constructed<OpenCodeTimelineChipView>().Single();
-        Check(row.Element.Visibility == Microsoft.UI.Xaml.Visibility.Collapsed && row.DetailText is null,
-            "popup.compaction-without-summary-has-no-detail-row");
+        Check(VisibleChips(view).Single() == row && row.Content.Name == "上下文压缩" && row.DetailText is null,
+            "popup.compaction-without-summary-shows-only-the-status-row");
         const string summary = "## Goal\n**Ship** the popup lane";
         view.ApplyMessages(new[] { compaction with { Status = OpenCodeCompactionStatuses.Completed, Summary = summary } });
         Check(ReferenceEquals(row, Constructed<OpenCodeTimelineChipView>().Single())
             && row.Element.Visibility == Microsoft.UI.Xaml.Visibility.Visible
-            && row.Content is { Name: "压缩摘要", DetailMarkdown: true } content && content.DetailText == summary
+            && row.Content is { Name: "已压缩上下文", DetailTitle: "压缩摘要", DetailMarkdown: true } content && content.DetailText == summary
             && content.Summary == "Goal",
             "popup.compaction-summary-opens-in-shared-detail");
         view.ClearMessages();

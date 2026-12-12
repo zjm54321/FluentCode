@@ -29,6 +29,12 @@ internal sealed class OpenCodeTurnChipView
     }
 
     internal FrameworkElement Element => _button;
+    internal void SetFolded(bool folded)
+    {
+        _button.Height = folded ? OpenCodeTimelineRowMetrics.Height(null) : 24;
+        _button.Margin = folded ? new Thickness(0) : new Thickness(0, 4, 0, 4);
+    }
+
     internal static Button CreateButton(string automationId)
     {
         var button = new Button

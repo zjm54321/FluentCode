@@ -62,7 +62,7 @@ internal sealed class OpenCodeTimelineChipView : IOpenCodeDetailContentSource
     /// <param name="glyph">Segoe Fluent Icons 字形。</param>
     /// <param name="labelAutomationId">名称文本的 AutomationId（可空）。</param>
     /// <param name="completionNotice">父会话完成通知：Fluent 完成 / 出错字形、强调色名称/终态、次要色任务，无工具状态列。</param>
-    /// <param name="trailingTimestamp">为独立工具目录更新行提供可单独点击的时间戳。</param>
+    /// <param name="trailingTimestamp">为独立通知行提供可单独点击的时间戳。</param>
     internal OpenCodeTimelineChipView(string automationId, string glyph, string? labelAutomationId = null, bool completionNotice = false,
         bool trailingTimestamp = false)
     {

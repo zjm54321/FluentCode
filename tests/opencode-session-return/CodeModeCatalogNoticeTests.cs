@@ -195,26 +195,24 @@ internal static partial class Program
         view.ApplyMessages(new[] { idle, first, middle, latestChanged });
         Check(VisibleChips(view).Single() == row && row.Content.Summary == "工具目录已更新"
             && row.Content.Properties.Last().Value == latestChanged.InstructionBody, "catalog.retained-row-updates-from-body-only-revision");
-        var file = FileInstruction();
-        var machine = MachineMessage("msg_catalog_separator_machine", MachineGoalText, goal: true);
         var user = new OpenCodeMessage { Id = "msg_catalog_separator_user", Type = "user", Text = "separator" };
         var assistant = Assistant("msg_catalog_separator_assistant", 5000, Text("part_catalog_separator", "separator"));
-        foreach (var separator in new[] { user, idle, file, machine, assistant })
+        foreach (var separator in new[] { user, idle, assistant })
         {
             view.ApplyMessages(new[] { first, separator, middle, latest });
             var catalogRows = VisibleChips(view).Where(chip => chip.Label.StartsWith("Code Mode", StringComparison.Ordinal)).ToArray();
             Check(catalogRows.Select(chip => chip.Label).SequenceEqual(new[]
             {
                 OpenCodeCodeModeCatalogNotice.Title, "Code Mode 工具目录已更新（已合并 2 次）",
-            }), "catalog.intervening-user-idle-instruction-machine-or-assistant-breaks-run");
+            }), "catalog.intervening-user-idle-or-assistant-breaks-run");
             Check(catalogRows[0].BoundTimestamp is { } old && catalogRows[0].TimestampText!.Text ==
                 OpenCodeTimestampFormatter.FormatDisplay(old, now, exact: false), "catalog.single-old-idle-row-shows-absolute-date-time");
         }
-        view.ApplyMessages(new[] { file with { Id = first.Id }, latest });
+        view.ApplyMessages(new[] { FileInstruction() with { Id = first.Id }, idle, latest });
         var instruction = Constructed<OpenCodeInstructionNoticeView>().Last();
         Check(row.DisposeCount == 1 && VisibleChips(view).Single().Label == OpenCodeCodeModeCatalogNotice.Title
             && !instruction.Folded && ConversationViewTestProbe.IsAttachedTo(instruction.Element, view)
-            && EntryKeys(view).SequenceEqual(new[] { first.Id, latest.Id }),
+            && EntryKeys(view).SequenceEqual(new[] { first.Id, idle.Id, latest.Id }),
             "catalog.same-id-transition-replaces-catalog-controller-with-the-original-standalone-file-chip");
         view.ClearMessages();
     }
