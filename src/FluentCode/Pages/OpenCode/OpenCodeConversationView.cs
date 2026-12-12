@@ -402,6 +402,12 @@ public sealed class OpenCodeConversationView : StackPanel
     /// <summary>True while the view keeps the newest row in sight (set by FollowToBottom, ended by the reader).</summary>
     internal bool IsFollowingBottom => _followingBottom;
 
+    private const double CompactRowEstimatedHeight = 30;
+    private const double IdleRowEstimatedHeight = 28;
+
+    internal bool HasProjectedMessages => _entries.Count > 0;
+    internal event Action? ViewportSettled;
+
     internal void PreserveReadingAnchor(ScrollView viewport, Func<bool> ownerCurrent)
     {
         ConnectViewport(viewport);
@@ -593,6 +599,7 @@ public sealed class OpenCodeConversationView : StackPanel
             }
         }
         if (changed || pendingRealization) QueueWindowUpdate();
+        else if (!deferredLayout && !IsRestoringViewport) ViewportSettled?.Invoke();
     }
 
     private bool MeasureRealizedRows()
@@ -3491,12 +3498,13 @@ public sealed class OpenCodeConversationView : StackPanel
             }
 
             var hasVisibleRun = false;
+            var hasExpandedRun = false;
             foreach (var run in state.Runs)
             {
                 if (!run.IsFollower || (!run.IsHostedPrefix && run.HasVisibleLeaves && run.Group.IsExpanded))
                 {
                     hasVisibleRun = true;
-                    break;
+                    if (run.Group.IsExpanded) hasExpandedRun = true;
                 }
             }
 
@@ -3506,7 +3514,9 @@ public sealed class OpenCodeConversationView : StackPanel
                 && OpenCodeSubagentPresentation.TryReadCompletionMetadata(state.Message?.Metadata, out var completion)
                 && _subagentInvocationKeys.Contains(completion.ChildSessionId));
             if (!visible) _window.Measure(entry.Key, 0);
-            else if (_window.Height(entry.Key) == 0) _window.Measure(entry.Key, _window.EstimatedHeight);
+            else if (!entry.Realized && !state.HasBoundary && !state.CompletionShown && !hasExpandedRun)
+                _window.Estimate(entry.Key, CompactRowEstimatedHeight);
+            else if (_window.Height(entry.Key) == 0) _window.Estimate(entry.Key, _window.EstimatedHeight);
             if (state.Element is { } element)
             {
                 element.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
@@ -3577,7 +3587,8 @@ public sealed class OpenCodeConversationView : StackPanel
     {
         entry.TimelineVisible = visible;
         if (!visible) _window.Measure(entry.Key, 0);
-        else if (_window.Height(entry.Key) == 0) _window.Measure(entry.Key, _window.EstimatedHeight);
+        else if (!entry.Realized) _window.Estimate(entry.Key, CompactRowEstimatedHeight);
+        else if (_window.Height(entry.Key) == 0) _window.Estimate(entry.Key, CompactRowEstimatedHeight);
         if (entry.Element is not StackPanel host) return;
 
         var standaloneTimestamp = standaloneChip?.Timestamp;
@@ -3762,7 +3773,8 @@ public sealed class OpenCodeConversationView : StackPanel
             var visible = dividers.TryGetValue(index, out var caption);
             entry.TimelineVisible = visible;
             if (!visible) _window.Measure(entry.Key, 0);
-            else if (_window.Height(entry.Key) == 0) _window.Measure(entry.Key, _window.EstimatedHeight);
+            else if (!entry.Realized) _window.Estimate(entry.Key, IdleRowEstimatedHeight);
+            else if (_window.Height(entry.Key) == 0) _window.Estimate(entry.Key, IdleRowEstimatedHeight);
             if (!entry.Realized) continue;
             entry.Element.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             entry.Timestamp?.SetActive(visible && !_inactive);

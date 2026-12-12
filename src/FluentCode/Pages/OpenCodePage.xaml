@@ -437,6 +437,21 @@
                                         AutomationProperties.AutomationId="OpenCodeLoadOlderMessagesProgress"
                                         AutomationProperties.Name="正在加载更早的消息" />
 
+                                    <Button
+                                        x:Name="LoadOlderMessagesButton"
+                                        Grid.Row="1"
+                                        Margin="0,6,0,0"
+                                        Padding="10,4,10,4"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Top"
+                                        FontSize="12"
+                                        Style="{StaticResource SubtleButtonStyle}"
+                                        Content="加载更早消息"
+                                        Visibility="Collapsed"
+                                        Click="LoadOlderMessagesButton_Click"
+                                        AutomationProperties.AutomationId="OpenCodeLoadOlderMessagesButton"
+                                        AutomationProperties.Name="加载更早消息" />
+
                                     <TextBlock
                                         x:Name="EmptyStateText"
                                         Grid.Row="1"

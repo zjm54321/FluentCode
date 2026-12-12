@@ -228,6 +228,27 @@ internal static class ConversationPerformanceTests
         Check(model.Select(0, 0, 0) == new OpenCodeConversationWindow.Range(keys.Count, keys.Count, 0, 0),
             "all-hidden exact boundary skips all zero-height rows");
         Check(model.Restore(new("absent", 3), 17) == 17, "missing anchor retains fallback");
+
+        // Kind-specific compact estimates prevent thousand-DIP overshoots when prepending collapsed pages.
+        var compact = new OpenCodeConversationWindow();
+        compact.SetKeys(new[] { "cur_0", "cur_1" });
+        compact.Measure("cur_0", 240);
+        compact.Measure("cur_1", 240);
+        var anchorBefore = compact.Capture(12);
+        var prepended = Enumerable.Range(0, 100).Select(i => "old_" + i).Concat(new[] { "cur_0", "cur_1" }).ToArray();
+        compact.SetKeys(prepended);
+        for (var i = 0; i < 70; i++) compact.Measure("old_" + i, 0);
+        for (var i = 70; i < 95; i++) compact.Estimate("old_" + i, 30);
+        for (var i = 95; i < 100; i++) compact.Estimate("old_" + i, 68);
+        var expectedBefore = 25 * 30.0 + 5 * 68.0;
+        Check(Math.Abs(compact.Restore(anchorBefore, -1) - (expectedBefore + 12)) < 1e-6,
+            "100-row collapsed prepend uses exact 0/30/compact prefix instead of flat prose mean");
+        var beforeMeasure = compact.Restore(anchorBefore, -1);
+        for (var i = 70; i < 95; i++) compact.Measure("old_" + i, 30);
+        Check(Math.Abs(compact.Restore(anchorBefore, -1) - beforeMeasure) < 1e-6,
+            "realizing 25 collapsed 30-DIP rows above the anchor produces zero scroll jump");
+        Check(!compact.Estimate("cur_0", 30) && compact.Height("cur_0") == 240,
+            "kind estimate never overwrites a real positive measurement");
     }
 
     internal static OpenCodeConversationWindow Window(OpenCodeConversationView view)

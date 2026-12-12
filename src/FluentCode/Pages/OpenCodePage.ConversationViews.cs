@@ -25,6 +25,7 @@ public sealed partial class OpenCodePage
         view.IdleViewportInvalidated += (_, _) => { if (Current()) QueueSessionControlCardRefresh(); };
         view.TurnOutlineChanged += (_, _) => { if (Current()) { _turnOutlineDirty = true; QueueTurnNavigatorUpdate(); } };
         view.HistoryViewportChanged += restoring => { if (Current()) OnMessageScrollViewChangedForHistory(restoring); };
+        view.ViewportSettled += () => { if (Current()) OnOlderMessagesViewportSettled(); };
         view.RollbackContext = () => Current() ? TranscriptRollbackContext() : null;
         view.RollbackRequested += (_, request) => { if (Current()) RequestTranscriptRollback(request.Undo, request.MessageId); };
         view.SubagentSessionRequested += (sender, e) => { if (Current() && _conversationEventsAttached) OnSubagentSessionRequested(sender, e); };

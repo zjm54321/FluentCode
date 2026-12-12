@@ -437,7 +437,12 @@ public sealed partial class OpenCodePage
         _messageHistoryGap = false;
         _olderMessagesLastObservedOffset = double.NaN;
         _revertBoundarySeekStopped = false;
+        OnOlderMessagesHistoryReset();
     }
+
+    partial void OnOlderMessagesHistoryReset();
+    partial void OnOlderMessagesLoadStarted();
+    partial void OnOlderMessagesLoadFailed();
 
     partial void OnEventMessageHistoryReset();
 
@@ -662,12 +667,24 @@ public sealed partial class OpenCodePage
             "历史可能不完整，可点击“刷新消息”重新开始。");
 
     /// <summary>
-    /// 自动加载阈值（F3）：会话时间线滚动到距顶部不超过该距离（DIP）时自动加载更早消息。
+    /// 自动加载基准阈值（F3）：会话时间线滚动到距顶部不超过该距离（DIP）时自动加载更早消息。
+    /// 真实视口已知时按 <see cref="OlderMessagesPrefetchThreshold"/> 提前约 1.1 屏触发，避免滚到顶撞停再补插。
     /// </summary>
     internal const double OlderMessagesAutoLoadThreshold = 200;
 
+    /// <summary>整页折叠后仍不足以自由上翻的可滚动高度上限（DIP）：低于该值时自动继续补页。</summary>
+    internal const double OlderMessagesAutoFillScrollableThreshold = 200;
+
+    /// <summary>单轮连续自动补屏页数上限，防止超长全折叠历史无限循环；到限后仍可上滚滚轮或点击顶部按钮继续。</summary>
+    internal const int OlderMessagesMaxAutoFillPages = 6;
+
     /// <summary>上一次观察到的时间线纵向偏移（判定“向上滚动进入阈值”；NaN = 尚未观察）。</summary>
     private double _olderMessagesLastObservedOffset = double.NaN;
+
+    internal static double OlderMessagesPrefetchThreshold(double viewportHeight)
+        => double.IsFinite(viewportHeight) && viewportHeight > 0
+            ? Math.Round(Math.Clamp(viewportHeight * 1.1, 600, 950))
+            : OlderMessagesAutoLoadThreshold;
 
     /// <summary>
     /// 刷新分页状态的呈现（F3：不再有“加载更早消息”按钮）：hasMore = 有可用 next 且会话/页面有效；
@@ -707,16 +724,24 @@ public sealed partial class OpenCodePage
         var offset = MessageScroll.VerticalOffset;
         var previous = _olderMessagesLastObservedOffset;
         _olderMessagesLastObservedOffset = offset;
-        if (!restoringViewport && CanAutoLoadOlderMessages() && ShouldAutoLoadOlderMessages(offset, previous, MessageScroll.ScrollableHeight))
+        var threshold = OlderMessagesPrefetchThreshold(MessageScroll.ViewportHeight);
+        if (!restoringViewport && CanAutoLoadOlderMessages() && ShouldAutoLoadOlderMessages(offset, previous, MessageScroll.ScrollableHeight, threshold))
         {
+            OnOlderMessagesUserTriggered();
             _ = LoadOlderMessagesAsync();
         }
     }
 
-    // Auto-fill genuinely short histories, but do not drain pages merely because a pending
-    // anchor correction still reports a near-top offset. Further full pages need upward input.
-    internal static bool ShouldFillOlderMessages(double extentHeight, double viewportHeight, double scrollableHeight)
-        => extentHeight > 0 && viewportHeight > 0 && scrollableHeight <= 0;
+    partial void OnOlderMessagesUserTriggered();
+
+    // Auto-fill genuinely short or collapsed histories (including an all-folded page whose laid-out
+    // extent is 0 once messages have been projected, or a collapsed page with tiny scrollable height),
+    // without draining pages merely because an anchor correction still reports a near-top offset.
+    internal static bool ShouldFillOlderMessages(double extentHeight, double viewportHeight, double scrollableHeight,
+        bool hasProjectedMessages = false)
+        => (extentHeight > 0 || hasProjectedMessages)
+            && viewportHeight > 0
+            && scrollableHeight <= OlderMessagesAutoFillScrollableThreshold;
 
     /// <summary>
     /// 续页：仅 cursor + limit（不带 order；type 与首屏一致为无过滤）。空 data / 缺失 next 正常结束
@@ -749,6 +774,7 @@ public sealed partial class OpenCodePage
         var ct = _sessionCts?.Token ?? CancellationToken.None;
 
         _isLoadingOlderMessages = true;
+        OnOlderMessagesLoadStarted();
         UpdateLoadOlderMessagesUi();
 
         try
@@ -785,6 +811,7 @@ public sealed partial class OpenCodePage
                     }
                     else
                     {
+                        OnOlderMessagesLoadFailed();
                         HandleApiException(ex, "加载更早消息");
                         if (ex.StatusCode == 404 && chainGeneration == _messageChainGeneration)
                         {
@@ -803,6 +830,7 @@ public sealed partial class OpenCodePage
             {
                 if (IsCurrentMessageHistoryRead(historyRead))
                 {
+                    OnOlderMessagesLoadFailed();
                     SetConnectionState(ConnectionState.Failed);
                     ShowMessage(InfoBarSeverity.Error, "无法连接 OpenCode 服务", "加载更早消息失败；可稍后重试。");
                 }
@@ -813,6 +841,7 @@ public sealed partial class OpenCodePage
             {
                 if (IsCurrentMessageHistoryRead(historyRead))
                 {
+                    OnOlderMessagesLoadFailed();
                     SetConnectionState(ConnectionState.Failed);
                     ShowMessage(InfoBarSeverity.Error, "加载更早消息超时", "客户端 30 秒内未完成请求；可稍后重试。");
                 }
@@ -823,6 +852,7 @@ public sealed partial class OpenCodePage
             {
                 if (IsCurrentMessageHistoryRead(historyRead))
                 {
+                    OnOlderMessagesLoadFailed();
                     ShowMessage(InfoBarSeverity.Error, "响应不符合契约", "消息续页响应不符合已核实的 V2 契约；已停止本次加载。");
                 }
 
@@ -916,6 +946,7 @@ public sealed partial class OpenCodePage
         {
             if (IsCurrentMessageHistoryRead(historyRead))
             {
+                OnOlderMessagesLoadFailed();
                 ShowMessage(InfoBarSeverity.Error, "加载更早消息失败", "发生未预期错误；请稍后重试。");
             }
         }

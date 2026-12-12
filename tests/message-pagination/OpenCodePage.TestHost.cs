@@ -69,6 +69,8 @@ namespace Microsoft.UI.Xaml.Controls
         }
         public double VerticalOffset { get; set; }
 
+        public double ViewportHeight { get; set; }
+
         public double ScrollableHeight { get; set; }
 
         public void UpdateLayout() { }

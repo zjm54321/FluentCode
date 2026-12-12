@@ -105,6 +105,26 @@ internal sealed class OpenCodeConversationWindow
 
     internal double Height(string key) => _heights.TryGetValue(key, out var height) ? height : _estimates.GetValueOrDefault(key, EstimatedHeight);
 
+    /// <summary>
+    /// Sets a kind-specific height estimate for an unrealized row without overwriting any real positive
+    /// measurement. A previous logical-zero sentinel is replaced when a hidden row becomes visible again.
+    /// </summary>
+    internal bool Estimate(string key, double height)
+    {
+        if (!double.IsFinite(height) || height <= 0) return false;
+        if (_heights.TryGetValue(key, out var measured) && measured > 0) return false;
+        var previous = Height(key);
+        if (measured == 0) _heights.Remove(key);
+        _estimates[key] = height;
+        var delta = height - previous;
+        if (delta != 0 && _indexes.TryGetValue(key, out var index))
+        {
+            for (var i = index + 1; i < _fenwick.Length; i += i & -i) _fenwick[i] += delta;
+            Extent = Prefix(_keys.Count);
+        }
+        return Math.Abs(delta) > 0.01;
+    }
+
     internal bool Measure(string key, double height)
     {
         if (!double.IsFinite(height) || height < 0) return false;

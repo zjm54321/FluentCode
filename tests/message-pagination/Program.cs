@@ -944,7 +944,16 @@ internal static partial class Program
         Check(OpenCodePage.OlderMessagesAutoLoadThreshold == 200, "threshold is ~200 DIP");
         Check(OpenCodePage.ShouldFillOlderMessages(200, 800, 0), "short laid-out history automatically fills the viewport");
         Check(!OpenCodePage.ShouldFillOlderMessages(0, 800, 0), "unlaid-out history cannot start a fill loop");
+        Check(OpenCodePage.ShouldFillOlderMessages(0, 800, 0, hasProjectedMessages: true),
+            "all-folded projected history with 0 extent continues backfilling older pages");
+        Check(OpenCodePage.ShouldFillOlderMessages(920, 800, 120, hasProjectedMessages: true),
+            "collapsed history with tiny scrollable height (<=200 DIP) continues backfilling older pages");
         Check(!OpenCodePage.ShouldFillOlderMessages(4000, 800, 3200), "scrollable history does not drain pages while anchor correction is pending");
+        Check(OpenCodePage.OlderMessagesPrefetchThreshold(0) == 200, "unknown viewport falls back to 200 DIP threshold");
+        Check(OpenCodePage.OlderMessagesPrefetchThreshold(800) == 880, "known viewport prefetches ~1.1 screens before top");
+        Check(OpenCodePage.OlderMessagesPrefetchThreshold(1400) == 950, "tall viewport prefetch threshold stays bounded");
+        Check(OpenCodePage.ShouldAutoLoadOlderMessages(750, 900, 4000, OpenCodePage.OlderMessagesPrefetchThreshold(800)),
+            "upward scroll triggers early prefetch before hitting top");
 
         var backend = new Backend();
         var response = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
