@@ -1,10 +1,12 @@
 using System;
 using System.Linq;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using FluentCode.Services.Notifications;
 using FluentCode.Services.OpenCode;
+using static FluentCode.Services.OpenCode.OpenCodeRuntimeLog;
 
 namespace FluentCode.Services.Background;
 
@@ -13,7 +15,7 @@ internal sealed class OpenCodeWorkMonitor : IOpenCodeGlobalEventSink, IDisposabl
 {
     internal static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(10);
     internal static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(5);
-    internal static readonly TimeSpan EvidenceLifetime = PollInterval + ReadTimeout;
+    internal static readonly TimeSpan HoldGracePeriod = TimeSpan.FromSeconds(60);
     internal static readonly TimeSpan EventCoalesce = TimeSpan.FromMilliseconds(250);
 
     private readonly object _sync = new();
@@ -29,7 +31,8 @@ internal sealed class OpenCodeWorkMonitor : IOpenCodeGlobalEventSink, IDisposabl
     private Task? _shutdown;
     private bool _enabled, _connected, _jobsUnsupported, _disposed;
     private long _revision;
-    private long? _evidenceStartedAt;
+    private long? _lastConfirmedWorkAt;
+    private SleepReleaseReason _expiryReason;
 
     internal OpenCodeWorkMonitor(OpenCodeClient client, ISystemSleepGuard guard, bool enabled, TimeProvider? clock = null)
     {
@@ -39,6 +42,7 @@ internal sealed class OpenCodeWorkMonitor : IOpenCodeGlobalEventSink, IDisposabl
         _clock = clock ?? TimeProvider.System;
         _poll = _clock.CreateTimer(_ => Wake(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _expiry = _clock.CreateTimer(_ => Expire(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        if (enabled) StartPollingLocked();
         _worker = Task.Run(RunAsync);
     }
 
@@ -48,7 +52,13 @@ internal sealed class OpenCodeWorkMonitor : IOpenCodeGlobalEventSink, IDisposabl
         {
             if (_disposed || _enabled == enabled) return;
             _enabled = enabled;
-            ResetLocked();
+            _revision++; // Pending reads from before a toggle cannot re-arm the guard.
+            if (enabled) StartPollingLocked();
+            else
+            {
+                _poll.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+                ReleaseLocked(SleepReleaseReason.Disabled);
+            }
         }
     }
 
@@ -58,7 +68,7 @@ internal sealed class OpenCodeWorkMonitor : IOpenCodeGlobalEventSink, IDisposabl
         {
             if (_disposed || _connected == connected) return;
             _connected = connected;
-            ResetLocked();
+            if (connected && _enabled) Wake();
         }
     }
 
@@ -66,20 +76,17 @@ internal sealed class OpenCodeWorkMonitor : IOpenCodeGlobalEventSink, IDisposabl
     {
         if (!ChangesWork(type)) return;
         lock (_sync)
-            if (!_disposed && _connected && _enabled) Wake();
+            if (!_disposed && _enabled) Wake();
     }
 
     internal static bool ChangesWork(string type) => type is
         "session.execution.started" or "session.execution.succeeded" or "session.execution.failed"
         or "session.execution.interrupted" or "session.idle" or "session.status" or "experimental.job.updated";
 
-    private void ResetLocked()
+    private void StartPollingLocked()
     {
-        _revision++; // A pending read from before disable/disconnect cannot re-arm after reconnect.
-        ReleaseLocked();
-        var cadence = _enabled && _connected ? PollInterval : Timeout.InfiniteTimeSpan;
-        _poll.Change(cadence, cadence);
-        if (_enabled && _connected) Wake();
+        _poll.Change(PollInterval, PollInterval);
+        Wake();
     }
 
     private void Wake() => _wake.Writer.TryWrite(0);
@@ -102,7 +109,7 @@ internal sealed class OpenCodeWorkMonitor : IOpenCodeGlobalEventSink, IDisposabl
                 bool jobsUnsupported;
                 lock (_sync)
                 {
-                    if (_disposed || !_enabled || !_connected) continue;
+                    if (_disposed || !_enabled) continue;
                     revision = _revision;
                     jobsUnsupported = _jobsUnsupported;
                     previous = started = _clock.GetTimestamp();
@@ -114,7 +121,7 @@ internal sealed class OpenCodeWorkMonitor : IOpenCodeGlobalEventSink, IDisposabl
         finally
         {
             lock (_sync)
-                if (!_disposed) ReleaseLocked();
+                if (!_disposed) ReleaseLocked(SleepReleaseReason.PollFailed);
         }
     }
 
@@ -122,52 +129,60 @@ internal sealed class OpenCodeWorkMonitor : IOpenCodeGlobalEventSink, IDisposabl
     {
         using var deadline = new CancellationTokenSource(ReadTimeout, _clock);
         using var read = CancellationTokenSource.CreateLinkedTokenSource(token, deadline.Token);
-        bool running = false, unsupported = false;
+        bool? running = null;
+        bool unsupported = false;
         try
         {
             var active = (await _client.GetActiveSessionsAsync(read.Token).ConfigureAwait(false)).Data!;
             if (active.Values.Any(state => state.Type != "running"))
                 throw new OpenCodeProtocolException("Active 响应含未知状态（GET api/session/active）。");
-            if (!jobsUnsupported)
+            if (active.Count != 0) running = true;
+            else if (jobsUnsupported) running = false;
+            else
             {
                 var jobs = await _client.HasRunningJobsAsync(read.Token).ConfigureAwait(false);
                 unsupported = jobs is null; // Capability belongs to the source, not to an SSE reconnect or toggle.
                 running = jobs == true;
             }
-            running |= active.Count != 0;
         }
-        catch (Exception error) when (error is OpenCodeException or OperationCanceledException)
-        { running = false; }
+        catch (Exception error) when (error is OpenCodeException or OperationCanceledException or HttpRequestException)
+        { /* Indeterminate; allow recent evidence to expire on its original schedule. */ }
 
         lock (_sync)
         {
             if (_disposed) return;
-            _jobsUnsupported |= unsupported;
             if (revision != _revision) return;
             var elapsed = _clock.GetElapsedTime(started);
-            if (!running || read.IsCancellationRequested || elapsed >= ReadTimeout)
+            if (read.IsCancellationRequested || elapsed >= ReadTimeout) running = null;
+            _jobsUnsupported |= unsupported && running is not null;
+            if (running == true)
             {
-                ReleaseLocked();
+                _lastConfirmedWorkAt = started;
+                _expiryReason = SleepReleaseReason.PollFailed; // No newer result, e.g. a stalled refresh.
+                _expiry.Change(HoldGracePeriod - elapsed, Timeout.InfiniteTimeSpan);
+                _guard.SetRequired(true);
+                _guard.ResetSystemIdleTimer();
                 return;
             }
-            _evidenceStartedAt = started;
-            _expiry.Change(EvidenceLifetime - elapsed, Timeout.InfiniteTimeSpan);
-            _guard.SetRequired(true);
+
+            _expiryReason = running == false ? SleepReleaseReason.Idle : SleepReleaseReason.PollFailed;
+            if (_lastConfirmedWorkAt is { } last && _clock.GetElapsedTime(last) >= HoldGracePeriod)
+                ReleaseLocked(_expiryReason);
         }
     }
 
     private void Expire()
     {
         lock (_sync)
-            if (!_disposed && _evidenceStartedAt is { } started && _clock.GetElapsedTime(started) >= EvidenceLifetime)
-                ReleaseLocked();
+            if (!_disposed && _lastConfirmedWorkAt is { } started && _clock.GetElapsedTime(started) >= HoldGracePeriod)
+                ReleaseLocked(_expiryReason);
     }
 
-    private void ReleaseLocked()
+    private void ReleaseLocked(SleepReleaseReason reason)
     {
-        _evidenceStartedAt = null;
+        _lastConfirmedWorkAt = null;
         _expiry.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-        _guard.SetRequired(false);
+        _guard.SetRequired(false, reason);
     }
 
     public void Dispose()
@@ -176,7 +191,8 @@ internal sealed class OpenCodeWorkMonitor : IOpenCodeGlobalEventSink, IDisposabl
         {
             if (_disposed) return;
             _disposed = true;
-            _guard.Dispose(); // Release synchronously, before waiting for network or timer callbacks.
+            ReleaseLocked(SleepReleaseReason.Disposed); // Release before waiting for network or timer callbacks.
+            _guard.Dispose();
             _poll.Dispose();
             _expiry.Dispose();
             _shutdown = DrainAsync(_lifetime.CancelAsync());

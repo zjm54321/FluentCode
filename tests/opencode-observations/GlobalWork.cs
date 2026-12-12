@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -8,55 +9,125 @@ using System.Threading.Channels;
 using System.Threading.Tasks;
 using FluentCode.Services.Background;
 using FluentCode.Services.Notifications;
+using FluentCode.Services.OpenCode;
+using static FluentCode.Services.OpenCode.OpenCodeRuntimeLog;
 
 static partial class Checks
 {
     private sealed class SleepObservation : ISystemSleepGuard
     {
-        private int _updates;
+        private int _resets;
         private volatile bool _required;
-        internal int Updates => Volatile.Read(ref _updates);
+        internal int Resets => Volatile.Read(ref _resets);
         internal bool Required => _required;
-        public void SetRequired(bool required) { _required = required; Interlocked.Increment(ref _updates); }
-        public void Dispose() => SetRequired(false);
+        internal SleepReleaseReason? ReleaseReason { get; private set; }
+        public void SetRequired(bool required, SleepReleaseReason reason = SleepReleaseReason.Idle)
+        {
+            if (!required && _required) ReleaseReason = reason;
+            _required = required;
+        }
+        public void ResetSystemIdleTimer() => Interlocked.Increment(ref _resets);
+        public void Dispose() => SetRequired(false, SleepReleaseReason.Disposed);
     }
 
-    private sealed class TestPowerRequest(List<string> calls, bool canSet) : ISystemPowerRequest
+    private sealed class TestPowerRequest(List<string> calls, int? setError, int? clearError) : ISystemPowerRequest
     {
-        public bool SetSystemRequired() { calls.Add("set"); return canSet; }
-        public void ClearSystemRequired() => calls.Add("clear");
+        public int? SetSystemRequired() { calls.Add("set"); return setError; }
+        public int? ClearSystemRequired() { calls.Add("clear"); return clearError; }
         public void Dispose() => calls.Add("close");
     }
 
-    private static Task SystemSleepGuard()
+    private static async Task SystemSleepGuard()
     {
         var calls = new List<string>();
+        var folder = Directory.CreateTempSubdirectory("fluentcode-sleep-");
+        var path = Path.Combine(folder.FullName, "runtime.log");
+        var log = new OpenCodeRuntimeLog();
+        log.Configure(() => path);
+        int creates = 0;
+        int? resetError = null;
         using var guard = new WindowsSystemSleepGuard(() =>
         {
             calls.Add("create");
-            return new TestPowerRequest(calls, calls.Count != 1);
-        });
-        guard.SetRequired(false);
-        guard.SetRequired(true); // Failed Set: close without Clear.
-        guard.SetRequired(true);
-        guard.SetRequired(true); // Multiple observations do not add a refcount.
-        guard.SetRequired(false);
-        guard.SetRequired(false);
-        guard.SetRequired(true);
-        guard.Dispose();
-        guard.Dispose();
-        guard.SetRequired(true);
-        Check(calls.SequenceEqual(new[] { "create", "set", "close", "create", "set", "clear", "close", "create", "set", "clear", "close" }),
-            "the native owner pairs each successful Set with one Clear and Close, including on disposal");
-        using var unarmed = WindowsSystemPowerRequest.Create();
-        Check(unarmed is not null, "Windows accepts the real Unicode REASON_CONTEXT and returns an owned handle");
-        return Task.CompletedTask;
+            return ++creates switch
+            {
+                1 or 2 => (null, 5),
+                3 or 4 => (new TestPowerRequest(calls, 6, null), null),
+                5 => (new TestPowerRequest(calls, null, 87), null),
+                _ => (new TestPowerRequest(calls, null, null), null),
+            };
+        }, () => resetError, log);
+        try
+        {
+            guard.SetRequired(false);
+            for (int attempt = 0; attempt < 6; attempt++) guard.SetRequired(true);
+            guard.ResetSystemIdleTimer();
+            resetError = 50;
+            guard.ResetSystemIdleTimer();
+            guard.ResetSystemIdleTimer();
+            guard.SetRequired(false, SleepReleaseReason.PollFailed);
+            guard.SetRequired(false);
+            guard.SetRequired(true);
+            guard.Dispose();
+            guard.Dispose();
+            guard.SetRequired(true);
+            Check(calls.SequenceEqual(new[] { "create", "create", "create", "set", "close", "create", "set", "close",
+                "create", "set", "clear", "close", "create", "set", "clear", "close" }),
+                "failed Set closes without Clear; each successful Set has one Clear and Close even on failed Clear");
+            await log.FlushAsync(TimeSpan.FromSeconds(5));
+            var entries = File.ReadAllLines(path).Select(line => line[(line.IndexOf(' ') + 1)..]);
+            Check(entries.SequenceEqual(new[]
+            {
+                "level=ERROR source=SleepGuard message=PowerCreateRequestFailed win32=5",
+                "level=ERROR source=SleepGuard message=PowerSetRequestFailed win32=6",
+                "level=INFO source=SleepGuard message=HoldAcquired",
+                "level=ERROR source=SleepGuard message=ResetIdleFailed win32=50",
+                "level=ERROR source=SleepGuard message=PowerClearRequestFailed win32=87",
+                "level=INFO source=SleepGuard message=HoldReleased reason=poll-failed",
+                "level=INFO source=SleepGuard message=HoldAcquired",
+                "level=INFO source=SleepGuard message=HoldReleased reason=disposed",
+            }), "native log contains only transitions and changing failures with fixed labels and numeric codes");
+
+            var (request, error) = WindowsSystemPowerRequest.Create();
+            using var unarmed = request;
+            Check(unarmed is not null && error is null, "Windows accepts the real Unicode REASON_CONTEXT without arming a request");
+            Check(WindowsSystemPowerRequest.ResetSystemIdleTimer() is null, "Windows accepts the one-shot system-only idle reset");
+        }
+        finally
+        {
+            await log.FlushAsync(TimeSpan.FromSeconds(5));
+            folder.Delete(recursive: true);
+        }
     }
 
     private static HttpResponseMessage ActiveWork(bool running, string type = "running") => Json(new
     {
         data = running ? new Dictionary<string, object> { ["ses_unopened_child"] = new { type } } : new()
     });
+
+    private static async Task GlobalWorkActivePriority()
+    {
+        foreach (bool jobsWouldTimeOut in new[] { false, true })
+        {
+            var clock = new ObservationClock();
+            var guard = new SleepObservation();
+            int jobReads = 0;
+            using var http = new HttpClient(new Handler(async (request, token) =>
+            {
+                if (request.RequestUri!.AbsolutePath == "/api/session/active") return ActiveWork(true);
+                Interlocked.Increment(ref jobReads);
+                if (jobsWouldTimeOut) await Task.Delay(Timeout.InfiniteTimeSpan, token);
+                throw new HttpRequestException("synthetic jobs failure");
+            }));
+            using var client = Client(http);
+            await using var work = new OpenCodeWorkMonitor(client, guard, enabled: true, clock);
+            await Eventually(() => guard.Resets == 1, "active HTTP session acquires before an SSE handshake");
+            Check(guard.Required && jobReads == 0, "active session holds without consulting failing or hanging jobs");
+            clock.Advance(OpenCodeWorkMonitor.PollInterval);
+            await Eventually(() => guard.Resets == 2, "polling refreshes active work without SSE");
+            Check(jobReads == 0, "active refresh also skips the jobs route");
+        }
+    }
 
     private static async Task GlobalWorkJobs()
     {
@@ -69,7 +140,7 @@ static partial class Checks
             if (path == "/api/session/active")
             {
                 Interlocked.Increment(ref activeReads);
-                return Task.FromResult(ActiveWork(oldServer));
+                return Task.FromResult(ActiveWork(false));
             }
             if (path != "/api/experimental/job?status=running") throw new Exception("unexpected global work route: " + path);
             Interlocked.Increment(ref jobReads);
@@ -82,24 +153,23 @@ static partial class Checks
         var guard = new SleepObservation();
         await using (var source = new OpenCodeWorkMonitor(client, guard, enabled: true, clock))
         {
+            await Eventually(() => jobReads == 1, "idle sessions trigger the jobs probe");
+            await Eventually(() => !clock.At(OpenCodeWorkMonitor.ReadTimeout), "404 poll settles");
+            Check(!guard.Required, "older server's idle sessions and unsupported jobs confirm idle");
             source.SetConnected(true);
-            await Eventually(() => guard.Required, "older server still holds for an unopened foreground drain");
-            Check(activeReads == 1 && jobReads == 1, "only the jobs route returning 404 falls back to active sessions");
-            source.SetConnected(false);
-            Check(!guard.Required, "disconnect releases immediately");
             clock.Advance(OpenCodeWorkMonitor.EventCoalesce);
-            source.SetConnected(true);
-            await Eventually(() => guard.Required, "reconnected old source reconciles");
-            Check(activeReads == 2 && jobReads == 1, "same-generation reconnection does not retry a missing jobs route");
+            await Eventually(() => activeReads == 2, "SSE connection triggers reconciliation");
+            clock.Advance(OpenCodeWorkMonitor.PollInterval);
+            await Eventually(() => activeReads == 3, "periodic read with cached capability");
+            Check(jobReads == 1, "the same source does not retry a missing jobs route");
         }
         Check(!guard.Required && clock.Empty, "retired source released its guard and timers before source replacement");
 
         oldServer = false;
         var replacementGuard = new SleepObservation();
         await using var replacement = new OpenCodeWorkMonitor(client, replacementGuard, enabled: true, clock);
-        replacement.SetConnected(true);
-        await Eventually(() => replacementGuard.Required, "new source probes jobs and holds on background work alone");
-        Check(activeReads == 3 && jobReads == 2, "replacement probes its own capability");
+        await Eventually(() => replacementGuard.Resets == 1, "new source probes jobs and holds on background work alone");
+        Check(activeReads == 4 && jobReads == 2 && replacementGuard.Required, "replacement probes its own capability");
         foreach (string kind in new[] { "shell", "subagent", "image", "video", "codemode", "future-kind" })
         {
             using var kindHttp = new HttpClient(new Handler((_, _) =>
@@ -139,10 +209,11 @@ static partial class Checks
         await using var notifications = new OpenCodeNotificationMonitor(new PushSink(), new("ep-global-work", client), timeProvider: clock)
         { GlobalEventSink = work };
         notifications.Start();
-        var sse = await streams.Reader.ReadAsync();
-        Check(!guard.Required && activeReads == 0, "HTTP alone cannot grant a request before SSE handshake");
+        var sse = await streams.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
+        await Eventually(() => guard.Resets == 1, "global baseline finds an unopened child with no tracked tabs before handshake");
         await sse.SendAsync(ObservationSse.Wire("server.connected", new { stream = "stream_test" }));
-        await Eventually(() => guard.Required, "global baseline finds an unopened child with no tracked tabs");
+        clock.Advance(OpenCodeWorkMonitor.EventCoalesce);
+        await Eventually(() => guard.Resets == 2, "SSE handshake accelerates polling");
 
         Volatile.Write(ref foreground, 0);
         Volatile.Write(ref background, 1);
@@ -151,137 +222,208 @@ static partial class Checks
         await sse.SendAsync(ObservationSse.Wire("session.idle", new { sessionID = "ses_unopened_child" })
             + string.Concat(Enumerable.Repeat(update, 45)));
         await Eventually(() => clock.At(OpenCodeWorkMonitor.EventCoalesce), "event burst scheduled for a coalesced read");
-        Check(activeReads == 1, "a burst does not issue unbounded concurrent reads");
-        var prior = guard.Updates;
+        Check(activeReads == 2, "a burst does not issue unbounded concurrent reads");
         clock.Advance(OpenCodeWorkMonitor.EventCoalesce);
-        await Eventually(() => guard.Updates > prior, "job event contains no top-level session ID but still refreshes");
-        Check(activeReads == 2 && guard.Required && subscriptions == 1, "background shell keeps the hold after parent idle; SSE is shared");
+        await Eventually(() => guard.Resets == 3, "job event contains no top-level session ID but still refreshes");
+        Check(activeReads == 3 && jobReads == 1 && guard.Required && subscriptions == 1,
+            "background shell keeps the hold after parent idle; SSE is shared");
 
         Volatile.Write(ref background, 0); // Deliberately miss the final push.
         await sse.SendAsync(ObservationSse.Wire("permission.asked", new { sessionID = "ses_other" })
             + ObservationSse.Wire("session.text.delta", new { sessionID = "ses_other" }));
-        Check(activeReads == 2 && guard.Required, "waiting/renderer events cannot establish or refresh active work");
-        clock.Advance(OpenCodeWorkMonitor.PollInterval - OpenCodeWorkMonitor.EventCoalesce);
-        await Eventually(() => !guard.Required, "periodic reconciliation clears without a terminal event");
-        Check(activeReads == 3 && jobReads == 3, "periodic reconciliation fetches both global routes");
+        Check(activeReads == 3 && guard.Required, "waiting/renderer events cannot establish or refresh active work");
+        clock.Advance(OpenCodeWorkMonitor.PollInterval - 2 * OpenCodeWorkMonitor.EventCoalesce);
+        await Eventually(() => jobReads == 2, "periodic reconciliation fetches both global routes without a terminal event");
+        await Eventually(() => !clock.At(OpenCodeWorkMonitor.ReadTimeout), "idle poll settles");
+        Check(activeReads == 4 && guard.Resets == 3 && guard.Required, "periodic idle uses cooldown without resetting the timer");
 
         Volatile.Write(ref foreground, 1);
         clock.Advance(OpenCodeWorkMonitor.EventCoalesce);
         await sse.SendAsync(ObservationSse.Wire("session.status", new { sessionID = "ses_other", status = new { type = "busy" } }));
-        await Eventually(() => guard.Required, "session status triggers immediate global reconciliation");
+        await Eventually(() => guard.Resets == 4, "session status triggers immediate global reconciliation");
         sse.End();
-        await Eventually(() => !guard.Required && sse.IsDisposed, "SSE EOF clears immediately even if HTTP still reports activity");
-        Check(activeReads == 4 && subscriptions == 1, "a disconnected SSE does not authorize new power requests");
+        await Eventually(() => !notifications.EventStreamConnected && sse.IsDisposed, "SSE disconnect processed");
+        Check(guard.Required, "SSE EOF does not clear an HTTP-confirmed hold");
+        clock.Advance(OpenCodeWorkMonitor.PollInterval - OpenCodeWorkMonitor.EventCoalesce);
+        await Eventually(() => guard.Resets == 5, "periodic HTTP polling continues across SSE EOF");
+        Check(activeReads == 6 && guard.Required && !notifications.EventStreamConnected, "disconnected HTTP refresh keeps the guard armed");
+    }
+
+    private static async Task GlobalWorkCooldown()
+    {
+        var clock = new ObservationClock();
+        var guard = new SleepObservation();
+        int running = 1, idleReads = 0;
+        using var http = new HttpClient(new Handler((request, _) =>
+        {
+            if (request.RequestUri!.AbsolutePath == "/api/session/active")
+                return Task.FromResult(ActiveWork(Volatile.Read(ref running) == 1));
+            Interlocked.Increment(ref idleReads);
+            return Task.FromResult(Json(new { data = new[] { new { status = "cancelled" }, new { status = "error" } } }));
+        }));
+        using var client = Client(http);
+        await using var work = new OpenCodeWorkMonitor(client, guard, enabled: true, clock);
+        await Eventually(() => guard.Resets == 1, "first active sample");
+        Volatile.Write(ref running, 0);
+        clock.Advance(OpenCodeWorkMonitor.PollInterval);
+        await Eventually(() => idleReads == 1, "confirmed idle inside the original window");
+        await Eventually(() => !clock.At(OpenCodeWorkMonitor.ReadTimeout), "original idle poll settles");
+        Check(guard.Required && guard.Resets == 1, "confirmed idle keeps the hold without resetting system idle");
+
+        var second = OpenCodeWorkMonitor.HoldGracePeriod - TimeSpan.FromSeconds(1);
+        Volatile.Write(ref running, 1);
+        clock.Advance(second - OpenCodeWorkMonitor.PollInterval);
+        await Eventually(() => guard.Resets == 2, "resumed work refreshes during cooldown");
+        clock.Advance(OpenCodeWorkMonitor.HoldGracePeriod - second);
+        Check(guard.Required, "original expiry cannot clear renewed hold");
+
+        Volatile.Write(ref running, 0);
+        clock.Advance(OpenCodeWorkMonitor.PollInterval - (OpenCodeWorkMonitor.HoldGracePeriod - second));
+        await Eventually(() => idleReads == 2, "confirmed idle after work resumes");
+        await Eventually(() => !clock.At(OpenCodeWorkMonitor.ReadTimeout), "last idle poll settles");
+        clock.Advance(OpenCodeWorkMonitor.HoldGracePeriod - OpenCodeWorkMonitor.PollInterval - TimeSpan.FromTicks(1));
+        Check(guard.Required, "still held one tick before cooldown expiry");
+        clock.Advance(TimeSpan.FromTicks(1));
+        Check(!guard.Required && guard.ReleaseReason == SleepReleaseReason.Idle && guard.Resets == 2,
+            "cooldown ends exactly 60 seconds after most recent work, with no idle reset");
+    }
+
+    private static async Task GlobalWorkFailures()
+    {
+        foreach (string failure in new[] { "jobs-http", "jobs-protocol", "active-protocol", "active-transport", "jobs-timeout" })
+        {
+            var clock = new ObservationClock();
+            var guard = new SleepObservation();
+            var failed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var late = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+            int running = 1, activeReads = 0;
+            using var http = new HttpClient(new Handler((request, _) =>
+            {
+                if (request.RequestUri!.AbsolutePath == "/api/session/active")
+                {
+                    Interlocked.Increment(ref activeReads);
+                    if (Volatile.Read(ref running) == 1) return Task.FromResult(ActiveWork(true));
+                    if (failure == "active-protocol")
+                    {
+                        failed.TrySetResult();
+                        return Task.FromResult(ActiveWork(true, "unknown"));
+                    }
+                    if (failure == "active-transport")
+                    {
+                        failed.TrySetResult();
+                        throw new HttpRequestException("synthetic transport failure");
+                    }
+                    return Task.FromResult(ActiveWork(false));
+                }
+                if (failure == "jobs-timeout" && Volatile.Read(ref activeReads) > 2)
+                    return Task.FromResult(Json(new { data = Array.Empty<object>() }));
+                failed.TrySetResult();
+                return failure switch
+                {
+                    "jobs-http" => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)),
+                    "jobs-protocol" => Task.FromResult(Json(new { data = new[] { new { status = "running" }, new { status = "unknown" } } })),
+                    // Ignore the read deadline until the expiry test has observed release.
+                    "jobs-timeout" => late.Task.WaitAsync(TimeSpan.FromSeconds(10)),
+                    _ => throw new InvalidOperationException("unexpected jobs request"),
+                };
+            }));
+            using var client = Client(http);
+            await using var work = new OpenCodeWorkMonitor(client, guard, enabled: true, clock);
+            await Eventually(() => guard.Resets == 1, "active sample before " + failure);
+            Volatile.Write(ref running, 0);
+            clock.Advance(OpenCodeWorkMonitor.PollInterval);
+            await failed.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            try
+            {
+                var elapsed = OpenCodeWorkMonitor.PollInterval;
+                if (failure == "jobs-timeout")
+                {
+                    clock.Advance(OpenCodeWorkMonitor.ReadTimeout);
+                    elapsed += OpenCodeWorkMonitor.ReadTimeout;
+                }
+                else await Eventually(() => !clock.At(OpenCodeWorkMonitor.ReadTimeout), "settled " + failure);
+                Check(guard.Required && guard.Resets == 1, "recent work holds without another reset on " + failure);
+                clock.Advance(OpenCodeWorkMonitor.HoldGracePeriod - elapsed - TimeSpan.FromTicks(1));
+                Check(guard.Required, "still held just before expiry after " + failure);
+                clock.Advance(TimeSpan.FromTicks(1));
+                Check(!guard.Required && guard.ReleaseReason == SleepReleaseReason.PollFailed && guard.Resets == 1,
+                    "60-second limit releases after " + failure);
+            }
+            finally
+            {
+                late.TrySetResult(Json(new { data = new[] { new { status = "running" } } }));
+            }
+            if (failure == "jobs-timeout")
+            {
+                await Eventually(() => activeReads >= 3, "timed-out poll completes before the next read");
+                await Eventually(() => !clock.At(OpenCodeWorkMonitor.ReadTimeout), "next idle read settles");
+                Check(!guard.Required && guard.Resets == 1, "late job success cannot re-arm or reset");
+            }
+        }
     }
 
     private static async Task GlobalWorkFences()
     {
         var clock = new ObservationClock();
         var guard = new SleepObservation();
-        var stalls = Channel.CreateUnbounded<TaskCompletionSource<HttpResponseMessage>>();
+        var stalled = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var blockedRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var shutdownRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        int snapshot = 0, activeReads = 0;
-        using var http = new HttpClient(new Handler((request, cancellation) =>
+        int mode = 0, activeReads = 0, idleReads = 0;
+        using var http = new HttpClient(new Handler(async (request, token) =>
         {
-            var mode = Volatile.Read(ref snapshot);
+            var snapshot = Volatile.Read(ref mode);
             if (request.RequestUri!.AbsolutePath == "/api/session/active")
             {
                 Interlocked.Increment(ref activeReads);
-                return Task.FromResult(ActiveWork(true, mode == 4 ? "unknown" : "running"));
+                return ActiveWork(snapshot == 0);
             }
-            if (mode == 3)
+            if (snapshot == 1)
             {
-                var response = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
-                stalls.Writer.TryWrite(response);
-                // Deliberately ignore the read deadline until the test finishes this response.
-                return response.Task;
+                blockedRead.SetResult();
+                return await stalled.Task.WaitAsync(token);
             }
-            if (mode == 6) return WaitForShutdownAsync(cancellation);
-            if (mode == 7) throw new HttpRequestException("synthetic transport failure");
-            return Task.FromResult(mode switch
+            if (snapshot == 3)
             {
-                1 => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable),
-                2 => Json(new { data = new[] { new { status = "running" }, new { status = "unrecognized" } } }),
-                5 => new HttpResponseMessage(HttpStatusCode.Forbidden),
-                _ => Json(new { data = new[] { new { status = "cancelled" }, new { status = "error" } } }),
-            });
+                shutdownRead.SetResult();
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            }
+            Interlocked.Increment(ref idleReads);
+            return Json(new { data = Array.Empty<object>() });
         }));
-        async Task<HttpResponseMessage> WaitForShutdownAsync(CancellationToken cancellation)
-        {
-            shutdownRead.SetResult();
-            await Task.Delay(Timeout.InfiniteTimeSpan, cancellation);
-            throw new InvalidOperationException("Read must be cancelled.");
-        }
-
         using var client = Client(http);
         await using var work = new OpenCodeWorkMonitor(client, guard, enabled: false, clock);
-        work.SetConnected(true);
         work.Observe("session.execution.started");
         Check(activeReads == 0 && clock.Empty && !guard.Required, "disabled does not poll or acquire");
         work.SetEnabled(true);
-        await Eventually(() => guard.Required, "enabling while connected reconciles without restarting");
-        async Task Notify(int mode, bool wanted)
-        {
-            var observed = guard.Updates;
-            Volatile.Write(ref snapshot, mode);
-            clock.Advance(OpenCodeWorkMonitor.EventCoalesce);
-            work.Observe("session.execution.started");
-            await Eventually(() => guard.Updates > observed, "reconciled mode " + mode);
-            Check(guard.Required == wanted, "snapshot mode " + mode + " grants only complete, known work");
-        }
-        foreach (int failure in new[] { 1, 2, 4, 5, 7 })
-        {
-            await Notify(failure, false);
-            await Notify(0, true);
-        }
-
+        await Eventually(() => guard.Resets == 1, "enabling without SSE immediately reconciles");
+        Volatile.Write(ref mode, 1);
+        clock.Advance(OpenCodeWorkMonitor.PollInterval);
+        await blockedRead.Task.WaitAsync(TimeSpan.FromSeconds(3));
         work.SetEnabled(false);
-        Check(!guard.Required && clock.Empty, "disabling clears immediately and stops periodic work");
+        Check(!guard.Required && guard.ReleaseReason == SleepReleaseReason.Disabled,
+            "disabling clears immediately during a read");
+        Volatile.Write(ref mode, 2);
         clock.Advance(OpenCodeWorkMonitor.EventCoalesce);
         work.SetEnabled(true);
-        await Eventually(() => guard.Required, "fresh snapshot reacquires after enabling");
-        Volatile.Write(ref snapshot, 3);
-        clock.Advance(OpenCodeWorkMonitor.PollInterval);
-        var stalled = await stalls.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
-        try
-        {
-            clock.Advance(OpenCodeWorkMonitor.ReadTimeout - TimeSpan.FromTicks(1));
-            Check(guard.Required, "recent observation remains usable during a bounded refresh");
-            clock.Advance(TimeSpan.FromTicks(1));
-            Check(!guard.Required, "independent staleness timer releases even while a response hangs");
-            var observed = guard.Updates;
-            stalled.SetResult(Json(new { data = new[] { new { status = "running" } } }));
-            await Eventually(() => guard.Updates > observed, "stale response drained");
-            Check(!guard.Required, "timed-out response cannot reacquire");
-        }
-        finally { stalled.TrySetResult(Json(new { data = Array.Empty<object>() })); }
+        stalled.SetResult(Json(new { data = new[] { new { status = "running" } } }));
+        await Eventually(() => idleReads == 1, "fresh enabled read after late success");
+        await Eventually(() => !clock.At(OpenCodeWorkMonitor.ReadTimeout), "new idle read settles");
+        Check(!guard.Required && guard.Resets == 1, "success from before disable cannot re-arm after enabling");
 
-        await Notify(0, true);
-        Volatile.Write(ref snapshot, 3);
+        work.SetEnabled(false);
+        Check(clock.Empty, "disabling stops periodic work");
+        Volatile.Write(ref mode, 0);
         clock.Advance(OpenCodeWorkMonitor.EventCoalesce);
-        work.Observe("session.execution.interrupted");
-        stalled = await stalls.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
-        try
-        {
-            work.SetConnected(false);
-            Check(!guard.Required, "obsolete snapshot cannot prolong a hold during disconnect");
-            work.SetConnected(true);
-            Volatile.Write(ref snapshot, 1);
-            clock.Advance(OpenCodeWorkMonitor.EventCoalesce);
-            var observed = guard.Updates;
-            stalled.SetResult(Json(new { data = new[] { new { status = "running" } } }));
-            await Eventually(() => guard.Updates > observed, "replacement SSE epoch reconciled");
-            Check(guard.Updates == observed + 1 && !guard.Required, "late prior-epoch success is discarded before the new read");
-        }
-        finally { stalled.TrySetResult(Json(new { data = Array.Empty<object>() })); }
-
-        await Notify(0, true);
-        Volatile.Write(ref snapshot, 6);
+        work.SetEnabled(true);
+        await Eventually(() => guard.Resets == 2, "fresh active snapshot reacquires");
+        Volatile.Write(ref mode, 3);
         clock.Advance(OpenCodeWorkMonitor.EventCoalesce);
         work.Observe("session.execution.succeeded");
         await shutdownRead.Task.WaitAsync(TimeSpan.FromSeconds(3));
         work.Dispose();
-        Check(!guard.Required, "shutdown releases synchronously while awaiting a read");
+        Check(!guard.Required && guard.ReleaseReason == SleepReleaseReason.Disposed,
+            "shutdown releases synchronously while awaiting a read");
         await work.DisposeAsync();
         Check(clock.Empty, "shutdown drains work and disposes timers");
     }

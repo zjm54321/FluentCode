@@ -70,7 +70,8 @@ public sealed partial class OpenCodeNotificationMonitor
             try
             {
                 // One app-lifetime subscription. Client counts every byte/heartbeat and cancels
-                // a stalled read after 45s; there is no Last-Event-ID replay or healthy polling.
+                // a stalled read after 45s. Notifications do not poll a healthy stream or replay Last-Event-ID;
+                // the sleep guard's independent HTTP reconciliation continues through disconnects.
                 await foreach (var item in _source.Client.SubscribeEventsAsync(connection.Token).ConfigureAwait(false))
                 {
                     if (item.Type == "server.connected")

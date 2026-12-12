@@ -93,7 +93,7 @@ FluentCode 严格遵循最小权限与隔离存储原则：
   |---|---|---|
   | `logs\crash.log` | 未处理异常的类型、HRESULT 和调用栈 | 只追加，不自动清理 |
   | `logs\session-open.log` | 打开会话的计时记录：每个事件一行，只有次数、字节数和毫秒数 | 最多 256 KiB；写满时丢弃较早的一半 |
-  | `logs\runtime.log` | 应用警告和错误，包括已处理的界面异常、HTTP/SSE、会话核对和 Desktop Bridge 故障；仅记录 UTC 时间、级别、固定事件名和可选的 HRESULT / HTTP 状态，不含提示词、凭据或服务器响应 | UTF-8，每个事件一行，后台写入；最多 256 KiB，写满时丢弃较早的一半 |
+  | `logs\runtime.log` | 应用警告、错误和防睡眠状态变更；仅记录 UTC 时间、级别、固定事件名及可选的 HRESULT、HTTP 状态、Win32 错误码或固定释放原因，不含提示词、凭据或服务器响应 | UTF-8，每个事件一行，后台写入；最多 256 KiB，写满时丢弃较早的一半 |
 
 - `logs\session-open.log`（`Services/OpenCode/OpenCodeSessionOpenLog.cs`，正式版也写）用来回答“打开一个会话到底慢在哪一步”。每行以 UTC 时间和 `v=<版本号>` 开头，后面是事件名和固定顺序的 `键=值`：
 
@@ -158,9 +158,9 @@ WinUI 3 应用具有严格的线程亲和性（Thread Affinity）：
 - 页面发起的每一个网络请求在启动时捕获当前的数据源引用与代际。
 - 当数据返回时，若当前页面的数据源已经更新或撤销，迟到的响应将被静默丢弃，绝不会写入新会话。
 
-**工作时防睡眠**：应用为当前 OpenCode 连接维护一个 `OpenCodeWorkMonitor`。它接收应用级 SSE 的工作事件，不依赖窗口、托盘或已跟踪的会话。每轮 HTTP 查询最多等 5 秒；从开始查询算起，工作状态最多只信 15 秒。独立计时器会在证据过期时解除防睡眠，即使网络请求还没返回。断线、关闭开关或撤销连接，会马上解除，旧响应不会重新开启。
+**工作时防睡眠**：应用为当前 OpenCode 连接维护一个 `OpenCodeWorkMonitor`，每 10 秒通过 HTTP 核对整个服务的工作状态，每轮查询限时 5 秒。不依赖窗口、托盘、已跟踪会话或 SSE 连通；SSE 重连和工作事件只加快核对。空闲、短暂读取失败或 SSE 断开不会立即释放请求；独立计时器在距最近一次确认工作（从该轮查询开始计时）满 60 秒时释放，即使请求仍未返回。关闭开关、撤销连接或退出则同步释放，旧响应不能重新开启。
 
-确认有工作时，`WindowsSystemSleepGuard` 用 `PowerCreateRequest` 和 `PowerSetRequest(SystemRequired)` 向 Windows 请求暂不自动睡眠，不阻止屏幕关闭。同一段连续工作只持有一个请求。空闲、状态不明、开关关闭、换连接或退出时，先清除请求，再关闭句柄。所有网络查询都在后台执行，不等 UI 线程。
+`WindowsSystemSleepGuard` 在持有期间只保留一个 `PowerRequestSystemRequired` 请求，每次确认工作时用 `SetThreadExecutionState(ES_SYSTEM_REQUIRED)` 一次性重置系统空闲计时，不影响屏幕关闭。释放时清除请求并关闭句柄。网络查询在后台执行；`runtime.log` 的 `SleepGuard` 记录保留请求的取得、释放及 Win32 错误，不逐轮记录。详见[后台模式](background-mode.md)。
 
 ### 5.2 状态仲裁与保护门（`OpenCodeInteractionGate`）
 在权限审批与动态交互表单提交时，应用通过进程内互斥的 `OpenCodeInteractionGate` 协调：

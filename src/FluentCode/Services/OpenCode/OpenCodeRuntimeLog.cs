@@ -7,11 +7,16 @@ using System.Threading.Tasks;
 
 namespace FluentCode.Services.OpenCode;
 
-/// <summary>A best-effort, bounded warning/error record. Only fixed event names and numeric metadata reach disk.</summary>
+/// <summary>A best-effort, bounded runtime record. Only fixed labels and numeric metadata reach disk.</summary>
 internal sealed class OpenCodeRuntimeLog
 {
-    internal enum Source { App, Ui, Http, Sse, Reconcile, Bridge }
-    internal enum Event { Diagnostic, HandledException, Status, Timeout, TransportFailed, InvalidResponse, Disconnected, RefreshFailed, HelloFailed }
+    internal enum Source { App, Ui, Http, Sse, Reconcile, Bridge, SleepGuard }
+    internal enum Event
+    {
+        Diagnostic, HandledException, Status, Timeout, TransportFailed, InvalidResponse, Disconnected, RefreshFailed, HelloFailed,
+        HoldAcquired, HoldReleased, PowerCreateRequestFailed, PowerSetRequestFailed, PowerClearRequestFailed, ResetIdleFailed,
+    }
+    internal enum SleepReleaseReason { Idle, PollFailed, Disabled, Disposed }
 
     internal const int MaxBytes = 256 * 1024;
     internal static OpenCodeRuntimeLog Shared { get; } = new();
@@ -27,16 +32,26 @@ internal sealed class OpenCodeRuntimeLog
     }
 
     // Deliberately no message/exception overload: exception strings and server payloads may contain prompts or secrets.
-    internal void Write(Source source, Event kind, bool error = false, int? hresult = null, int? status = null, string? diagnostic = null)
+    internal void Write(Source source, Event kind, bool error = false, int? hresult = null, int? status = null, string? diagnostic = null,
+        SleepReleaseReason? reason = null, int? win32 = null)
     {
         lock (_sync)
         {
             if (_resolve is null) return;
             var label = kind == Event.Diagnostic ? SafeDiagnostic(diagnostic) : kind.ToString();
-            var line = string.Create(CultureInfo.InvariantCulture,
-                $"{DateTimeOffset.UtcNow:O} level={(error ? "ERROR" : "WARN")} source={source} message={label}");
+            var level = error ? "ERROR" : kind is Event.HoldAcquired or Event.HoldReleased ? "INFO" : "WARN";
+            var line = string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.UtcNow:O} level={level} source={source} message={label}");
             if (hresult is { } hr) line += FormattableString.Invariant($" hresult=0x{hr:X8}");
             if (status is >= 100 and <= 599) line += FormattableString.Invariant($" status={status}");
+            if (reason is { } releaseReason) line += " reason=" + (releaseReason switch
+            {
+                SleepReleaseReason.Idle => "idle",
+                SleepReleaseReason.PollFailed => "poll-failed",
+                SleepReleaseReason.Disabled => "disabled",
+                SleepReleaseReason.Disposed => "disposed",
+                _ => "unknown",
+            });
+            if (win32 is { } code) line += FormattableString.Invariant($" win32={code}");
             if (_pending.Count == 4096) _pending.Dequeue();
             _pending.Enqueue(line);
             _writer ??= Task.Run(Drain);
