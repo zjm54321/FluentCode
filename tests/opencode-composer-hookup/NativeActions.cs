@@ -1079,7 +1079,7 @@ namespace Microsoft.UI.Xaml.Controls
     public enum ScrollingInteractionState { Idle }
     public sealed class ScrollViewer
     {
-        public double VerticalOffset, ScrollableHeight;
+        public double VerticalOffset, ViewportHeight, ScrollableHeight;
         public ScrollingInteractionState State => ScrollingInteractionState.Idle;
         public event Action<ScrollViewer, object>? StateChanged { add { } remove { } }
         public void UpdateLayout() { }

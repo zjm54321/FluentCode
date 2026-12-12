@@ -59,6 +59,7 @@ namespace Microsoft.UI.Xaml.Controls
         public ScrollingInteractionState State => ScrollingInteractionState.Idle;
         public event Action<ScrollView, object>? StateChanged { add { } remove { } }
         public double VerticalOffset { get; private set; }
+        public double ViewportHeight => 0;
         public double ScrollableHeight => 0;
         public void UpdateLayout() { }
         public void ChangeView(double? x, double? y, double? z, bool disableAnimation) { if (y is { } v) VerticalOffset = v; }
