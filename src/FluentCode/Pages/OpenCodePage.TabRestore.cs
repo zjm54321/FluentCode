@@ -41,7 +41,6 @@ public sealed partial class OpenCodePage
 
     partial void OnSavedTabsChanged()
     {
-        if (_isDraggingTab) return;
         StampTabIdentities();
         QueueTabSave();
     }
@@ -54,7 +53,7 @@ public sealed partial class OpenCodePage
 
     private void QueueTabSave()
     {
-        if (_isDraggingTab || _tabSaveQueued || _pageReleased || !_tabRestore.MayWrite) return;
+        if (_tabSaveQueued || _pageReleased || !_tabRestore.MayWrite) return;
         _tabSaveQueued = true;
         if (!DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, PublishTabsNow)) _tabSaveQueued = false;
     }
@@ -63,7 +62,7 @@ public sealed partial class OpenCodePage
     internal void PublishTabsNow()
     {
         _tabSaveQueued = false;
-        if (_isDraggingTab || _pageReleased) return;
+        if (_pageReleased) return;
         _tabRestore.Publish(identity => OpenCodeTabRestoreRules.Snapshot(DescribeTabStrip(), identity));
     }
 

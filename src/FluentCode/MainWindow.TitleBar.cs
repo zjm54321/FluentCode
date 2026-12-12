@@ -106,11 +106,11 @@ public sealed partial class MainWindow
     {
         if (_titleBarClosed) return;
         _dragRectsDirty = true;
-        if (_dragRectsQueued || _titleBarTabsPage?.IsDraggingTab == true) return;
+        if (_dragRectsQueued) return;
         _dragRectsQueued = DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
             _dragRectsQueued = false;
-            if (!_dragRectsDirty || _titleBarClosed || _titleBarTabsPage?.IsDraggingTab == true) return;
+            if (!_dragRectsDirty || _titleBarClosed) return;
             _dragRectsDirty = false;
             UpdateDragRectangles();
         });

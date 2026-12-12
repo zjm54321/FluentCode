@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 using FluentCode.Pages.OpenCode;
 using FluentCode.Services.OpenCode;
 
@@ -648,33 +649,55 @@ internal static class Program
 
         void TabDragContracts()
         {
-            var xaml = Read("Pages/OpenCodePage.xaml");
+            XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var strip = XDocument.Parse(Read("Pages/OpenCodePage.xaml")).Descendants()
+                .Single(element => element.Name.LocalName == "TabView" && (string?)element.Attribute(xaml + "Name") == "SessionTabs");
             var titleBar = Read("MainWindow.TitleBar.cs");
             var pinned = Read("Pages/OpenCode/OpenCodePinnedHomeTab.cs");
-            Check(xaml.Contains("CanDragTabs=\"True\"") && xaml.Contains("TabDragStarting=\"SessionTabs_TabDragStarting\"")
-                && xaml.Contains("TabDragCompleted=\"SessionTabs_TabDragCompleted\"")
-                && xaml.Contains("SizeChanged=\"SessionTabs_SizeChanged\""), "drag.native-lifecycle-wired");
+            Check((string?)strip.Attribute("CanReorderTabs") == "True"
+                && (string?)strip.Attribute("CanDragTabs") == "False"
+                && (string?)strip.Attribute("AllowDropTabs") == "True"
+                && strip.Attribute("TabDragStarting") is null && strip.Attribute("TabDragCompleted") is null,
+                "drag.native-in-strip-reorder-without-cross-window-drag");
+            Check((string?)strip.Attribute("TabItemsChanged") == "SessionTabs_TabItemsChanged"
+                && (string?)strip.Attribute("SizeChanged") == "SessionTabs_SizeChanged"
+                && tabs.Contains("if (!_suppressTabSelection || SessionTabs.TabItems.IndexOf(HomeTab) > 0)\n            QueueTabReorderCleanup();")
+                && pinned.Contains("case \"TabListView\" when part is ListViewBase list: ObserveTabList(list);")
+                && pinned.Contains("list.AddHandler(UIElement.DropEvent, _drop, handledEventsToo: true);")
+                && pinned.Contains("list.AddHandler(UIElement.DragLeaveEvent, _dragLeave, handledEventsToo: true);")
+                && !pinned.Contains("args.Handled =") && !pinned.Contains("args.AcceptedOperation ="),
+                "drag.native-move-drop-and-leave-observed-without-handling-input");
             Check(titleBar.Contains("if (args.DidSizeChange || args.DidPresenterChange)")
+                && titleBar.Contains("XamlRoot_Changed(XamlRoot sender, XamlRootChangedEventArgs args) => RefreshTitleBarGeometry();")
                 && !titleBar.Contains("DidPositionChange")
                 && !titleBar.Contains("LayoutUpdated"), "drag.position-and-unrelated-layout-never-measure");
-            Check(titleBar.Contains("if (_dragRectsQueued || _titleBarTabsPage?.IsDraggingTab == true) return;")
-                && titleBar.Contains("if (!_dragRectsDirty || _titleBarClosed || _titleBarTabsPage?.IsDraggingTab == true) return;")
+            Check(titleBar.Contains("if (_dragRectsQueued) return;")
+                && titleBar.Contains("if (!_dragRectsDirty || _titleBarClosed) return;")
                 && titleBar.Split("UpdateDragRectangles();", StringSplitOptions.None).Length == 2, "drag.geometry-only-via-single-dirty-queue");
-            var completed = tabs[tabs.IndexOf("private void SessionTabs_TabDragCompleted", StringComparison.Ordinal)
-                ..tabs.IndexOf("private void QueuePinnedHomeNormalization", StringComparison.Ordinal)];
-            Check(completed.Contains("DispatcherQueuePriority.Normal")
+            var queue = tabs[tabs.IndexOf("private bool QueueTabReorderCleanup", StringComparison.Ordinal)
+                ..tabs.IndexOf("private void FinishTabReorder", StringComparison.Ordinal)];
+            var completed = tabs[tabs.IndexOf("private void FinishTabReorder", StringComparison.Ordinal)
+                ..tabs.IndexOf("private void NormalizePinnedHome", StringComparison.Ordinal)];
+            var clearSelection = completed.IndexOf("_selectionBeforeTabMove = null;", StringComparison.Ordinal);
+            Check(new[] { tabs, restore, pinned, titleBar }.All(text => !text.Contains("isDraggingTab", StringComparison.OrdinalIgnoreCase))
+                && queue.Contains("_tabReorderCleanupQueued = DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Normal, FinishTabReorder);")
+                && completed.Contains("_tabReorderCleanupQueued = false;")
+                && clearSelection >= 0 && clearSelection < completed.IndexOf("if (!_pageActive) return;", StringComparison.Ordinal)
+                && tabs.Contains("!SessionTabs.TabItems.Contains(previous) && QueueTabReorderCleanup()"),
+                "drag.no-drag-latch-and-selection-deferral-only-when-cleanup-is-queued");
+            Check(completed.Contains("_pinnedHome?.EndDrag();")
                 && completed.Contains("NormalizePinnedHome(HomeTab);")
-                && completed.Contains("if (!ReferenceEquals(previousSelection, sender.SelectedItem)) ReconcileTabSelection(previousSelection);")
-                && completed.Split("OnSavedTabsChanged();", StringSplitOptions.None).Length == 2
-                && completed.Split("TitleBarTabGeometryChanged?.Invoke();", StringSplitOptions.None).Length == 2,
-                "drag.reconciles-dropped-selection-persists-and-invalidates-once");
-            Check(tabs.Contains("if (_isDraggingTab || _homeNormalizeApplying) return;")
-                && restore.Contains("if (_isDraggingTab || _pageReleased) return;")
-                && pinned.Contains("if (_dragging || _stripLine is null) return;")
+                && completed.Contains("!ReferenceEquals(move.Item, SessionTabs.SelectedItem)) ReconcileTabSelection(move.Item);")
+                && completed.Contains("OnSavedTabsChanged();") && completed.Contains("TitleBarTabGeometryChanged?.Invoke();"),
+                "drag.cleanup-normalizes-reconciles-persists-and-invalidates");
+            Check(pinned.Contains("placeholder.IsHitTestVisible = false;")
+                && tabs.Contains("SessionTabs.TabItems.Insert(0, home);")
+                && tabs.Contains("if (selected is not null && SessionTabs.TabItems.Contains(selected)) SessionTabs.SelectedItem = selected;")
+                && pinned.Contains("VisualStateManager.GoToState(_strip, \"NormalBottomBorderLine\", false)")
                 && pinned.Contains("Grid.SetColumnSpan(line, 1)")
                 && pinned.Contains("VisualStateManager.GoToState(tab, \"NotDragging\", false)")
-                && pinned.Contains("VisualStateManager.GoToState(tab, \"NoReorderHint\", false)")
-                && pinned.Contains("VisualStateManager.GoToState(tab, \"NoIndicator\", false)"), "drag.guards-transient-work-and-resets-stale-visuals");
+                && pinned.Contains("VisualStateManager.GoToState(tab, \"NoReorderHint\", false)"),
+                "drag.pinned-home-does-not-receive-pointer-input-and-cleanup-restores-states");
         }
     }
 }

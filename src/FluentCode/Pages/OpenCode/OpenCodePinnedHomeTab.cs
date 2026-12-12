@@ -53,8 +53,10 @@ internal sealed class OpenCodePinnedHomeTab
     private readonly TabViewItem _placeholder;
     private readonly TabView _pin;
     private readonly TabViewItem _home;
+    private readonly Action _queueReorderCleanup;
+    private readonly DragEventHandler _drop;
+    private readonly DragEventHandler _dragLeave;
     private bool _syncing;
-    private bool _dragging;
     private bool _partsFound;
     private int _findAttempts;
     private ContentPresenter? _pinPresenter;
@@ -67,15 +69,23 @@ internal sealed class OpenCodePinnedHomeTab
     private Border? _decreaseContainer;
     private Border? _increaseContainer;
     private ScrollViewer? _viewer;
-    private Control? _list;
+    private ListViewBase? _list;
     private Button? _addButton;
 
     /// <param name="strip">The session tab strip.</param>
     /// <param name="placeholder">The page's Home item, the first item of <paramref name="strip"/>.</param>
-    internal OpenCodePinnedHomeTab(TabView strip, TabViewItem placeholder)
+    /// <param name="queueReorderCleanup">Schedules cleanup after the native list's drop or leave has finished.</param>
+    internal OpenCodePinnedHomeTab(TabView strip, TabViewItem placeholder, Action queueReorderCleanup)
     {
         _strip = strip;
         _placeholder = placeholder;
+        _queueReorderCleanup = queueReorderCleanup;
+        _drop = (_, _) => _queueReorderCleanup();
+        _dragLeave = (sender, args) =>
+        {
+            // Ignore leaves from an individual tab while the drag is still inside the list.
+            if (ReferenceEquals(args.OriginalSource, sender)) _queueReorderCleanup();
+        };
 
         placeholder.IsClosable = false;
         placeholder.MinWidth = 0;
@@ -152,16 +162,12 @@ internal sealed class OpenCodePinnedHomeTab
     /// <summary>Applies everything again; safe to call at any time.</summary>
     internal void Refresh()
     {
-        if (_dragging) return;
         if (!_partsFound) FindParts(force: true);
         Sync();
     }
 
-    internal void BeginDrag() => _dragging = true;
-
-    internal void EndDrag(TabViewItem? dragged)
+    internal void EndDrag()
     {
-        _dragging = false;
         VisualStateManager.GoToState(_strip, "NormalBottomBorderLine", false);
         if (_stripLine is { } line && Grid.GetColumnSpan(line) > 1) Grid.SetColumnSpan(line, 1);
         ApplyStripLine();
@@ -171,16 +177,7 @@ internal sealed class OpenCodePinnedHomeTab
             VisualStateManager.GoToState(tab, "NotDragging", false);
             VisualStateManager.GoToState(tab, "NoReorderHint", false);
         }
-        ResetDragState(dragged);
-        ResetDragState(_home);
         Sync();
-    }
-
-    private static void ResetDragState(TabViewItem? tab)
-    {
-        if (tab is null) return;
-        VisualStateManager.GoToState(tab, tab.IsSelected ? "Selected" : "Normal", false);
-        VisualStateManager.GoToState(tab, "NoIndicator", false);
     }
 
     private void Part_Loaded(object sender, RoutedEventArgs e) => Refresh();
@@ -189,7 +186,7 @@ internal sealed class OpenCodePinnedHomeTab
 
     private void Pin_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_syncing || _dragging) return;
+        if (_syncing) return;
         // A click (or Enter / Space) on the visible Home: the selection the same click made when Home was an item of the strip.
         if (_pin.SelectedIndex == 0 && _pin.IsLoaded && !ReferenceEquals(_strip.SelectedItem, _placeholder)) _strip.SelectedItem = _placeholder;
         Sync(); // Whatever the page decided, the visible Home shows it.
@@ -199,7 +196,6 @@ internal sealed class OpenCodePinnedHomeTab
 
     private void Sync()
     {
-        if (_dragging) return;
         if (!_partsFound) FindParts(force: false);
         var first = _strip.TabItems.IndexOf(_placeholder);
         // Before the strip's first layout only the index is known.
@@ -233,7 +229,7 @@ internal sealed class OpenCodePinnedHomeTab
 
     private void CopySeparator()
     {
-        if (_dragging || _homeSeparator is null) return;
+        if (_homeSeparator is null) return;
         if (_viewer?.ComputedHorizontalScrollBarVisibility == Visibility.Visible)
         {
             _homeSeparator.Opacity = _pin.SelectedIndex == 0 ? 0 : 1;
@@ -252,7 +248,7 @@ internal sealed class OpenCodePinnedHomeTab
     /// </summary>
     private void ApplyStripLine()
     {
-        if (_dragging || _stripLine is null) return;
+        if (_stripLine is null) return;
         var spanning = Grid.GetColumnSpan(_stripLine) > 1;
         _stripLine.Opacity = spanning ? 1 : 0;
         _stripLine.Margin = spanning ? new Thickness(RowHead + HomeWidth, 0, 0, 0) : new Thickness(0);
@@ -321,7 +317,7 @@ internal sealed class OpenCodePinnedHomeTab
                 var item = _strip.TabItems[index];
                 if (ReferenceEquals(item, _placeholder)) continue;
                 // The strip may be scrolled far to the right; a tab outside the view cannot take the focus.
-                if (_list is ListViewBase list) { list.ScrollIntoView(item); list.UpdateLayout(); }
+                if (_list is { } list) { list.ScrollIntoView(item); list.UpdateLayout(); }
                 return _strip.ContainerFromIndex(index) is Control { Visibility: Visibility.Visible, IsEnabled: true } tab && FocusControl(tab, FocusState.Keyboard);
             }
         return FindAddButton() is { Visibility: Visibility.Visible, IsEnabled: true } add && FocusControl(add, FocusState.Keyboard);
@@ -378,7 +374,7 @@ internal sealed class OpenCodePinnedHomeTab
             {
                 case "LeftBottomBorderLine": lines.Add(part); break;
                 case "TabsItemsPresenter" when part is ItemsPresenter found: items = found; break;
-                case "TabListView" when part is Control list: _list = list; break;
+                case "TabListView" when part is ListViewBase list: ObserveTabList(list); break;
                 case "AddButton" when part is Button button && _addButton is null:
                     _addButton = button;
                     button.PreviewKeyDown += AddButton_PreviewKeyDown;
@@ -424,6 +420,20 @@ internal sealed class OpenCodePinnedHomeTab
         _partsFound = _pinPresenter is not null && _pinList is not null && _homeSeparator is not null && _placeholderSeparator is not null
             && _stripLine is not null && _viewerLine is not null && _headLine is not null && _decreaseContainer is not null
             && _increaseContainer is not null && _viewer is not null && _list is not null && _addButton is not null;
+    }
+
+    private void ObserveTabList(ListViewBase list)
+    {
+        if (ReferenceEquals(_list, list)) return;
+        if (_list is { } old)
+        {
+            old.RemoveHandler(UIElement.DropEvent, _drop);
+            old.RemoveHandler(UIElement.DragLeaveEvent, _dragLeave);
+        }
+        _list = list;
+        // Observe handled events too; the list owns the drop operation and all item movement.
+        list.AddHandler(UIElement.DropEvent, _drop, handledEventsToo: true);
+        list.AddHandler(UIElement.DragLeaveEvent, _dragLeave, handledEventsToo: true);
     }
 
     /// <summary>The named elements under <paramref name="root"/>; the pinned row is never entered from the strip.</summary>
