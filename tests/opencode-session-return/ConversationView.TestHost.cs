@@ -376,6 +376,15 @@ namespace FluentCode.Pages.OpenCode
         internal Action? LinkInvoked { get; private set; }
         internal bool CompletionNotice { get; }
         internal bool Cancelled { get; private set; }
+        internal OpenCodeTimestampView? Timestamp { get; }
+        internal TextBlock? TimestampText { get; }
+        internal DateTimeOffset? BoundTimestamp { get; private set; }
+        internal void BindTimestamp(DateTimeOffset? value)
+        {
+            BoundTimestamp = value;
+            Timestamp?.Bind(value, DateTimeOffset.UtcNow);
+        }
+        internal void CloseDetail() => ConversationViewTestProbe.Record("CloseDetail", this);
         internal void UpdateRow(OpenCodeTimelineRowContent content, Action? linkInvoked = null, bool cancelled = false)
         {
             Content = content;
@@ -386,10 +395,17 @@ namespace FluentCode.Pages.OpenCode
             ConversationViewTestProbe.Record("Update", this, content.Name, content.DetailText);
         }
         internal int DisposeCount { get; private set; }
-        internal OpenCodeTimelineChipView(string automationId, string glyph, string? labelAutomationId = null, bool completionNotice = false)
+        internal OpenCodeTimelineChipView(string automationId, string glyph, string? labelAutomationId = null, bool completionNotice = false,
+            bool trailingTimestamp = false)
         {
             _glyph = glyph;
             CompletionNotice = completionNotice;
+            if (trailingTimestamp)
+            {
+                TimestampText = new TextBlock();
+                ((StackPanel)Element).Children.Add(TimestampText);
+                Timestamp = new OpenCodeTimestampView(TimestampText);
+            }
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(Element, automationId);
             ConversationViewTestProbe.Record("Construct", this, Element);
         }
@@ -401,6 +417,7 @@ namespace FluentCode.Pages.OpenCode
         }
         internal void Dispose()
         {
+            Timestamp?.Dispose();
             DisposeCount++;
             ConversationViewTestProbe.Record("Dispose", this);
         }
@@ -453,6 +470,8 @@ namespace FluentCode.Pages.OpenCode
     internal sealed class OpenCodeInstructionNoticeView
     {
         internal FrameworkElement Element { get; } = new StackPanel();
+        internal bool Folded { get; private set; }
+        internal void SetFolded(bool folded) => Folded = folded;
         internal void OpenDetail() => ConversationViewTestProbe.Record("OpenLeaf", this);
         internal void HoverEnter() => ConversationViewTestProbe.Record("HoverLeaf", this);
         internal void HoverExit() => ConversationViewTestProbe.Record("ExitLeaf", this);

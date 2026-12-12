@@ -74,7 +74,7 @@ $production = @()
     'OpenCodeClient.Prompts.cs', 'OpenCodeClient.Attachments.cs', 'OpenCodeClient.Skills.cs',
     'OpenCodeDesktopBridge.cs', 'OpenCodeClient.PluginRpc.cs', 'OpenCodeModelFavoritesRpc.cs',
     'OpenCodeClient.SessionInfo.cs', 'OpenCodeClient.SessionControls.cs', 'OpenCodeDtos.SessionControls.cs', 'OpenCodeClient.ImageFiles.cs', 'OpenCodeImageFile.cs', 'OpenCodeAttachment.cs', 'OpenCodeDtos.Commands.cs', 'OpenCodeClientOptions.cs', 'OpenCodeSocketTransport.cs', 'OpenCodeAuthenticationMode.cs', 'OpenCodeConstants.cs',
-    'OpenCodeJson.cs', 'OpenCodeExceptions.cs', 'OpenCodeInstructionNotice.cs', 'OpenCodeInstructionSource.cs', 'OpenCodeClient.Projects.cs', 'OpenCodeDtos.Projects.cs', 'OpenCodeToolImageResolver.cs', 'OpenCodeUserAttachments.cs', 'OpenCodeManualBackgroundIndex.cs', 'OpenCodeMachineNotice.cs', 'OpenCodeShellCompletion.cs', 'OpenCodeNoticeDismissals.cs', 'OpenCodeSessionAncestry.cs',
+    'OpenCodeJson.cs', 'OpenCodeExceptions.cs', 'OpenCodeInstructionNotice.cs', 'OpenCodeInstructionSource.cs', 'OpenCodeCodeModeCatalogNotice.cs', 'OpenCodeClient.Projects.cs', 'OpenCodeDtos.Projects.cs', 'OpenCodeToolImageResolver.cs', 'OpenCodeUserAttachments.cs', 'OpenCodeManualBackgroundIndex.cs', 'OpenCodeMachineNotice.cs', 'OpenCodeShellCompletion.cs', 'OpenCodeNoticeDismissals.cs', 'OpenCodeSessionAncestry.cs',
     'OpenCodeDtos.Agents.cs', 'OpenCodeDtos.Common.cs', 'OpenCodeDtos.Forms.cs', 'OpenCodeDtos.Inbox.cs',
     'OpenCodeDtos.Location.cs', 'OpenCodeDtos.Messages.cs', 'OpenCodeDtos.Permissions.cs', 'OpenCodeDtos.Sessions.cs', 'OpenCodeTodoReplay.cs', 'OpenCodeCapabilityStatus.cs', 'OpenCodeDtos.Capabilities.cs', 'OpenCodeSessionOpenLog.cs', 'OpenCodeMessageWindowConnection.cs', 'OpenCodeSessionLink.cs', 'OpenCodeClient.Events.cs', 'OpenCodeEventReducer.cs') | ForEach-Object {
     $production += Join-Path "$repo/src/FluentCode/Services/OpenCode" $_
@@ -121,6 +121,7 @@ $tests += Join-Path $PSScriptRoot 'TurnEndProjectionTests.cs'
 $tests += Join-Path $PSScriptRoot 'ManualBackgroundNoticeTests.cs'
 $tests += Join-Path $PSScriptRoot 'MachineNoticeTests.cs'
 $tests += Join-Path $PSScriptRoot 'MachineNoticeRowTests.cs'
+$tests += Join-Path $PSScriptRoot 'CodeModeCatalogNoticeTests.cs'
 $tests += Join-Path $PSScriptRoot 'CardSelectionBubbleTests.cs'
 $assembly = Join-Path $output 'OpenCodeSessionReturnTests.dll'
 $arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $assembly + '"'))

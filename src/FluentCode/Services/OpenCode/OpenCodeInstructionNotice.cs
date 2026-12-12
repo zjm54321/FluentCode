@@ -25,6 +25,7 @@ public record OpenCodeInstructionNotice(
 /// </summary>
 public static class OpenCodeInstructionNoticeProjection
 {
+    internal const string CodeModeCatalogPrefix = "The Code Mode tool catalog has changed.";
     private const string NoticeKind = "instructions";
     private const int MaxSourceKeys = 32;
     private const int MaxKeyLength = 256;
@@ -65,8 +66,7 @@ public static class OpenCodeInstructionNoticeProjection
     }
 
     /// <summary>
-    /// 严格命中判定：Type 为 System（Ordinal），且 metadata 为对象且其中 notice 字符串
-    /// Ordinal 等于 "instructions"。不读取 Text 作为 fallback。
+    /// 仅识别 system 指令标记或有界正文以 Code Mode 工具目录更新标记开头的 system 消息。
     /// </summary>
     public static bool TryGetInstructionsNotice(OpenCodeMessage message, out OpenCodeInstructionNotice notice)
     {
@@ -82,32 +82,39 @@ public static class OpenCodeInstructionNoticeProjection
             return false;
         }
 
-        if (message.Metadata is not { } metadata || metadata.ValueKind != JsonValueKind.Object)
-        {
-            return false;
-        }
-
-        if (!metadata.TryGetProperty("notice", out var noticeElement)
-            || noticeElement.ValueKind != JsonValueKind.String
-            || !string.Equals(noticeElement.GetString(), NoticeKind, StringComparison.Ordinal))
-        {
-            return false;
-        }
+        var metadata = message.Metadata.GetValueOrDefault();
+        var marked = metadata.ValueKind == JsonValueKind.Object
+            && metadata.TryGetProperty("notice", out var noticeElement)
+            && noticeElement.ValueKind == JsonValueKind.String
+            && string.Equals(noticeElement.GetString(), NoticeKind, StringComparison.Ordinal);
+        var text = message.InstructionBody ?? message.Text;
+        var catalog = IsCodeModeCatalogBody(text);
+        if (!marked && !catalog) return false;
+        var body = OpenCodeInstructionSource.BoundedBody(text);
+        if (!marked && body is null) return false;
 
         var sourceKeys = ReadSourceKeys(metadata);
-        var summary = BuildSummary(sourceKeys, message.Description);
+        if (catalog && sourceKeys.IsEmpty && metadata.ValueKind == JsonValueKind.Object
+            && metadata.TryGetProperty("source", out var source) && source.ValueKind == JsonValueKind.String
+            && source.GetString() is "codemode" or "code-mode" or "core/codemode" or "core/code-mode")
+            sourceKeys = ImmutableArray.Create(source.GetString()!);
+        var summary = catalog && body is not null ? "Code Mode 工具目录更新" : BuildSummary(sourceKeys, message.Description);
         var created = ReadCreated(message.Time);
 
         notice = new OpenCodeInstructionNotice(message.Id, summary, sourceKeys, created)
         {
-            Body = OpenCodeInstructionSource.BoundedBody(message.InstructionBody ?? message.Text),
+            Body = body,
         };
         return true;
     }
 
+    internal static bool IsCodeModeCatalogBody(string? body)
+        => body?.StartsWith(CodeModeCatalogPrefix, StringComparison.Ordinal) == true;
+
     private static ImmutableArray<string> ReadSourceKeys(JsonElement metadata)
     {
-        if (!metadata.TryGetProperty("instructionSources", out var sources)
+        if (metadata.ValueKind != JsonValueKind.Object
+            || !metadata.TryGetProperty("instructionSources", out var sources)
             || sources.ValueKind != JsonValueKind.Array)
         {
             return ImmutableArray<string>.Empty;

@@ -25,6 +25,12 @@ internal sealed class OpenCodeInstructionNoticeView
     internal FrameworkElement Element => _button;
     internal void Dispose() => _viewer.Dispose();
 
+    internal void SetFolded(bool folded)
+    {
+        _button.Height = folded ? OpenCodeTimelineRowMetrics.Height(null) : 24;
+        _button.Margin = folded ? new Thickness(0) : new Thickness(0, 4, 0, 4);
+    }
+
     internal void Update(OpenCodeInstructionNotice notice)
     {
         _notice = notice;

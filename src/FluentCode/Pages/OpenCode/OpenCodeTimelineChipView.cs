@@ -30,6 +30,7 @@ internal sealed class OpenCodeTimelineChipView : IOpenCodeDetailContentSource
     private readonly TextBlock _label;
     private readonly TextBlock _targetText;
     private readonly TextBlock _summaryText;
+    private readonly TextBlock? _timestampText;
     private readonly string _glyph;
     private readonly bool _completionNotice;
     private OpenCodeTimelineRowContent _content = new(string.Empty, string.Empty, string.Empty, null, string.Empty, string.Empty, Array.Empty<OpenCodeToolProperty>(), null);
@@ -42,6 +43,7 @@ internal sealed class OpenCodeTimelineChipView : IOpenCodeDetailContentSource
     internal void HoverEnter() => OpenCodeToolDetailPopup.Shared.HoverEnter(Source);
     internal void HoverExit() => OpenCodeToolDetailPopup.Shared.HoverExit(Source);
     internal OpenCodeTimelineRowContent Content => _content;
+    internal OpenCodeTimestampView? Timestamp { get; }
     internal string Glyph => EffectiveGlyph;
     private IOpenCodeDetailContentSource Source => (_completionNotice || _content.AgentName is not null || OpenCodeStepRunPresentation.IsSubagentLabel(_content.Name)) && _linkInvoked is not null ? _childSource : this;
     /// <summary>Segoe Fluent “Completed” (circle check, same as other async-completion rows).</summary>
@@ -60,7 +62,9 @@ internal sealed class OpenCodeTimelineChipView : IOpenCodeDetailContentSource
     /// <param name="glyph">Segoe Fluent Icons 字形。</param>
     /// <param name="labelAutomationId">名称文本的 AutomationId（可空）。</param>
     /// <param name="completionNotice">父会话完成通知：Fluent 完成 / 出错字形、强调色名称/终态、次要色任务，无工具状态列。</param>
-    internal OpenCodeTimelineChipView(string automationId, string glyph, string? labelAutomationId = null, bool completionNotice = false)
+    /// <param name="trailingTimestamp">为独立工具目录更新行提供可单独点击的时间戳。</param>
+    internal OpenCodeTimelineChipView(string automationId, string glyph, string? labelAutomationId = null, bool completionNotice = false,
+        bool trailingTimestamp = false)
     {
         _glyph = glyph ?? "\uE946";
         _completionNotice = completionNotice;
@@ -102,7 +106,8 @@ internal sealed class OpenCodeTimelineChipView : IOpenCodeDetailContentSource
         Grid.SetColumn(_iconVisual, 0);
         Grid.SetColumn(_label, 1);
         Grid.SetColumn(_targetText, 2);
-        Grid.SetColumn(_summaryText, 3);
+        Grid.SetColumn(_summaryText, trailingTimestamp ? 2 : 3);
+        if (trailingTimestamp) _summaryText.TextTrimming = TextTrimming.CharacterEllipsis;
         content.Children.Add(_iconVisual);
         content.Children.Add(_label);
         content.Children.Add(_targetText);
@@ -155,6 +160,17 @@ internal sealed class OpenCodeTimelineChipView : IOpenCodeDetailContentSource
         Grid.SetColumn(_rowChrome, 1);
         _root.Children.Add(_selectionBar);
         _root.Children.Add(_rowChrome);
+        if (trailingTimestamp)
+        {
+            _timestampText = OpenCodeInteractionUi.StyledText(string.Empty, OpenCodeInteractionUi.CaptionSubtleStyleKey);
+            _timestampText.VerticalAlignment = VerticalAlignment.Center;
+            _timestampText.TextWrapping = TextWrapping.NoWrap;
+            _timestampText.Margin = new Thickness(0, 0, 8, 0);
+            _timestampText.Visibility = Visibility.Collapsed;
+            Grid.SetColumn(_timestampText, 2);
+            _root.Children.Add(_timestampText);
+            Timestamp = new OpenCodeTimestampView(_timestampText);
+        }
         if (!_completionNotice)
         {
             Grid.SetColumn(_status.Element, 3);
@@ -165,6 +181,16 @@ internal sealed class OpenCodeTimelineChipView : IOpenCodeDetailContentSource
     }
 
     internal FrameworkElement Element => _root;
+
+    internal void BindTimestamp(DateTimeOffset? timestamp)
+    {
+        if (_timestampText is null) return;
+        if (timestamp.HasValue) OpenCodeWorkingClockComposition.EnsureInitialized();
+        _timestampText.Visibility = timestamp.HasValue ? Visibility.Visible : Visibility.Collapsed;
+        Timestamp!.Bind(timestamp, DateTimeOffset.UtcNow);
+    }
+
+    internal void CloseDetail() => OpenCodeToolDetailPopup.Shared.CloseIf(this);
 
     /// <summary>当前名称。</summary>
     internal string Label => _label.Text;
@@ -371,6 +397,7 @@ internal sealed class OpenCodeTimelineChipView : IOpenCodeDetailContentSource
 
         _disposed = true;
         _status.Dispose();
+        Timestamp?.Dispose();
         _linkInvoked = null;
         OpenCodeToolDetailPopup.Shared.CloseIf(this);
         OpenCodeToolDetailPopup.Shared.CloseIf(_childSource);
