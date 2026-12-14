@@ -71,7 +71,15 @@ internal sealed class WindowsSystemSleepGuard(
             if (request.ClearSystemRequired() is { } code)
                 log.Write(Source.SleepGuard, Event.PowerClearRequestFailed, error: true, win32: code);
         }
-        finally { request.Dispose(); } // Close even if Windows reports a failed clear.
+        finally
+        {
+            try { request.Dispose(); } // Close even if Windows reports a failed clear.
+            finally
+            {
+                // Clearing the hold exposes the accumulated idle age; start a fresh system-only idle interval.
+                if (reason == SleepReleaseReason.Idle) ResetSystemIdleTimer();
+            }
+        }
         log.Write(Source.SleepGuard, Event.HoldReleased, reason: reason);
     }
 

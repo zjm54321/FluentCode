@@ -14,7 +14,7 @@ internal sealed class OpenCodeRuntimeLog
     internal enum Event
     {
         Diagnostic, HandledException, Status, Timeout, TransportFailed, InvalidResponse, Disconnected, RefreshFailed, HelloFailed,
-        HoldAcquired, HoldReleased, PowerCreateRequestFailed, PowerSetRequestFailed, PowerClearRequestFailed, ResetIdleFailed,
+        HoldAcquired, HoldReleased, PollFailed, PowerCreateRequestFailed, PowerSetRequestFailed, PowerClearRequestFailed, ResetIdleFailed,
     }
     internal enum SleepReleaseReason { Idle, PollFailed, Disabled, Disposed }
 
@@ -33,7 +33,7 @@ internal sealed class OpenCodeRuntimeLog
 
     // Deliberately no message/exception overload: exception strings and server payloads may contain prompts or secrets.
     internal void Write(Source source, Event kind, bool error = false, int? hresult = null, int? status = null, string? diagnostic = null,
-        SleepReleaseReason? reason = null, int? win32 = null)
+        SleepReleaseReason? reason = null, int? win32 = null, string? endpoint = null)
     {
         lock (_sync)
         {
@@ -43,6 +43,7 @@ internal sealed class OpenCodeRuntimeLog
             var line = string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.UtcNow:O} level={level} source={source} message={label}");
             if (hresult is { } hr) line += FormattableString.Invariant($" hresult=0x{hr:X8}");
             if (status is >= 100 and <= 599) line += FormattableString.Invariant($" status={status}");
+            if (source == Source.Http && kind == Event.Status) line += " endpoint=" + SafeEndpoint(endpoint);
             if (reason is { } releaseReason) line += " reason=" + (releaseReason switch
             {
                 SleepReleaseReason.Idle => "idle",
@@ -57,6 +58,24 @@ internal sealed class OpenCodeRuntimeLog
             _writer ??= Task.Run(Drain);
         }
     }
+
+    // Only exact static routes/templates survive. IDs, queries and even token-shaped unknown labels are discarded.
+    private static string SafeEndpoint(string? endpoint) => endpoint switch
+    {
+        "api/location" or "api/session" or "api/session/active" or "api/experimental/job"
+            or "api/experimental/persistent-pty" or "api/agent" or "api/command" or "api/skill"
+            or "api/model" or "api/model/default" or "api/config" or "api/mcp" or "api/plugin"
+            or "api/info" or "api/event" or "api/project" or "api/fs/list" or "api/fs/find" or "api/pair"
+            or "api/session/{sessionID}" or "api/session/{sessionID}/prompt" or "api/session/{sessionID}/interrupt"
+            or "api/session/{sessionID}/message" or "api/session/{sessionID}/inbox"
+            or "api/session/{sessionID}/permission" or "api/session/{sessionID}/form"
+            or "api/session/{sessionID}/agent" or "api/session/{sessionID}/view" or "api/session/{sessionID}/generate"
+            or "api/session/{sessionID}/command" or "api/session/{sessionID}/shell"
+            or "api/session/{sessionID}/permission/{requestID}" or "api/session/{sessionID}/permission/{requestID}/reply"
+            or "api/session/{sessionID}/form/{formID}" or "api/session/{sessionID}/form/{formID}/reply"
+            or "api/session/{sessionID}/inbox/{inboxID}" => endpoint!,
+        _ => "other",
+    };
 
     // App diagnostics are not a free-text field. Unknown codes are discarded in full, including apparently safe
     // tokens: a prompt or a credential need not contain punctuation or whitespace.

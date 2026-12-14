@@ -38,12 +38,18 @@ static partial class Checks
             ("incremental history and idle backoff resume on activity", IncrementalHistoryAndBackoff),
             ("TUI single SSE silent resync, event reduction and native terminal notifications", EventDrivenObservations),
             ("global sleep prioritizes active sessions over failing or hanging jobs", GlobalWorkActivePriority),
-            ("global sleep snapshots, job DTO/status contract and 404 capability", GlobalWorkJobs),
+            ("global sleep snapshots and job DTO/status contract", GlobalWorkJobs),
+            ("global sleep independent 404 backoffs re-probe on reconnect and five-minute expiry", GlobalWorkUnsupportedRetry),
+            ("global sleep only running retained tool PTYs hold with zero sessions and jobs", GlobalWorkToolPtys),
+            ("global sleep malformed PTY payloads stay indeterminate through hold grace", GlobalWorkToolPtyFailures),
+            ("global sleep persistent PTY SSE hints wake fresh global reconciliation", GlobalWorkToolPtySse),
+            ("global sleep poll failures log once per streak and re-arm after recovery", GlobalWorkPollFailureLog),
             ("global sleep coalesces SSE with zero tabs and polls through disconnects", GlobalWorkSse),
             ("global sleep cooldown expires after the last confirmed work and extends on resume", GlobalWorkCooldown),
             ("global sleep tolerates indeterminate reads, expires independently and rejects late success", GlobalWorkFailures),
             ("global sleep releases on disable and disposal and fences retired reads", GlobalWorkFences),
             ("native request lifetime, transition logging and unarmed Windows smoke", SystemSleepGuard),
+            ("native idle release resets only after clearing and closing the hold", SystemSleepGuardRelease),
             ("foreground selected session consumes toasts, retires shown, dispatch races", ForegroundNotifications),
             ("state transitions and source invalidation", State),
             ("pending, remote view and explicit receipt stay separate", PendingView),
@@ -57,7 +63,8 @@ static partial class Checks
             ("startup/reconnect never invent unread completions", RestartBaseline),
             ("exact idle receipt, busy veto, interrupted stop and durable restart", ViewReceiptLifecycle),
             ("actual App dispatch, gate, expiry and covered ACK paths", AppPaths),
-            ("persistent runtime warnings redact, roll and never wait for disk", RuntimeLog) })
+            ("persistent runtime warnings redact, roll and never wait for disk", RuntimeLog),
+            ("HTTP status warnings use fixed endpoint templates without request data", RuntimeLogHttpEndpoints) })
         {
             int before = assertions;
             await run().WaitAsync(TimeSpan.FromSeconds(30));

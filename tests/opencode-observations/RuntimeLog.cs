@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -43,6 +45,23 @@ static partial class Checks
             Check(initial[1].EndsWith("level=ERROR source=Ui message=HandledException hresult=0xFFFFFFFF")
                 && initial[3].EndsWith("message=opencode-configuration-failed"), "fixed labels and numeric metadata are preserved");
 
+            string[] knownEndpoints = ["api/session/active", "api/experimental/job", "api/experimental/persistent-pty",
+                "api/session/{sessionID}", "api/session/{sessionID}/permission/{requestID}/reply"];
+            foreach (var endpoint in knownEndpoints) log.Write(Source.Http, Event.Status, status: 400, endpoint: endpoint);
+            string?[] unsafeEndpoints = [null, "opaqueSecretWithNoSpaces", "api/session/ses_secret",
+                "api/session/active?sessionID=ses_secret", "api/experimental/persistent-pty?directory=SECRET-PATH",
+                "api/session/{sessionID}/prompt?command=SECRET-COMMAND", "api/SECRET-PATH",
+                "api/session/active\r\nlevel=ERROR secret=SECRET-42", "api/session/active\u2028SECRET-42"];
+            foreach (var endpoint in unsafeEndpoints) log.Write(Source.Http, Event.Status, status: 500, endpoint: endpoint);
+            await log.FlushAsync(TimeSpan.FromSeconds(5));
+            var endpointEntries = File.ReadAllLines(path).Skip(4).ToArray();
+            Check(endpointEntries.Length == knownEndpoints.Length + unsafeEndpoints.Length, "endpoint injection never adds log lines");
+            Check(endpointEntries.Take(knownEndpoints.Length).Select(line => line[(line.IndexOf("endpoint=") + 9)..]).SequenceEqual(knownEndpoints),
+                "exact fixed endpoint labels are preserved");
+            Check(endpointEntries.Skip(knownEndpoints.Length).All(line => line.EndsWith("endpoint=other"))
+                && endpointEntries.All(line => !line.Contains("SECRET") && !line.Contains("ses_secret") && !line.Contains("opaqueSecret")),
+                "free-form paths, IDs, queries, secrets and control characters are redacted to other");
+
             // Start just below the cap with complete multibyte lines, then force one rolling trim.
             const string retained = "recent line 中文\n";
             var repeats = (MaxBytes - 8000) / Encoding.UTF8.GetByteCount(retained);
@@ -53,13 +72,52 @@ static partial class Checks
             var bytes = File.ReadAllBytes(path);
             var rolled = new UTF8Encoding(false, true).GetString(bytes);
             Check(bytes.Length <= MaxBytes && bytes.Length >= MaxBytes / 2, "file remains within cap after trimming");
-            Check(rolled.StartsWith(retained) && !rolled.Contains("old first line") && rolled.EndsWith("hresult=0x000002BB status=503\n"),
+            Check(rolled.StartsWith(retained) && !rolled.Contains("old first line") && rolled.EndsWith("hresult=0x000002BB status=503 endpoint=other\n"),
                 "keeps whole UTF-8 lines, drops oldest half and preserves the newest record");
         }
         finally
         {
             release.Set();
             await log.FlushAsync(TimeSpan.FromSeconds(5));
+            folder.Delete(recursive: true);
+        }
+    }
+
+    private static async Task RuntimeLogHttpEndpoints()
+    {
+        var folder = Directory.CreateTempSubdirectory("fluentcode-http-log-");
+        var path = Path.Combine(folder.FullName, "runtime.log");
+        Shared.Configure(() => path);
+        try
+        {
+            using var http = new HttpClient(new Handler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest)
+                { Content = new StringContent("""{"command":"SECRET-COMMAND","env":"SECRET-ENV","sessionID":"ses_secret"}""") })));
+            using var client = Client(http);
+            foreach (var run in new Func<Task>[]
+            {
+                async () => { await client.GetActiveSessionsAsync(); },
+                async () => { await client.HasRunningJobsAsync(default); },
+                async () => { await client.HasRunningToolPtysAsync(default); },
+                async () => { await client.GetSessionInfoAsync("ses_secret"); },
+            })
+            {
+                bool rejected = false;
+                try { await run(); }
+                catch (OpenCodeApiException error) { rejected = error.StatusCode == 400; }
+                Check(rejected, "HTTP failure remains an API error while logging its safe endpoint");
+            }
+            await Shared.FlushAsync(TimeSpan.FromSeconds(5));
+            var entries = File.ReadAllLines(path);
+            Check(entries.Length == 4 && entries.Select(line => line[(line.IndexOf("endpoint=") + 9)..]).SequenceEqual(new[]
+                { "api/session/active", "api/experimental/job", "api/experimental/persistent-pty", "api/session/{sessionID}" }),
+                "SendAsync HTTP status warnings identify each fixed global/detail route");
+            Check(entries.All(line => line.Contains("source=Http message=Status status=400 endpoint=")
+                && !line.Contains("SECRET") && !line.Contains("ses_secret") && !line.Contains("?")), "HTTP warnings never log body, IDs or query");
+        }
+        finally
+        {
+            await Shared.FlushAsync(TimeSpan.FromSeconds(5));
+            Shared.Configure(() => null);
             folder.Delete(recursive: true);
         }
     }

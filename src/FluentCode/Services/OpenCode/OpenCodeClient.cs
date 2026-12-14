@@ -587,7 +587,7 @@ public sealed partial class OpenCodeClient : IDisposable
                 .ConfigureAwait(false);
             if ((int)response.StatusCode is >= 400 and not 404)
                 OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Http, OpenCodeRuntimeLog.Event.Status,
-                    error: (int)response.StatusCode >= 500, status: (int)response.StatusCode);
+                    error: (int)response.StatusCode >= 500, status: (int)response.StatusCode, endpoint: GetEndpointTemplate(relativePath));
             if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
                 ReportConnectionFailure(unreachable: false);
             return response;
