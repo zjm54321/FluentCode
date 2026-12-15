@@ -51,6 +51,7 @@ public sealed partial class OpenCodePage
 
     private void RefreshRightPanelMetadata()
     {
+        WindowContextChanged?.Invoke();
         if (_rightPanelMetadata is not { } view) return;
         var hasSession = _pageActive && SourceReady && !_homeActive && !_newSessionDraftActive && !_sessionMissing
             && SessionLayoutRoot.Visibility == Visibility.Visible && NewSessionHeader.Visibility != Visibility.Visible

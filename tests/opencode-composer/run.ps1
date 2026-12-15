@@ -32,6 +32,16 @@ $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerNative
 $sources += Get-Item "$repo/tests/opencode-composer/NativeGeometry.cs"
 $sources += Get-Item "$repo/tests/opencode-composer/DocumentModel.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeWorkingFamily.cs"
+$sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeAccessibilityText.cs"
+$sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeRightPanelPresentation.cs"
+$sources += Get-Item "$repo/tests/opencode-composer/AccessibilityTests.cs"
+# Exercise the real metadata render body without initializing visual styles or native WinUI.
+$panelSource = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCode/OpenCodeRightPanelView.cs")
+$panelRender = [regex]::Matches($panelSource, '(?ms)^    public void RenderSession\([^\r\n]*\)\r?\n    \{.*?^    \}')
+if ($panelRender.Count -ne 1) { throw 'Missing/ambiguous production right-panel RenderSession.' }
+$panelExtracted = Join-Path $output 'RightPanelAccessibility.Extracted.cs'
+"using System;using FluentCode.Services.OpenCode;using Microsoft.UI.Xaml;using Microsoft.UI.Xaml.Controls;using Microsoft.UI.Xaml.Automation;namespace FluentCode.Pages.OpenCode;internal sealed partial class OpenCodeRightPanelView {`n" + $panelRender[0].Value + "`n}" | Set-Content -Encoding UTF8 $panelExtracted
+$sources += Get-Item $panelExtracted
 foreach ($name in @('OpenCodeComposerCharTriggers.cs', 'OpenCodeAgentMentionScope.cs', 'OpenCodeComposerComposition.cs', 'OpenCodeComposerContracts.cs', 'OpenCodeComposerController.cs', 'OpenCodeComposerController.Continuation.cs', 'OpenCodeComposerController.Slots.cs', 'OpenCodeComposerController.Chips.cs', 'OpenCodeLinkChipParser.cs', 'OpenCodeSessionLinkHost.cs', 'OpenCodeFaviconCache.cs', 'OpenCodeComposerEditorSync.cs', 'OpenCodeComposerViewLifetime.cs', 'OpenCodeComposerAttachmentLoader.cs', 'OpenCodeComposerInputPolicy.cs', 'OpenCodeComposerSplash.cs', 'OpenCodeSessionControlCoordinator.cs')) {
     $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/$name"
 }

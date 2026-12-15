@@ -18,6 +18,12 @@ FluentCode 基于 WinUI 3 原生控件体系构建，窗口结构与 Windows 11 
 - **Windows 10 回退**：在不支持 Mica 的 Windows 10（21H2 及以上）上，背景回退为 `SolidBackgroundFillColorBaseAlt` 实色底，保证文本可读性。
 - **标签材质透出**：为了防止 WinUI 默认资源字典遮蔽底色，`OpenCodePage.xaml` 在元素级资源中将选中的标签头背景重写为 `LayerFillColorDefaultBrush`，使活动标签页与内容区透出 Mica 材质。
 
+### 1.3 会话无障碍（UI Automation）
+- 系统窗口标题用 `FluentCode — 会话 · 工作区`；工作区只取目录末段，无目录名或与会话重名时省略。首页、设置和空白标签不带工作区。
+- 会话区的标题、ID、工作目录、当前智能体和模型沿用各自稳定的 `AutomationId`，并以动态 `Name` 提供内容；工作目录的名称包含完整路径。
+- 对话中的用户和助手消息以带角色、简短单行摘要和状态的 UIA 分组呈现。行和收起/展开按钮的 `AutomationId` 按消息键区分；更新同一条消息不改变标识。
+- 发送或生成期间，现有发送/停止按钮的 `ItemStatus` 提供当前进度；收起的 `OpenCodeSendProgress` 也保留同步的名称和状态，不影响布局。
+
 ---
 
 ## 2. 动效与“减弱动态效果”策略

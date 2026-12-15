@@ -37,6 +37,7 @@ internal static partial class Program
         TranscriptMessageMenus();
         PendingImageBubbles();
         CardSelectionBubbles();
+        ConversationAccessibility();
         await ImageBindings();
         await ChildPreviewLifecycle();
         await CardReturnAndFailures();

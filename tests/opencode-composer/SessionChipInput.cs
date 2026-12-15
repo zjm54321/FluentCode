@@ -98,6 +98,7 @@ internal static partial class Program
     /// <summary>Every place that copies a session's id also copies its link, and names the link first.</summary>
     private static void SessionLinkCopies()
     {
+        RightPanelAccessibility();
         var repo = Environment.GetEnvironmentVariable("FC_SPLASH_REPO")!;
         string Src(string relative) => File.ReadAllText(Path.Combine(repo, "src/FluentCode", relative));
         Check(OpenCodeSessionLink.Write(SesA) == "opencode://session/" + SesA && OpenCodeSessionLink.Read(OpenCodeSessionLink.Write(SesA), out var back) == OpenCodeSessionLinkKind.Session

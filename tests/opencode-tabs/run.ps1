@@ -11,9 +11,11 @@ New-Item -ItemType Directory -Path $output | Out-Null
 $production = @(
     (Join-Path "$repo/src/FluentCode/Services/OpenCode" 'OpenCodeSavedTabs.cs'),
     (Join-Path "$repo/src/FluentCode/Pages/OpenCode" 'OpenCodeSessionCatalogDepth.cs'),
+    (Join-Path "$repo/src/FluentCode/Pages/OpenCode" 'OpenCodeAccessibilityText.cs'),
+    (Join-Path "$repo/src/FluentCode/Pages" 'OpenCodePage.Accessibility.cs'),
     (Join-Path "$repo/src/FluentCode" 'TitleBarDragRegionCalculator.cs')
 )
-$testSources = @((Join-Path $PSScriptRoot 'Program.cs'), (Join-Path $PSScriptRoot 'TitleBarDragRegionCalculatorTests.cs'))
+$testSources = @((Join-Path $PSScriptRoot 'Program.cs'), (Join-Path $PSScriptRoot 'TitleBarDragRegionCalculatorTests.cs'), (Join-Path $PSScriptRoot 'WindowAccessibilityTests.cs'))
 Write-Output "Evidence directory: $output"
 
 $assembly = Join-Path $output 'OpenCodeTabsTests.dll'

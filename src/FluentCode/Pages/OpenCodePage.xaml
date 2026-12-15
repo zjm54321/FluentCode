@@ -875,6 +875,8 @@
                                                                 IsActive="False"
                                                                 Visibility="Collapsed"
                                                                 VerticalAlignment="Center"
+                                                                AutomationProperties.Name="正在发送或生成回复"
+                                                                AutomationProperties.ItemStatus="空闲"
                                                                 AutomationProperties.AutomationId="OpenCodeSendProgress" />
                                                             <Button
                                                                 x:Name="ComposerQueueButton"

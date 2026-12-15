@@ -3995,6 +3995,11 @@ public sealed partial class OpenCodePage : Page
         SendStopButton.IsEnabled = (buttons.CanSend || buttons.CanStop) && NativeSendStopDisplayAllowed()
             && !ComposerCoveredByOverlay;
         SendProgress.IsActive = buttons.ShowProgress;
+        var progressStatus = OpenCodeAccessibilityText.SendProgressStatus(_isSending, isWorking, buttons.ShowProgress);
+        AutomationProperties.SetName(SendProgress, progressStatus);
+        AutomationProperties.SetItemStatus(SendProgress, progressStatus);
+        // The legacy ring is collapsed; expose active progress on the existing visible button too.
+        AutomationProperties.SetItemStatus(SendStopButton, _isSending || isWorking || buttons.ShowProgress ? progressStatus : string.Empty);
         SetSendStopMode(OpenCodeComposerSendPresentation.Map(buttons), snapshot.HasDraft);
         UpdateComposerSecondaryActions(isWorking, buttons.CanSend && SendStopButton.IsEnabled, snapshot);
     }

@@ -8,7 +8,7 @@ namespace FluentCode.Pages.OpenCode;
 /// result metadata/body remain hover-only. The original non-completion content retains its identity.</summary>
 internal sealed class OpenCodeSubagentCompletionView : IDisposable
 {
-    private readonly Grid _root = new();
+    private readonly Grid _root = new OpenCodeMessageAutomationGroup();
     private readonly FrameworkElement _content;
     private readonly OpenCodeTimelineChipView _chip = new("OpenCodeSubagentCompletion", OpenCodeStepRunPresentation.SubagentGlyph);
     private Action<string>? _onChildSessionRequested;

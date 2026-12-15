@@ -864,6 +864,7 @@ public sealed class OpenCodeConversationView : StackPanel
         row.Presenter.SessionLinks = SessionLinks;
         // A card click that is still pending is painted like a delivered one: its sentence and the 卡片选择 line.
         var selection = NativeUiCardSelectionText.Read(rawText);
+        row.Bubble?.SetAccessibilityContext("pending:" + item.Id, selection?.Sentence ?? rawText);
         row.Presenter.Render(selection?.Sentence ?? rawText, OpenCodeRichTextStyle.Body);
         row.Bubble?.SetCardSelection(selection);
         row.Attachments.Update(files, !string.IsNullOrEmpty(rawText));
@@ -2601,6 +2602,7 @@ public sealed class OpenCodeConversationView : StackPanel
         attachments.Update(message);
         // 默认最多两行，更长时用 chevron 展开 / 收起（H14）；呈现器实例与 key 跨更新保持。
         var bubble = new OpenCodeUserBubbleView(presenter.Element, delivered: true, attachments: attachments.Element);
+        bubble.SetAccessibilityContext(key, selection?.Sentence ?? message.Text);
         bubble.SetCardSelection(selection);
         if (_rowExpansion.TryGetValue(key, out var expanded)) bubble.SetExpanded(expanded);
         bubble.Element.Margin = new Thickness(0, 6, 0, 6);
@@ -2620,6 +2622,7 @@ public sealed class OpenCodeConversationView : StackPanel
             {
                 text = m.Text;
                 var updated = NativeUiCardSelectionText.Read(m.Text);
+                bubble.SetAccessibilityContext(key, updated?.Sentence ?? m.Text);
                 presenter.AttachmentCounts = UserAttachmentCounts(m);
                 presenter.Render(updated?.Sentence ?? m.Text, OpenCodeRichTextStyle.Body);
                 bubble.SetCardSelection(updated);
@@ -2666,6 +2669,7 @@ public sealed class OpenCodeConversationView : StackPanel
         var partEntries = new List<PartEntry>();
         var groups = new Dictionary<string, OpenCodeToolGroupView>(StringComparer.Ordinal);
         var state = new AssistantState { Element = subagentCompletion.Element };
+        AutomationProperties.SetAutomationId(state.Element, OpenCodeAccessibilityText.MessageAutomationId("OpenCodeAssistantMessage", key));
         OpenCodeToolGroupView? completionGroup = null;
         StepRun? completionRun = null;
 
@@ -2749,6 +2753,15 @@ public sealed class OpenCodeConversationView : StackPanel
     {
         ApplySubagentMarker(subagentMarker, message);
         state.Message = message;
+        if (state.Element is { } row)
+        {
+            var accessibilityStatus = OpenCodeAccessibilityText.AssistantStatus(message.Time?.Completed is not null,
+                message.Error is not null && !_recoveredErrorMessages.Contains(message),
+                message.Retry is not null && !_recoveredRetryMessages.Contains(message), message.Time?.Streamed is not null);
+            var accessibilityText = message.Content?.FirstOrDefault(part => part.Type == OpenCodePartTypes.Text && part.Text is { Length: > 0 })?.Text;
+            AutomationProperties.SetName(row, OpenCodeAccessibilityText.MessageName(true, accessibilityText ?? accessibilityStatus));
+            AutomationProperties.SetItemStatus(row, accessibilityStatus);
+        }
 
         var parts = message.Content ?? new List<OpenCodeContentPart>();
         var newEntries = new List<PartEntry>(parts.Count);

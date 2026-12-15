@@ -28,6 +28,8 @@ $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerContro
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerDocument.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerCharTriggers.cs"
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeAgentMentionScope.cs"
+$sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeAccessibilityText.cs"
+$sources += Get-Item (Join-Path $PSScriptRoot 'AccessibilityTests.cs')
 foreach ($name in @('OpenCodeComposerContracts.cs', 'OpenCodeComposerController.cs', 'OpenCodeComposerController.Continuation.cs', 'OpenCodeComposerController.Slots.cs', 'OpenCodeComposerController.Chips.cs', 'OpenCodeLinkChipParser.cs', 'OpenCodeComposerInputEvidence.cs', 'OpenCodeComposerContinuationModels.cs', 'OpenCodeComposerAttachmentLoader.cs', 'OpenCodeComposerInputPolicy.cs', 'OpenCodeComposerFilePicker.cs', 'OpenCodeComposerEditorSync.cs', 'OpenCodeComposerViewLifetime.cs', 'OpenCodeComposerCommandMenu.cs', 'OpenCodeComposerNativeDialogModels.cs', 'OpenCodeSessionControlCoordinator.cs', 'OpenCodeMessageRollbackPolicy.cs', 'OpenCodeRollbackCopy.Notices.cs', 'OpenCodeRollbackConfirmationModels.cs')) {
     $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/$name"
 }
@@ -156,6 +158,7 @@ using FluentCode.Services.OpenCode;
 using FluentCode.Services.OpenCode.Browser;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;

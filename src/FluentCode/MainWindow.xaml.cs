@@ -197,6 +197,7 @@ public sealed partial class MainWindow : Window
             case Pages.OpenCodePage openCodePage:
                 _cachedOpenCodePage = openCodePage;
                 openCodePage.SessionTitleChanged += SetSessionWindowTitle;
+                openCodePage.WindowContextChanged += RefreshSessionWindowTitle;
                 SetSessionWindowTitle(openCodePage.CurrentSessionTitle);
                 openCodePage.SettingsRequested += Page_SettingsRequested;
                 openCodePage.SessionTracked += OpenCodePage_SessionTracked;
@@ -227,6 +228,7 @@ public sealed partial class MainWindow : Window
         {
             case Pages.OpenCodePage openCodePage:
                 openCodePage.SessionTitleChanged -= SetSessionWindowTitle;
+                openCodePage.WindowContextChanged -= RefreshSessionWindowTitle;
                 openCodePage.SettingsRequested -= Page_SettingsRequested;
                 openCodePage.SessionTracked -= OpenCodePage_SessionTracked;
                 openCodePage.SessionRetired -= OpenCodePage_SessionRetired;
@@ -249,8 +251,9 @@ public sealed partial class MainWindow : Window
         OpenSettingsPage();
     }
 
-    private void SetSessionWindowTitle(string? sessionTitle) => Title = string.IsNullOrWhiteSpace(sessionTitle)
-        ? "FluentCode" : "FluentCode — " + sessionTitle;
+    private void SetSessionWindowTitle(string? sessionTitle) => RefreshSessionWindowTitle();
+
+    private void RefreshSessionWindowTitle() => Title = _cachedOpenCodePage?.CurrentSessionWindowTitle ?? "FluentCode";
 
     // ------------------------------------------------------------------
     // 设置标签（单例；内容为原设置页，离开保护只在关闭标签时进行）

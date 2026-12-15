@@ -53,7 +53,15 @@ internal sealed class OpenCodeRightPanelView
         AutomationProperties.SetAutomationId(LinkButton, "OpenCodeRightPanelCopySessionLink");
         AutomationProperties.SetName(LinkButton, "复制会话链接");
         ToolTipService.SetToolTip(LinkButton, "复制会话链接");
-        AutomationProperties.SetName(_directory, "工作目录（只读）");
+        AutomationProperties.SetAutomationId(_title, "OpenCodeRightPanelSessionTitle");
+        AutomationProperties.SetAutomationId(_id, "OpenCodeRightPanelSessionId");
+        AutomationProperties.SetAutomationId(_directory, "OpenCodeRightPanelDirectoryValue");
+        AutomationProperties.SetHelpText(_title, "只读");
+        AutomationProperties.SetHelpText(_id, "只读");
+        AutomationProperties.SetHelpText(_directory, "只读");
+        AutomationProperties.SetName(_title, OpenCodeAccessibilityText.MetadataName("会话标题", null));
+        AutomationProperties.SetName(_id, OpenCodeAccessibilityText.MetadataName("会话 ID", null));
+        AutomationProperties.SetName(_directory, OpenCodeAccessibilityText.MetadataName("工作目录", null));
         // Hierarchy: title (Subtitle ramp) → session ID (quiet monospace copy row) → cwd (label + readable path).
         _title.Style = OpenCodeInteractionUi.TryStyle(OpenCodeInteractionUi.SubtitleStyleKey);
         _id.Style = OpenCodeInteractionUi.TryStyle(OpenCodeInteractionUi.CodeStyleKey);
@@ -121,6 +129,9 @@ internal sealed class OpenCodeRightPanelView
         ToolTipService.SetToolTip(_title, string.IsNullOrEmpty(_title.Text) ? null : _title.Text);
         _id.Text = session?.SessionId ?? string.Empty;
         _directory.Text = session?.Directory ?? string.Empty;
+        AutomationProperties.SetName(_title, OpenCodeAccessibilityText.MetadataName("会话标题", _title.Text));
+        AutomationProperties.SetName(_id, OpenCodeAccessibilityText.MetadataName("会话 ID", _id.Text));
+        AutomationProperties.SetName(_directory, OpenCodeAccessibilityText.MetadataName("工作目录", _directory.Text));
         ToolTipService.SetToolTip(_directory, string.IsNullOrEmpty(_directory.Text) ? null : _directory.Text);
         Directory.Visibility = string.IsNullOrEmpty(_directory.Text) ? Visibility.Collapsed : Visibility.Visible;
         ToolTipService.SetToolTip(CopyButton, session is null ? null : "复制会话 ID");

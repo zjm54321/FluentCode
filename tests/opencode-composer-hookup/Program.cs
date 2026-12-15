@@ -39,7 +39,7 @@ namespace FluentCode.Motion
     }
 }
 
-internal static class Program
+internal static partial class Program
 {
     private static int checks;
     internal static void Check(bool value, string note)
@@ -156,6 +156,7 @@ internal static class Program
         await PromptRecoveryTests.Run();
         await ExplicitPageReleaseTests.Run();
         ComposerStatusHost.Run();
+        SendProgressAccessibility(args[0]);
         await SideQuestionTests.Run();
         await DeferredSelectionTests.Run();
         await PluginPendingGuardTests.Run();
@@ -1255,7 +1256,19 @@ namespace Microsoft.UI.Xaml.Controls
     public sealed class Panel { public List<object> Children = new(); public Visibility Visibility; }
 }
 namespace Microsoft.UI.Xaml.Input { public sealed partial class KeyRoutedEventArgs : EventArgs { public VirtualKey Key; public bool Handled; } }
-namespace Microsoft.UI.Xaml.Automation { public static class AutomationProperties { public static void SetAutomationId(object value, string id) { } public static void SetName(object value, string name) { } } }
+namespace Microsoft.UI.Xaml.Automation
+{
+    public static class AutomationProperties
+    {
+        private sealed class Metadata { internal string Name = ""; internal string ItemStatus = ""; }
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, Metadata> Values = new();
+        public static void SetAutomationId(object value, string id) { }
+        public static void SetName(object value, string name) => Values.GetOrCreateValue(value).Name = name;
+        public static string GetName(object value) => Values.GetOrCreateValue(value).Name;
+        public static void SetItemStatus(object value, string status) => Values.GetOrCreateValue(value).ItemStatus = status;
+        public static string GetItemStatus(object value) => Values.GetOrCreateValue(value).ItemStatus;
+    }
+}
 namespace Windows.System { public enum VirtualKey { Enter, Shift, Up, Down, Escape, Divide } }
 namespace Windows.Storage
 {

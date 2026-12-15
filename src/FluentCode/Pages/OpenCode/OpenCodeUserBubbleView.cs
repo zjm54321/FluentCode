@@ -11,7 +11,7 @@ namespace FluentCode.Pages.OpenCode;
 
 /// <summary>
 /// 用户自己的消息气泡（wave5 H14）：默认最多显示约 2 行；内容更长时右下角出现原生 chevron 按钮
-/// （AutomationId <c>OpenCodeUserMessageToggle</c>，“展开消息 / 收起消息”）切换完整显示。
+/// （AutomationId <c>OpenCodeUserMessageToggle_{messageKey}</c>，名称包含消息摘要）切换完整显示。
 /// 内容元素（富文本呈现器的根）实例不重建；折叠只限制可见高度（内部 ScrollViewer 以无限高度测量内容，
 /// 据 ExtentHeight 判断是否超出两行），不截断或改写文本。展开状态在同一气泡的后续更新中保留。
 /// 普通 sealed 业务类（不是控件子类）：原生 Border + Grid + ScrollViewer + Button，内置样式与主题画刷。
@@ -39,6 +39,7 @@ internal sealed class OpenCodeUserBubbleView
     private const string CardSelectionGlyph = "\uE73A";
 
     private readonly Border _bubble;
+    private readonly OpenCodeMessageAutomationGroup _automationGroup = new();
     private readonly ScrollViewer _clip;
     private readonly StackPanel _stack;
     private readonly Button _toggle;
@@ -51,6 +52,7 @@ internal sealed class OpenCodeUserBubbleView
     private Windows.Foundation.Size _rootSize;
     private Grid? _cardSelection;
     private TextBlock? _cardSelectionEntries;
+    private string? _accessibilityText;
 
     /// <param name="content">要承载的内容元素（实例不重建；由本视图入树）。</param>
     internal OpenCodeUserBubbleView(FrameworkElement content, bool delivered = true, FrameworkElement? attachments = null)
@@ -88,7 +90,6 @@ internal sealed class OpenCodeUserBubbleView
             Visibility = Visibility.Collapsed,
             Style = OpenCodeInteractionUi.TryStyle("OpenCodeTransparentToolButtonStyle"),
         };
-        AutomationProperties.SetAutomationId(_toggle, "OpenCodeUserMessageToggle");
         _toggle.Click += (_, _) => SetExpanded(!_expanded);
 
         var layout = new Grid { ColumnSpacing = 4 };
@@ -108,7 +109,7 @@ internal sealed class OpenCodeUserBubbleView
             layout.Children.Add(attachments);
         }
 
-        var surface = new Grid();
+        var surface = _automationGroup;
         var tint = new Border { Opacity = 0.12, IsHitTestVisible = false, CornerRadius = new CornerRadius(7) };
         OpenCodeToolTheme.Apply(tint, OpenCodeToolTheme.Border(OpenCodeToolTheme.Accent));
         surface.Children.Add(tint);
@@ -181,6 +182,15 @@ internal sealed class OpenCodeUserBubbleView
     internal FrameworkElement Element => _bubble;
 
     internal bool IsExpanded => _expanded;
+
+    internal void SetAccessibilityContext(string messageKey, string? text)
+    {
+        _accessibilityText = text;
+        AutomationProperties.SetAutomationId(_automationGroup, OpenCodeAccessibilityText.MessageAutomationId("OpenCodeUserMessage", messageKey));
+        AutomationProperties.SetAutomationId(_toggle, OpenCodeAccessibilityText.MessageAutomationId("OpenCodeUserMessageToggle", messageKey));
+        AutomationProperties.SetName(_automationGroup, OpenCodeAccessibilityText.MessageName(false, text));
+        ApplyToggleText();
+    }
 
     /// <summary>
     /// 卡片点击发出的消息：在句子下面显示（或更新）“卡片选择”一行；null 或没有可显示的条目时不显示。
@@ -263,8 +273,9 @@ internal sealed class OpenCodeUserBubbleView
     private void ApplyToggleText()
     {
         _chevron.Glyph = _expanded ? "\uE70E" : "\uE70D";
-        var name = _expanded ? "收起消息" : "展开消息";
-        AutomationProperties.SetName(_toggle, name);
-        ToolTipService.SetToolTip(_toggle, name);
+        AutomationProperties.SetName(_toggle, OpenCodeAccessibilityText.UserToggleName(_accessibilityText, _expanded));
+        AutomationProperties.SetItemStatus(_toggle, OpenCodeAccessibilityText.ExpansionStatus(_expanded));
+        AutomationProperties.SetItemStatus(_automationGroup, OpenCodeAccessibilityText.ExpansionStatus(_expanded));
+        ToolTipService.SetToolTip(_toggle, _expanded ? "收起消息" : "展开消息");
     }
 }

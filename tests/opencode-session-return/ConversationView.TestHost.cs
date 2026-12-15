@@ -427,10 +427,17 @@ namespace FluentCode.Pages.OpenCode
     }
 
     // Inert stand-in for the real two-line user bubble (H14): stable Element hosting the presenter root.
-    internal sealed class OpenCodeUserBubbleView
+    internal sealed partial class OpenCodeUserBubbleView
     {
-        internal bool IsExpanded { get; private set; }
-        internal void SetExpanded(bool expanded) => IsExpanded = expanded;
+        private bool _expanded;
+        private string? _accessibilityText;
+        private readonly Grid _automationGroup = new();
+        private readonly Button _toggle = new();
+        private readonly FontIcon _chevron = new();
+        internal Grid AutomationGroupForTest => _automationGroup;
+        internal Button ToggleForTest => _toggle;
+        internal bool IsExpanded => _expanded;
+        internal void SetExpanded(bool expanded) { _expanded = expanded; ApplyToggleText(); }
         internal FrameworkElement Element { get; }
         internal bool Delivered { get; }
         // What the real bubble was last told to paint under the sentence (null = an ordinary message, no 卡片选择 line).
@@ -582,6 +589,8 @@ namespace Microsoft.UI.Xaml
         internal UIElement? Parent { get; set; }
         internal string AutomationId { get; set; } = string.Empty;
         internal string AutomationName { get; set; } = string.Empty;
+        internal string AutomationItemStatus { get; set; } = string.Empty;
+        internal string AutomationHelpText { get; set; } = string.Empty;
     }
 
     public class FrameworkElement : UIElement
@@ -993,6 +1002,10 @@ namespace Microsoft.UI.Xaml.Automation
             ConversationViewTestProbe.Record("AutomationName", element, value);
         }
         public static string GetName(DependencyObject element) => ((UIElement)element).AutomationName;
+        public static void SetItemStatus(DependencyObject element, string value) => ((UIElement)element).AutomationItemStatus = value;
+        public static string GetItemStatus(DependencyObject element) => ((UIElement)element).AutomationItemStatus;
+        public static void SetHelpText(DependencyObject element, string value) => ((UIElement)element).AutomationHelpText = value;
+        public static string GetHelpText(DependencyObject element) => ((UIElement)element).AutomationHelpText;
         public static void SetAccessibilityView(DependencyObject element, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView value) { }
     }
 }

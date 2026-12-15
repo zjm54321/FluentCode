@@ -88,6 +88,7 @@ $production = @()
     $production += Join-Path "$repo/src/FluentCode/Pages" $_
 }
 @('OpenCodeConversationView.cs', 'OpenCodeConversationWindow.cs', 'OpenCodeConversationViewCache.cs', 'OpenCodeTurnOutline.cs', 'OpenCodeTurnEndProjection.cs', 'OpenCodeErrorRecoveryProjection.cs', 'OpenCodeSubagentPresentation.cs', 'OpenCodeSubagentTaskTitles.cs', 'OpenCodeAgentIcons.cs',
+    'OpenCodeAccessibilityText.cs',
     'OpenCodeBrowserToolPresentation.cs', 'OpenCodeToolRowPresentation.cs', 'OpenCodeLineDiff.cs', 'OpenCodeStepRunPresentation.cs', 'OpenCodeToolDetailBuiltinData.cs', 'OpenCodeDisplayText.cs', 'OpenCodeSessionToolData.cs', 'OpenCodeExecuteInnerCatalog.cs', 'OpenCodeContextStatusParser.cs',
     'OpenCodeSessionTracking.cs', 'OpenCodeNotificationIntegration.cs', 'OpenCodeChildChatReadSession.cs', 'OpenCodeMarkdownImageScope.cs', 'OpenCodeInteractionUi.cs', 'OpenCodeWorkingClock.cs',
     'OpenCodeShellTerminalText.cs', 'OpenCodeShellTerminalPreview.cs', 'OpenCodeMessageRollbackPolicy.cs', 'OpenCodeSessionLinkHost.cs',
@@ -124,6 +125,18 @@ $tests += Join-Path $PSScriptRoot 'MachineNoticeRowTests.cs'
 $tests += Join-Path $PSScriptRoot 'CodeModeCatalogNoticeTests.cs'
 $tests += Join-Path $PSScriptRoot 'InformationalNoticeTests.cs'
 $tests += Join-Path $PSScriptRoot 'CardSelectionBubbleTests.cs'
+# Link verbatim bubble metadata methods; clipping/layout remain the existing inert boundary.
+$bubbleSource = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCode/OpenCodeUserBubbleView.cs")
+$bubbleMembers = @()
+foreach ($name in @('SetAccessibilityContext', 'ApplyToggleText')) {
+    $matches = [regex]::Matches($bubbleSource, ('(?ms)^    (?:internal|private) [^\r\n]*\b' + $name + '\([^\r\n]*\)\r?\n    \{.*?^    \}'))
+    if ($matches.Count -ne 1) { throw "Missing/ambiguous production bubble metadata member: $name" }
+    $bubbleMembers += $matches[0].Value
+}
+$bubbleExtracted = Join-Path $output 'BubbleAccessibility.Extracted.cs'
+"using Microsoft.UI.Xaml.Automation;using Microsoft.UI.Xaml.Controls;namespace FluentCode.Pages.OpenCode;internal sealed partial class OpenCodeUserBubbleView {`n" + ($bubbleMembers -join "`n") + "`n}" | Set-Content -Encoding UTF8 $bubbleExtracted
+$tests += $bubbleExtracted
+$tests += Join-Path $PSScriptRoot 'AccessibilityTests.cs'
 $assembly = Join-Path $output 'OpenCodeSessionReturnTests.dll'
 $arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $assembly + '"'))
 $references = @(Get-ChildItem (Join-Path $pack.FullName 'ref/net10.0/*.dll'))
