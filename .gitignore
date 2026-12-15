@@ -3,6 +3,8 @@
 **/bin/
 **/obj/
 artifacts/
+# Explicitly prepared local CUA helper payload; never source-controlled binaries.
+/tools/cua-runtime/dist/
 **/AppPackages/
 **/node_modules/
 *.user

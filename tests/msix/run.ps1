@@ -34,6 +34,13 @@ $mathAssets = @('index.html', 'renderer.js', 'tex-svg-full.js', 'LICENSE', 'NOTI
 [xml]$appProject = Get-Content -Raw (Join-Path $repo 'src/FluentCode/FluentCode.csproj')
 $mathContent = $appProject.SelectSingleNode('/Project/ItemGroup/Content[@Include="Assets\OpenCode\Math\**\*"]')
 Assert ($null -ne $mathContent -and $mathContent.CopyToOutputDirectory -eq 'PreserveNewest' -and $mathContent.CopyToPublishDirectory -eq 'PreserveNewest') 'MathJax assets must be included in both build and publish payloads.'
+$cuaTargets = @('ValidateOpenCodeCuaRuntime', 'CopyOpenCodeCuaRuntimeToOutput', 'CopyOpenCodeCuaRuntimeToPublish')
+foreach ($target in $cuaTargets) {
+    Assert ($null -ne $appProject.SelectSingleNode("/Project/Target[@Name='$target']")) "Missing offline CuaRuntime build target: $target"
+}
+Assert ($null -ne $appProject.SelectSingleNode('/Project/ItemGroup/Content[@Include="ThirdPartyNotices\CuaWindows.txt"]')) 'CUA attribution must ship in the application payload.'
+[xml]$wapProject = Get-Content -Raw (Join-Path $repo 'packaging/FluentCode.Package/FluentCode.Package.wapproj')
+Assert ($null -ne $wapProject.SelectSingleNode('//*[local-name()="AppxPackagePayload"][@Include="$(FluentCodePayloadDirectory)\CuaRuntime\**\*.pdb"]')) 'The complete CuaRuntime payload must survive the application PDB filter.'
 foreach ($relative in $mathAssets) {
     Assert (Test-Path -LiteralPath (Join-Path "$repo/src/FluentCode" $relative) -PathType Leaf) "Missing MathJax asset: $relative"
 }
@@ -55,6 +62,11 @@ Assert ($manifest.OuterXml -notmatch 'startupTask|appinstaller') 'No startup tas
 $checked = 0
 $win2DClasses = @()
 if ($UnpackedDirectory) {
+    . (Join-Path $repo 'tools/cua-runtime/runtime.ps1')
+    $null = Read-CuaRuntimeManifest (Join-Path $UnpackedDirectory 'CuaRuntime')
+    foreach ($relative in @('CuaRuntime/dsh-cua-windows.exe', 'CuaRuntime/cua-runtime-manifest.json', 'CuaRuntime/protocol.schema.json', 'CuaRuntime/LICENSE', 'ThirdPartyNotices/CuaWindows.txt')) {
+        Assert (Test-Path -LiteralPath (Join-Path $UnpackedDirectory $relative) -PathType Leaf) "Missing CUA packaged payload: $relative"
+    }
     $resourceEvidence = if ($EvidenceRoot) { $EvidenceRoot } else { Join-Path ([IO.Path]::GetTempPath()) ('fc-msix-pri-' + [guid]::NewGuid().ToString('N')) }
     $sourcePri = if ($ExpectedPayloadDirectory) { Join-Path $ExpectedPayloadDirectory 'FluentCode.pri' } else { '' }
     & (Join-Path $PSScriptRoot 'verify-resource-index.ps1') -PriPath (Join-Path $UnpackedDirectory 'resources.pri') -SourcePriPath $sourcePri -EvidenceRoot $resourceEvidence
@@ -94,6 +106,13 @@ if ($UnpackedDirectory) {
             $target = Join-Path (Join-Path $UnpackedDirectory 'BrowserRuntime') $relative
             Assert (Test-Path -LiteralPath $target -PathType Leaf) "Prepared BrowserRuntime file omitted: $relative"
             Assert ((Get-FileHash -LiteralPath $file.FullName).Hash -eq (Get-FileHash -LiteralPath $target).Hash) "Prepared BrowserRuntime differs: $relative"
+        }
+        $preparedCua = Join-Path $repo 'tools/cua-runtime/dist/win-x64'
+        foreach ($file in Get-ChildItem -LiteralPath $preparedCua -File -Recurse) {
+            $relative = [IO.Path]::GetRelativePath($preparedCua, $file.FullName)
+            $target = Join-Path (Join-Path $UnpackedDirectory 'CuaRuntime') $relative
+            Assert (Test-Path -LiteralPath $target -PathType Leaf) "Prepared CuaRuntime file omitted: $relative"
+            Assert ((Get-FileHash -LiteralPath $file.FullName).Hash -eq (Get-FileHash -LiteralPath $target).Hash) "Prepared CuaRuntime differs: $relative"
         }
     }
 }

@@ -2,7 +2,7 @@
 
 FluentCode 提供 x64 MSIX，最低 Windows 10 21H2（19044），使用 Windows SDK 26100 构建。包标识为 `mingz.SST.OpenCodeDesktop.Fluent`，发布者为 `CN=mingz`，显示名称为 FluentCode，版本为 `1.2612.19.0`，采用 GPL-3.0-or-later。
 
-MSIX 自带 .NET 11、Windows App SDK、原生 Terminal 控件及完整离线 BrowserRuntime；目标机不需要 Visual Studio、Node.js 或单独的 .NET Runtime。仍需安装 [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。原有 `build-debug.ps1`、`publish-release.ps1` 继续生成依赖 .NET Desktop Runtime 的非打包版本。
+MSIX 自带 .NET 11、Windows App SDK、原生 Terminal 控件、完整离线 BrowserRuntime 及独立 CuaRuntime；目标机不需要 Visual Studio、Node.js 或单独的 .NET Runtime。CuaRuntime 使用系统自带的 .NET Framework 4.8，与应用的 .NET 11 程序集隔离。仍需安装 [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。原有 `build-debug.ps1`、`publish-release.ps1` 继续生成依赖 .NET Desktop Runtime 的非打包版本。
 
 ## 构建
 
@@ -10,6 +10,7 @@ MSIX 自带 .NET 11、Windows App SDK、原生 Terminal 控件及完整离线 Br
 
 ```powershell
 .\tools\browser-runtime\prepare.ps1
+.\tools\cua-runtime\prepare.ps1
 # CI 或用于后续签名的未签名包：
 .\scripts\package-msix.ps1 -Unsigned -EvidenceRoot artifacts\msix-unsigned
 # 本机开发侧载包：显式创建或复用 CN=mingz 开发签名证书：
@@ -25,6 +26,8 @@ MSIX 自带 .NET 11、Windows App SDK、原生 Terminal 控件及完整离线 Br
 脚本使用全新 `C:\fcmsix\<随机目录>` 暂存，以避开 npm 深层文件路径限制；也可用 `-StagingRoot` 指定可写的短本地目录。打包编译使用独立 scratch bin/obj，不覆盖非打包构建。`-PublishedPayloadDirectory` 可显式复用本候选已完成的、以 `FluentCodePackaged=true` 发布的目录；最终校验仍比较所有载荷文件和预备 BrowserRuntime 的哈希。证据目录必须全新。
 
 WAP 项目是 `packaging/FluentCode.Package/FluentCode.Package.wapproj`。它打包完整 self-contained publish，而非只收集单个 EXE 的默认输出。应用已合并的 `FluentCode.pri` 必须参与生成包主索引 `resources.pri`，其中包含应用和 WinUI 的内嵌 XAML；仅携带旁置 PRI 文件会导致已安装包在启动时找不到 WinUI 主题资源。其余 SDK PRI 和 npm 文件保持普通载荷，避免重复索引。打包会补齐应用 PRI 索引到的 AppIcon/Taskbar 资源文件。图标仅机械复用现有 AppIcon PNG；重新生成可运行 `scripts/generate-msix-assets.ps1`。没有创建新图标设计。
+
+`CuaRuntime/` 保留 DeepSeek `dsh-v0.3.0-rc.2` 的完整 net48 helper publish（包括协议 PDB、绑定重定向、schema、MIT LICENSE 和逐文件 SHA256 清单），不参与应用程序集/WinMD 激活收集。普通 build/publish/package 不下载或编译 helper，缺少预备包时明确失败；复用 publish 时也核对全部预备载荷。后续运行集成必须先校验并完整复制到可写 LocalState，因上游在 EXE 旁写日志，不能直接从 WindowsApps 启动。见 [cua-runtime.md](cua-runtime.md)。
 
 DevWinUI 10.9.1 引入 Win2D 1.4.0。WAP 不引用应用项目，单纯复制 publish 无法传递 Win2D 的 `WindowsMetadataReference`。脚本通过已还原项目的 `Win2DWinMDPath` 获取元数据，将 `Microsoft.Graphics.Canvas.winmd` 加入载荷；WAP 再把它传入 DesktopBridge 的现有 WinMD 清单收集器，生成 `Microsoft.Graphics.Canvas.dll` 的 activatable-class 注册。不要只复制 DLL，或手工维护某几个类的注册列表。
 

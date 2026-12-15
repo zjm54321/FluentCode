@@ -41,6 +41,10 @@ $signtool = Join-Path $sdk 'signtool.exe'
 foreach ($tool in @($msbuild, $makeappx, $signtool)) { if (!(Test-Path -LiteralPath $tool)) { throw "Required installed tool is missing: $tool" } }
 $runtime = Join-Path $repo 'artifacts\browser-runtime'
 if (!(Test-Path (Join-Path $runtime 'node.exe'))) { throw 'Run tools/browser-runtime/prepare.ps1 before packaging. Packaging never prepares/downloads BrowserRuntime.' }
+$cuaRuntime = Join-Path $repo 'tools\cua-runtime\dist\win-x64'
+if (!(Test-Path (Join-Path $cuaRuntime 'cua-runtime-manifest.json'))) { throw 'Run tools/cua-runtime/prepare.ps1 before packaging. Packaging never prepares/downloads CuaRuntime.' }
+. (Join-Path $repo 'tools\cua-runtime\runtime.ps1')
+$null = Read-CuaRuntimeManifest $cuaRuntime
 
 # Scratch output is separate from the normal framework-dependent build's bin/obj.
 if ($PublishedPayloadDirectory) {
@@ -53,6 +57,17 @@ if ($PublishedPayloadDirectory) {
     '/p:Configuration=Release', '/p:Platform=x64', '/p:FluentCodePackaged=true',
     "/p:FluentCodeScratchRoot=$stage\build", "/p:PublishDir=$payload\"
     )
+}
+
+# The reused publish must carry the same fully verified helper candidate too.
+$publishedCua = Join-Path $payload 'CuaRuntime'
+$null = Read-CuaRuntimeManifest $publishedCua
+foreach ($file in Get-ChildItem -LiteralPath $cuaRuntime -Recurse -File) {
+    $relative = [IO.Path]::GetRelativePath($cuaRuntime, $file.FullName)
+    $target = Join-Path $publishedCua $relative
+    if (!(Test-Path -LiteralPath $target) -or (Get-FileHash -LiteralPath $target).Hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) {
+        throw "Published CuaRuntime differs from the prepared candidate: $relative"
+    }
 }
 
 # The WAP project has no project reference, so Win2D's WindowsMetadataReference cannot flow
@@ -161,6 +176,7 @@ $result = @{
     Passed = $true; Package = $package; Sha256 = $hash; Bytes = (Get-Item $package).Length
     StagingDirectory = $stage; PayloadDirectory = $payload; UnpackedDirectory = $unpacked
     BrowserRuntimeFiles = @(Get-ChildItem (Join-Path $unpacked 'BrowserRuntime') -File -Recurse).Count
+    CuaRuntimeFiles = @(Get-ChildItem (Join-Path $unpacked 'CuaRuntime') -File -Recurse).Count
     Signature = $signature; InstalledOrLaunched = $false
 }
 $result | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 (Join-Path $EvidenceRoot 'results.json')

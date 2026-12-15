@@ -1,0 +1,53 @@
+DeepSeek Windows computer-use helper
+Repository: https://github.com/deepseek-ai/deepseek-harness
+Tag: dsh-v0.3.0-rc.2
+Commit: 5cbf6b8d614020bb10f4c1343b0f26c61a40767f
+Package: packages/computer-use/cua-windows (0.3.0-rc.2)
+Executable: dsh-cua-windows.exe (.NET Framework 4.8, Windows x64)
+The upstream helper and protocol are built without source modifications.
+
+Upstream direct NuGet dependencies (including protocol/build-only dependencies):
+Microsoft.Windows.SDK.Contracts 10.0.26100.9457
+  https://www.nuget.org/packages/Microsoft.Windows.SDK.Contracts/10.0.26100.9457
+WindowsAPICodePack 8.0.15.2
+  https://www.nuget.org/packages/WindowsAPICodePack/8.0.15.2
+System.CommandLine 2.0.14
+  https://www.nuget.org/packages/System.CommandLine/2.0.14
+Polyfill 12.0.0 (build-only generated compatibility code)
+  https://www.nuget.org/packages/Polyfill/12.0.0
+PolySharp 1.15.0 (build-only generated compatibility code)
+  https://www.nuget.org/packages/PolySharp/1.15.0
+Microsoft.NETFramework.ReferenceAssemblies 1.0.3 (build-only)
+  https://www.nuget.org/packages/Microsoft.NETFramework.ReferenceAssemblies/1.0.3
+JsonSchema.Net 9.4.0
+  https://www.nuget.org/packages/JsonSchema.Net/9.4.0
+System.Text.Json 11.0.0
+  https://www.nuget.org/packages/System.Text.Json/11.0.0
+
+The complete helper publish output, including its dependency assemblies and
+binding redirects, is distributed in CuaRuntime separately from FluentCode.
+Its upstream LICENSE and protocol.schema.json are preserved there verbatim.
+The runtime manifest records the exact bytes shipped for every payload file.
+NuGet package licence/attribution metadata is available at the URLs above.
+
+MIT License
+
+Copyright (c) 2026 DeepSeek
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

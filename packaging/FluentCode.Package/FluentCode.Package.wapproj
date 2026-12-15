@@ -29,12 +29,18 @@
     <Content Include="$(FluentCodePayloadDirectory)\FluentCode.pri">
       <Link>FluentCode.pri</Link>
     </Content>
-    <!-- A full publish is supplied explicitly, including the separately copied npm tree and node.exe.
+    <!-- A full publish is supplied explicitly, including BrowserRuntime and the opaque net48 CuaRuntime.
          No project reference: publishing is done once with the packaged, self-contained properties. -->
     <!-- Other SDK PRIs and loose XBFs stay opaque: merging them again would duplicate resources
          already in FluentCode.pri. npm filenames must not be interpreted as resource qualifiers. -->
     <AppxPackagePayload Include="$(FluentCodePayloadDirectory)\**\*" Exclude="$(FluentCodePayloadDirectory)\**\*.pdb;$(FluentCodePayloadDirectory)\FluentCode.pri">
       <TargetPath>%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+      <ProjectName>$(ProjectName)</ProjectName>
+    </AppxPackagePayload>
+    <!-- Upstream CuaProtocol publishes a PDB even though the helper EXE disables symbols.
+         Preserve its complete manifest-checked payload rather than applying the app's PDB filter. -->
+    <AppxPackagePayload Include="$(FluentCodePayloadDirectory)\CuaRuntime\**\*.pdb">
+      <TargetPath>CuaRuntime\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
       <ProjectName>$(ProjectName)</ProjectName>
     </AppxPackagePayload>
     <!-- Forward the Win2D WinMD to DesktopBridge's existing manifest harvester, not just its file glob. -->
@@ -49,6 +55,8 @@
            Text="Use scripts/package-msix.ps1 to prepare a complete self-contained payload before packaging." />
     <Error Condition="'$(Platform)' != 'x64'" Text="FluentCode MSIX supports x64 only." />
     <Error Condition="!Exists('$(FluentCodePayloadDirectory)\Microsoft.Graphics.Canvas.winmd')" Text="Win2D activation metadata is required; package via scripts/package-msix.ps1." />
+    <Error Condition="!Exists('$(FluentCodePayloadDirectory)\CuaRuntime\dsh-cua-windows.exe') Or !Exists('$(FluentCodePayloadDirectory)\CuaRuntime\cua-runtime-manifest.json')"
+           Text="A complete prepared CuaRuntime is required; run tools/cua-runtime/prepare.ps1, then package via scripts/package-msix.ps1." />
   </Target>
   <Import Project="$(DesktopBridgeTargetsPath)" />
 </Project>

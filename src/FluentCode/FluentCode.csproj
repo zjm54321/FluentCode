@@ -90,6 +90,7 @@
     <Content Include="ThirdPartyNotices\NativeUiGraphics.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="ThirdPartyNotices\DevWinUI.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="ThirdPartyNotices\UnoToolkit.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="ThirdPartyNotices\CuaWindows.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Assets\AppIcon\app.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
@@ -128,6 +129,26 @@
       <_BrowserRuntimePublishDirectory>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(PublishDir)', 'BrowserRuntime'))</_BrowserRuntimePublishDirectory>
     </PropertyGroup>
     <Exec Command="&quot;$(_BrowserRuntimeBundleDirectory)\node.exe&quot; &quot;$(MSBuildProjectDirectory)\..\..\tools\browser-runtime\copy-runtime.mjs&quot; &quot;$(_BrowserRuntimeBundleDirectory)&quot; &quot;$(_BrowserRuntimePublishDirectory)&quot;" />
+  </Target>
+  <Target Name="ValidateOpenCodeCuaRuntime" BeforeTargets="PrepareForBuild;ComputeFilesToPublish" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_CuaRuntimeBundleDirectory>$(MSBuildProjectDirectory)\..\..\tools\cua-runtime\dist\win-x64</_CuaRuntimeBundleDirectory>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(_CuaRuntimeBundleDirectory)\dsh-cua-windows.exe') Or !Exists('$(_CuaRuntimeBundleDirectory)\cua-runtime-manifest.json') Or !Exists('$(_CuaRuntimeBundleDirectory)\protocol.schema.json')"
+           Text="CUA runtime bundle is missing or incomplete. Run tools/cua-runtime/prepare.ps1 explicitly before building or publishing. Build/publish never downloads or builds the helper." />
+  </Target>
+  <!-- Keep the net48 helper opaque and separate from the application's .NET 11 assembly graph. -->
+  <Target Name="CopyOpenCodeCuaRuntimeToOutput" AfterTargets="Build" DependsOnTargets="ValidateOpenCodeCuaRuntime" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_CuaRuntimeOutputDirectory>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(TargetDir)', 'CuaRuntime'))</_CuaRuntimeOutputDirectory>
+    </PropertyGroup>
+    <Exec Command="pwsh.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\tools\cua-runtime\copy-runtime.ps1&quot; -Source &quot;$(_CuaRuntimeBundleDirectory)&quot; -Destination &quot;$(_CuaRuntimeOutputDirectory)&quot;" />
+  </Target>
+  <Target Name="CopyOpenCodeCuaRuntimeToPublish" AfterTargets="Publish" DependsOnTargets="ValidateOpenCodeCuaRuntime" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_CuaRuntimePublishDirectory>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(PublishDir)', 'CuaRuntime'))</_CuaRuntimePublishDirectory>
+    </PropertyGroup>
+    <Exec Command="pwsh.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\tools\cua-runtime\copy-runtime.ps1&quot; -Source &quot;$(_CuaRuntimeBundleDirectory)&quot; -Destination &quot;$(_CuaRuntimePublishDirectory)&quot;" />
   </Target>
   <!-- Unpackaged publish does not copy the app's merged PRI; without it every XAML LoadComponent fails at launch. -->
   <Target Name="CopyAppPriToPublish" AfterTargets="Publish" Condition="'$(DesignTimeBuild)' != 'true'">
