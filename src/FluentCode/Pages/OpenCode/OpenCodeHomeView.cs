@@ -35,7 +35,7 @@ public sealed class OpenCodeHomeSearchEventArgs(long revision, OpenCodeHomeProje
 
 /// <summary>
 /// The pinned Home tab: a fixed page (never a drawer) on the same three-column grid as the session page.
-/// Left floating card = projects (添加项目 + 全部项目); centre = search + 新建, 需要你处理, then 今天/昨天/本周/更早;
+/// Left floating card = projects (添加项目 + 全部项目 + 已归档); centre = search + 新建, active date groups or archived sessions;
 /// right floating card = OpenCode wordmark/version/connection identity (never directory quick access).
 /// When the side cards do not fit, projects become chips; the tab bar already owns the connection indicator.
 /// No client, settings store or navigation ownership. All methods are UI-thread-only; the page adapter must
@@ -65,6 +65,7 @@ public sealed class OpenCodeHomeView : UserControl
     internal const double WideThreshold = 2 * SideColumnWidth + CenterMaxWidth + CenterPadding;
     private const string AttentionKey = "attention";
     private const string AllProjectsTag = "all-projects";
+    private const string ArchivedViewTag = "archived-view";
     private const string LoadingMoreKey = "load-more:loading";
     private const string LoadMoreFailedKey = "load-more:failed";
 
@@ -72,14 +73,6 @@ public sealed class OpenCodeHomeView : UserControl
     private readonly ListView _projects = new() { SelectionMode = ListViewSelectionMode.Single };
     private readonly ListView _sessions = new() { SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = true };
     private readonly AutoSuggestBox _search = new() { PlaceholderText = "搜索会话、项目或 session ID", QueryIcon = new SymbolIcon(Symbol.Find), HorizontalAlignment = HorizontalAlignment.Stretch };
-    private readonly Expander _archived = new() { Header = "已归档", IsExpanded = false,
-        HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
-        Margin = new Thickness(0, 12, 0, 0) };
-    private readonly ListView _archivedSessions = new() { SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = true };
-    private readonly Button _loadMoreArchived = new() { Content = "加载更多", HorizontalAlignment = HorizontalAlignment.Left };
-    private readonly Button _refreshArchived = new() { Content = "重新读取", HorizontalAlignment = HorizontalAlignment.Left };
-    private readonly TextBlock _archivedMessage = new() { TextWrapping = TextWrapping.Wrap };
-    private string _archivedSearchQuery = string.Empty;
     private readonly TextBlock _message = new() { TextWrapping = TextWrapping.Wrap };
     private readonly ProgressRing _loading = new() { Width = 16, Height = 16, Visibility = Visibility.Collapsed };
     private readonly Border _leftCard = Card();
@@ -105,6 +98,8 @@ public sealed class OpenCodeHomeView : UserControl
     private string _calendarZone = TimeZoneInfo.Local.Id;
     private ListViewItem? _allProjectsItem;
     private TextBlock? _allProjectsCount;
+    private ListViewItem? _archivedItem;
+    private TextBlock? _archivedCount;
     private bool _refreshing;
     private bool _narrow;
     private readonly HashSet<ListViewItem> _removingSessions = new();
@@ -135,13 +130,14 @@ public sealed class OpenCodeHomeView : UserControl
     public event EventHandler<OpenCodeHomeContextEventArgs>? NewSession;
     public event EventHandler<OpenCodeHomeSearchEventArgs>? Search;
     public event EventHandler<OpenCodeHomeContextEventArgs>? LoadMore;
-    public event EventHandler<OpenCodeHomeContextEventArgs>? ArchivedExpanded;
+    public event EventHandler<OpenCodeHomeContextEventArgs>? ArchivedSelected;
     public event EventHandler<OpenCodeHomeContextEventArgs>? LoadMoreArchived;
     public event EventHandler<OpenCodeHomeContextEventArgs>? RefreshArchived;
     public event EventHandler<OpenCodeHomeSessionActionEventArgs>? SessionActionRequested;
     public Func<long, OpenCodeHomeSession, OpenCodeHomeSessionAction, bool>? CanRequestSessionAction { get; set; }
 
     public OpenCodeHomeProjectKey? SelectedProject { get; private set; }
+    public bool IsArchivedSelected { get; private set; }
     public string SearchText => _search.Text;
     public bool IsNarrow => _narrow;
 
@@ -176,12 +172,7 @@ public sealed class OpenCodeHomeView : UserControl
         ScrollViewer.SetHorizontalScrollBarVisibility(_projects, ScrollBarVisibility.Disabled);
         Grid.SetRow(_projects, 1);
         projects.Children.Add(_projects);
-        _projects.SelectionChanged += (_, _) =>
-        {
-            if (_refreshing) return;
-            if (_projects.SelectedItem is ListViewItem { Tag: OpenCodeHomeProject project }) SelectProject(project.Key, notify: true);
-            else if (_projects.SelectedItem is ListViewItem { Tag: AllProjectsTag }) SelectProject(null, notify: true);
-        };
+        _projects.SelectionChanged += (_, _) => OnProjectSelectionChanged();
         _leftCard.Child = projects;
         _leftCard.Padding = new Thickness(8, 12, 8, 8);
         _leftCard.Width = SideCardWidth;
@@ -225,11 +216,11 @@ public sealed class OpenCodeHomeView : UserControl
         _center.Children.Add(searchRow);
 
         _chipScroller.Content = _chips;
+        _chips.KeyDown += OnChipKeyDown;
         ScrollViewer.SetHorizontalScrollMode(_chipScroller, ScrollMode.Enabled);
         ScrollViewer.SetHorizontalScrollBarVisibility(_chipScroller, ScrollBarVisibility.Hidden);
         ScrollViewer.SetVerticalScrollMode(_chipScroller, ScrollMode.Disabled);
         ScrollViewer.SetVerticalScrollBarVisibility(_chipScroller, ScrollBarVisibility.Disabled);
-        _chips.KeyDown += OnChipKeyDown;
         SetIdentity(_chipScroller, "OpenCodeHomeProjectChips", "按项目筛选");
         _chipRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         _chipRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -254,27 +245,6 @@ public sealed class OpenCodeHomeView : UserControl
         };
         Grid.SetRow(_sessions, 2);
         _center.Children.Add(_sessions);
-        var archiveBody = new StackPanel { Spacing = 8 };
-        archiveBody.Children.Add(_archivedSessions);
-        archiveBody.Children.Add(_archivedMessage);
-        var archiveActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        archiveActions.Children.Add(_loadMoreArchived);
-        archiveActions.Children.Add(_refreshArchived);
-        archiveBody.Children.Add(archiveActions);
-        _archived.Content = archiveBody;
-        _sessions.Footer = _archived;
-        SetIdentity(_archived, "OpenCodeHomeArchived", "已归档会话");
-        SetIdentity(_archivedSessions, "OpenCodeHomeArchivedSessions", "已归档会话列表");
-        OpenCodeToolTheme.Apply(_archivedMessage, OpenCodeToolTheme.Text(OpenCodeToolTheme.TextSecondary));
-        _archived.Expanding += (_, _) => ArchivedExpanded?.Invoke(this, Context());
-        _loadMoreArchived.Click += (_, _) => LoadMoreArchived?.Invoke(this, Context());
-        _refreshArchived.Click += (_, _) => RefreshArchived?.Invoke(this, Context());
-        _archivedSessions.ItemClick += (_, args) =>
-        {
-            var container = args.ClickedItem as ListViewItem ?? _archivedSessions.ContainerFromItem(args.ClickedItem) as ListViewItem;
-            var row = OpenCodeHomeClick.Resolve(args.ClickedItem, container?.Tag, (args.ClickedItem as FrameworkElement)?.Tag);
-            if (row is not null) SessionRequested?.Invoke(this, new(_snapshot.Revision, row.Session));
-        };
         OpenCodeToolTheme.Apply(_message, OpenCodeToolTheme.Text(OpenCodeToolTheme.TextSecondary));
         var footer = new StackPanel { Spacing = 8, Padding = new Thickness(12, 0, 12, 16) };
         var status = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -362,7 +332,8 @@ public sealed class OpenCodeHomeView : UserControl
         if (projectsChanged) RebuildProjects();
         RefreshProjectBadges();
         RefreshSessions();
-        if (_requestedRevision >= 0 && _snapshot.Revision > _requestedRevision && !_snapshot.IsLoading) _requestedRevision = -1;
+        if (_requestedRevision >= 0 && _snapshot.Revision > _requestedRevision
+            && !(IsArchivedSelected ? _snapshot.ArchivedLoading : _snapshot.IsLoading)) _requestedRevision = -1;
         MaybeLoadMore();
     }
 
@@ -387,14 +358,17 @@ public sealed class OpenCodeHomeView : UserControl
     private void MaybeLoadMore()
     {
         if (_reconcilingSessions || _openSessionMenus.Count > 0 || _requestedRevision >= 0 || !OpenCodeHomeInfiniteScroll.ShouldLoad(_scroll.Offset, _scroll.Viewport, _scroll.Extent,
-            _snapshot.HasMoreSessions, _snapshot.IsLoading, _snapshot.LoadMoreFailed)) return;
+            IsArchivedSelected ? _snapshot.HasMoreArchivedSessions : _snapshot.HasMoreSessions,
+            IsArchivedSelected ? _snapshot.ArchivedLoading : _snapshot.IsLoading,
+            IsArchivedSelected ? _snapshot.ArchivedLoadMoreFailed : _snapshot.LoadMoreFailed)) return;
         RequestMore();
     }
 
     private void RequestMore()
     {
         _requestedRevision = _snapshot.Revision;
-        LoadMore?.Invoke(this, Context());
+        if (IsArchivedSelected) LoadMoreArchived?.Invoke(this, Context());
+        else LoadMore?.Invoke(this, Context());
     }
 
     private void AttachListScroller()
@@ -413,8 +387,7 @@ public sealed class OpenCodeHomeView : UserControl
     private void ReadListScroller()
     {
         if (_listScroller is { } scroller)
-            OnListScrolled(scroller.VerticalOffset, scroller.ViewportHeight,
-                Math.Max(0, scroller.ExtentHeight - _archived.ActualHeight - _archived.Margin.Top));
+            OnListScrolled(scroller.VerticalOffset, scroller.ViewportHeight, scroller.ExtentHeight);
     }
 
     private static ScrollViewer? FindScroller(DependencyObject root)
@@ -447,7 +420,14 @@ public sealed class OpenCodeHomeView : UserControl
                 _allProjectsCount = allCount;
                 SetIdentity(allItem, "OpenCodeHomeAllProjects", "全部项目");
             }
-            var desired = new List<ListViewItem> { _allProjectsItem };
+            if (_archivedItem is null)
+            {
+                var (archivedItem, _, archivedCount) = ProjectItem(ArchivedViewTag, "已归档", null, "\uE7B8");
+                _archivedItem = archivedItem;
+                _archivedCount = archivedCount;
+                SetIdentity(archivedItem, "OpenCodeHomeArchived", "已归档");
+            }
+            var desired = new List<ListViewItem> { _allProjectsItem, _archivedItem };
             var keys = new HashSet<OpenCodeHomeProjectKey>();
             foreach (var project in DistinctProjects())
             {
@@ -490,7 +470,7 @@ public sealed class OpenCodeHomeView : UserControl
             ? OpenCodeHomeProjection.ShortName(project.Key.Directory) : project.DisplayName;
 
     private ListViewItem? SelectedItemFor(OpenCodeHomeProjectKey? key)
-        => key is null ? _allProjectsItem : _projects.Items.OfType<ListViewItem>()
+        => IsArchivedSelected ? _archivedItem : key is null ? _allProjectsItem : _projects.Items.OfType<ListViewItem>()
             .FirstOrDefault(item => item.Tag is OpenCodeHomeProject project && project.Key == key);
 
     private static (ListViewItem Item, ProgressRing Ring, TextBlock Count) ProjectItem(object tag, string name, string? directory, string glyph)
@@ -540,6 +520,8 @@ public sealed class OpenCodeHomeView : UserControl
     {
         var rows = OpenCodeHomeProjection.Rows(_snapshot, null, null, DateTimeOffset.Now, TimeZoneInfo.Local);
         if (_allProjectsCount is not null) _allProjectsCount.Text = rows.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (_archivedCount is not null) _archivedCount.Text = !_snapshot.ArchivedLoaded ? string.Empty
+            : (_snapshot.ArchivedSessions?.Count ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture);
         foreach (var (key, (ring, count)) in _projectBadges)
         {
             var own = rows.Where(row => row.Session.Project == key).ToArray();
@@ -562,28 +544,28 @@ public sealed class OpenCodeHomeView : UserControl
         if (_projectMenuOpen) { _projectChipsPending = true; return; }
         var projects = DistinctProjects().ToArray();
         // Keep the narrow filter to one compact row. Every remaining project stays reachable in the native menu.
-        var visible = projects.Take(5).ToList();
+        var visible = projects.Take(4).ToList();
         if (SelectedProject is not null && visible.All(project => project.Key != SelectedProject)
             && projects.FirstOrDefault(project => project.Key == SelectedProject) is { } selected)
         {
-            if (visible.Count == 5) visible.RemoveAt(4);
+            if (visible.Count == 4) visible.RemoveAt(3);
             visible.Add(selected);
         }
-        var desired = new List<(string Text, OpenCodeHomeProjectKey? Key)> { ("全部", null) };
-        desired.AddRange(visible.Select(project => (ProjectName(project), (OpenCodeHomeProjectKey?)project.Key)));
+        var desired = new List<(string Text, object Tag)> { ("全部", AllProjectsTag), ("已归档", ArchivedViewTag) };
+        desired.AddRange(visible.Select(project => (ProjectName(project), (object)project.Key)));
         for (var index = 0; index < desired.Count; index++)
         {
-            var (text, key) = desired[index];
-            var chip = _chips.Children.OfType<ToggleButton>().FirstOrDefault(existing => Equals(existing.Tag, key));
-            if (chip is null) { chip = Chip(key); _chips.Children.Insert(index, chip); }
+            var (text, tag) = desired[index];
+            var chip = _chips.Children.OfType<ToggleButton>().FirstOrDefault(existing => Equals(existing.Tag, tag));
+            if (chip is null) { chip = Chip(tag); _chips.Children.Insert(index, chip); }
             else
             {
                 var old = _chips.Children.IndexOf(chip);
                 if (old != index) _chips.Children.Move((uint)old, (uint)index);
             }
             chip.Content = text;
-            chip.IsChecked = key == SelectedProject;
-            AutomationProperties.SetName(chip, key is null ? "全部项目" : text);
+            chip.IsChecked = IsSelectedTag(tag);
+            AutomationProperties.SetName(chip, Equals(tag, AllProjectsTag) ? "全部项目" : text);
         }
         while (_chips.Children.Count > desired.Count) _chips.Children.RemoveAt(_chips.Children.Count - 1);
         var overflow = new MenuFlyout();
@@ -607,15 +589,24 @@ public sealed class OpenCodeHomeView : UserControl
         _projectOverflow.Flyout = overflow;
     }
 
-    private ToggleButton Chip(OpenCodeHomeProjectKey? key)
+    private bool IsSelectedTag(object tag)
+        => IsArchivedSelected ? Equals(tag, ArchivedViewTag)
+            : SelectedProject is null ? Equals(tag, AllProjectsTag) : Equals(tag, SelectedProject);
+
+    private ToggleButton Chip(object tag)
     {
-        var chip = new ToggleButton { Tag = key!, CornerRadius = new CornerRadius(15), MinHeight = 30, Padding = new Thickness(12, 4, 12, 5) };
-        if (key is not null) ToolTipService.SetToolTip(chip, key.Directory);
+        var chip = new ToggleButton { Tag = tag, CornerRadius = new CornerRadius(15), MinHeight = 30, Padding = new Thickness(12, 4, 12, 5) };
+        if (tag is OpenCodeHomeProjectKey key) ToolTipService.SetToolTip(chip, key.Directory);
+        if (Equals(tag, ArchivedViewTag)) SetIdentity(chip, "OpenCodeHomeArchivedChip", "已归档");
         chip.Click += (_, _) =>
         {
-            if (key != SelectedProject) SelectProject(key, notify: true);
+            if (!IsSelectedTag(tag))
+            {
+                if (Equals(tag, ArchivedViewTag)) SelectArchived();
+                else SelectProject(tag as OpenCodeHomeProjectKey, notify: true);
+            }
             // 单选：再点已选中的药丸不取消选中；选不了的项目（已不在快照里）也不留下选中外观。
-            chip.IsChecked = key == SelectedProject;
+            chip.IsChecked = IsSelectedTag(tag);
         };
         return chip;
     }
@@ -643,13 +634,52 @@ public sealed class OpenCodeHomeView : UserControl
     private void SelectProject(OpenCodeHomeProjectKey? key, bool notify)
     {
         if (key is not null && !_snapshot.Projects.Any(project => project.Key == key)) return;
+        var changedView = IsArchivedSelected;
+        IsArchivedSelected = false;
         SelectedProject = key;
+        RefreshSelection(changedView);
+        if (notify) ProjectSelected?.Invoke(this, Context());
+    }
+
+    private void OnProjectSelectionChanged()
+    {
+        if (_refreshing) return;
+        if (_projects.SelectedItem is ListViewItem { Tag: ArchivedViewTag }) SelectArchived();
+        else if (_projects.SelectedItem is ListViewItem { Tag: OpenCodeHomeProject project }) SelectProject(project.Key, notify: true);
+        else if (_projects.SelectedItem is ListViewItem { Tag: AllProjectsTag }) SelectProject(null, notify: true);
+    }
+
+    private void SelectArchived()
+    {
+        var changedView = !IsArchivedSelected;
+        IsArchivedSelected = true;
+        SelectedProject = null;
+        RefreshSelection(changedView);
+        ArchivedSelected?.Invoke(this, Context());
+    }
+
+    private void RefreshSelection(bool changedView)
+    {
+        if (changedView)
+        {
+            _requestedRevision = -1;
+            _scroll = default;
+            foreach (var owner in _openSessionMenus.ToArray()) owner.ContextFlyout?.Hide();
+            var allow = _allowRowExits;
+            AllowRowExits(false);
+            AllowRowExits(allow);
+            foreach (var item in _sessions.Items.OfType<ListViewItem>().Where(item => item.Tag is not OpenCodeHomeSessionRow).ToArray())
+            {
+                if (item.Tag is { } tag) _headerCounts.Remove(tag);
+                _sessions.Items.Remove(item);
+            }
+        }
         _refreshing = true;
-        try { _projects.SelectedItem = SelectedItemFor(key); }
+        try { _projects.SelectedItem = SelectedItemFor(SelectedProject); }
         finally { _refreshing = false; }
         RebuildChips();
         RefreshSessions();
-        if (notify) ProjectSelected?.Invoke(this, Context());
+        if (changedView) _listScroller?.ChangeView(null, 0, null, true);
     }
 
     private OpenCodeHomeContextEventArgs Context() => new(_snapshot.Revision, SelectedProject);
@@ -687,40 +717,10 @@ public sealed class OpenCodeHomeView : UserControl
 
     private void RefreshSessions()
     {
-        RefreshArchivedSessions();
+        _search.PlaceholderText = IsArchivedSelected ? "搜索已归档会话、项目或 session ID" : "搜索会话、项目或 session ID";
+        AutomationProperties.SetName(_search, _search.PlaceholderText);
+        AutomationProperties.SetName(_sessions, IsArchivedSelected ? "已归档会话" : "会话：需要你处理，然后按日期分组");
         if (!_reconcilingSessions) PreserveSessionViewport(RefreshSessionsCore);
-    }
-
-    private void RefreshArchivedSessions()
-    {
-        var now = DateTimeOffset.UtcNow;
-        var rows = OpenCodeHomeProjection.Rows(_snapshot with { Sessions = _snapshot.ArchivedSessions ?? Array.Empty<OpenCodeHomeSession>() },
-            SelectedProject, _search.Text, now, TimeZoneInfo.Local);
-        var query = _search.Text.Trim();
-        if (query != _archivedSearchQuery)
-        {
-            _archivedSearchQuery = query;
-            if (query.Length > 0) _archived.IsExpanded = true;
-        }
-        if (_openSessionMenus.Count == 0)
-        {
-            var old = _archivedSessions.Items.OfType<ListViewItem>()
-                .Where(item => item.Tag is OpenCodeHomeSessionRow).ToDictionary(item => SessionKey((OpenCodeHomeSessionRow)item.Tag!));
-            var desired = rows.Select(row => SessionItem(row, now, old.GetValueOrDefault(SessionKey(row)))).ToArray();
-            for (var index = 0; index < desired.Length; index++)
-            {
-                var at = _archivedSessions.Items.IndexOf(desired[index]);
-                if (at == index) continue;
-                if (at >= 0) _archivedSessions.Items.RemoveAt(at);
-                _archivedSessions.Items.Insert(index, desired[index]);
-            }
-            while (_archivedSessions.Items.Count > desired.Length) _archivedSessions.Items.RemoveAt(_archivedSessions.Items.Count - 1);
-        }
-        _archivedMessage.Text = _snapshot.ArchivedMessage ?? (_snapshot.ArchivedLoading ? "正在读取已归档会话…"
-            : !_snapshot.ArchivedLoaded ? "展开后读取已归档会话" : rows.Count == 0 ? "没有匹配的已加载归档会话" : "");
-        _archivedMessage.Visibility = _archivedMessage.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        _loadMoreArchived.Visibility = _snapshot.HasMoreArchivedSessions ? Visibility.Visible : Visibility.Collapsed;
-        _loadMoreArchived.IsEnabled = _refreshArchived.IsEnabled = !_snapshot.ArchivedLoading;
     }
 
     private void PreserveSessionViewport(Action update)
@@ -769,7 +769,7 @@ public sealed class OpenCodeHomeView : UserControl
     private void RefreshSessionsCore()
     {
         var now = DateTimeOffset.UtcNow;
-        var rows = OpenCodeHomeProjection.Rows(_snapshot, SelectedProject, _search.Text, now, TimeZoneInfo.Local);
+        var rows = OpenCodeHomeProjection.Rows(_snapshot, SelectedProject, _search.Text, now, TimeZoneInfo.Local, IsArchivedSelected);
         if (_openSessionMenus.Count > 0)
         {
             // Keep the popup's native owner in place until it closes. Its target metadata and live
@@ -784,7 +784,8 @@ public sealed class OpenCodeHomeView : UserControl
         // Reconcile only after the exit, so a concurrent SSE snapshot cannot pull the row out mid-animation.
         if (_removingSessions.Count > 0) return;
         var removed = _allowRowExits && IsLoaded ? _sessions.Items.OfType<ListViewItem>().Where(item => item.Tag is OpenCodeHomeSessionRow old
-            && !_snapshot.Sessions.Any(session => session.Project.SourceId == old.Session.Project.SourceId && session.Info.Id == old.Session.Info.Id)).ToArray()
+            && !_snapshot.Sessions.Concat(_snapshot.ArchivedSessions ?? Array.Empty<OpenCodeHomeSession>())
+                .Any(session => session.Project.SourceId == old.Session.Project.SourceId && session.Info.Id == old.Session.Info.Id)).ToArray()
             : Array.Empty<ListViewItem>();
         var exitGeneration = _rowExitGeneration;
         foreach (var item in removed) _removingSessions.Add(item);
@@ -807,7 +808,7 @@ public sealed class OpenCodeHomeView : UserControl
         object? previous = null;
         foreach (var row in rows)
         {
-            object section = row.NeedsAttention ? AttentionKey : row.DateGroup;
+            object section = IsArchivedSelected ? ArchivedViewTag : row.NeedsAttention ? AttentionKey : row.DateGroup;
             if (!Equals(section, previous))
             {
                 desired.Add((section, null));
@@ -817,7 +818,13 @@ public sealed class OpenCodeHomeView : UserControl
             desired.Add((SessionKey(row), row));
         }
         // Inline tail row: a small ring while the next page loads, or a quiet failure row with an explicit retry.
-        if (_snapshot.IsLoadingMore) desired.Add((LoadingMoreKey, null));
+        if (IsArchivedSelected)
+        {
+            if (_snapshot.ArchivedLoading && _snapshot.ArchivedLoaded) desired.Add((LoadingMoreKey, null));
+            else if (!_snapshot.ArchivedLoading && (_snapshot.ArchivedLoadMoreFailed
+                || !_snapshot.ArchivedLoaded && _snapshot.ArchivedMessage is not null)) desired.Add((LoadMoreFailedKey, null));
+        }
+        else if (_snapshot.IsLoadingMore) desired.Add((LoadingMoreKey, null));
         else if (_snapshot.LoadMoreFailed && _snapshot.HasMoreSessions) desired.Add((LoadMoreFailedKey, null));
         for (var index = 0; index < desired.Count; index++)
         {
@@ -859,9 +866,12 @@ public sealed class OpenCodeHomeView : UserControl
         }
         // The footer ring is for the catalog/first load; the next page shows its own inline tail row instead.
         var catalogLoading = _snapshot.IsLoading && !_snapshot.IsLoadingMore;
+        if (IsArchivedSelected) catalogLoading = _snapshot.ArchivedLoading && !_snapshot.ArchivedLoaded;
         _loading.IsActive = catalogLoading;
         _loading.Visibility = catalogLoading ? Visibility.Visible : Visibility.Collapsed;
-        _message.Text = _snapshot.StatusMessage ?? (rows.Count > 0 || _snapshot.IsLoadingMore ? string.Empty
+        _message.Text = IsArchivedSelected ? _snapshot.ArchivedMessage ?? (_snapshot.ArchivedLoading ? "正在读取已归档会话…"
+            : rows.Count > 0 ? string.Empty : _search.Text.Trim().Length > 0 ? "没有匹配的已加载归档会话" : "暂无已归档会话")
+            : _snapshot.StatusMessage ?? (rows.Count > 0 || _snapshot.IsLoadingMore ? string.Empty
             : _snapshot.IsLoading ? "正在加载会话…" : _search.Text.Length > 0 ? "没有匹配的已加载会话" : "暂无已加载会话");
         _message.Visibility = _message.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -882,7 +892,8 @@ public sealed class OpenCodeHomeView : UserControl
         header.Children.Add(count);
         _headerCounts[key] = count;
         var item = new ListViewItem { Tag = key, Content = header, IsHitTestVisible = false, IsTabStop = false, Padding = new Thickness(12, 14, 12, 4) };
-        AutomationProperties.SetAutomationId(item, attention ? "OpenCodeHomeAttentionHeader" : "OpenCodeHomeDateHeader");
+        AutomationProperties.SetAutomationId(item, attention ? "OpenCodeHomeAttentionHeader"
+            : Equals(key, ArchivedViewTag) ? "OpenCodeHomeArchivedHeader" : "OpenCodeHomeDateHeader");
         return item;
     }
 
@@ -909,9 +920,16 @@ public sealed class OpenCodeHomeView : UserControl
         var dot = Label("·", "CaptionTextBlockStyle");
         OpenCodeToolTheme.Apply(dot, OpenCodeToolTheme.Text(OpenCodeToolTheme.TextTertiary, "CaptionTextBlockStyle"));
         panel.Children.Add(dot);
-        var retry = new HyperlinkButton { Content = "重试", Padding = new Thickness(4, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
+        var reread = IsArchivedSelected && (!_snapshot.ArchivedLoaded || !_snapshot.HasMoreArchivedSessions);
+        var retry = new HyperlinkButton { Content = reread ? "重新读取" : IsArchivedSelected ? "重试加载更多" : "重试",
+            Padding = new Thickness(4, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
         SetIdentity(retry, "OpenCodeHomeLoadMoreRetry", "重试加载更多会话");
-        retry.Click += (_, _) => RequestMore(); // Explicit user retry only; failures never re-arm the automatic trigger.
+        if (reread) SetIdentity(retry, "OpenCodeHomeArchivedRetry", "重新读取已归档会话");
+        retry.Click += (_, _) =>
+        {
+            if (IsArchivedSelected && (!_snapshot.ArchivedLoaded || !_snapshot.HasMoreArchivedSessions)) RefreshArchived?.Invoke(this, Context());
+            else RequestMore();
+        }; // Explicit user retry only; failures never re-arm the automatic trigger.
         panel.Children.Add(retry);
         AutomationProperties.SetAutomationId(item, "OpenCodeHomeLoadMoreFailed");
         AutomationProperties.SetName(item, "加载更多会话失败");
@@ -1141,6 +1159,7 @@ public sealed class OpenCodeHomeView : UserControl
     private static string GroupLabel(object key) => key switch
     {
         AttentionKey => "需要你处理",
+        ArchivedViewTag => "已归档",
         OpenCodeHomeDateGroup.Today => "今天", OpenCodeHomeDateGroup.Yesterday => "昨天",
         OpenCodeHomeDateGroup.ThisWeek => "本周", OpenCodeHomeDateGroup.Earlier => "更早",
         OpenCodeHomeDateGroup.Future => "其他日期", _ => "日期未知",

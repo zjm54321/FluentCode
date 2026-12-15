@@ -94,19 +94,9 @@ public sealed partial class OpenCodePage
         _homeView.SessionActionRequested += async (_, e) => await RunHomeSessionActionAsync(e.Revision, e.Session, e.Action);
         // Infinite scroll: the view asks near the bottom of the list (or when the first page does not fill it).
         _homeView.LoadMore += async (_, e) => { if (HomeEventCurrent(e.Revision, e.Project)) await LoadMoreHomeSessionsAsync(); };
-        _homeView.ArchivedExpanded += async (_, e) =>
-        {
-            if (!HomeEventCurrent(e.Revision, e.Project)) return;
-            _archivedExpanded = true;
-            if (!_archivedLoaded) await LoadArchivedSessionsAsync();
-        };
+        _homeView.ArchivedSelected += async (_, e) => await SelectHomeArchivedAsync(e.Revision, e.Project);
         _homeView.LoadMoreArchived += async (_, e) => { if (HomeEventCurrent(e.Revision, e.Project)) await LoadArchivedSessionsAsync(); };
         _homeView.RefreshArchived += async (_, e) => { if (HomeEventCurrent(e.Revision, e.Project)) await LoadArchivedSessionsAsync(refresh: true); };
-        _homeView.Search += async (_, e) =>
-        {
-            if (HomeEventCurrent(e.Revision, e.Project) && !string.IsNullOrWhiteSpace(e.Query) && !_archivedLoaded)
-                await LoadArchivedSessionsAsync();
-        };
         // Native events drive metadata/status changes. Visibility/reconnect repair the volatile
         // feed's missed interval; foreground-drain inventory has a separate bounded status read.
         _homeView.SetWordmark(_homeWordmark);
@@ -134,6 +124,13 @@ public sealed partial class OpenCodePage
 
     private bool CanRefreshHome()
         => _pageActive && _homeActive && _hostWindowVisible && SourceReady && _homeCancellation is not null;
+
+    private async Task SelectHomeArchivedAsync(long revision, OpenCodeHomeProjectKey? project)
+    {
+        if (!HomeEventCurrent(revision, project)) return;
+        _archivedExpanded = true; // Archive has been explicitly visited in this source.
+        if (!_archivedLoaded) await LoadArchivedSessionsAsync();
+    }
 
     private void UpdateHomeRefreshVisibility()
     {
@@ -197,7 +194,7 @@ public sealed partial class OpenCodePage
                 await RefreshSessionsAsync();
                 if (!Current()) return;
                 if (_sessionCatalogAcceptedReads == catalogReads) return;
-                if (_archivedLoaded || _archivedExpanded) await LoadArchivedSessionsAsync(refresh: true);
+                if ((_archivedLoaded || _archivedExpanded) && !_archivedLoadMoreFailed) await LoadArchivedSessionsAsync(refresh: true);
                 if (!Current()) return;
                 // The accepted catalog read already queued one status flight under the common
                 // gate. Join it, including its failure, instead of immediately retrying a fast failure.
@@ -659,7 +656,7 @@ public sealed partial class OpenCodePage
         _homeView.SetSnapshot(new(++_homeRevision, _homeProjects.Values.ToArray(), rows,
             _homeCatalogLoading || _isLoadingMoreSessions, _homeSessionsMessage ?? _homeMessage ?? _homeProjectMessage, _sessionNextCursor is not null,
             _isLoadingMoreSessions, HomeLoadMoreFailed(), archivedRows, _archivedLoaded, _archivedLoading,
-            _archivedNextCursor is not null, _archivedMessage));
+            _archivedNextCursor is not null, _archivedMessage, _archivedLoadMoreFailed));
         RefreshHomeChrome();
     }
 

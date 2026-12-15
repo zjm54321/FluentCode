@@ -15,12 +15,16 @@ namespace Windows.Foundation
 }
 namespace Windows.System
 {
-    public enum VirtualKey { F2, Delete }
+    public enum VirtualKey { F2, Delete, Left, Right, Home, End }
 }
 namespace FluentCode.Services.Appearance
 {
     internal enum AppFontSlot { Monospace }
     internal static class AppFonts { internal static void Apply(FrameworkElement element, AppFontSlot slot) { } }
+}
+namespace FluentCode.Motion
+{
+    internal static class FluentMotion { internal static void Settle(FrameworkElement element) { } }
 }
 namespace Microsoft.UI.Xaml
 {
@@ -86,7 +90,12 @@ namespace Microsoft.UI.Xaml
 }
 namespace Microsoft.UI.Xaml.Input
 {
-    public sealed class KeyRoutedEventArgs : EventArgs { public Windows.System.VirtualKey Key; public bool Handled; }
+    public sealed class KeyRoutedEventArgs : EventArgs
+    {
+        public Windows.System.VirtualKey Key; public bool Handled;
+        public KeyStatus KeyStatus { get; } = new();
+    }
+    public sealed class KeyStatus { public bool IsMenuKeyDown; }
     public sealed class TappedRoutedEventArgs : EventArgs { public bool Handled; }
     public static class FocusManager
     {
@@ -127,6 +136,7 @@ namespace Microsoft.UI.Xaml.Controls
         public object? Content { get => _content; set { _content = value; if (value is DependencyObject child) child.Parent = this; } }
         public HorizontalAlignment HorizontalContentAlignment { get; set; }
         public VerticalAlignment VerticalContentAlignment { get; set; }
+        public FlyoutBase? Flyout { get; set; }
     }
     public class UserControl : ContentControl
     {
@@ -136,6 +146,7 @@ namespace Microsoft.UI.Xaml.Controls
     public sealed class ElementCollection(FrameworkElement owner) : Collection<FrameworkElement>
     {
         protected override void InsertItem(int index, FrameworkElement item) { item.Parent = owner; base.InsertItem(index, item); }
+        public void Move(uint from, uint to) { var item = this[(int)from]; RemoveAt((int)from); Insert((int)to, item); }
     }
     public class Grid : FrameworkElement
     {
@@ -152,13 +163,27 @@ namespace Microsoft.UI.Xaml.Controls
         public Orientation Orientation { get; set; }
         public double Spacing { get; set; }
         public ElementCollection Children { get; }
+        public event Action<object, Input.KeyRoutedEventArgs>? KeyDown;
+        internal void RaiseKey(Input.KeyRoutedEventArgs args) => KeyDown?.Invoke(this, args);
     }
     public class Border : FrameworkElement { public FrameworkElement? Child { get; set; } }
     public class ProgressRing : Control { public bool IsActive { get; set; } }
-    public class Expander : ContentControl { public bool IsExpanded { get; set; } }
     public class FontIcon : FrameworkElement { public string Glyph { get; set; } = ""; public double FontSize { get; set; } }
-    public class HyperlinkButton : Button { public event EventHandler? Click { add { } remove { } } }
-    public class AutoSuggestBox { public string Text { get; set; } = ""; }
+    public class HyperlinkButton : Button
+    {
+        public event EventHandler? Click;
+        internal void RaiseClick() => Click?.Invoke(this, EventArgs.Empty);
+    }
+    public class AutoSuggestBox : Control { public string Text { get; set; } = ""; public string PlaceholderText { get; set; } = ""; }
+    public class MenuFlyout : FlyoutBase { public Collection<object> Items { get; } = new(); }
+    public class MenuFlyoutItem : Button
+    {
+        public string Text { get; set; } = "";
+        public FontIcon? Icon { get; set; }
+        public event EventHandler? Click;
+        internal void RaiseClick() => Click?.Invoke(this, EventArgs.Empty);
+    }
+    public class MenuFlyoutSeparator { }
     public class ListViewItem : ContentControl
     {
         public FlyoutBase? ContextFlyout { get; set; }
@@ -186,7 +211,13 @@ namespace Microsoft.UI.Xaml.Controls
     {
         public ListView() => Items = new(this);
         public ItemCollection Items { get; }
-        public object? SelectedItem { get; set; }
+        private object? _selectedItem;
+        public object? SelectedItem
+        {
+            get => _selectedItem;
+            set { if (ReferenceEquals(_selectedItem, value)) return; _selectedItem = value; SelectionChanged?.Invoke(this, EventArgs.Empty); }
+        }
+        public event EventHandler? SelectionChanged;
         public object? Footer { get; set; }
         internal ScrollViewer? Scroller;
         internal int Layouts;
@@ -211,6 +242,18 @@ namespace Microsoft.UI.Xaml.Controls
 }
 namespace Microsoft.UI.Xaml.Controls.Primitives
 {
+    public class ToggleButton : Button
+    {
+        public bool? IsChecked { get; set; }
+        public event EventHandler? Click;
+        internal void RaiseClick() { IsChecked = !IsChecked; Click?.Invoke(this, EventArgs.Empty); }
+        internal bool RaiseKey(Windows.System.VirtualKey key)
+        {
+            var args = new Microsoft.UI.Xaml.Input.KeyRoutedEventArgs { Key = key };
+            if (Parent is StackPanel panel) panel.RaiseKey(args);
+            return args.Handled;
+        }
+    }
     public class FlyoutBase
     {
         internal Func<FlyoutBase, OpenCodeContextCommand?[]>? Builder;
@@ -223,7 +266,7 @@ namespace Microsoft.UI.Xaml.Controls.Primitives
         {
             _previousFocus = Microsoft.UI.Xaml.Input.FocusManager.Current;
             Microsoft.UI.Xaml.Input.FocusManager.Set(new Control(), FocusState.Programmatic);
-            Commands = Builder!(this); IsOpen = true; Opened?.Invoke(this, new());
+            Commands = Builder?.Invoke(this) ?? []; IsOpen = true; Opened?.Invoke(this, new());
         }
         public void Hide()
         {
@@ -259,41 +302,50 @@ namespace FluentCode.Pages.OpenCode
     }
     public sealed partial class OpenCodeHomeView : UserControl
     {
-        private const string AttentionKey = "attention", AllProjectsTag = "all-projects", LoadingMoreKey = "load-more:loading", LoadMoreFailedKey = "load-more:failed";
-        private readonly Expander _archived = new();
-        private readonly ListView _archivedSessions = new();
-        private readonly Button _loadMoreArchived = new(), _refreshArchived = new();
-        private readonly TextBlock _archivedMessage = new();
-        private string _archivedSearchQuery = string.Empty;
+        private const string AttentionKey = "attention", AllProjectsTag = "all-projects", ArchivedViewTag = "archived-view",
+            LoadingMoreKey = "load-more:loading", LoadMoreFailedKey = "load-more:failed";
         private OpenCodeHomeSnapshot _snapshot = new(0, [], []);
         private readonly ListView _sessions = new();
         private readonly ListView _projects = new();
         private readonly AutoSuggestBox _search = new();
         private readonly TextBlock _message = new();
         private readonly ProgressRing _loading = new();
+        private readonly StackPanel _chips = new();
+        private readonly Button _projectOverflow = new();
+        private bool _projectMenuOpen, _projectChipsPending;
         private readonly HashSet<ListViewItem> _removingSessions = new(), _openSessionMenus = new();
         private bool _allowRowExits, _reconcilingSessions, _refreshing;
         private int _rowExitGeneration = 0;
         private long _requestedRevision = -1;
+        private (double Offset, double Viewport, double Extent) _scroll;
         private readonly Dictionary<object, TextBlock> _headerCounts = new();
         private readonly Dictionary<OpenCodeHomeProjectKey, (ProgressRing Ring, TextBlock Count)> _projectBadges = new();
         private TextBlock? _allProjectsCount;
         private ListViewItem? _allProjectsItem;
+        private TextBlock? _archivedCount;
+        private ListViewItem? _archivedItem;
         private readonly ScrollViewer _listScroller = new();
         private DateTime _calendarDay = DateTime.Today;
         private string _calendarZone = TimeZoneInfo.Local.Id;
         public OpenCodeHomeProjectKey? SelectedProject { get; set; }
+        public bool IsArchivedSelected { get; private set; }
+        public event EventHandler<OpenCodeHomeContextEventArgs>? AddProject;
+        public event EventHandler<OpenCodeHomeContextEventArgs>? ProjectSelected;
+        public event EventHandler<OpenCodeHomeContextEventArgs>? ArchivedSelected;
+        public event EventHandler<OpenCodeHomeContextEventArgs>? LoadMore;
+        public event EventHandler<OpenCodeHomeContextEventArgs>? LoadMoreArchived;
+        public event EventHandler<OpenCodeHomeContextEventArgs>? RefreshArchived;
         internal Func<long, OpenCodeHomeSession, OpenCodeHomeSessionAction, bool>? CanRequestSessionAction;
         internal event EventHandler<OpenCodeHomeSessionActionEventArgs>? SessionActionRequested;
-        private void RebuildChips() { } // The filter pill row and its menu entrance are compile-checked by the app build.
-        private void MaybeLoadMore() { } // Transport/paging is tested by the source-linked page above.
-        private void RequestMore() { }
         private static Style ThemeStyle(string type, (string Property, string Key) setter) => new() { Key = setter.Key };
         internal OpenCodeHomeView()
         {
             _sessions.Scroller = _listScroller;
             _sessions.Parent = _listScroller;
-            _sessions.Footer = _archived;
+            _projects.SelectionChanged += (_, _) => GetType().GetMethod("OnProjectSelectionChanged",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(this, null);
+            _chips.KeyDown += (sender, args) => GetType().GetMethod("OnChipKeyDown",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(this, new object[] { sender, args });
             _allowRowExits = true;
         }
         internal void TestSnapshot(OpenCodeHomeSnapshot snapshot)
@@ -306,12 +358,31 @@ namespace FluentCode.Pages.OpenCode
         internal int TestItems => _sessions.Items.Count;
         internal int TestLayouts => _sessions.Layouts;
         internal void TestSearch(string query) { _search.Text = query; RefreshSessions(); }
-        internal bool TestArchiveExpanded { get => _archived.IsExpanded; set => _archived.IsExpanded = value; }
+        internal ListViewItem[] TestNavigation => _projects.Items.OfType<ListViewItem>().ToArray();
+        internal ToggleButton[] TestChips => _chips.Children.OfType<ToggleButton>().ToArray();
+        internal string[] TestRowIds => _sessions.Items.OfType<ListViewItem>().Where(item => item.Tag is OpenCodeHomeSessionRow)
+            .Select(item => ((OpenCodeHomeSessionRow)item.Tag!).Session.Info.Id!).ToArray();
+        internal object? TestFooter => _sessions.Footer;
+        internal string TestArchivedCount => _archivedCount?.Text ?? "";
+        internal string TestMessage => _message.Text;
+        internal bool TestLoading => _loading.IsActive;
+        internal string TestSearchPlaceholder => _search.PlaceholderText;
+        internal string? TestSessionsName => _sessions.AutomationName;
+        internal void TestSelectNavigation(int index) => _projects.SelectedItem = _projects.Items[index];
+        internal HyperlinkButton? TestRetry => _sessions.Items.OfType<ListViewItem>().Select(item => item.Content)
+            .OfType<StackPanel>().SelectMany(panel => panel.Children.OfType<HyperlinkButton>()).SingleOrDefault();
+        internal bool TestMoreLoading => _sessions.Items.OfType<ListViewItem>().Any(item => Equals(item.Tag, LoadingMoreKey));
+        internal void TestScroll(double offset, double viewport, double extent) => OnListScrolled(offset, viewport, extent);
         internal bool TestProjectSelection(OpenCodeHomeProjectKey project, ListViewItem expected)
             => !_refreshing && SelectedProject == project && ReferenceEquals(_projects.SelectedItem, expected);
         internal ListViewItem TestProjectItem(OpenCodeHomeProjectKey key) => _projects.Items.OfType<ListViewItem>()
             .Single(item => item.Tag is OpenCodeHomeProject project && project.Key == key);
-        internal void TestSelectProject(OpenCodeHomeProjectKey key) { SelectedProject = key; _projects.SelectedItem = SelectedItemFor(key); }
+        internal void TestSelectProject(OpenCodeHomeProjectKey key)
+        {
+            var method = GetType().GetMethod("SelectProject", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (method is not null) method.Invoke(this, new object?[] { key, false });
+            else { SelectedProject = key; _projects.SelectedItem = SelectedItemFor(key); }
+        }
         internal double TestOffset { get => _listScroller.VerticalOffset; set => _listScroller.VerticalOffset = value; }
         internal double TestTop(ListViewItem item) => item.TransformToVisual(_listScroller).TransformPoint(new()).Y;
         internal bool TestProjectWorking(OpenCodeHomeProjectKey project)

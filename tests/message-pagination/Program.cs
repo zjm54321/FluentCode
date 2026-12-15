@@ -343,6 +343,7 @@ internal static partial class Program
                 ("Home native/global metadata, loaded depth, visible/reconnect repair, shared flight and backoff", () => HomeRefreshRegressions()),
                 ("Home native row/ring/grid identity, viewport/focus, open menu, project ring and calendar", () => { HomeViewRefreshRegressions(); return Task.CompletedTask; }),
                 ("Home timestamps have an exact tooltip and consume taps without navigation", () => { HomeTimestampToggle(); return Task.CompletedTask; }),
+                ("Home dedicated archived navigation, search and native infinite-scroll retry", () => { HomeArchivedNavigation(); return Task.CompletedTask; }),
                 ("PF2 independent refresh reads share one round-trip; unknown/canceled display snapshots stay fenced", ParallelRefreshReads),
                 ("PF2 workflow events survive handoff; stream identity/gap/boundary checks retain fallback", WorkflowEventCoverage),
                 ("warm direct/Home first real text body applies with state AND messages held", BindingFirstBodyWithoutNetworkWait),

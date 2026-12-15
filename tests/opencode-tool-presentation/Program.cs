@@ -490,8 +490,10 @@ internal static partial class Program
         // The user asked for the pill row back (2026-11-14): the selected filter must be the filled one, because it hides sessions.
         Check(!home.Contains("SelectorBar", StringComparison.Ordinal)
             && home.Contains("StackPanel _chips = new() { Orientation = Orientation.Horizontal, Spacing = 8 }", StringComparison.Ordinal)
-            && home.Contains("new ToggleButton { Tag = key!, CornerRadius = new CornerRadius(15), MinHeight = 30, Padding = new Thickness(12, 4, 12, 5) }", StringComparison.Ordinal)
-            && home.Contains("chip.IsChecked = key == SelectedProject;", StringComparison.Ordinal)
+            && home.Contains("new ToggleButton { Tag = tag, CornerRadius = new CornerRadius(15), MinHeight = 30, Padding = new Thickness(12, 4, 12, 5) }", StringComparison.Ordinal)
+            && home.Contains("chip.IsChecked = IsSelectedTag(tag);", StringComparison.Ordinal)
+            && home.Contains("(\"全部\", AllProjectsTag), (\"已归档\", ArchivedViewTag)", StringComparison.Ordinal)
+            && home.Contains("var visible = projects.Take(4).ToList();", StringComparison.Ordinal)
             && home.Contains("_chips.KeyDown += OnChipKeyDown;", StringComparison.Ordinal),
             "home project filter is a row of solid pills with the selected one filled, not a tab-like selector bar");
         var narrowStart = settings.IndexOf("private Button CreateHomeSettingsButton()", StringComparison.Ordinal);

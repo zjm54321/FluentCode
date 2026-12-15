@@ -135,12 +135,24 @@ internal static partial class Program
             await page.TestCatalogRefresh();
             check(page.TestCatalogCount == 1 && page.TestCatalogCursor is null,
                 "home.active-page-excludes-archived: newer archive rows cannot crowd active slots");
-            await page.TestArchivePage();
+            await page.TestArchiveSelection(revision: 0);
+            check(page.TestArchivedCount == 0 && server.ArchivedReads == 0, "home.archive-selection-stale: stale event cannot fetch archive");
+            await page.TestArchiveSelection();
             check(page.TestArchivedCount == 50 && page.TestArchivedCursor == "cursor_50" && page.TestCatalogCount == 1,
-                "home.archived-first-page: separate archived=true root query and cursor");
+                "home.archived-first-page: explicit archive selection lazily reads separate archived=true root query and cursor");
+            await page.TestArchiveSelection();
+            check(server.ArchivedReads == 1, "home.archive-selection-loaded: selecting already loaded archive does not reread");
+            server.FailArchived = true;
+            await page.TestArchivePage();
+            check(page.TestArchivedCount == 50 && page.TestArchivedCursor == "cursor_50" && page.TestArchivedFailed && page.TestArchivedMessage is not null,
+                "home.archived-page-failure: accepted rows/cursor remain with explicit failure state");
+            page.TestEnableHomeRefresh(); await page.TestHomeRefreshCompletion();
+            check(server.ArchivedReads == 2, "home.archived-page-no-auto-retry: live catch-up waits after archive failure");
+            server.FailArchived = false;
             await page.TestArchivePage();
             check(page.TestArchivedCount == 65 && page.TestArchivedCursor is null && page.TestCatalogCursor is null,
                 "home.archived-more: independent continuation never changes active cursor");
+            check(!page.TestArchivedFailed && page.TestArchivedMessage is null, "home.archived-page-retry: accepted continuation clears failure state");
             page.TestHomeSelected("ses_active");
             page.TestArchiveEvent("ses_active", true);
             check(page.TestCatalogCount == 0 && page.TestArchivedCount == 66 && page.TestTabPresent("ses_active")
@@ -149,6 +161,22 @@ internal static partial class Program
             page.TestArchiveEvent("ses_active", false);
             check(page.TestCatalogCount == 1 && page.TestArchivedCount == 65 && !page.TestTabArchived("ses_active"),
                 "home.external-unarchive: returns active row and clears tab archive state");
+        }
+        if (!Environment.GetCommandLineArgs().Contains("--base-home"))
+        {
+            using var server = new HomeRefreshServer { FailArchived = true };
+            using var client = server.CreateClient();
+            server.Put(HomeRefreshServer.Info("ses_archived", 1) with { Time = new() { Created = 1, Updated = 1, Archived = 1 } });
+            var page = server.Page(client);
+            await page.TestArchiveSelection();
+            check(page.TestArchivedCount == 0 && page.TestArchivedFailed && page.TestArchivedMessage is not null,
+                "home.archived-initial-failure: lazy first read exposes explicit failure without active pollution");
+            page.TestEnableHomeRefresh(); await page.TestHomeRefreshCompletion();
+            check(server.ArchivedReads == 1, "home.archived-initial-no-auto-retry: catch-up does not loop failed first archive read");
+            server.FailArchived = false;
+            await page.TestArchivePage(refresh: true);
+            check(page.TestArchivedCount == 1 && !page.TestArchivedFailed && page.TestArchivedMessage is null,
+                "home.archived-initial-reread: explicit refresh recovers first page and clears failure");
         }
 
         foreach (var kind in new[] { "session.execution.succeeded", "session.execution.failed", "session.execution.interrupted", "session.viewed", "session.moved", "session.archived", "session.unarchived", "session.forked", "session.metadata.updated", "session.usage.updated" })
@@ -343,9 +371,9 @@ internal static partial class Program
         private readonly Dictionary<string, OpenCodeSessionInfo> _rows = new(StringComparer.Ordinal);
         private readonly HashSet<string> _active = new(StringComparer.Ordinal);
         private int _inFlight;
-        internal int MaxConcurrent, ListReads, InfoReads, ActiveReads, NonGetReads;
+        internal int MaxConcurrent, ListReads, InfoReads, ActiveReads, NonGetReads, ArchivedReads;
         internal Func<string, Task> BeforeReply = _ => Task.CompletedTask;
-        internal bool FailInfo;
+        internal bool FailInfo, FailArchived;
         internal int TotalReads => ListReads + InfoReads + ActiveReads;
         internal IReadOnlyList<OpenCodeSessionInfo> Rows { get { lock (_sync) return _rows.Values.OrderByDescending(row => row.Time!.Updated).ToArray(); } }
         internal void Put(OpenCodeSessionInfo info) { lock (_sync) _rows[info.Id!] = info; }
@@ -397,8 +425,10 @@ internal static partial class Program
                         && (!query.ContainsKey("cursor") || !query.ContainsKey("order")), "Home reconciliation keeps the real roots/limit/opaque-cursor contract");
                     var offset = query.TryGetValue("cursor", out var cursor) ? int.Parse(cursor[7..]) : 0; // Fake server only; client never parses.
                     var rows = _rows.Values.Where(row => row.IsArchived == (query.GetValueOrDefault("archived") == "true")).OrderByDescending(row => row.Time!.Updated).ToArray();
+                    if (query.GetValueOrDefault("archived") == "true") ArchivedReads++;
                     var data = rows.Skip(offset).Take(50).Select(Wire).ToArray();
                     json = JsonSerializer.Serialize(new { data, cursor = new { next = offset + data.Length < rows.Length ? "cursor_" + (offset + data.Length) : null } });
+                    if (query.GetValueOrDefault("archived") == "true" && FailArchived) { status = HttpStatusCode.ServiceUnavailable; json = "{}"; }
                 }
                 else if (path.StartsWith("/api/session/ses_", StringComparison.Ordinal))
                 {

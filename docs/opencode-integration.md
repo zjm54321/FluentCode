@@ -236,7 +236,8 @@ OpenCode 目前没有正式发布的会话链接；上游三个未合并的 PR�
 - 标签头实机证据使用测试专用 `FC_INDICATOR_CAPTURE_TEST=1` + `FC_SHELL_CAPTURE_TEST=1` + 独立 `FC_STARTUP_SMOKE_ROOT` 三重门。单次离线启动复用真实标签构造/状态路径，以 `RenderTargetBitmap` 输出 1920/1024 宽、浅/深色四帧；1024 使用 8 个会话标签（长标题标签兼作工作中）并保留首页项。`tests/opencode-indicator-capture/capture.sh` 持有共享捕获锁，PowerShell 先检查 Active 会话及 RichEditPrototype，再启动/关闭唯一自持 PID；3× 裁图仅复制原始像素，不发送桌面输入、不抓屏、不连接服务端。
 
 ### 3.6 首页进度自动更新
-- 首页下方原生 `Expander`“已归档”默认收起，展开才读 `archived=true&parentID=null`；归档区拥有独立游标、深度与加载/重读入口，但共享目录读门。归档行显示 `time.archived` 与归档标记，支持打开、取消归档、重命名、删除。搜索独立筛选两个已加载列表，首次搜索读取归档第一页，后续由“加载更多”继续，不挤占活动结果。
+- 首页左侧导航顶部依次为“全部项目”“已归档”和项目；窄模式芯片依次为“全部”“已归档”和最多四个项目，其余项目在“…”菜单中。“已归档”复用原生项目行模板、主题资源与单选行为（UIA ID `OpenCodeHomeArchived` / `OpenCodeHomeArchivedChip`），数量徽标在归档首次加载前留空。选择归档时 `IsArchivedSelected=true`、`SelectedProject=null`，中间唯一会话列表切换为归档专栏；选择全部或项目回到活动列表，无底部归档展开区。
+- 首次选择“已归档”才读 `archived=true&parentID=null`；归档列表拥有独立游标、深度和 `ArchivedLoadMoreFailed`，但共享目录读门。归档行按 `time.archived` 降序排列于“已归档”计数标题下，支持打开、复制链接/ID、取消归档、重命名、删除。搜索只筛选当前专栏已加载的标题、项目名/路径或 ID；活动搜索不触发归档读取。中间列表原生无限滚动继续当前专栏的分页，加载中显示尾部进度行，失败停止自动分页并显示“重试加载更多”或“重新读取”；初次加载、空结果和错误显示在中间状态区。
 - `session.archived` / `session.unarchived` 只带 `{sessionID}`：立即切换已知根会话的两个投影与打开标签的归档状态，再按精确 ID 核对。外部归档保留标签和未发送输入；明确用户归档经确认后关闭对应标签。明确取消归档回到活动列表并清除提示。恢复的归档根会话与 `opencode://session/<id>` 均可打开，不能判为 `Gone`。
 - 归档标签在工具提示、UIA Name/ItemStatus 标明“已归档”。浮层使用非关闭型 Informational `InfoBar`，不占内容布局，显示“此会话已归档，继续发送消息不会自动取消归档。”和受操作保护的“取消归档”按钮；重叠的原生终端持有 airspace 租约。发送 prompt 不会自动取消归档。
 - 通知监视器接纳归档/取消归档事件：归档清除该会话 pending 通知、完成未读状态与已显示通知；归档期间不新发通知，取消归档后恢复新事件通知。它不自动批准权限、回答表单或解除操作保护。

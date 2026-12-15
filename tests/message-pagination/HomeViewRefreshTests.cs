@@ -28,13 +28,118 @@ internal static partial class Program
         view.TestSnapshot(new(2, [new(project, "project")], [session with { Info = session.Info with { Title = "renamed" } }]));
         Check(label.Text == expected && label.Tap() && label.Text == "5 分钟前", "Home retains exact mode across metadata refresh, then toggles back");
         view.TestSearch("timestamp");
-        Check(view.TestArchiveExpanded, "new nonempty search expands archive section");
-        view.TestArchiveExpanded = false;
+        Check(!view.IsArchivedSelected && view.TestRowIds.SequenceEqual(new[] { "ses_timestamp" }), "active search stays in the active view");
         view.TestSnapshot(new(3, [new(project, "project")], [session]));
-        Check(!view.TestArchiveExpanded, "manual collapse remains collapsed across same-query snapshots");
+        Check(!view.IsArchivedSelected && view.TestFooter is null, "same-query refresh retains active mode without an archived footer");
         view.TestSearch("different");
-        Check(view.TestArchiveExpanded, "a new search query expands archive section again");
+        Check(!view.IsArchivedSelected && view.TestRowIds.Length == 0, "different active search does not select archive");
     }
+
+#if !HOME_BASE_REGRESSION
+    private static void HomeArchivedNavigation()
+    {
+        var projects = Enumerable.Range(0, 7).Select(i => new OpenCodeHomeProject(new("home-source", "/project/" + i), "Project " + i)).ToArray();
+        var key = projects[0].Key;
+        OpenCodeHomeSession Session(string id, string title, double updated, double? archived = null)
+            => new(key, new() { Id = id, Title = title, Location = new() { Directory = key.Directory },
+                Time = new() { Created = 1, Updated = updated, Archived = archived } });
+        var active = Session("ses_active", "Active only", 9000);
+        var older = Session("ses_old", "older archive", 8000, 1000);
+        var newer = Session("ses_new", "needle archive", 1, 2000);
+        var snapshot = new OpenCodeHomeSnapshot(1, projects, [active, older], ArchivedSessions: [older, newer, active]);
+        var view = new OpenCodeHomeView();
+        var selections = 0; var moreActive = 0; var moreArchive = 0; var rereads = 0;
+        view.ArchivedSelected += (_, e) => { selections++; Check(e.Project is null, "archive selection echoes no active project"); };
+        view.LoadMore += (_, _) => moreActive++;
+        view.LoadMoreArchived += (_, _) => moreArchive++;
+        view.RefreshArchived += (_, _) => rereads++;
+        view.TestSnapshot(snapshot);
+        string Title(ListViewItem item) => ((TextBlock)((StackPanel)((Grid)item.Content!).Children[1]).Children[0]).Text;
+        Check(view.TestNavigation.Take(2).Select(Title).SequenceEqual(new[] { "全部项目", "已归档" })
+            && view.TestNavigation[1].AutomationId == "OpenCodeHomeArchived"
+            && view.TestNavigation[1].AutomationName == "已归档", "wide top-level all/archive navigation has stable accessible identity");
+        Check(view.TestChips.Length == 6 && view.TestChips.Take(2).Select(chip => chip.Content).SequenceEqual(new[] { "全部", "已归档" })
+            && view.TestChips[1].AutomationId == "OpenCodeHomeArchivedChip", "narrow chips pin all/archive before at most four projects");
+        Check(view.TestArchivedCount == "" && view.TestFooter is null && view.TestRowIds.SequenceEqual(new[] { "ses_active" }),
+            "unloaded archive badge is blank and active view has no archived rows or footer");
+        view.TestSelectProject(key);
+        view.TestSelectNavigation(1);
+        Check(view.IsArchivedSelected && view.SelectedProject is null && selections == 1
+            && view.TestRowIds.SequenceEqual(new[] { "ses_new", "ses_old" }), "archive selection clears project and shows only archived rows by archive time, not update time");
+        Check(view.TestSearchPlaceholder == "搜索已归档会话、项目或 session ID" && view.TestSessionsName == "已归档会话",
+            "archive center search and list expose dedicated accessible names");
+        view.TestSnapshot(snapshot with { Revision = 2, ArchivedLoaded = true });
+        Check(view.TestArchivedCount == "3" && view.TestChips.Count(chip => chip.IsChecked == true) == 1 && view.TestChips[1].IsChecked == true,
+            "loaded archive badge updates and archive is the sole selected chip");
+        var archiveChip = view.TestChips[1];
+        archiveChip.Focus(FocusState.Keyboard);
+        view.TestSnapshot(snapshot with { Revision = 3, ArchivedLoaded = true });
+        Check(ReferenceEquals(view.TestChips[1], archiveChip) && ReferenceEquals(FocusManager.Current, archiveChip),
+            "snapshot refresh preserves archive chip identity and focus");
+        Check(archiveChip.RaiseKey(Windows.System.VirtualKey.Left) && ReferenceEquals(FocusManager.Current, view.TestChips[0]),
+            "left arrow reaches all from archive chip");
+        Check(view.TestChips[0].RaiseKey(Windows.System.VirtualKey.End) && ReferenceEquals(FocusManager.Current, view.TestChips[^1])
+            && view.TestChips[^1].RaiseKey(Windows.System.VirtualKey.Home) && ReferenceEquals(FocusManager.Current, view.TestChips[0]),
+            "Home/End navigation works across all/archive/project chips");
+        view.TestSearch("needle");
+        Check(view.TestRowIds.SequenceEqual(new[] { "ses_new" }), "archive search matches title only within archived source");
+        view.TestSearch("Project 0");
+        Check(view.TestRowIds.Length == 2, "archive search matches project display name");
+        view.TestSearch(key.Directory);
+        Check(view.TestRowIds.Length == 2, "archive search matches project path");
+        view.TestSearch("ses_old");
+        Check(view.TestRowIds.SequenceEqual(new[] { "ses_old" }), "archive search matches session ID");
+        view.TestSearch("not found");
+        Check(view.TestRowIds.Length == 0 && view.TestMessage == "没有匹配的已加载归档会话", "archive search-empty status is clear");
+        view.TestSearch("");
+        view.TestSelectNavigation(0);
+        Check(!view.IsArchivedSelected && view.SelectedProject is null && view.TestRowIds.SequenceEqual(new[] { "ses_active" }) && view.TestFooter is null,
+            "all projects returns to active rows without archived clutter");
+        var priorSelections = selections;
+        view.TestSearch("needle");
+        Check(selections == priorSelections && view.TestRowIds.Length == 0, "active search never requests archive selection/loading");
+        view.TestSearch("");
+        archiveChip.RaiseClick();
+        Check(view.IsArchivedSelected && selections == priorSelections + 1, "narrow archive chip switches to archive");
+        archiveChip.RaiseClick();
+        Check(view.IsArchivedSelected && archiveChip.IsChecked == true && selections == priorSelections + 1,
+            "clicking selected archive chip cannot uncheck or refetch it");
+        view.TestSelectNavigation(2);
+        Check(!view.IsArchivedSelected && view.SelectedProject == key && view.TestRowIds.SequenceEqual(new[] { "ses_active" }),
+            "project selection switches back to active-only rows");
+        archiveChip.RaiseClick();
+        view.TestSnapshot(snapshot with { Revision = 4, ArchivedLoaded = true, HasMoreArchivedSessions = true });
+        view.TestScroll(0, 100, 1000);
+        Check(moreArchive == 0 && moreActive == 0, "archive scroll far from end does not request paging");
+        view.TestScroll(800, 100, 1000); view.TestScroll(800, 100, 1000);
+        Check(moreArchive == 1 && moreActive == 0, "archive infinite scroll routes only to LoadMoreArchived and suppresses repeated requests");
+        view.TestSnapshot(snapshot with { Revision = 5, ArchivedLoaded = true, ArchivedLoading = true, HasMoreArchivedSessions = true });
+        Check(view.TestMoreLoading && !view.TestLoading, "archive continuation uses the native spinner tail rather than initial footer spinner");
+        view.TestSnapshot(snapshot with { Revision = 6, ArchivedLoaded = true, HasMoreArchivedSessions = true,
+            ArchivedLoadMoreFailed = true, ArchivedMessage = "读取归档会话失败" });
+        view.TestScroll(800, 100, 1000);
+        Check(moreArchive == 1 && view.TestRetry?.Content is "重试加载更多" && view.TestMessage == "读取归档会话失败",
+            "archive page failure stops automatic paging and offers explicit retry");
+        view.TestRetry!.RaiseClick();
+        Check(moreArchive == 2 && moreActive == 0, "archive continuation retry reaches archived pager");
+        view.TestSnapshot(snapshot with { Revision = 7, ArchivedSessions = [], ArchivedLoaded = false, ArchivedLoading = true });
+        Check(view.TestLoading && view.TestMessage == "正在读取已归档会话…", "archive initial load uses center loading status");
+        view.TestSnapshot(snapshot with { Revision = 8, ArchivedSessions = [], ArchivedLoaded = false,
+            ArchivedLoadMoreFailed = true, ArchivedMessage = "initial failure" });
+        Check(view.TestRetry?.Content is "重新读取" && view.TestRetry.AutomationId == "OpenCodeHomeArchivedRetry"
+            && view.TestMessage == "initial failure", "archive first-load failure exposes reread with stable identity");
+        view.TestRetry!.RaiseClick();
+        Check(rereads == 1 && moreActive == 0, "archive first-load reread routes to RefreshArchived");
+        view.TestSnapshot(snapshot with { Revision = 9, ArchivedSessions = [], ArchivedLoaded = true });
+        Check(view.TestMessage == "暂无已归档会话" && view.TestArchivedCount == "0" && view.TestRetry is null, "empty loaded archive shows zero badge and empty status");
+        view.TestSelectNavigation(0);
+        view.TestSnapshot(snapshot with { Revision = 10, HasMoreSessions = true });
+        view.TestScroll(800, 100, 1000);
+        Check(moreActive == 1 && moreArchive == 2, "switching back routes native infinite scroll to active pager");
+    }
+#else
+    private static void HomeArchivedNavigation() { } // Archive contracts did not exist in the historical Home-wave counterexample.
+#endif
 
     private static void HomeViewRefreshRegressions(Action<bool, string>? check = null)
     {

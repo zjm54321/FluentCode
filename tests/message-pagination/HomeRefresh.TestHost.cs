@@ -59,6 +59,14 @@ public sealed partial class OpenCodePage
     internal string? TestArchivedCursor => _archivedNextCursor;
     internal string? TestArchivedMessage => _archivedMessage;
     internal Task TestArchivePage(bool refresh = false) => LoadArchivedSessionsAsync(refresh);
+    internal Task TestArchiveSelection(long? revision = null)
+    {
+        _homeActive = true; // Native Home-tab visibility boundary before choosing its archive navigation item.
+        return (Task)GetType().GetMethod("SelectHomeArchivedAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(this, new object?[] { revision ?? _homeRevision, null })!;
+    }
+    internal bool TestArchivedFailed
+        => (bool?)GetType().GetField("_archivedLoadMoreFailed", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(this) == true;
     internal bool TestTabArchived(string id) => _sessionTabs[id].IsArchived;
     internal bool TestTabPresent(string id) => _sessionTabs.ContainsKey(id);
     internal void TestArchiveEvent(string id, bool archived) => ApplySessionArchiveEvent(id, archived);

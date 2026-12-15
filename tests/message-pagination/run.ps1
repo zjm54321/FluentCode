@@ -30,7 +30,7 @@ New-Item -ItemType Directory -Path $env:TEMP | Out-Null
 Write-Output "Evidence directory: $output"
 $assembly = Join-Path $output 'MessagePaginationTests.dll'
 $arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $assembly + '"'))
-if ($BaseRegression) { $arguments += '/nowarn:CS0169,CS0414,CS0649' } # Inert new host state is unused by the old implementation only.
+if ($BaseRegression) { $arguments += @('/define:HOME_BASE_REGRESSION', '/nowarn:CS0169,CS0414,CS0649,CS0067') } # Inert new archive host state/events are unused by the old implementation only.
 $arguments += Get-ChildItem (Join-Path $referencePack.FullName 'ref/net10.0/*.dll') | ForEach-Object { '/reference:"' + $_.FullName + '"' }
 $openCode = @(
     'OpenCodeRuntimeLog.cs', 'OpenCodeClient.cs', 'OpenCodeAuxiliarySnapshot.cs', 'OpenCodeClient.Events.cs', 'OpenCodeEventReducer.cs', 'OpenCodeClient.Interactions.cs', 'OpenCodeClient.Agents.cs', 'OpenCodeClient.SessionInfo.cs',
@@ -128,7 +128,7 @@ $pagePath = Production-Path (Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.
 $builtinPath = Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.BuiltinActions.cs'
 $eventPath = Production-Path (Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.EventSync.cs')
 $extractions = @(@{ Path = $pagePath; Names = @('CreateOperationToken', 'SwitchToSessionAsync', 'NavigateToSessionAsync', 'UpdateEmptyState', 'RefreshMessagesAsync', 'StartAuxiliaryRead', 'PollTimer_Tick', 'CancelSessionOperations', 'OrderMessages', 'ObserveExecutionState', 'OnMessageHistoryGrown', 'MarkWorking', 'RefreshSessionsAsync', 'IsRootSession', 'RebuildSessionList') },
-    @{ Path = "$repo/src/FluentCode/Pages/OpenCodePage.Home.cs"; Names = @('CreateHomeStatus', 'HomeEventCurrent', 'OwnsHome', 'RemoteChildDirectory', 'HomeSessionActionTargetCurrent', 'CopyHomeSessionId', 'OpenHomeSessionAsync', 'HomeChromeTimer_Tick', 'CanRefreshHome', 'UpdateHomeRefreshVisibility', 'RequestHomeCatchUp', 'StartHomeRefreshIfDue', 'HomeEventStreamConnected', 'RefreshHomeLiveAsync', 'OnHomeEventStreamConnected', 'OnHomeActiveSessionsAccepted', 'OnHomeSessionBecameInactive', 'MarkHomeMetadataDirty', 'MarkHomeCatalogDirty', 'OnHomeCatalogEvent', 'AcceptHomeCatalogRefresh') },
+    @{ Path = "$repo/src/FluentCode/Pages/OpenCodePage.Home.cs"; Names = @('CreateHomeStatus', 'HomeEventCurrent', 'OwnsHome', 'RemoteChildDirectory', 'HomeSessionActionTargetCurrent', 'CopyHomeSessionId', 'OpenHomeSessionAsync', 'HomeChromeTimer_Tick', 'CanRefreshHome', 'SelectHomeArchivedAsync', 'UpdateHomeRefreshVisibility', 'RequestHomeCatchUp', 'StartHomeRefreshIfDue', 'HomeEventStreamConnected', 'RefreshHomeLiveAsync', 'OnHomeEventStreamConnected', 'OnHomeActiveSessionsAccepted', 'OnHomeSessionBecameInactive', 'MarkHomeMetadataDirty', 'MarkHomeCatalogDirty', 'OnHomeCatalogEvent', 'AcceptHomeCatalogRefresh') },
     @{ Path = "$repo/src/FluentCode/Pages/OpenCodePage.HomeActions.cs"; Names = @('HomeActionOwner', 'CaptureHomeActionRoots', 'CanRequestHomeSessionAction', 'OwnsHomeAction', 'HomeActionRootCurrent', 'CanStartHomeAction', 'RunHomeSessionActionAsync', 'SetHomeActionStatus', 'InvalidateDeletedHomeSession', 'RefreshHomeActionMetadataAsync', 'OwnsHomeOperationRecovery', 'ApplyHomeAcceptedOperation', 'ShowHomeOperationRecovery', 'RereadHomeSessionOperationAsync') },
     @{ Path = "$repo/src/FluentCode/Pages/OpenCodePage.ComposerLayout.cs"; Names = @('ConversationColumn', 'ConversationScrollBarLeft') },
     @{ Path = $builtinPath; Names = @('ResetAcceptedHistoryProjection') },
@@ -139,7 +139,7 @@ foreach ($extraction in $extractions) {
     $text = [IO.File]::ReadAllText((Production-Path $extraction.Path))
     foreach ($name in $extraction.Names) {
         $matches = [regex]::Matches($text, ('(?m)^    (?:private|internal|partial) [^\r\n]*\b' + $name + '\('))
-        if ($BaseRegression -and $matches.Count -eq 0 -and $name -in @('HomeChromeTimer_Tick', 'CanRefreshHome', 'UpdateHomeRefreshVisibility', 'RequestHomeCatchUp',
+        if ($BaseRegression -and $matches.Count -eq 0 -and $name -in @('HomeChromeTimer_Tick', 'CanRefreshHome', 'SelectHomeArchivedAsync', 'UpdateHomeRefreshVisibility', 'RequestHomeCatchUp',
             'StartHomeRefreshIfDue', 'HomeEventStreamConnected', 'RefreshHomeLiveAsync', 'OnHomeEventStreamConnected', 'OnHomeActiveSessionsAccepted', 'OnHomeSessionBecameInactive', 'MarkHomeMetadataDirty', 'MarkHomeCatalogDirty', 'OnHomeCatalogEvent', 'AcceptHomeCatalogRefresh',
             'OnMessageHistoryGrown', 'OwnsHomeOperationRecovery', 'ApplyHomeAcceptedOperation', 'ShowHomeOperationRecovery', 'RereadHomeSessionOperationAsync')) { continue } # New helpers are not injected into the wave base.
         if ($matches.Count -ne 1) { throw "Missing/ambiguous production member: $name" }
@@ -202,8 +202,11 @@ public sealed partial class OpenCodePage {
 $sources += $generated
 # Source-linked native Home policy with inert control ownership/viewport/popup seams.
 $homeView = [IO.File]::ReadAllText((Production-Path "$repo/src/FluentCode/Pages/OpenCode/OpenCodeHomeView.cs"))
-$viewMembers = foreach ($name in @('SetSnapshot', 'RefreshCalendar', 'RefreshProjectBadges', 'RebuildProjects', 'DistinctProjects', 'ProjectName', 'ProjectItem', 'SelectedItemFor', 'RefreshSessions', 'PreserveSessionViewport', 'IsSessionFocus',
-    'RefreshSessionsCore', 'RefreshArchivedSessions', 'HeaderItem', 'TailItem', 'SessionKey', 'ItemKey', 'SessionItem', 'UpdateSessionItem', 'CreateSessionMenu', 'GroupLabel', 'ToneLabel', 'Dot', 'Label', 'SetIdentity')) {
+$navigationMembers = @('RebuildChips', 'Chip', 'IsSelectedTag', 'OnChipKeyDown', 'SelectProject', 'SelectArchived', 'RefreshSelection', 'OnProjectSelectionChanged')
+$viewMembers = foreach ($name in (@('SetSnapshot', 'RefreshCalendar', 'RefreshProjectBadges', 'RebuildProjects', 'DistinctProjects', 'ProjectName', 'ProjectItem', 'SelectedItemFor', 'RefreshSessions', 'PreserveSessionViewport', 'IsSessionFocus',
+    'RefreshSessionsCore', 'HeaderItem', 'TailItem', 'SessionKey', 'ItemKey', 'SessionItem', 'UpdateSessionItem', 'CreateSessionMenu', 'GroupLabel', 'ToneLabel', 'Dot', 'Label', 'SetIdentity',
+    'AllowRowExits', 'OnListScrolled', 'MaybeLoadMore', 'RequestMore', 'Context') + $navigationMembers)) {
+    if ($BaseRegression -and $name -in $navigationMembers) { continue } # Historical base uses SelectorBar and overloaded selection; unrelated native seam.
     $match = [regex]::Matches($homeView, ('(?m)^    (?:private|internal|public) [^\r\n=]*\b' + $name + '\('))
     if ($BaseRegression -and $match.Count -eq 0 -and $name -in @('RefreshCalendar', 'PreserveSessionViewport', 'IsSessionFocus', 'RefreshSessionsCore', 'UpdateSessionItem',
         'RefreshArchivedSessions')) { continue }
@@ -213,8 +216,13 @@ $viewMembers = foreach ($name in @('SetSnapshot', 'RefreshCalendar', 'RefreshPro
         else { [regex]::Match($homeView.Substring($start), '(?ms)\A.*?=>[^;]*;') }
     if (!$block.Success) { throw "Unsupported production Home view member: $name" }; $block.Value
 }
+if ($BaseRegression) { $viewMembers += 'private void RebuildChips() { }' }
+$viewTypes = foreach ($name in @('OpenCodeHomeContextEventArgs', 'OpenCodeHomeInfiniteScroll')) {
+    $type = [regex]::Matches($homeView, ('(?ms)^(?:public sealed|internal static) class ' + $name + '.*?^\}'))
+    if ($type.Count -ne 1) { throw "Missing/ambiguous production Home view type: $name" }; $type[0].Value
+}
 $viewGenerated = Join-Path $output 'HomeViewMembers.cs'
-"using System; using System.Linq; using System.Collections.Generic; using FluentCode.Services.Appearance; using Microsoft.UI.Xaml; using Microsoft.UI.Xaml.Controls; using Microsoft.UI.Xaml.Controls.Primitives; using Microsoft.UI.Xaml.Automation; using Microsoft.UI.Xaml.Automation.Peers; using Microsoft.UI.Xaml.Input; using Microsoft.UI.Xaml.Media; using Windows.System; namespace FluentCode.Pages.OpenCode; public sealed partial class OpenCodeHomeView {`n" +
+"using System; using System.Linq; using System.Collections.Generic; using FluentCode.Services.Appearance; using Microsoft.UI.Xaml; using Microsoft.UI.Xaml.Controls; using Microsoft.UI.Xaml.Controls.Primitives; using Microsoft.UI.Xaml.Automation; using Microsoft.UI.Xaml.Automation.Peers; using Microsoft.UI.Xaml.Input; using Microsoft.UI.Xaml.Media; using Windows.System; namespace FluentCode.Pages.OpenCode;`n" + ($viewTypes -join "`n") + "`npublic sealed partial class OpenCodeHomeView {`n" +
     ($viewMembers -join "`n") + "`n}" | Set-Content -Encoding UTF8 $viewGenerated
 $sources += $viewGenerated
 # Actual App background fact publisher/store ownership; unrelated App/ACK/native boundaries stay inert.

@@ -114,6 +114,14 @@ internal static partial class Program
             && menu.Contains("target?.Info.IsArchived == true"),
             "Home row menu: 复制会话链接 leads the list, 复制 ID stays in the bottom row: " + string.Join(" / ", entries));
         var homePage = Src("Pages/OpenCodePage.Home.cs") + Src("Pages/OpenCodePage.HomeActions.cs");
+        Check(home.Contains("ProjectItem(ArchivedViewTag, \"已归档\", null, \"\\uE7B8\")")
+            && home.Contains("OpenCodeHomeArchivedChip") && home.Contains("public bool IsArchivedSelected")
+            && !home.Contains("_sessions.Footer") && !home.Contains("_archivedSessions") && !home.Contains("Expander"),
+            "Home archive entrance is a native top-level project item/chip, never a footer or nested archived list");
+        Check(homePage.Contains("_homeView.ArchivedSelected += async (_, e) => await SelectHomeArchivedAsync(e.Revision, e.Project);")
+            && !homePage.Contains("_homeView.Search +=")
+            && home.Contains("SessionRequested?.Invoke(this, new(_snapshot.Revision, row.Session))"),
+            "only explicit archive selection lazily reads archive; archived center rows retain the normal session-open route");
         Check(homePage.Contains("var link = action == OpenCodeHomeSessionAction.CopyLink ? OpenCodeSessionLink.Write(sessionId) : null;")
             && homePage.Contains("data.SetText(link ?? sessionId!);") && homePage.Contains("link is null ? \"已复制会话 ID\" : \"已复制会话链接\"")
             && Regex.Matches(homePage, @"action is OpenCodeHomeSessionAction\.CopyId or OpenCodeHomeSessionAction\.CopyLink").Count == 2,

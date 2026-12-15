@@ -15,6 +15,7 @@ public sealed partial class OpenCodePage
     private int _archivedListEpoch;
     private bool _archivedLoaded;
     private bool _archivedLoading;
+    private bool _archivedLoadMoreFailed;
     private bool _archivedExpanded;
     private string? _archivedMessage;
     private int _archivedLoadedPages;
@@ -52,7 +53,7 @@ public sealed partial class OpenCodePage
         _archivedSessionItems.Clear();
         _archivedUsedCursors.Clear();
         _archivedNextCursor = null;
-        _archivedLoaded = _archivedLoading = _archivedExpanded = false;
+        _archivedLoaded = _archivedLoading = _archivedExpanded = _archivedLoadMoreFailed = false;
         _archivedLoadedPages = 0;
         _archivedMessage = null;
         UpdateArchivedSessionBanner();
@@ -73,6 +74,7 @@ public sealed partial class OpenCodePage
         bool Current() => !ct.IsCancellationRequested && _pageActive && _hostWindowVisible && generation == _pageGeneration
             && epoch == _archivedListEpoch && ReferenceEquals(source, _source) && ReferenceEquals(client, _client);
         _archivedLoading = true;
+        _archivedLoadMoreFailed = false;
         _archivedMessage = null;
         OnArchivedCatalogChanged();
         try
@@ -104,6 +106,7 @@ public sealed partial class OpenCodePage
                 if (kind == SessionCursorKind.Invalid || next == cursor || used.Contains(next!))
                 {
                     cursor = null;
+                    _archivedLoadMoreFailed = true;
                     _archivedMessage = "归档会话分页游标异常，已停止加载；请重新读取。";
                     break;
                 }
@@ -141,6 +144,7 @@ public sealed partial class OpenCodePage
             if (Current())
             {
                 if (error is OpenCodeApiException { StatusCode: 400 }) _archivedNextCursor = null;
+                _archivedLoadMoreFailed = true;
                 _archivedMessage = "已归档会话读取失败；可重新读取，不会重试写操作。";
             }
         }

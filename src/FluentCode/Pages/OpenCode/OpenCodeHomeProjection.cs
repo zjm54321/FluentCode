@@ -58,7 +58,8 @@ public sealed record OpenCodeHomeSnapshot(long Revision, IReadOnlyList<OpenCodeH
     IReadOnlyList<OpenCodeHomeSession> Sessions, bool IsLoading = false, string? StatusMessage = null,
     bool HasMoreSessions = false, bool IsLoadingMore = false, bool LoadMoreFailed = false,
     IReadOnlyList<OpenCodeHomeSession>? ArchivedSessions = null, bool ArchivedLoaded = false,
-    bool ArchivedLoading = false, bool HasMoreArchivedSessions = false, string? ArchivedMessage = null);
+    bool ArchivedLoading = false, bool HasMoreArchivedSessions = false, string? ArchivedMessage = null,
+    bool ArchivedLoadMoreFailed = false);
 
 public enum OpenCodeHomeTone { Unknown, Working, WorkingNeedsAction, NeedsAction, Succeeded, Failed, Interrupted, Unread, QuestionBlocked }
 public enum OpenCodeHomeDateGroup { Today, Yesterday, ThisWeek, Earlier, Future, Unknown }
@@ -148,25 +149,27 @@ public static class OpenCodeHomeProjection
     }
 
     public static IReadOnlyList<OpenCodeHomeSessionRow> Rows(OpenCodeHomeSnapshot snapshot,
-        OpenCodeHomeProjectKey? selectedProject, string? search, DateTimeOffset now, TimeZoneInfo zone)
+        OpenCodeHomeProjectKey? selectedProject, string? search, DateTimeOffset now, TimeZoneInfo zone, bool archivedView = false)
     {
         var names = snapshot.Projects.GroupBy(project => project.Key)
             .ToDictionary(group => group.Key, group => group.Last().DisplayName);
         var query = (search ?? string.Empty).Trim();
-        return snapshot.Sessions.Where(session => !string.IsNullOrWhiteSpace(session.Info.Id))
+        var sessions = archivedView ? snapshot.ArchivedSessions ?? Array.Empty<OpenCodeHomeSession>() : snapshot.Sessions;
+        return sessions.Where(session => session.Info.IsArchived == archivedView && !string.IsNullOrWhiteSpace(session.Info.Id))
             .Where(session => selectedProject is null || session.Project == selectedProject)
             .Where(session => query.Length == 0 || Matches(session, names, query))
             .GroupBy(session => (session.Project, session.Info.Id)).Select(group => group.Last())
             .Select(session =>
             {
-                var updated = session.Status?.Working != true && session.Status?.CompletedAt is { } completed
+                var updated = archivedView ? Updated(new() { Time = new() { Updated = session.Info.Time!.Archived!.Value } })
+                    : session.Status?.Working != true && session.Status?.CompletedAt is { } completed
                     ? Updated(new OpenCodeSessionInfo { Time = new() { Updated = completed } }) : Updated(session.Info);
                 var title = string.IsNullOrWhiteSpace(session.Info.Title) ? "未命名会话" : SingleLine(session.Info.Title);
                 var name = names.TryGetValue(session.Project, out var supplied) && !string.IsNullOrWhiteSpace(supplied)
                     && supplied != session.Project.Directory ? supplied : ShortName(session.Project.Directory);
                 return new OpenCodeHomeSessionRow(session, title, name, Classify(session), DateGroup(updated, now, zone), updated);
             })
-            .OrderBy(row => row.NeedsAttention ? 0 : 1).ThenBy(row => row.DateGroup).ThenByDescending(row => row.Updated)
+            .OrderBy(row => archivedView || row.NeedsAttention ? 0 : 1).ThenBy(row => archivedView ? OpenCodeHomeDateGroup.Unknown : row.DateGroup).ThenByDescending(row => row.Updated)
             .ThenBy(row => row.Session.Project.SourceId, StringComparer.Ordinal)
             .ThenBy(row => row.Session.Project.Directory, StringComparer.Ordinal)
             .ThenBy(row => row.Session.Info.Id, StringComparer.Ordinal).ToArray();
