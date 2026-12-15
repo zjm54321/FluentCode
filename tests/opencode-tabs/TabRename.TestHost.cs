@@ -113,7 +113,7 @@ namespace FluentCode.Pages.OpenCode
     internal sealed record OpenCodeDraftSlotKey;
     internal sealed record OpenCodeHomeProjectKey(string SourceId, string Directory);
     internal sealed record OpenCodeHomeSession(OpenCodeHomeProjectKey Project, OpenCodeSessionInfo Info);
-    internal enum OpenCodeHomeSessionAction { CopyId, CopyLink, Rename, Delete, Archive }
+    internal enum OpenCodeHomeSessionAction { CopyId, CopyLink, Rename, Delete, Archive, Unarchive }
     internal sealed record OpenCodeContextCommand(string Label, string Glyph, Action Invoke)
     {
         public bool Row { get; init; }
@@ -153,6 +153,21 @@ namespace FluentCode.Pages
         private readonly Dictionary<string, string> _sessionTitles = new(StringComparer.Ordinal);
         private readonly Dictionary<string, OpenCodeSessionUiState> _sessionTabStates = new(StringComparer.Ordinal);
         private readonly Dictionary<string, OpenCodeSessionInfo> _sessionItems = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, OpenCodeSessionInfo> _archivedSessionItems = new(StringComparer.Ordinal);
+        private bool TryGetSessionInfo(string id, out OpenCodeSessionInfo info)
+            => _sessionItems.TryGetValue(id, out info!) || _archivedSessionItems.TryGetValue(id, out info!);
+        private void AcceptArchivedSessionInfo(OpenCodeSessionInfo info)
+        {
+            if (info.IsArchived) { _sessionItems.Remove(info.Id!); _archivedSessionItems[info.Id!] = info; }
+            else { _archivedSessionItems.Remove(info.Id!); _sessionItems[info.Id!] = info; }
+        }
+        private void ApplySessionArchiveEvent(string id, bool archived)
+        {
+            if (TryGetSessionInfo(id, out var info)) AcceptArchivedSessionInfo(info with { Time = new() { Archived = archived ? 4 : null } });
+            if (_sessionTabs.TryGetValue(id, out var tab)) tab.IsArchived = archived;
+        }
+        private void UpdateArchivedSessionBanner() { }
+        private void ShowHomePage() { _homeActive = true; }
         private readonly HashSet<string> _homeArchivedSessions = new(StringComparer.Ordinal);
         private readonly OpenCodeSessionControlCoordinator _sessionControls;
         private readonly OpenCodePageSource _source;
@@ -204,6 +219,18 @@ namespace FluentCode.Pages
         internal Task Destructive(string id, bool archive) => RunHomeSessionActionAsync(_homeRevision,
             new(new(_homeRuntimeSource, _sessionItems[id].Location!.Directory!), _sessionItems[id]),
             archive ? OpenCodeHomeSessionAction.Archive : OpenCodeHomeSessionAction.Delete);
+        internal bool HasTab(string id) => _sessionTabs.ContainsKey(id);
+        internal bool HasArchived(string id) => _archivedSessionItems.ContainsKey(id);
+        internal void AddArchivedTab(string id)
+        {
+            AddTab(id);
+            AcceptArchivedSessionInfo(_sessionItems[id] with { Time = new() { Archived = 4 } });
+            ApplySessionTabState(_sessionTabs[id]);
+        }
+        internal Task ArchiveFromTab(string id) => RunHomeSessionActionAsync(_homeRevision,
+            new(new(_homeRuntimeSource, "/work"), _sessionItems[id]), OpenCodeHomeSessionAction.Archive, _sessionTabs[id]);
+        internal Task UnarchiveFromTab(string id) => RunHomeSessionActionAsync(_homeRevision,
+            new(new(_homeRuntimeSource, "/work"), _archivedSessionItems[id]), OpenCodeHomeSessionAction.Unarchive, _sessionTabs[id]);
         internal TabViewItem Item(string id) => _sessionTabs[id].Item;
         internal FlyoutBase Menu(string id) => _menus[id];
         internal string Title(string id) => _sessionItems[id].Title!;
@@ -241,7 +268,7 @@ namespace FluentCode.Pages
         private void ShowOperationRecoveryNotice(string title, string body, Func<Task> reread)
         { ShowMessage(InfoBarSeverity.Warning, title, body); Reread = reread; }
         private void DismissOperationRecoveryNotice() => Reread = null;
-        private void RemoveSessionTab(SessionTabEntry entry) { entry.RenameDetached = true; entry.Item.KeyDown -= SessionTab_KeyDown; }
+        private void RemoveSessionTab(SessionTabEntry entry) { entry.RenameDetached = true; entry.Item.KeyDown -= SessionTab_KeyDown; _sessionTabs.Remove(entry.SessionId); }
         private void CloseSessionTabActor(SessionTabEntry entry) => RemoveTarget(entry.SessionId);
         private void CloseOtherSessionTabs(string id) { }
         private void LocateSessionInPane() => Switches++;

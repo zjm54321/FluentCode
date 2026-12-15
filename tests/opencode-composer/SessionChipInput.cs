@@ -110,7 +110,8 @@ internal static partial class Program
         var menu = home[home.IndexOf("return new OpenCodeContextCommand?[]", home.IndexOf("private FlyoutBase CreateSessionMenu(", StringComparison.Ordinal), StringComparison.Ordinal)..];
         menu = menu[..menu.IndexOf("};", StringComparison.Ordinal)];
         var entries = Regex.Matches(menu, @"Command\(OpenCodeHomeSessionAction\.(\w+), ""([^""]+)""[^\n]*").Select(match => match.Groups[2].Value + (match.Value.Contains("Row = true") ? " (row)" : "")).ToArray();
-        Check(entries.SequenceEqual(new[] { "复制会话链接", "重命名 (row)", "复制 ID (row)", "删除 (row)", "归档此会话" }),
+        Check(entries.SequenceEqual(new[] { "复制会话链接", "重命名 (row)", "复制 ID (row)", "删除 (row)", "取消归档", "归档此会话" })
+            && menu.Contains("target?.Info.IsArchived == true"),
             "Home row menu: 复制会话链接 leads the list, 复制 ID stays in the bottom row: " + string.Join(" / ", entries));
         var homePage = Src("Pages/OpenCodePage.Home.cs") + Src("Pages/OpenCodePage.HomeActions.cs");
         Check(homePage.Contains("var link = action == OpenCodeHomeSessionAction.CopyLink ? OpenCodeSessionLink.Write(sessionId) : null;")

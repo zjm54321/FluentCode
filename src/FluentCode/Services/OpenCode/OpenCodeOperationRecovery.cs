@@ -46,7 +46,7 @@ public static class OpenCodeOperationRecovery
 
     public static bool CanRead(RetainedSessionOperation operation)
         => CanExplicitlyRelease(operation) || operation is { Composer: null, Control.Kind: SessionControlKind.SwitchModel or SessionControlKind.Interrupt
-            or SessionControlKind.RenameRoot or SessionControlKind.DeleteRoot or SessionControlKind.ArchiveRoot };
+            or SessionControlKind.RenameRoot or SessionControlKind.DeleteRoot or SessionControlKind.ArchiveRoot or SessionControlKind.UnarchiveRoot };
 
     public static bool CanExplicitlyRelease(RetainedSessionOperation operation)
         => (operation.Composer is null || operation.Control is null || operation.Composer.OperationId == operation.Control.OperationId)
@@ -96,6 +96,7 @@ public static class OpenCodeOperationRecovery
                 {
                     SessionControlKind.RenameRoot => RootFingerprint(sessionId, SessionControlKind.RenameRoot, state.Title) == operation.Control.TargetFingerprint,
                     SessionControlKind.ArchiveRoot => state.IsArchived,
+                    SessionControlKind.UnarchiveRoot => !state.IsArchived,
                     SessionControlKind.DeleteRoot => false, // A valid current Session.Info means the target still exists.
                     _ => state.Model is { } model && ModelFingerprint(sessionId, model) == operation.Control.TargetFingerprint,
                 };

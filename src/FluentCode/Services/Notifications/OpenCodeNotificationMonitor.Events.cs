@@ -210,7 +210,8 @@ public sealed partial class OpenCodeNotificationMonitor
 
     internal static bool ChangesNotificationState(string type) => type is
         "session.execution.started" or "session.execution.succeeded" or "session.execution.failed" or "session.execution.interrupted"
-        or "permission.asked" or "permission.replied" or "form.created" or "form.replied" or "form.cancelled" or "session.renamed";
+        or "permission.asked" or "permission.replied" or "form.created" or "form.replied" or "form.cancelled" or "session.renamed"
+        or "session.archived" or "session.unarchived";
 
     private static string? Text(JsonElement value, string key) => value.ValueKind == JsonValueKind.Object
         && value.TryGetProperty(key, out var property) && property.ValueKind == JsonValueKind.String ? property.GetString() : null;

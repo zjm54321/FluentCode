@@ -99,7 +99,7 @@ public sealed partial class OpenCodePage
             source!.TryExecute(ct, () => pending = client.ListSessionsAsync(new()
             {
                 Order = cursor is null ? OpenCodeSessionOrders.Desc : null,
-                Cursor = cursor, Limit = SessionPageSize, ParentFilter = OpenCodeSessionParentFilter.Roots,
+                Cursor = cursor, Limit = SessionPageSize, ParentFilter = OpenCodeSessionParentFilter.Roots, Archived = false,
             }, ct));
             if (pending is null) throw new OperationCanceledException(ct);
             response = await pending;
@@ -125,7 +125,11 @@ public sealed partial class OpenCodePage
                 source!.TryExecute(ct, () => pending = client.GetSessionInfoAsync(id, ct));
                 if (pending is null) throw new OperationCanceledException(ct);
                 var info = await pending;
-                if (IsRootSession(info) && info.Time?.Archived is null) rows[id] = info;
+                if (IsRootSession(info))
+                {
+                    if (info.Time?.Archived is null) rows[id] = info;
+                    else AcceptArchivedSessionInfo(info);
+                }
             }
             catch (OpenCodeApiException error) when (error.StatusCode == 404) { } // A real deletion, not paging absence.
         }
@@ -150,7 +154,12 @@ public sealed partial class OpenCodePage
         foreach (var (id, info) in _sessionItems)
             if (_sessionCatalogEventVersions.GetValueOrDefault(id) > _sessionCatalogReadVersion) accepted[id] = info;
         _sessionItems.Clear();
-        foreach (var (id, info) in accepted) _sessionItems[id] = info;
+        foreach (var (id, info) in accepted)
+        {
+            _sessionItems[id] = info;
+            _archivedSessionItems.Remove(id);
+            _homeArchivedSessions.Remove(id);
+        }
         _sessionCatalogAcceptedReads++;
     }
 
@@ -220,6 +229,7 @@ public sealed partial class OpenCodePage
     /// <summary>来源切换/页面卸载时重置分页：递增列表代际，清游标与历史，使在途请求响应失效。</summary>
     private void ResetSessionPaginationState()
     {
+        ResetArchivedSessionPagination();
         ResetSessionPaginationCore();
         UpdateLoadMoreSessionsUi();
     }
@@ -329,7 +339,7 @@ public sealed partial class OpenCodePage
             try
             {
                 response = await client.ListSessionsAsync(
-                    new OpenCodeSessionListQuery { Cursor = cursor, Limit = SessionPageSize, ParentFilter = OpenCodeSessionParentFilter.Roots },
+                    new OpenCodeSessionListQuery { Cursor = cursor, Limit = SessionPageSize, ParentFilter = OpenCodeSessionParentFilter.Roots, Archived = false },
                     ct);
             }
             catch (OperationCanceledException)
@@ -471,6 +481,8 @@ public sealed partial class OpenCodePage
             }
 
             _sessionItems[id] = session;
+            _archivedSessionItems.Remove(id);
+            _homeArchivedSessions.Remove(id);
         }
         OnSessionCatalogChanged();
         RefreshSessionStateUi();

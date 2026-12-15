@@ -5,7 +5,7 @@ using FluentCode.Services.OpenCode;
 
 namespace FluentCode.Pages.OpenCode;
 
-public enum OpenCodeHomeSessionAction { Delete, Archive, Rename, CopyId, CopyLink }
+public enum OpenCodeHomeSessionAction { Delete, Archive, Rename, CopyId, CopyLink, Unarchive }
 
 internal static class OpenCodeHomeClick
 {
@@ -56,7 +56,9 @@ public sealed record OpenCodeHomeSession(OpenCodeHomeProjectKey Project, OpenCod
 /// last next-page request for the current cursor failed, so infinite scroll waits for an explicit retry.</summary>
 public sealed record OpenCodeHomeSnapshot(long Revision, IReadOnlyList<OpenCodeHomeProject> Projects,
     IReadOnlyList<OpenCodeHomeSession> Sessions, bool IsLoading = false, string? StatusMessage = null,
-    bool HasMoreSessions = false, bool IsLoadingMore = false, bool LoadMoreFailed = false);
+    bool HasMoreSessions = false, bool IsLoadingMore = false, bool LoadMoreFailed = false,
+    IReadOnlyList<OpenCodeHomeSession>? ArchivedSessions = null, bool ArchivedLoaded = false,
+    bool ArchivedLoading = false, bool HasMoreArchivedSessions = false, string? ArchivedMessage = null);
 
 public enum OpenCodeHomeTone { Unknown, Working, WorkingNeedsAction, NeedsAction, Succeeded, Failed, Interrupted, Unread, QuestionBlocked }
 public enum OpenCodeHomeDateGroup { Today, Yesterday, ThisWeek, Earlier, Future, Unknown }
@@ -64,14 +66,17 @@ public enum OpenCodeHomeDateGroup { Today, Yesterday, ThisWeek, Earlier, Future,
 public sealed record OpenCodeHomeSessionRow(OpenCodeHomeSession Session, string Title, string ProjectName,
     OpenCodeHomeTone Tone, OpenCodeHomeDateGroup DateGroup, DateTimeOffset? Updated)
 {
-    public bool IsUnread => Session.Status?.IsUnread == true;
+    public bool IsArchived => Session.Info.Time?.Archived is not null;
+    public DateTimeOffset? ArchivedAt => Session.Info.Time?.Archived is { } archived
+        ? OpenCodeHomeProjection.Updated(new() { Time = new() { Updated = archived } }) : null;
+    public bool IsUnread => !IsArchived && Session.Status?.IsUnread == true;
     public bool ShowUnreadIndicator => IsUnread && Tone is not (OpenCodeHomeTone.Working or OpenCodeHomeTone.WorkingNeedsAction
         or OpenCodeHomeTone.NeedsAction or OpenCodeHomeTone.QuestionBlocked);
     public bool ShowStatusIndicator => !ShowUnreadIndicator;
 
     /// <summary>需要你处理：等待回答或权限批准，或本次运行中观察到结束但尚未查看。
     /// 历史未读及操作保护本身不入组；仍在运行的旧完成未读不算“已结束”。</summary>
-    public bool NeedsAttention => Session.Status is { } status
+    public bool NeedsAttention => !IsArchived && Session.Status is { } status
         && (status.QuestionPending == true || status.PendingAction == true
             || status.IsCompletionObserved && IsUnread && status.Working != true);
 }
@@ -83,6 +88,7 @@ public static class OpenCodeHomeProjection
     /// them in notifications. The newer completion wins; a local viewed receipt never moves backwards.</summary>
     public static OpenCodeHomeStatus? Status(OpenCodeSessionUiState? state, OpenCodeSessionInfo info)
     {
+        if (info.Time?.Archived is not null) return null;
         var completion = state?.Completion;
         if (info.Outcome is "succeeded" or "failed" or "interrupted"
             && info.Time?.Idle is { } idle && double.IsFinite(idle) && idle >= 0
@@ -104,6 +110,7 @@ public static class OpenCodeHomeProjection
 
     public static OpenCodeHomeTone Classify(OpenCodeHomeSession session)
     {
+        if (session.Info.IsArchived) return OpenCodeHomeTone.Unknown;
         var status = session.Status;
         if (status?.QuestionPending == true) return OpenCodeHomeTone.QuestionBlocked;
         if (status?.MutationProtected == true) return OpenCodeHomeTone.NeedsAction;

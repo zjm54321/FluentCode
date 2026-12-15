@@ -15,11 +15,10 @@ public sealed partial class OpenCodePage
             || !_pageActive || !SourceReady || _source is not { IsRevoked: false } source
             || entry.Identity is { } identity && identity != source.Identity)
             return "当前会话暂不可重命名";
-        if (!_sessionItems.TryGetValue(entry.SessionId, out var info) || info.Id != entry.SessionId)
+        if (!TryGetSessionInfo(entry.SessionId, out var info) || info.Id != entry.SessionId)
             return "会话元数据尚未加载，暂不可重命名";
         if (info.ParentId is not null) return "子会话暂不支持重命名";
-        if (string.IsNullOrWhiteSpace(info.Location?.Directory) || info.Time?.Archived is not null
-            || _homeArchivedSessions.Contains(entry.SessionId)) return "当前会话暂不可重命名";
+        if (string.IsNullOrWhiteSpace(info.Location?.Directory)) return "当前会话暂不可重命名";
         if (_homeActionOwner is not null || _homeDialog is not null || HasPendingNativeAction()
             || _selectedSessionId == entry.SessionId && _isSending) return "请等待当前操作结束后再重命名";
         if (!OpenCodeInteractionGate.Shared.TryPeekRetainedOperation(source.Identity, entry.SessionId, out var retained))
@@ -31,9 +30,16 @@ public sealed partial class OpenCodePage
     private void RequestSessionTabRename(SessionTabEntry entry)
     {
         if (SessionTabRenameUnavailableReason(entry) is not null) return;
-        var info = _sessionItems[entry.SessionId];
+        if (!TryGetSessionInfo(entry.SessionId, out var info)) return;
         _ = RunHomeSessionActionAsync(_homeRevision, new(new(_homeRuntimeSource, info.Location!.Directory!), info),
             OpenCodeHomeSessionAction.Rename, entry);
+    }
+
+    private void RequestSessionTabArchive(SessionTabEntry entry)
+    {
+        if (SessionTabRenameUnavailableReason(entry) is not null || !TryGetSessionInfo(entry.SessionId, out var info)) return;
+        _ = RunHomeSessionActionAsync(_homeRevision, new(new(_homeRuntimeSource, info.Location!.Directory!), info),
+            info.IsArchived ? OpenCodeHomeSessionAction.Unarchive : OpenCodeHomeSessionAction.Archive, entry);
     }
 
     private void SessionTab_KeyDown(object sender, KeyRoutedEventArgs e)

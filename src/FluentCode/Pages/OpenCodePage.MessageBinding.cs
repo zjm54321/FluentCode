@@ -78,7 +78,7 @@ public sealed partial class OpenCodePage
 
     private string? KnownSessionDirectory(string sessionId)
     {
-        var directory = _sessionItems.TryGetValue(sessionId, out var info)
+        var directory = TryGetSessionInfo(sessionId, out var info)
             ? info.Location?.Directory : null;
         return string.IsNullOrWhiteSpace(directory) ? null : directory;
     }

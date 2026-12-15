@@ -222,7 +222,7 @@ public sealed class OpenCodeSessionControlCoordinator
         RejectRevert(request);
         ArgumentNullException.ThrowIfNull(ownsOperation);
         bool StartAuthority(SessionControlOrigin candidate) => ownsOperation(candidate) && canStart(candidate);
-        bool rootAction = request.Kind is SessionControlKind.DeleteRoot or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot;
+        bool rootAction = request.Kind is SessionControlKind.DeleteRoot or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot or SessionControlKind.UnarchiveRoot;
         // Home/page cancellation retires initiation and publication, not an already-started server
         // management request. Its bounded transport and exact gate settlement remain source-owned.
         var mutationToken = rootAction ? origin.Source.RevocationToken : ct;
@@ -278,6 +278,8 @@ public sealed class OpenCodeSessionControlCoordinator
                     await client.RenameSessionGuardedAsync(origin.SessionId, request.NewTitle!, request.Directory!, Start, mutationLifetime.Token).ConfigureAwait(false); break;
                 case SessionControlKind.ArchiveRoot:
                     await client.ArchiveSessionGuardedAsync(origin.SessionId, request.Directory!, Start, mutationLifetime.Token).ConfigureAwait(false); break;
+                case SessionControlKind.UnarchiveRoot:
+                    await client.UnarchiveSessionGuardedAsync(origin.SessionId, request.Directory!, Start, mutationLifetime.Token).ConfigureAwait(false); break;
                 default: throw new InvalidOperationException("Continuation uses the already-held-lease seam.");
             }
             accepted = true;
@@ -731,13 +733,13 @@ public sealed class OpenCodeSessionControlCoordinator
         var state = await Get(() => client.GetSessionControlStateAsync(origin.SessionId, ct)).ConfigureAwait(false);
         bool RootMatches(SessionControlState candidate) => candidate.ParentId is null && candidate.Directory == request.Directory
             && candidate.Title == request.ExpectedTitle;
-        var rootAction = request.Kind is SessionControlKind.DeleteRoot or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot;
+        var rootAction = request.Kind is SessionControlKind.DeleteRoot or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot or SessionControlKind.UnarchiveRoot;
         if (rootAction)
         {
             if (!RootMatches(state)) return new(SessionControlStatus.ConfirmationRequired, null);
             // Installed V2 remove interrupts and awaits execution itself; update has no idle/history precondition.
             return new(SessionControlStatus.Ready, new(origin, request, draft, state, null, null,
-                SessionControlJson.Hash(new { state.SessionId, state.Directory, state.Title, state.ParentId, request, draft })));
+                SessionControlJson.Hash(new { state.SessionId, state.Directory, state.Title, state.ParentId, state.IsArchived, request, draft })));
         }
         SessionControlModels? catalog = null; SessionControlDefaultModel? inherited = null;
         if (request.Kind == SessionControlKind.SwitchModel)
@@ -777,7 +779,7 @@ public sealed class OpenCodeSessionControlCoordinator
         if (!Enum.IsDefined(request.Kind) || request.Kind is SessionControlKind.Interrupt or SessionControlKind.Background || string.IsNullOrWhiteSpace(draft.Fingerprint)
             || !origin.SessionId.StartsWith("ses", StringComparison.Ordinal) || !NotificationArgumentCodec.IsValidRequestId(origin.SessionId))
             throw new ArgumentException("Invalid session control context.");
-        if (request.Kind is SessionControlKind.DeleteRoot or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot)
+        if (request.Kind is SessionControlKind.DeleteRoot or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot or SessionControlKind.UnarchiveRoot)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(request.Directory);
             if (request.Kind == SessionControlKind.RenameRoot) ArgumentException.ThrowIfNullOrWhiteSpace(request.NewTitle);

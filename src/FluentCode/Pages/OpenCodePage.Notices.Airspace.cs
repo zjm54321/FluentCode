@@ -64,6 +64,10 @@ public sealed partial class OpenCodePage
         if (NoticeLayer.Visibility == Visibility.Visible)
         {
             var terminals = NoticeTerminals();
+            if (ArchivedSessionBarSurface.Visibility == Visibility.Visible
+                && NoticeBoundsInPage(ArchivedSessionBarSurface, inset: false) is { } archiveBounds)
+                foreach (var (terminal, area) in terminals)
+                    if (NoticeOverlaps(archiveBounds, area)) covered.Add(terminal);
             foreach (var (surface, kind) in new (FrameworkElement, OpenCodeNoticeKind)[]
                      {
                          (SshConnectionAlertSurface, OpenCodeNoticeKind.SshAlert),

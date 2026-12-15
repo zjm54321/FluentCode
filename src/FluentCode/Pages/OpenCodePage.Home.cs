@@ -61,6 +61,12 @@ public sealed partial class OpenCodePage
         OnTabCatalogChanged();
     }
 
+    partial void OnArchivedCatalogChanged()
+    {
+        QueueHomeProjection();
+        OnTabCatalogChanged();
+    }
+
     private void InitializeHomePage()
     {
         _ = OpenCodeSavedTabsStore.Shared.LoadAsync(); // Off-thread and tolerant; ready before the connection is configured.
@@ -88,6 +94,19 @@ public sealed partial class OpenCodePage
         _homeView.SessionActionRequested += async (_, e) => await RunHomeSessionActionAsync(e.Revision, e.Session, e.Action);
         // Infinite scroll: the view asks near the bottom of the list (or when the first page does not fill it).
         _homeView.LoadMore += async (_, e) => { if (HomeEventCurrent(e.Revision, e.Project)) await LoadMoreHomeSessionsAsync(); };
+        _homeView.ArchivedExpanded += async (_, e) =>
+        {
+            if (!HomeEventCurrent(e.Revision, e.Project)) return;
+            _archivedExpanded = true;
+            if (!_archivedLoaded) await LoadArchivedSessionsAsync();
+        };
+        _homeView.LoadMoreArchived += async (_, e) => { if (HomeEventCurrent(e.Revision, e.Project)) await LoadArchivedSessionsAsync(); };
+        _homeView.RefreshArchived += async (_, e) => { if (HomeEventCurrent(e.Revision, e.Project)) await LoadArchivedSessionsAsync(refresh: true); };
+        _homeView.Search += async (_, e) =>
+        {
+            if (HomeEventCurrent(e.Revision, e.Project) && !string.IsNullOrWhiteSpace(e.Query) && !_archivedLoaded)
+                await LoadArchivedSessionsAsync();
+        };
         // Native events drive metadata/status changes. Visibility/reconnect repair the volatile
         // feed's missed interval; foreground-drain inventory has a separate bounded status read.
         _homeView.SetWordmark(_homeWordmark);
@@ -178,6 +197,8 @@ public sealed partial class OpenCodePage
                 await RefreshSessionsAsync();
                 if (!Current()) return;
                 if (_sessionCatalogAcceptedReads == catalogReads) return;
+                if (_archivedLoaded || _archivedExpanded) await LoadArchivedSessionsAsync(refresh: true);
+                if (!Current()) return;
                 // The accepted catalog read already queued one status flight under the common
                 // gate. Join it, including its failure, instead of immediately retrying a fast failure.
                 if (_sessionCatalogStatusFlight is not { } statusFlight || !await statusFlight) return;
@@ -213,14 +234,15 @@ public sealed partial class OpenCodePage
                 catch (OpenCodeApiException error) when (error.StatusCode == 404) { }
                 if (!Current() || epoch != _sessionListEpoch) return;
                 if (_sessionCatalogEventVersions.GetValueOrDefault(id) > version) continue;
-                if (info is not null && IsRootSession(info) && info.Time?.Archived is null)
+                if (info is not null && IsRootSession(info))
                 {
-                    _sessionItems[id] = info;
-                    _homeArchivedSessions.Remove(id); // A verified unarchive must replace local accepted archive hiding.
+                    AcceptArchivedSessionInfo(info);
+                    if (!info.IsArchived) _homeArchivedSessions.Remove(id);
                 }
                 else
                 {
                     _sessionItems.Remove(id);
+                    _archivedSessionItems.Remove(id);
                     if (info?.ParentId is not null) _homeKnownChildren.Add(id);
                 }
                 if (_homeDirtySessions.GetValueOrDefault(id) == version) _homeDirtySessions.Remove(id);
@@ -318,9 +340,15 @@ public sealed partial class OpenCodePage
                 || item.Type.StartsWith("session.tool.", StringComparison.Ordinal) || item.Type == "session.step.started");
         if (!metadata && !discovery) return;
         MarkHomeMetadataDirty(id);
+        if (item.Type is "session.archived" or "session.unarchived")
+        {
+            ApplySessionArchiveEvent(id, item.Type == "session.archived");
+            if (!_homeActive) _ = ReadArchivedSessionEventAsync(id);
+        }
         if (item.Type == "session.deleted")
         {
             _sessionItems.Remove(id);
+            _archivedSessionItems.Remove(id);
             _homeArchivedSessions.Remove(id);
             _homeDirtySessions.Remove(id); // The event is definitive; keep its version fence against older REST.
             QueueHomeProjection();
@@ -389,6 +417,7 @@ public sealed partial class OpenCodePage
         InvalidateViewAcknowledgement();
         if (!TryPrepareDraftSlotNavigation()) { RestoreDraftSlotTabSelection(); return; }
         _homeActive = true;
+        UpdateArchivedSessionBanner();
         _newSessionDraftActive = false;
         _activeBlankSlotId = null;
         BindComposer(); // Null-triple suspension; pure data stays in its originating slot.
@@ -411,9 +440,8 @@ public sealed partial class OpenCodePage
     private bool HomeSessionActionTargetCurrent(long revision, OpenCodeHomeProjectKey project, string? sessionId)
     {
         return HomeEventCurrent(revision, project) && sessionId is { Length: > 0 }
-            && _sessionItems.TryGetValue(sessionId, out var info)
-            && info.Id == sessionId && info.ParentId is null && info.Location?.Directory == project.Directory
-            && info.Time?.Archived is null && !_homeArchivedSessions.Contains(sessionId);
+            && TryGetSessionInfo(sessionId, out var info)
+            && info.Id == sessionId && info.ParentId is null && info.Location?.Directory == project.Directory;
     }
 
     private void AcceptHomeCatalogRefresh()
@@ -478,6 +506,7 @@ public sealed partial class OpenCodePage
 
     private void ResetHomeSource()
     {
+        ResetArchivedSessionPagination();
         _homeRefreshVisible = false;
         _homeLiveCancellation?.Cancel();
         _homeLiveCancellation?.Dispose();
@@ -607,6 +636,7 @@ public sealed partial class OpenCodePage
     {
         _homeView.AllowRowExits(_homeActive);
         var rows = new List<OpenCodeHomeSession>();
+        var archivedRows = new List<OpenCodeHomeSession>();
         if (SourceReady)
             foreach (var info in _sessionItems.Values)
             {
@@ -619,9 +649,17 @@ public sealed partial class OpenCodePage
                 var status = CreateHomeStatus(state, info);
                 rows.Add(new(new(_homeRuntimeSource, directory), info, status));
             }
+        if (SourceReady)
+            foreach (var info in _archivedSessionItems.Values)
+            {
+                if (!IsRootSession(info) || !info.IsArchived || info.Location?.Directory is not { Length: > 0 } directory) continue;
+                if (!_homeProjects.ContainsKey(directory)) RememberHomeProject(directory, null, info.ProjectId);
+                archivedRows.Add(new(new(_homeRuntimeSource, directory), info));
+            }
         _homeView.SetSnapshot(new(++_homeRevision, _homeProjects.Values.ToArray(), rows,
             _homeCatalogLoading || _isLoadingMoreSessions, _homeSessionsMessage ?? _homeMessage ?? _homeProjectMessage, _sessionNextCursor is not null,
-            _isLoadingMoreSessions, HomeLoadMoreFailed()));
+            _isLoadingMoreSessions, HomeLoadMoreFailed(), archivedRows, _archivedLoaded, _archivedLoading,
+            _archivedNextCursor is not null, _archivedMessage));
         RefreshHomeChrome();
     }
 

@@ -592,10 +592,10 @@ internal static class Program
             && paging.Contains("foreach (var id in retained.Where(id => !rows.ContainsKey(id)))", StringComparison.Ordinal), "depth.page-uses-the-rule-and-still-rereads-by-id");
         // The lookup adds its row under the catalog's own read gate, and only there.
         var gate = restore.IndexOf("using var flight = await EnterSessionCatalogReadAsync(client, ct);", StringComparison.Ordinal);
-        var write = restore.IndexOf("_sessionItems[sessionId] = info;", StringComparison.Ordinal);
-        Check(gate > 0 && write > gate && restore.Split("_sessionItems[", StringSplitOptions.None).Length - 1 == 1
+        var write = restore.IndexOf("AcceptArchivedSessionInfo(info);", StringComparison.Ordinal);
+        Check(gate > 0 && write > gate && restore.Split("AcceptArchivedSessionInfo(info)", StringSplitOptions.None).Length - 1 == 1
             && restore.Contains("if (flight is null || !Current()) return OpenCodeSavedSessionLookup.Unavailable;", StringComparison.Ordinal)
-            && restore.Contains("if (_sessionItems.ContainsKey(sessionId)) return OpenCodeSavedSessionLookup.Found; // The list brought it meanwhile.", StringComparison.Ordinal)
+            && restore.Contains("if (TryGetSessionInfo(sessionId, out _)) return OpenCodeSavedSessionLookup.Found; // The list brought it meanwhile.", StringComparison.Ordinal)
             && restore.Contains("_sessionCatalogDepth.AskedById(sessionId);", StringComparison.Ordinal), "depth.lookup-writes-under-the-catalog-gate");
         Check(restore.Contains("OnBrowserSessionTabOpened(entry.SessionId);", StringComparison.Ordinal), "page.confirmed-restored-tab-gets-its-browser-peer");
     }
@@ -620,7 +620,18 @@ internal static class Program
             && restore.Contains("return Current() ? _tabRestore.Weigh(OpenCodeSavedSessionLookup.Gone) : OpenCodeSavedSessionLookup.Unavailable;", StringComparison.Ordinal)
             && restore.Contains("return _tabRestore.Weigh(OpenCodeSavedSessionLookup.Gone);", StringComparison.Ordinal)
             && restore.Split("OpenCodeSavedSessionLookup.Gone", StringSplitOptions.None).Length - 1 == 2,
-            "page.only-a-404-answer-means-gone"); // The two: a 404, and a session that is archived or a child.
+            "page.only-a-404-or-non-root-answer-means-gone"); // The two: a 404 and a child/invalid root, never archived roots.
+        Check(!restore.Contains("info.Time?.Archived is not null", StringComparison.Ordinal)
+            && restore.Contains("AcceptArchivedSessionInfo(info)", StringComparison.Ordinal),
+            "page.archived-root-restores-found-and-preserves-archive-state");
+        Check(Read("Pages/OpenCodePage.xaml").Contains("x:Name=\"ArchivedSessionBar\"", StringComparison.Ordinal)
+            && Read("Pages/OpenCodePage.xaml").Contains("继续发送消息不会自动取消归档", StringComparison.Ordinal)
+            && Read("Pages/OpenCodePage.ArchivedSessionUi.cs").Contains("OpenCodeHomeSessionAction.Unarchive", StringComparison.Ordinal)
+            && Read("Pages/OpenCodePage.ArchivedSessionUi.cs").Contains("SessionTabRenameUnavailableReason(tab) is null", StringComparison.Ordinal),
+            "page.archived-banner-uses-guarded-unarchive-and-conflicting-operation-availability");
+        Check(Read("Pages/OpenCodePage.SessionLinks.cs").Contains("TryGetSessionInfo(root, out _)", StringComparison.Ordinal)
+            && !Read("Pages/OpenCodePage.SessionLinks.cs").Contains("这个会话已归档", StringComparison.Ordinal),
+            "page.archived-links-open-without-unarchive");
         var tabs = Read("Pages/OpenCodePage.Tabs.cs");
         TabDragContracts();
         Check(tabs.Contains("entry.Item.KeyDown -= SessionTab_KeyDown;", StringComparison.Ordinal)

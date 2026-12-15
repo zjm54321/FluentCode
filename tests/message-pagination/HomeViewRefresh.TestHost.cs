@@ -155,6 +155,7 @@ namespace Microsoft.UI.Xaml.Controls
     }
     public class Border : FrameworkElement { public FrameworkElement? Child { get; set; } }
     public class ProgressRing : Control { public bool IsActive { get; set; } }
+    public class Expander : ContentControl { public bool IsExpanded { get; set; } }
     public class FontIcon : FrameworkElement { public string Glyph { get; set; } = ""; public double FontSize { get; set; } }
     public class HyperlinkButton : Button { public event EventHandler? Click { add { } remove { } } }
     public class AutoSuggestBox { public string Text { get; set; } = ""; }
@@ -186,6 +187,7 @@ namespace Microsoft.UI.Xaml.Controls
         public ListView() => Items = new(this);
         public ItemCollection Items { get; }
         public object? SelectedItem { get; set; }
+        public object? Footer { get; set; }
         internal ScrollViewer? Scroller;
         internal int Layouts;
         public override void UpdateLayout()
@@ -258,6 +260,11 @@ namespace FluentCode.Pages.OpenCode
     public sealed partial class OpenCodeHomeView : UserControl
     {
         private const string AttentionKey = "attention", AllProjectsTag = "all-projects", LoadingMoreKey = "load-more:loading", LoadMoreFailedKey = "load-more:failed";
+        private readonly Expander _archived = new();
+        private readonly ListView _archivedSessions = new();
+        private readonly Button _loadMoreArchived = new(), _refreshArchived = new();
+        private readonly TextBlock _archivedMessage = new();
+        private string _archivedSearchQuery = string.Empty;
         private OpenCodeHomeSnapshot _snapshot = new(0, [], []);
         private readonly ListView _sessions = new();
         private readonly ListView _projects = new();
@@ -286,6 +293,7 @@ namespace FluentCode.Pages.OpenCode
         {
             _sessions.Scroller = _listScroller;
             _sessions.Parent = _listScroller;
+            _sessions.Footer = _archived;
             _allowRowExits = true;
         }
         internal void TestSnapshot(OpenCodeHomeSnapshot snapshot)
@@ -297,6 +305,8 @@ namespace FluentCode.Pages.OpenCode
         internal ListViewItem TestItem(string id) => _sessions.Items.OfType<ListViewItem>().Single(item => item.Tag is OpenCodeHomeSessionRow row && row.Session.Info.Id == id);
         internal int TestItems => _sessions.Items.Count;
         internal int TestLayouts => _sessions.Layouts;
+        internal void TestSearch(string query) { _search.Text = query; RefreshSessions(); }
+        internal bool TestArchiveExpanded { get => _archived.IsExpanded; set => _archived.IsExpanded = value; }
         internal bool TestProjectSelection(OpenCodeHomeProjectKey project, ListViewItem expected)
             => !_refreshing && SelectedProject == project && ReferenceEquals(_projects.SelectedItem, expected);
         internal ListViewItem TestProjectItem(OpenCodeHomeProjectKey key) => _projects.Items.OfType<ListViewItem>()

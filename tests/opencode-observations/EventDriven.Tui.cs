@@ -15,12 +15,39 @@ static partial class Checks
         await TuiUnopenedDescendants();
         await TuiReconnect();
         await TuiAuthBackoff();
+        await TuiArchiveCleanup();
         TuiAppContinuity();
         Check(OpenCodeClient.EventReadIdleTimeout == TimeSpan.FromSeconds(45), "shared SSE reader retains exact 45s byte/heartbeat stall detection");
-        foreach (var type in new[] { "session.execution.started", "session.execution.succeeded", "session.execution.failed", "session.execution.interrupted", "permission.asked", "permission.replied", "form.created", "form.replied", "form.cancelled" })
+        foreach (var type in new[] { "session.execution.started", "session.execution.succeeded", "session.execution.failed", "session.execution.interrupted", "permission.asked", "permission.replied", "form.created", "form.replied", "form.cancelled", "session.archived", "session.unarchived" })
             Check(OpenCodeNotificationMonitor.ChangesNotificationState(type), "TUI lifecycle reduced: " + type);
         foreach (var type in new[] { "session.idle", "session.status", "message.updated", "session.text.delta", "session.reasoning.delta", "session.tool.progress", "session.tool.success", "session.tool.input.delta", "server.heartbeat", "persistent-pty.added" })
             Check(!OpenCodeNotificationMonitor.ChangesNotificationState(type), "TUI monitor ignores obsolete/delta/non-notification event: " + type);
+    }
+
+    private static async Task TuiArchiveCleanup()
+    {
+        var sink = new PushSink();
+        using var backend = new PushBackend { Running = false };
+        using var http = new HttpClient(backend); using var client = Client(http);
+        await using var monitor = new OpenCodeNotificationMonitor(sink, new("tui-archive", client));
+        backend.Attach(monitor); monitor.TrackSession("ses_root"); monitor.Start();
+        var stream = await backend.Connections.Reader.ReadAsync();
+        await stream.SendAsync(ObservationSse.Wire("server.connected", new { }));
+        await Eventually(() => backend.Observed("ses_root") > 0, "archive silent baseline");
+        await stream.SendAsync(ObservationSse.Wire("permission.asked", new { sessionID = "ses_root", id = "per_archive" }));
+        await Eventually(() => sink.Interactions.Count == 1, "archive pending notification setup");
+        await stream.SendAsync(ObservationSse.Wire("session.execution.started", new { sessionID = "ses_root" })
+            + ObservationSse.Wire("session.execution.succeeded", new { sessionID = "ses_root" }));
+        await Eventually(() => sink.Completed.Count == 1, "archive unread completion setup");
+        await stream.SendAsync(ObservationSse.Wire("session.archived", new { sessionID = "ses_root" }));
+        await Eventually(() => sink.Archived.Contains("ses_root") && sink.Permissions["ses_root"].Length == 0
+            && sink.Forms["ses_root"].Length == 0, "archive clears exact pending/unread notification scope");
+        Check(backend.Latest["ses_root"].Outcome is null && backend.Latest["ses_root"].IdleWatermark is null,
+            "archive clears projected completion unread state");
+        await stream.SendAsync(ObservationSse.Wire("session.unarchived", new { sessionID = "ses_root" })
+            + ObservationSse.Wire("permission.asked", new { sessionID = "ses_root", id = "per_new" }));
+        await Eventually(() => sink.Interactions.Count == 2, "unarchive receives new notifications normally");
+        Check(sink.Archived.Count == 1, "unarchive never replays archive cleanup");
     }
 
     private static object Question(string session, string id) => new { form = new { sessionID = session, id,

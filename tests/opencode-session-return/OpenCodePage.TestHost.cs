@@ -146,6 +146,15 @@ namespace FluentCode.Pages
         private CancellationTokenSource? _pageCts, _sessionCts;
         private bool _sessionMissing;
         private readonly Dictionary<string, OpenCodeSessionInfo> _sessionItems = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, OpenCodeSessionInfo> _archivedSessionItems = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _homeArchivedSessions = new(StringComparer.Ordinal);
+        private bool TryGetSessionInfo(string id, out OpenCodeSessionInfo info)
+            => _sessionItems.TryGetValue(id, out info!) || _archivedSessionItems.TryGetValue(id, out info!);
+        private void AcceptArchivedSessionInfo(OpenCodeSessionInfo info)
+        {
+            if (info.IsArchived) { _sessionItems.Remove(info.Id!); _archivedSessionItems[info.Id!] = info; }
+            else { _archivedSessionItems.Remove(info.Id!); _sessionItems[info.Id!] = info; }
+        }
         // Title-bar tabs are a native surface; the binding partial only asks which sessions have one.
         private readonly Dictionary<string, object> _sessionTabs = new(StringComparer.Ordinal);
         // The real RebuildSessionList delegates to the source-linked catalog acceptance fence.

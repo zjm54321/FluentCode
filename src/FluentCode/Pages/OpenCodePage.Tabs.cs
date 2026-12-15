@@ -34,6 +34,7 @@ public sealed partial class OpenCodePage
         internal bool Restored { get; set; }
         /// <summary>Restored and not yet confirmed by the server.</summary>
         internal bool TrackWhenConfirmed { get; set; }
+        internal bool IsArchived { get; set; }
         internal volatile bool RenameDetached = false;
         internal string SessionId { get; } = sessionId;
         internal TabViewItem Item { get; } = item;
@@ -251,6 +252,7 @@ public sealed partial class OpenCodePage
         SelectSessionTabSilently(sessionId);
         UpdateSessionTabsEmptyState();
         OnBrowserSessionTabOpened(sessionId);
+        UpdateArchivedSessionBanner();
     }
 
     private void CreateSessionTab(string sessionId, int insertAt = -1)
@@ -320,6 +322,9 @@ public sealed partial class OpenCodePage
                     { Row = true, Accelerator = "F2", Enabled = reason is null, Description = reason },
                 new("关闭", "\uE711", () => CloseSessionTabActor(entry)) { Row = true },
                 new("在首页查看会话", "\uE8A4", () => { if (Current()) LocateSessionInPane(); }),
+                TryGetSessionInfo(entry.SessionId, out var root) && root.ParentId is null
+                    ? new(entry.IsArchived ? "取消归档" : "归档此会话", "\uE7B8", () => RequestSessionTabArchive(entry))
+                        { Enabled = reason is null, Description = reason } : null,
                 null,
                 new("关闭其他标签", "\uE711", () => { if (Current()) CloseOtherSessionTabs(entry.SessionId); }),
             };
@@ -427,17 +432,17 @@ public sealed partial class OpenCodePage
             UpdateSessionTabsEmptyState();
             return;
         }
-        var listed = _sessionItems.ContainsKey(sessionId);
+        var listed = TryGetSessionInfo(sessionId, out _);
         if (!listed)
         {
             // The loaded list is only the most recent page. Ask for this session by id instead of refusing.
             var lookup = await LookupTabSessionAsync(sessionId);
             if (!_pageActive) return;
             var dropped = ApplyTabLookup(sessionId, lookup);
-            if (dropped) ShowMessage(InfoBarSeverity.Informational, "会话已不存在", "这个会话已在服务端删除或归档，标签已关闭。");
+            if (dropped) ShowMessage(InfoBarSeverity.Informational, "会话已不存在", "这个会话已在服务端删除，标签已关闭。");
             // The user may have moved on while the answer was on its way; then their newer choice stands.
             if (!_sessionTabs.TryGetValue(sessionId, out var clicked) || !ReferenceEquals(SessionTabs.SelectedItem, clicked.Item)) return;
-            listed = lookup == OpenCodeSavedSessionLookup.Found && _sessionItems.ContainsKey(sessionId);
+            listed = lookup == OpenCodeSavedSessionLookup.Found && TryGetSessionInfo(sessionId, out _);
             if (!listed) ShowMessage(InfoBarSeverity.Informational, "暂时无法打开该会话",
                 "连接尚未就绪，或请求没有成功。连接恢复后再点一次这个标签。");
         }
@@ -619,6 +624,7 @@ public sealed partial class OpenCodePage
 
     private void ApplySessionTabState(SessionTabEntry entry)
     {
+        if (TryGetSessionInfo(entry.SessionId, out var info)) entry.IsArchived = info.IsArchived;
         if (entry.SessionId == _activeTabSessionId) SessionTitleChanged?.Invoke(CurrentSessionTitle);
         if (_sessionTitles.TryGetValue(entry.SessionId, out var known)) entry.LastTitle = known;
         var title = entry.LastTitle ?? entry.SessionId;
@@ -652,7 +658,8 @@ public sealed partial class OpenCodePage
             SessionIndicatorTone.Unread => "有新的回复",
             _ => state.Working == false ? "空闲" : "状态未知",
         };
-        AutomationProperties.SetName(entry.Item, title + "（" + entry.SessionId + "）");
+        if (entry.IsArchived) status = "已归档，" + status;
+        AutomationProperties.SetName(entry.Item, title + "（" + entry.SessionId + "）" + (entry.IsArchived ? "，已归档" : ""));
         AutomationProperties.SetHelpText(entry.Item, status);
         SetTabItemStatus(entry.Item, status);
         var detail = tone == SessionIndicatorTone.Retrying && state!.Retry!.Message is { Length: > 0 } why

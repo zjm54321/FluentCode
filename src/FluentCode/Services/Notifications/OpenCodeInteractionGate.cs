@@ -17,7 +17,7 @@ public sealed record ComposerSubmissionProtection(Guid OperationId, ComposerSubm
 {
     public PromptSubmissionIdentity? Prompt { get; init; }
 }
-public enum SessionControlKind { SwitchModel, StageRevert, ClearRevert, RevertContinuation, Interrupt, Background, DeleteRoot, RenameRoot, ArchiveRoot, ApplySessionPreset, ClearEncryptedContents }
+public enum SessionControlKind { SwitchModel, StageRevert, ClearRevert, RevertContinuation, Interrupt, Background, DeleteRoot, RenameRoot, ArchiveRoot, ApplySessionPreset, ClearEncryptedContents, UnarchiveRoot }
 public sealed record SessionControlProtection(Guid OperationId, SessionControlKind Kind, string TargetFingerprint)
 {
     public PromptSubmissionIdentity? Prompt { get; init; }

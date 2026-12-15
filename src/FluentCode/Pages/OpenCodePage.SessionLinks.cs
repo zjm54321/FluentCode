@@ -30,7 +30,7 @@ public sealed partial class OpenCodePage
     /// <summary>The title this page already has for a session ("" when it is untitled); null when it has none.</summary>
     private string? KnownSessionTitle(string sessionId)
     {
-        if (_sessionItems.TryGetValue(sessionId, out var listed)) return listed.Title ?? string.Empty;
+        if (TryGetSessionInfo(sessionId, out var listed)) return listed.Title ?? string.Empty;
         if (_treeBinding is { } binding && IsTreeCurrent(binding) && _treeChildren.TryGetValue(sessionId, out var child))
             return child.Title ?? string.Empty;
         // A tab keeps the name it last showed; the placeholder of an untitled session is not a name.
@@ -107,7 +107,7 @@ public sealed partial class OpenCodePage
         {
             var root = sessionId;
             OpenCodeSessionInfo? child = null;
-            if (!_sessionItems.ContainsKey(sessionId))
+            if (!TryGetSessionInfo(sessionId, out _))
             {
                 var info = await ReadLinkedSessionAsync(sessionId);
                 if (!Current()) return;
@@ -128,20 +128,15 @@ public sealed partial class OpenCodePage
                     }
                     root = above;
                 }
-                else if (info.Time?.Archived is not null)
-                {
-                    ShowMessage(InfoBarSeverity.Informational, "无法打开会话", "这个会话已归档。");
-                    return;
-                }
             }
-            if (!_sessionItems.ContainsKey(root))
+            if (!TryGetSessionInfo(root, out _))
             {
                 // Outside the loaded page of the list: it enters the list the way a tab's session does.
                 var lookup = await LookupTabSessionAsync(root);
                 if (!Current()) return;
-                if (lookup != OpenCodeSavedSessionLookup.Found || !_sessionItems.ContainsKey(root))
+                if (lookup != OpenCodeSavedSessionLookup.Found || !TryGetSessionInfo(root, out _))
                 {
-                    if (lookup == OpenCodeSavedSessionLookup.Gone) ShowMessage(InfoBarSeverity.Informational, "无法打开会话", "这个会话已在服务端删除或归档。");
+                    if (lookup == OpenCodeSavedSessionLookup.Gone) ShowMessage(InfoBarSeverity.Informational, "无法打开会话", "这个会话已在服务端删除。");
                     else ShowMessage(InfoBarSeverity.Informational, "暂时无法打开该会话", "连接尚未就绪，或请求没有成功。请稍后再试。");
                     return;
                 }

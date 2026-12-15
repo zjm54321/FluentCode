@@ -4,6 +4,12 @@ using System;
 using System.Collections.Generic;
 using FluentCode.Services.OpenCode;
 
+namespace FluentCode.Services.OpenCode
+{
+    // Metadata transport is outside this native status-slot fixture (covered by the app build/tabs runner).
+    internal sealed record OpenCodeSessionInfo { internal bool IsArchived { get; init; } }
+}
+
 namespace Microsoft.UI.Xaml
 {
     public enum Visibility { Visible, Collapsed }
@@ -137,10 +143,12 @@ namespace FluentCode.Pages.OpenCode
 namespace FluentCode.Pages
 {
     using FluentCode.Pages.OpenCode;
+    using FluentCode.Services.OpenCode;
     using Microsoft.UI.Xaml.Controls;
     public sealed partial class OpenCodePage
     {
         private readonly Dictionary<string, SessionTabEntry> _sessionTabs = new(StringComparer.Ordinal);
+        private bool TryGetSessionInfo(string id, out OpenCodeSessionInfo info) { info = null!; return false; }
         private readonly Dictionary<string, string> _sessionTitles = new(StringComparer.Ordinal);
         private readonly Dictionary<string, OpenCodeSessionUiState> _sessionTabStates = new(StringComparer.Ordinal);
         private readonly TabView SessionTabs = new();

@@ -27,6 +27,13 @@ internal static partial class Program
         Check(label.Tap() && label.Text == expected, "Home timestamp consumes the tap before session navigation");
         view.TestSnapshot(new(2, [new(project, "project")], [session with { Info = session.Info with { Title = "renamed" } }]));
         Check(label.Text == expected && label.Tap() && label.Text == "5 分钟前", "Home retains exact mode across metadata refresh, then toggles back");
+        view.TestSearch("timestamp");
+        Check(view.TestArchiveExpanded, "new nonempty search expands archive section");
+        view.TestArchiveExpanded = false;
+        view.TestSnapshot(new(3, [new(project, "project")], [session]));
+        Check(!view.TestArchiveExpanded, "manual collapse remains collapsed across same-query snapshots");
+        view.TestSearch("different");
+        Check(view.TestArchiveExpanded, "a new search query expands archive section again");
     }
 
     private static void HomeViewRefreshRegressions(Action<bool, string>? check = null)

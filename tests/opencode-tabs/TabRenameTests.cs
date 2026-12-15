@@ -25,7 +25,7 @@ internal static class TabRenameTests
     private sealed class Server : HttpMessageHandler
     {
         internal int Gets, Writes;
-        internal bool Unknown, Unreadable, Reject;
+        internal bool Unknown, Unreadable, Reject, Archived;
         internal string Title = "original";
         internal Func<int, Task>? BeforeRead;
         internal OpenCodeClient Client() => new(new HttpClient(this, false),
@@ -41,15 +41,15 @@ internal static class TabRenameTests
                 if (BeforeRead is { } read) await read(Gets);
                 if (Unreadable) throw new HttpRequestException("synthetic unavailable state");
                 return Json(HttpStatusCode.OK, "{\"data\":{\"id\":\"ses_target\",\"projectID\":\"p\",\"cost\":0,\"tokens\":{},"
-                    + "\"time\":{\"created\":1,\"updated\":3},\"location\":{\"directory\":\"/work\"},\"title\":" + JsonSerializer.Serialize(Title) + "}}");
+                    + "\"time\":{\"created\":1,\"updated\":3" + (Archived ? ",\"archived\":4" : "") + "},\"location\":{\"directory\":\"/work\"},\"title\":" + JsonSerializer.Serialize(Title) + "}}");
             }
             Check(request.Method == HttpMethod.Patch, "rename reuses guarded PATCH");
             Writes++;
             using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct));
-            Check(body.RootElement.EnumerateObject().Count() == 1 && body.RootElement.GetProperty("title").GetString() == "renamed",
-                "rename only sends the confirmed name");
+            Check(body.RootElement.EnumerateObject().Count() == 1, "root action sends one confirmed field");
             if (Reject) return Json(HttpStatusCode.BadRequest, "{\"_tag\":\"InvalidRequestError\",\"message\":\"synthetic rejection\"}");
-            Title = "renamed";
+            if (body.RootElement.TryGetProperty("archived", out var archived)) Archived = archived.GetBoolean();
+            else { Check(body.RootElement.GetProperty("title").GetString() == "renamed", "rename sends confirmed title"); Title = "renamed"; }
             if (Unknown) { Unreadable = true; throw new HttpRequestException("synthetic lost reply"); }
             return new(HttpStatusCode.NoContent);
         }
@@ -91,6 +91,7 @@ internal static class TabRenameTests
         await OwnershipFences();
         await UnknownRecovery();
         await RejectionAndDestructiveDefaults();
+        await ArchiveMenusAndActions();
         Check(NativeUiAirspace.Active == 0, "all dialog airspace scopes released");
         Console.WriteLine($"PASS tab rename: {_checks} assertions; production page flow/menu/F2/header, coordinator/gate/client; inert WinUI/catalog, fake HTTP only.");
     }
@@ -99,7 +100,7 @@ internal static class TabRenameTests
         using var f = new Fixture();
         var menu = f.Page.AddTab("ses_target");
         var commands = menu.Open().Where(command => command is not null).Select(command => command!).ToArray();
-        Check(commands.Select(command => command.Label).SequenceEqual(new[] { "重命名", "关闭", "在首页查看会话", "关闭其他标签" }),
+        Check(commands.Select(command => command.Label).SequenceEqual(new[] { "重命名", "关闭", "在首页查看会话", "归档此会话", "关闭其他标签" }),
             "tab menu preserves existing items");
         Check(commands[0] is { Glyph: "\uE8AC", Accelerator: "F2", Row: true, Enabled: true }, "rename row carries the real F2 hint");
         f.Page.EditMetadata("ses_target", parent: "ses_parent");
@@ -128,6 +129,23 @@ internal static class TabRenameTests
         Check(unloaded.Open()[0] is { Enabled: false, Description: "会话元数据尚未加载，暂不可重命名" },
             "unloaded root metadata cleanly disables the tab command");
         await Task.CompletedTask;
+    }
+
+    private static async Task ArchiveMenusAndActions()
+    {
+        using var f = new Fixture(home: true);
+        var menu = f.Page.AddTab("ses_target", active: true);
+        Check(menu.Open().Any(command => command?.Label == "归档此会话"), "active root tab offers archive");
+        ContentDialog.Respond = dialog => Task.FromResult(ContentDialogResult.Primary);
+        await f.Page.ArchiveFromTab("ses_target");
+        Check(f.Http.Archived && !f.Page.HasTab("ses_target") && f.Page.HasArchived("ses_target"),
+            "explicit confirmed tab archive closes target and moves to recoverable archive catalog");
+        f.Page.AddArchivedTab("ses_target");
+        Check(f.Page.Menu("ses_target").Open().Any(command => command?.Label == "取消归档"),
+            "archived root menu switches to unarchive");
+        await f.Page.UnarchiveFromTab("ses_target");
+        Check(!f.Http.Archived && f.Page.HasTab("ses_target") && !f.Page.HasArchived("ses_target"),
+            "confirmed unarchive retains tab and returns active root");
     }
     private static async Task AcceptedPublication()
     {

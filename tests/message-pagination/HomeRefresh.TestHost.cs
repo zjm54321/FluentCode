@@ -55,6 +55,13 @@ public sealed partial class OpenCodePage
     internal DateTimeOffset TestHomeRetryAt => _homeRefreshAt;
     internal int TestHomeReadFailures => _homeRefreshFailures;
     internal int TestCatalogCount => _sessionItems.Count;
+    internal int TestArchivedCount => _archivedSessionItems.Count;
+    internal string? TestArchivedCursor => _archivedNextCursor;
+    internal string? TestArchivedMessage => _archivedMessage;
+    internal Task TestArchivePage(bool refresh = false) => LoadArchivedSessionsAsync(refresh);
+    internal bool TestTabArchived(string id) => _sessionTabs[id].IsArchived;
+    internal bool TestTabPresent(string id) => _sessionTabs.ContainsKey(id);
+    internal void TestArchiveEvent(string id, bool archived) => ApplySessionArchiveEvent(id, archived);
     internal string? TestCatalogCursor => _sessionNextCursor;
     internal bool TestHomeRunning => _homeRefreshRunning;
     internal int TestHomePendingIds => _homeDirtySessions.Count;

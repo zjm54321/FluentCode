@@ -91,13 +91,14 @@ internal static partial class Program
 
     private static async Task RootManagement()
     {
-        foreach (var kind in new[] { SessionControlKind.DeleteRoot, SessionControlKind.RenameRoot, SessionControlKind.ArchiveRoot })
+        foreach (var kind in new[] { SessionControlKind.DeleteRoot, SessionControlKind.RenameRoot, SessionControlKind.ArchiveRoot, SessionControlKind.UnarchiveRoot })
         {
             using var server = new Server { Title = "actual title" }; using var client = server.Client();
             Task Send(Func<Action, bool> start) => kind switch
             {
                 SessionControlKind.DeleteRoot => client.DeleteSessionGuardedAsync("ses_control", start),
                 SessionControlKind.ArchiveRoot => client.ArchiveSessionGuardedAsync("ses_control", "/work space", start),
+                SessionControlKind.UnarchiveRoot => client.UnarchiveSessionGuardedAsync("ses_control", "/work space", start),
                 _ => client.RenameSessionGuardedAsync("ses_control", "new title", "/work space", start),
             };
             await Throws<OperationCanceledException>(() => Send(_ => false), "root guard denied");
@@ -105,7 +106,8 @@ internal static partial class Program
             await Send(Start);
             Check(server.Requests.Last().Method == (kind == SessionControlKind.DeleteRoot ? "DELETE" : "PATCH")
                 && server.Requests.Last().Path == "/api/session/ses_control" && server.Requests.Last().Query == ""
-                && server.LastBody == (kind switch { SessionControlKind.DeleteRoot => "", SessionControlKind.ArchiveRoot => "{\"archived\":true}", _ => "{\"title\":\"new title\"}" }),
+                && server.LastBody == (kind switch { SessionControlKind.DeleteRoot => "", SessionControlKind.ArchiveRoot => "{\"archived\":true}",
+                    SessionControlKind.UnarchiveRoot => "{\"archived\":false}", _ => "{\"title\":\"new title\"}" }),
                 "exact V2 method/path/body/204 " + kind);
             foreach (var rejection in new[] { (400, "InvalidRequestError"), (401, "UnauthorizedError"), (404, "SessionNotFoundError") })
             {
@@ -118,7 +120,7 @@ internal static partial class Program
                 "root InvalidRequest accepts only documented optional typed kind/field");
             server.OnMutation = _ => Task.FromResult(Server.Json(400, "{\"_tag\":\"InvalidRequestError\",\"message\":\"PRIVATE\",\"field\":123}"));
             Check(!(await Throws<OpenCodeSessionControlException>(() => Send(Start), "malformed error field")).VerifiedPreEffect, "malformed root rejection cannot release protection");
-            if (kind is SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot)
+            if (kind is SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot or SessionControlKind.UnarchiveRoot)
             {
                 server.OnMutation = _ => Task.FromResult(Server.Json(404, "{\"_tag\":\"LocationNotFoundError\",\"message\":\"PRIVATE\",\"location\":{\"directory\":\"/work space\"}}"));
                 Check((await Throws<OpenCodeSessionControlException>(() => Send(Start), "documented rename location 404")).VerifiedPreEffect,
@@ -130,10 +132,10 @@ internal static partial class Program
             server.OnMutation = _ => Task.FromResult(Server.Json(200, "{}"));
             await Throws<OpenCodeProtocolException>(() => Send(Start), "root success must be exactly 204, no Session.Info assumed");
         }
-        foreach (var kind in new[] { SessionControlKind.DeleteRoot, SessionControlKind.RenameRoot, SessionControlKind.ArchiveRoot })
+        foreach (var kind in new[] { SessionControlKind.DeleteRoot, SessionControlKind.RenameRoot, SessionControlKind.ArchiveRoot, SessionControlKind.UnarchiveRoot })
         foreach (var outcome in new[] { "accepted", "rejected", "unknown" })
         {
-            using var server = new Server { Title = "actual title" };
+            using var server = new Server { Title = "actual title", Archived = kind == SessionControlKind.UnarchiveRoot };
             var gate = new OpenCodeInteractionGate(); var coordinator = new OpenCodeSessionControlCoordinator(gate); var origin = server.Origin();
             var request = new SessionControlRequest(kind, Directory: "/work space", ExpectedTitle: "actual title", NewTitle: "new title");
             var preview = await Preview(server, coordinator, origin, request);
@@ -946,11 +948,11 @@ internal static partial class Program
 
     private static async Task RootRecovery()
     {
-        foreach (var kind in new[] { SessionControlKind.RenameRoot, SessionControlKind.DeleteRoot, SessionControlKind.ArchiveRoot })
+        foreach (var kind in new[] { SessionControlKind.RenameRoot, SessionControlKind.DeleteRoot, SessionControlKind.ArchiveRoot, SessionControlKind.UnarchiveRoot })
         foreach (var reply in new[] { "lost", "malformed", "server-error" })
         foreach (var observation in new[] { "matched", "different", "failed" })
         {
-            using var server = new Server { Title = "actual title" }; var (gate, coordinator, origin) = Rig(server);
+            using var server = new Server { Title = "actual title", Archived = kind == SessionControlKind.UnarchiveRoot }; var (gate, coordinator, origin) = Rig(server);
             var request = new SessionControlRequest(kind, Directory: "/work space", ExpectedTitle: "actual title", NewTitle: "new title");
             var preview = await Preview(server, coordinator, origin, request); var id = Guid.NewGuid();
             server.OnMutation = _ =>
@@ -959,6 +961,7 @@ internal static partial class Program
                 {
                     if (kind == SessionControlKind.RenameRoot) server.Title = "new title";
                     if (kind == SessionControlKind.ArchiveRoot) server.Archived = true;
+                    if (kind == SessionControlKind.UnarchiveRoot) server.Archived = false;
                     if (kind == SessionControlKind.DeleteRoot) server.Deleted = true;
                 }
                 return reply == "lost" ? Task.FromException<HttpResponseMessage>(new HttpRequestException("synthetic lost root reply"))
@@ -976,7 +979,7 @@ internal static partial class Program
             Check(gate.TryPeekRetainedOperation(origin.Source.Identity, origin.SessionId, out var retained) && retained?.OperationId == id
                 && retained.Control?.Kind == kind, "failed root read keeps ID/kind/target evidence for a later page");
             server.FailRefresh = false;
-            server.Title = "new title"; server.Archived = true; server.Deleted = kind == SessionControlKind.DeleteRoot;
+            server.Title = "new title"; server.Archived = kind != SessionControlKind.UnarchiveRoot; server.Deleted = kind == SessionControlKind.DeleteRoot;
             from = server.Requests.Count;
             var later = await coordinator.SettleRetainedControlAsync(server.Origin(), retained!, Current);
             Check(later is { Status: OpenCodeOperationRecoveryStatus.Matched, ProtectionRetained: false } && await Free(gate, origin)
@@ -993,7 +996,7 @@ internal static partial class Program
             Check(result.Status == SessionControlStatus.OutcomeUnknown && result.ProtectionRetained && !await Free(gate, origin),
                 "generic or another session's 404 never proves this root deletion");
         }
-        foreach (var kind in new[] { SessionControlKind.RenameRoot, SessionControlKind.DeleteRoot, SessionControlKind.ArchiveRoot })
+        foreach (var kind in new[] { SessionControlKind.RenameRoot, SessionControlKind.DeleteRoot, SessionControlKind.ArchiveRoot, SessionControlKind.UnarchiveRoot })
         {
             using var server = new Server(); var (gate, coordinator, origin) = Rig(server); RetainedSessionOperation model;
             using (var lease = await gate.EnterAsync(origin.Source.Identity, origin.SessionId))

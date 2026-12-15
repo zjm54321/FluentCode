@@ -16,6 +16,7 @@ public sealed partial class OpenCodeNotificationMonitor
         internal long EventEpoch, EventRevision;
         internal bool? EventWorking;
         internal bool EventPermissionsKnown, EventFormsKnown, EventTerminal, EventNotificationBaseline;
+        internal bool EventArchived;
         internal string? StartedEvent, TerminalEvent, EventOutcome, EventTitle;
         internal double? EventWatermark;
         internal double? EventViewedWatermark;
@@ -61,6 +62,7 @@ public sealed partial class OpenCodeNotificationMonitor
             catch (Exception error) when (IsObservationFailure(error)) { }
             if (!EventStateCurrent(owner, epoch, session, state)) continue;
             if (info is not null) { state.IsChild ??= info.ParentId is not null; state.EventTitle = info.Title; }
+            state.EventArchived = info?.IsArchived == true;
             state.EventWorking = active is null ? null : !active.TryGetValue(session, out var status) ? false : status?.Type == "running" ? true : null;
             state.EventPermissionsKnown = permissions is { Count: <= 256 };
             state.EventFormsKnown = forms is { Count: <= 256 };
@@ -146,7 +148,9 @@ public sealed partial class OpenCodeNotificationMonitor
                         Emit(effect.Session, effect.State, OpenCodeNotificationObservationKind.Interaction, "event-preparation", interaction: result);
                     }
                 }
-                else await NotifyExecutionEventAsync(owner, epoch, effect, lifetime.Token).ConfigureAwait(false);
+                else if (effect.Event.Type == "session.archived")
+                    await _sink.ArchiveAsync(_source, effect.Session).ConfigureAwait(false);
+                else if (!effect.State.EventArchived) await NotifyExecutionEventAsync(owner, epoch, effect, lifetime.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (effect.State.EventLifetime.IsCancellationRequested) { }
         }
@@ -154,6 +158,22 @@ public sealed partial class OpenCodeNotificationMonitor
 
     private static bool ApplyNotificationEvent(string session, StreamState state, OpenCodeEvent item, List<EventEffect> effects)
     {
+        if (item.Type == "session.archived")
+        {
+            state.EventArchived = true;
+            state.Permissions.Clear(); state.Forms.Clear(); state.QuestionForms.Clear();
+            state.LivePermissions.Clear(); state.LiveForms.Clear();
+            state.PreparedPermissions.Clear(); state.PreparedForms.Clear();
+            state.EventPermissionsKnown = state.EventFormsKnown = true;
+            state.EventViewedWatermark = state.EventWatermark is { } completed
+                ? Math.Max(state.EventViewedWatermark ?? completed, completed) : state.EventViewedWatermark;
+            state.EventOutcome = null; state.EventWatermark = null;
+            effects.RemoveAll(effect => effect.Session == session);
+            effects.Add(new(session, state, item));
+            return true;
+        }
+        if (item.Type == "session.unarchived") { state.EventArchived = false; return true; }
+        if (state.EventArchived) return false;
         if (item.Type == "session.renamed") { state.EventTitle = Text(item.Data, "title") ?? state.EventTitle; return false; }
         if (item.Type == "session.execution.started")
         {

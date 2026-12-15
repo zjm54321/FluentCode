@@ -186,7 +186,7 @@ public sealed partial class OpenCodeClient
             {
                 // The documented Basic-auth middleware can reject before the route with a plain-text
                 // 401 challenge rather than an API JSON error. Authentication precedes mutation.
-                if ((agentSelection || mutation is SessionControlKind.SwitchModel or SessionControlKind.Interrupt or SessionControlKind.Background or SessionControlKind.DeleteRoot or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot
+                if ((agentSelection || mutation is SessionControlKind.SwitchModel or SessionControlKind.Interrupt or SessionControlKind.Background or SessionControlKind.DeleteRoot or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot or SessionControlKind.UnarchiveRoot
                     or SessionControlKind.StageRevert or SessionControlKind.ClearRevert) && status == 401)
                     foreach (var challenge in response.Headers.WwwAuthenticate)
                         if (string.Equals(challenge.Scheme, "Basic", StringComparison.OrdinalIgnoreCase))
@@ -238,7 +238,7 @@ public sealed partial class OpenCodeClient
                 if (property.Name is not ("_tag" or "message" or "sessionID") && !(messageField && property.Name == "messageID")) return false;
             return true;
         }
-        if (agentSelection || mutation is SessionControlKind.SwitchModel or SessionControlKind.DeleteRoot or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot)
+        if (agentSelection || mutation is SessionControlKind.SwitchModel or SessionControlKind.DeleteRoot or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot or SessionControlKind.UnarchiveRoot)
         {
             // Installed V2 selection/management error schemas. No arbitrary fields or backend messages escape.
             bool Keys(params string[] optional)
@@ -253,7 +253,7 @@ public sealed partial class OpenCodeClient
             if (status == 401 && tag == "UnauthorizedError" && Keys()) return new(status, SessionControlErrorKind.Unauthorized, true);
             if (status == 404 && tag == "SessionNotFoundError" && Keys("sessionID") && Matches("sessionID", sessionId))
                 return new(status, SessionControlErrorKind.SessionNotFound, true);
-            if ((agentSelection || mutation is SessionControlKind.SwitchModel or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot) && status == 404 && tag == "LocationNotFoundError" && Keys("location")
+            if ((agentSelection || mutation is SessionControlKind.SwitchModel or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot or SessionControlKind.UnarchiveRoot) && status == 404 && tag == "LocationNotFoundError" && Keys("location")
                 && value.TryGetProperty("location", out var location) && location.ValueKind == JsonValueKind.Object)
             {
                 SessionControlJson.Object(location);

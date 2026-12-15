@@ -287,7 +287,7 @@ public sealed partial class OpenCodePage
         try
         {
             var id = pending.SessionId!;
-            var lookup = _sessionItems.ContainsKey(id) ? OpenCodeSavedSessionLookup.Found : await LookupTabSessionAsync(id);
+            var lookup = TryGetSessionInfo(id, out _) ? OpenCodeSavedSessionLookup.Found : await LookupTabSessionAsync(id);
             if (lookup == OpenCodeSavedSessionLookup.Unavailable) return; // Still pending: the next accepted list tries again.
             var dropped = ApplyTabLookup(id, lookup);
             if (!ReferenceEquals(_tabSelectionPending, pending)) return; // The user or a notification chose meanwhile.
@@ -328,7 +328,7 @@ public sealed partial class OpenCodePage
         // Queued for a list of an earlier connection: it says nothing about this one (a 404 here is still unproven).
         if (_sessionCatalogAcceptedReads == _tabCatalogReadsSeen) return;
         _tabCatalogReadsSeen = _sessionCatalogAcceptedReads;
-        var ask = _tabRestore.AcceptCatalog(_sessionItems.Keys);
+        var ask = _tabRestore.AcceptCatalog(_sessionItems.Keys.Concat(_archivedSessionItems.Keys));
         TrackConfirmedTabs();
         ShowWaitingTabs(noAnswer: false);
         TryApplySavedSelection();
@@ -376,21 +376,21 @@ public sealed partial class OpenCodePage
             using var flight = await EnterSessionCatalogReadAsync(client, ct);
             // No gate while the window is hidden: that is no answer yet, not a request that failed.
             if (flight is null || !Current()) return OpenCodeSavedSessionLookup.Unavailable;
-            if (_sessionItems.ContainsKey(sessionId)) return OpenCodeSavedSessionLookup.Found; // The list brought it meanwhile.
+            if (TryGetSessionInfo(sessionId, out _)) return OpenCodeSavedSessionLookup.Found; // The list brought it meanwhile.
             var asked = _sessionCatalogEventVersion;
             Task<OpenCodeSessionInfo>? pending = null;
             if (!source.TryExecute(ct, () => pending = client.GetSessionInfoAsync(sessionId, ct)) || pending is null)
                 return OpenCodeSavedSessionLookup.Unavailable;
             var info = await pending;
             if (!Current()) return OpenCodeSavedSessionLookup.Unavailable;
-            if (!IsRootSession(info) || info.Id != sessionId || info.Time?.Archived is not null)
+            if (!IsRootSession(info) || info.Id != sessionId)
                 return _tabRestore.Weigh(OpenCodeSavedSessionLookup.Gone);
             // An event about this session arrived while the answer was on its way; it is newer than the answer.
             if (_sessionCatalogEventVersions.GetValueOrDefault(sessionId) > asked)
-                return _sessionItems.ContainsKey(sessionId) ? OpenCodeSavedSessionLookup.Found : OpenCodeSavedSessionLookup.Unavailable;
-            if (!_sessionItems.ContainsKey(sessionId))
+                return TryGetSessionInfo(sessionId, out _) ? OpenCodeSavedSessionLookup.Found : OpenCodeSavedSessionLookup.Unavailable;
+            if (!TryGetSessionInfo(sessionId, out _))
             {
-                _sessionItems[sessionId] = info; // Later list reads keep it by id (ReadLoadedSessionDepthAsync)...
+                AcceptArchivedSessionInfo(info); // Archived roots remain valid saved tabs, outside active pagination.
                 _sessionCatalogDepth.AskedById(sessionId); // ...without reading one more page because of it.
                 OnSessionCatalogChanged();
             }
@@ -444,7 +444,7 @@ public sealed partial class OpenCodePage
         var tracked = false;
         foreach (var entry in _sessionTabs.Values)
         {
-            if (!entry.TrackWhenConfirmed || !_sessionItems.ContainsKey(entry.SessionId)) continue;
+            if (!entry.TrackWhenConfirmed || !TryGetSessionInfo(entry.SessionId, out _)) continue;
             entry.TrackWhenConfirmed = false;
             RaiseSessionTracked(entry.SessionId, OpenCodeSessionTrackReason.Selected);
             // CreateSessionTab offered it when the directory was not known yet; now it is, so the tab is served

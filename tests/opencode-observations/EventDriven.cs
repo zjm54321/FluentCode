@@ -128,6 +128,9 @@ static partial class Checks
     {
         public bool IsReady => true;
         internal readonly ConcurrentBag<string> Completed = [], Interactions = [], Errors = [];
+        internal readonly ConcurrentBag<string> Archived = [];
+        public Task ArchiveAsync(TrustedOpenCodeNotificationSource source, string session)
+        { Archived.Add(session); return Task.CompletedTask; }
         internal readonly ConcurrentDictionary<string, string[]> Permissions = new(), Forms = new();
         public IReadOnlyList<NotificationDispatchResult> ObserveTerminal(string endpoint, string session, OpenCodeMessage terminal,
             IReadOnlyList<OpenCodeMessage> context, string? title, string? error)

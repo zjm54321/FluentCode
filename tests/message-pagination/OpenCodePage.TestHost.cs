@@ -225,7 +225,7 @@ namespace FluentCode.Pages
             HomeRecoveryReread = reread;
         }
         private void DismissOperationRecoveryNotice() => HomeRecoveryReread = null;
-        private sealed record HomeActionRoot(string Directory, string? Title);
+        private sealed record HomeActionRoot(string Directory, string? Title, bool IsArchived = false);
         private volatile System.Collections.Immutable.ImmutableDictionary<string, HomeActionRoot> _homeActionRoots = System.Collections.Immutable.ImmutableDictionary<string, HomeActionRoot>.Empty;
         private readonly OpenCodeSessionControlCoordinator _sessionControls = new(OpenCodeInteractionGate.Shared);
         private CancellationTokenSource? _homeCancellation = new();
@@ -239,7 +239,7 @@ namespace FluentCode.Pages
         { HomeDialogTitle = owner.Title; HomeDialogId = owner.SessionId; return HomeConfirmation(); }
         // Native tab interaction/publication is outside this pagination host (covered by opencode-tabs).
         // Home actions use null tab ownership; retain the typed identity required by the shared flow.
-        private sealed class SessionTabEntry { internal volatile bool RenameDetached = false; }
+        private sealed class SessionTabEntry { internal volatile bool RenameDetached = false; internal bool IsArchived = false; }
         private readonly Dictionary<string, SessionTabEntry> _sessionTabs = new();
         private string? SessionTabRenameUnavailableReason(SessionTabEntry entry) => "Tab interaction is outside this pagination fixture.";
         private void ApplySessionTabState(SessionTabEntry entry) { }

@@ -10,6 +10,12 @@ namespace FluentCode.Services.OpenCode;
 /// </summary>
 public sealed record OpenCodeSessionListQuery
 {
+    /// <summary>null 不过滤；false 仅活动会话，true 仅已归档会话。</summary>
+    public bool? Archived { get; init; }
+    public string? Search { get; init; }
+    public string? Project { get; init; }
+    public string? Subpath { get; init; }
+
     /// <summary>按目录过滤（明文 directory 查询参数）。</summary>
     public string? Directory { get; init; }
 
@@ -40,6 +46,9 @@ public enum OpenCodeSessionParentFilter { All = 0, Roots = 1, Children = 2 }
 /// </summary>
 public sealed record OpenCodeSessionInfo
 {
+    [JsonIgnore]
+    public bool IsArchived => Time?.Archived is not null;
+
     /// <summary>会话 id（模式 ^ses）。</summary>
     [JsonPropertyName("id")]
     public string? Id { get; init; }

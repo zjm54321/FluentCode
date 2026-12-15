@@ -159,6 +159,19 @@
                           VerticalScrollMode="Auto" VerticalScrollBarVisibility="Auto"
                           IsTabStop="False">
                 <StackPanel x:Name="NoticeStack" Spacing="8" Padding="12,8,12,20">
+                    <Border x:Name="ArchivedSessionBarSurface" Visibility="Collapsed" Translation="0,0,32"
+                            Style="{StaticResource OpenCodeFloatingNoticeSurfaceStyle}">
+                        <Border.Shadow><ThemeShadow /></Border.Shadow>
+                        <InfoBar x:Name="ArchivedSessionBar" Severity="Informational" IsClosable="False"
+                                 IsOpen="False" Visibility="Collapsed"
+                                 Message="此会话已归档，继续发送消息不会自动取消归档。"
+                                 AutomationProperties.AutomationId="OpenCodeArchivedSessionBar">
+                            <InfoBar.ActionButton>
+                                <Button x:Name="UnarchiveSessionButton" Content="取消归档" Click="UnarchiveSessionButton_Click"
+                                        AutomationProperties.AutomationId="OpenCodeUnarchiveSession" />
+                            </InfoBar.ActionButton>
+                        </InfoBar>
+                    </Border>
                     <Border x:Name="SshConnectionAlertSurface" Visibility="Collapsed" Translation="0,0,32"
                             Style="{StaticResource OpenCodeFloatingNoticeSurfaceStyle}">
                         <Border.Shadow>

@@ -22,6 +22,7 @@ public static class OpenCodeOperationRecoveryCopy
         SessionControlKind.RenameRoot => Rename(result.Status),
         SessionControlKind.DeleteRoot => Delete(result.Status),
         SessionControlKind.ArchiveRoot => Archive(result.Status),
+        SessionControlKind.UnarchiveRoot => Unarchive(result.Status),
         _ => Model(result.Status),
     };
 
@@ -126,5 +127,12 @@ public static class OpenCodeOperationRecoveryCopy
         OpenCodeOperationRecoveryStatus.Matched => ("已归档", "这个会话现在已经归档，内容还在。"),
         OpenCodeOperationRecoveryStatus.NotMatched => ("没有归档", "这个会话现在还没有归档，可以再试一次。"),
         _ => ("不知道有没有归档", "没能读到会话有没有归档，这个会话暂时不能操作。连接恢复后点“重新读取”，不会自动重发。"),
+    };
+
+    private static (string Title, string Body) Unarchive(OpenCodeOperationRecoveryStatus status) => status switch
+    {
+        OpenCodeOperationRecoveryStatus.Matched => ("已取消归档", "这个会话现在没有归档，已回到活动会话列表。"),
+        OpenCodeOperationRecoveryStatus.NotMatched => ("会话没有取消归档", "这个会话现在仍已归档，可以再试一次。"),
+        _ => ("不知道会话有没有取消归档", "没能读到会话的归档状态，这个会话暂时不能操作。连接恢复后点“重新读取”，不会自动重发。"),
     };
 }

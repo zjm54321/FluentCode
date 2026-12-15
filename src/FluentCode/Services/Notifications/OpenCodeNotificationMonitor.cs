@@ -33,6 +33,7 @@ internal interface IOpenCodeNotificationSink
     Task ReconcileViewAsync(TrustedOpenCodeNotificationSource source, string session, double viewed, IReadOnlyList<OpenCodeMessage> messages)
         => Task.CompletedTask;
     void Retire(string session) { }
+    Task ArchiveAsync(TrustedOpenCodeNotificationSource source, string session) => Task.CompletedTask;
     Task ReconcileSettledAsync(TrustedOpenCodeNotificationSource source, string session, NotificationNavigationKind kind, string id)
         => Task.CompletedTask;
     IReadOnlyList<NotificationDispatchResult> ObserveTerminal(string endpoint, string session, OpenCodeMessage terminal,
@@ -67,6 +68,8 @@ public sealed partial class OpenCodeNotificationMonitor : IDisposable, IAsyncDis
         public Task ReconcileViewAsync(TrustedOpenCodeNotificationSource source, string session, double viewed, IReadOnlyList<OpenCodeMessage> messages)
             => service!.ReconcileViewedCompletionsAsync(source, session, viewed, messages);
         public void Retire(string session) => service?.RetireOpenCodeObservation(source, session);
+        public Task ArchiveAsync(TrustedOpenCodeNotificationSource source, string session)
+            => IsReady ? service!.AcknowledgeSessionAsync(NotificationSource.OpenCode, source.Identity, session) : Task.CompletedTask;
         public Task ReconcileSettledAsync(TrustedOpenCodeNotificationSource source, string session, NotificationNavigationKind kind, string id)
             => IsReady ? service!.ReconcileSettledAsync(source, session, kind, id) : Task.CompletedTask;
         public IReadOnlyList<NotificationDispatchResult> ObserveTerminal(string endpoint, string session, OpenCodeMessage terminal,

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -148,6 +149,14 @@ public sealed partial class OpenCodeClient : IDisposable
         var parameters = new List<KeyValuePair<string, string>>(5);
         if (query is not null)
         {
+            if (query.Archived is { } archived)
+                parameters.Add(new("archived", archived ? "true" : "false"));
+            foreach (var (name, value) in new[] { ("search", query.Search), ("project", query.Project), ("subpath", query.Subpath) })
+            {
+                if (value is null) continue;
+                if (value.Any(char.IsControl)) throw new ArgumentException("Session query contains control characters.", "query." + name);
+                parameters.Add(new(name, value));
+            }
             if (!string.IsNullOrEmpty(query.Directory))
             {
                 parameters.Add(new KeyValuePair<string, string>("directory", query.Directory));

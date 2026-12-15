@@ -35,4 +35,13 @@ public sealed partial class OpenCodeClient
         using var ignored = await StartSessionControlAsync(sessionId, "", HttpMethod.Patch, new { archived = true },
             204, SessionControlKind.ArchiveRoot, null, tryStart, ct, directory).ConfigureAwait(false);
     }
+
+    /// <summary>V2 session.update with only archived:false; acceptance is exactly 204.</summary>
+    public async Task UnarchiveSessionGuardedAsync(string sessionId, string directory, Func<Action, bool> tryStart, CancellationToken ct = default)
+    {
+        ValidateInteractionId(sessionId, "ses", nameof(sessionId));
+        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+        using var ignored = await StartSessionControlAsync(sessionId, "", HttpMethod.Patch, new { archived = false },
+            204, SessionControlKind.UnarchiveRoot, null, tryStart, ct, directory).ConfigureAwait(false);
+    }
 }

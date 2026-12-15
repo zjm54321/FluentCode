@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Pages.OpenCode;
@@ -17,26 +18,28 @@ public sealed partial class OpenCodePage
     {
         public string SessionId => Origin.SessionId;
         public SessionTabEntry? Tab { get; init; }
+        public bool IsArchived { get; init; }
     }
     private volatile HomeActionOwner? _homeActionOwner;
     private Task? _homeOperationRecoveryRead;
-    private sealed record HomeActionRoot(string Directory, string? Title);
+    private sealed record HomeActionRoot(string Directory, string? Title, bool IsArchived);
     private volatile ImmutableDictionary<string, HomeActionRoot> _homeActionRoots = ImmutableDictionary<string, HomeActionRoot>.Empty;
 
     private void CaptureHomeActionRoots()
     {
         var roots = ImmutableDictionary.CreateBuilder<string, HomeActionRoot>(StringComparer.Ordinal);
-        foreach (var pair in _sessionItems)
+        foreach (var pair in _sessionItems.Concat(_archivedSessionItems))
             if (pair.Value is { } info && info.Id == pair.Key && info.ParentId is null
-                && info.Time?.Archived is null && !_homeArchivedSessions.Contains(pair.Key)
-                && info.Location?.Directory is { } directory) roots[pair.Key] = new(directory, info.Title);
+                && info.Location?.Directory is { } directory) roots[pair.Key] = new(directory, info.Title, info.IsArchived);
         _homeActionRoots = roots.ToImmutable();
     }
 
     private bool CanRequestHomeSessionAction(long revision, OpenCodeHomeSession session, OpenCodeHomeSessionAction action)
         => HomeSessionActionTargetCurrent(revision, session.Project, session.Info.Id)
         && (action is OpenCodeHomeSessionAction.CopyId or OpenCodeHomeSessionAction.CopyLink
-            || action is OpenCodeHomeSessionAction.Delete or OpenCodeHomeSessionAction.Rename or OpenCodeHomeSessionAction.Archive
+            || action is OpenCodeHomeSessionAction.Delete or OpenCodeHomeSessionAction.Rename or OpenCodeHomeSessionAction.Archive or OpenCodeHomeSessionAction.Unarchive
+            && (action != OpenCodeHomeSessionAction.Archive || !session.Info.IsArchived)
+            && (action != OpenCodeHomeSessionAction.Unarchive || session.Info.IsArchived)
             && _homeActionOwner is null && _homeDialog is null && !HasPendingNativeAction());
 
     // Used under Source.TryExecute/on coordinator workers: immutable identity and page fields only.
@@ -53,13 +56,14 @@ public sealed partial class OpenCodePage
         => OwnsHomeAction(owner, owner.Origin)
         && (owner.Tab is null ? HomeSessionActionTargetCurrent(_homeRevision, owner.Project, owner.SessionId)
             : SourceReady && _sessionTabs.TryGetValue(owner.SessionId, out var tab) && ReferenceEquals(tab, owner.Tab))
-        && _sessionItems.TryGetValue(owner.SessionId, out var info)
+        && TryGetSessionInfo(owner.SessionId, out var info)
         && info.Id == owner.SessionId && info.ParentId is null && info.Location?.Directory == owner.Project.Directory
-        && info.Time?.Archived is null && !_homeArchivedSessions.Contains(owner.SessionId) && info.Title == owner.Title;
+        && info.IsArchived == owner.IsArchived && info.Title == owner.Title;
 
     private bool CanStartHomeAction(HomeActionOwner owner, SessionControlOrigin origin)
         => OwnsHomeAction(owner, origin) && (owner.Tab is not null || _homeActive) && !(_selectedSessionId == owner.SessionId && _isSending)
-        && _homeActionRoots.TryGetValue(owner.SessionId, out var root) && root.Directory == owner.Project.Directory && root.Title == owner.Title;
+        && _homeActionRoots.TryGetValue(owner.SessionId, out var root) && root.Directory == owner.Project.Directory
+        && root.Title == owner.Title && root.IsArchived == owner.IsArchived;
 
     private async Task RunHomeSessionActionAsync(long revision, OpenCodeHomeSession session, OpenCodeHomeSessionAction action, SessionTabEntry? tab = null)
     {
@@ -69,19 +73,21 @@ public sealed partial class OpenCodePage
             return;
         }
         if ((tab is null ? !CanRequestHomeSessionAction(revision, session, action)
-            : action != OpenCodeHomeSessionAction.Rename || SessionTabRenameUnavailableReason(tab) is not null)
+            : action is not (OpenCodeHomeSessionAction.Rename or OpenCodeHomeSessionAction.Archive or OpenCodeHomeSessionAction.Unarchive)
+                || SessionTabRenameUnavailableReason(tab) is not null)
             || session.Info.Id is not { } id
             || _source is not { } source || _client is not { } client || _homeCancellation is null) return;
         // Capture current accepted metadata, not an old flyout DTO.
-        if (!_sessionItems.TryGetValue(id, out var root)) return;
+        if (!TryGetSessionInfo(id, out var root)) return;
         var origin = new SessionControlOrigin(source, _sourceRevision, id, 0)
         {
             LocalSubmissionInProgress = _selectedSessionId == id && _isSending,
             PreviouslyKnownUnresolvedChildSessionIds = _selectedSessionId == id ? _historyUnresolvedChildren : ImmutableArray<string>.Empty,
         };
         var owner = new HomeActionOwner(origin, client, _homeRuntimeSource, _sourceGeneration, _pageGeneration,
-            session.Project, root.Title, Guid.NewGuid()) { Tab = tab };
+            session.Project, root.Title, Guid.NewGuid()) { Tab = tab, IsArchived = root.IsArchived };
         _homeActionOwner = owner;
+        UpdateArchivedSessionBanner();
         CaptureHomeActionRoots();
         var ct = _homeCancellation.Token;
         try
@@ -92,6 +98,7 @@ public sealed partial class OpenCodePage
             {
                 OpenCodeHomeSessionAction.Delete => SessionControlKind.DeleteRoot,
                 OpenCodeHomeSessionAction.Archive => SessionControlKind.ArchiveRoot,
+                OpenCodeHomeSessionAction.Unarchive => SessionControlKind.UnarchiveRoot,
                 _ => SessionControlKind.RenameRoot,
             };
             var request = new SessionControlRequest(kind, Directory: owner.Project.Directory, ExpectedTitle: owner.Title,
@@ -133,6 +140,7 @@ public sealed partial class OpenCodePage
             if (ReferenceEquals(_homeActionOwner, owner))
             {
                 _homeActionOwner = null;
+                UpdateArchivedSessionBanner();
                 QueueHomeProjection();
                 UpdateComposerButtons();
                 RefreshComposerView();
@@ -148,15 +156,25 @@ public sealed partial class OpenCodePage
     private void ApplyHomeAcceptedOperation(HomeActionOwner owner, SessionControlKind kind, string? title = null)
     {
         if (kind == SessionControlKind.DeleteRoot) InvalidateDeletedHomeSession(owner);
-        if (kind == SessionControlKind.ArchiveRoot)
+        if (kind is SessionControlKind.ArchiveRoot or SessionControlKind.UnarchiveRoot)
         {
-            _homeArchivedSessions.Add(owner.SessionId);
+            var archived = kind == SessionControlKind.ArchiveRoot;
+            if (archived) _homeArchivedSessions.Add(owner.SessionId);
+            else _homeArchivedSessions.Remove(owner.SessionId);
+            ApplySessionArchiveEvent(owner.SessionId, archived);
             MarkHomeMetadataDirty(owner.SessionId);
+            if (archived && _sessionTabs.TryGetValue(owner.SessionId, out var open))
+            {
+                var active = _activeTabSessionId == owner.SessionId;
+                RemoveSessionTab(open);
+                if (active) { DeselectSessionForNewTab(); ShowHomePage(); }
+            }
+            QueueHomeProjection();
         }
-        if (kind == SessionControlKind.RenameRoot && title is not null && _sessionItems.TryGetValue(owner.SessionId, out var info))
+        if (kind == SessionControlKind.RenameRoot && title is not null && TryGetSessionInfo(owner.SessionId, out var info))
         {
             // Publish the accepted name immediately, even if the subsequent metadata read fails.
-            _sessionItems[owner.SessionId] = info with { Title = title };
+            AcceptArchivedSessionInfo(info with { Title = title });
             _sessionTitles[owner.SessionId] = title;
             if (_sessionTabs.TryGetValue(owner.SessionId, out var tab)) ApplySessionTabState(tab);
             MarkHomeMetadataDirty(owner.SessionId);
@@ -204,6 +222,7 @@ public sealed partial class OpenCodePage
             if (ReferenceEquals(_homeActionOwner, owner))
             {
                 _homeActionOwner = null;
+                UpdateArchivedSessionBanner();
                 QueueHomeProjection();
                 UpdateComposerButtons();
                 RefreshComposerView();
@@ -216,15 +235,17 @@ public sealed partial class OpenCodePage
         if (XamlRoot is null || _homeDialog is not null || !HomeActionRootCurrent(owner)) return null;
         var rename = action == OpenCodeHomeSessionAction.Rename;
         var archive = action == OpenCodeHomeSessionAction.Archive;
+        var unarchive = action == OpenCodeHomeSessionAction.Unarchive;
         var input = new TextBox { Text = owner.Title ?? "", AcceptsReturn = false };
         var body = new StackPanel { Spacing = 12 };
         body.Children.Add(new TextBlock { Text = (owner.Title ?? "（未命名会话）") + Environment.NewLine + owner.SessionId,
             TextWrapping = TextWrapping.Wrap });
         if (rename) body.Children.Add(input);
-        else body.Children.Add(new TextBlock { Text = archive ? "归档后此会话不再显示在主页列表中；会话内容不会被删除。"
+        else body.Children.Add(new TextBlock { Text = unarchive ? "取消归档后此会话回到活动会话列表；会话内容保持不变。"
+            : archive ? "归档后此会话移到主页的“已归档”中，打开的标签将关闭；会话内容不会被删除。"
             : "这将永久删除此会话及其所有子会话，无法撤销。", TextWrapping = TextWrapping.Wrap });
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = rename ? "修改会话名称" : archive ? "归档此会话？" : "删除此会话及子会话？",
-            Content = body, PrimaryButtonText = rename ? "保存名称" : archive ? "归档" : "永久删除", CloseButtonText = "取消",
+        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = rename ? "修改会话名称" : unarchive ? "取消归档此会话？" : archive ? "归档此会话？" : "删除此会话及子会话？",
+            Content = body, PrimaryButtonText = rename ? "保存名称" : unarchive ? "取消归档" : archive ? "归档" : "永久删除", CloseButtonText = "取消",
             DefaultButton = rename ? ContentDialogButton.Primary : ContentDialogButton.None, Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
             IsPrimaryButtonEnabled = !rename || !string.IsNullOrWhiteSpace(input.Text) };
         input.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(input.Text);

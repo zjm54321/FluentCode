@@ -841,14 +841,14 @@ public sealed partial class OpenCodePage : Page
     private void InsertSessionItemFirst(OpenCodeSessionInfo session)
     {
         if (!IsRootSession(session) || session.Id is not { Length: > 0 } id) return;
-        _sessionItems[id] = session;
+        AcceptArchivedSessionInfo(session);
         OnSessionCatalogChanged();
     }
 
     // Existing navigation callers may mirror an accepted root binding, never command a switch.
     private void SelectSessionItem(string sessionId)
     {
-        if (_selectedSessionId == sessionId && _sessionItems.ContainsKey(sessionId))
+        if (_selectedSessionId == sessionId && TryGetSessionInfo(sessionId, out _))
             MirrorSessionSelection(sessionId, userInitiated: false);
     }
 
@@ -3975,6 +3975,7 @@ public sealed partial class OpenCodePage : Page
 
     private void UpdateComposerButtons()
     {
+        UpdateArchivedSessionBanner();
         RefreshChildStopButton();
         if (_composerController is null) return;
         var hasClient = _client is not null;

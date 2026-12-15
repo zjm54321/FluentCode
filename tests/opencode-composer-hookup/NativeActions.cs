@@ -880,6 +880,9 @@ namespace FluentCode.Pages
         private const int MaxScrollSettlePasses = 3;
         // Unrelated message-page presentation/metadata surface; the real binding/pagination partials compile.
         private readonly Dictionary<string, OpenCodeSessionInfo> _sessionItems = new(StringComparer.Ordinal);
+        private bool TryGetSessionInfo(string id, out OpenCodeSessionInfo info) => _sessionItems.TryGetValue(id, out info!);
+        private void AcceptArchivedSessionInfo(OpenCodeSessionInfo info) => _sessionItems[info.Id!] = info;
+        private void UpdateArchivedSessionBanner() { } // WinUI archive banner is compiled by the assigned app build.
         private bool _isRefreshing, _refreshQueued, _refreshQueuedInitial, _refreshQueuedForceFollow, _refreshQueuedExplicit;
         internal object MessagePageDiagnostics => (_isRefreshing, _refreshQueued, _refreshQueuedInitial,
             _refreshQueuedForceFollow, _refreshQueuedExplicit, _firstMessagesLoading, _messagesResponseEmpty, _messagesLoadError);

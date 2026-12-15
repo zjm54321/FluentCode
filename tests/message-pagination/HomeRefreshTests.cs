@@ -124,12 +124,40 @@ internal static partial class Program
             check(page.TestCatalogCursor == "cursor_100", "home.cursor-frontier: reconciliation keeps a usable refreshed depth cursor");
         }
 
+        if (!Environment.GetCommandLineArgs().Contains("--base-home"))
+        {
+            using var server = new HomeRefreshServer();
+            using var client = server.CreateClient();
+            server.Put(HomeRefreshServer.Info("ses_active", 1));
+            for (var i = 0; i < 65; i++) server.Put(HomeRefreshServer.Info("ses_arc_" + i, 1000 - i) with
+                { Time = new() { Created = 1, Updated = 1000 - i, Archived = 1000 - i } });
+            var page = server.Page(client);
+            await page.TestCatalogRefresh();
+            check(page.TestCatalogCount == 1 && page.TestCatalogCursor is null,
+                "home.active-page-excludes-archived: newer archive rows cannot crowd active slots");
+            await page.TestArchivePage();
+            check(page.TestArchivedCount == 50 && page.TestArchivedCursor == "cursor_50" && page.TestCatalogCount == 1,
+                "home.archived-first-page: separate archived=true root query and cursor");
+            await page.TestArchivePage();
+            check(page.TestArchivedCount == 65 && page.TestArchivedCursor is null && page.TestCatalogCursor is null,
+                "home.archived-more: independent continuation never changes active cursor");
+            page.TestHomeSelected("ses_active");
+            page.TestArchiveEvent("ses_active", true);
+            check(page.TestCatalogCount == 0 && page.TestArchivedCount == 66 && page.TestTabPresent("ses_active")
+                && page.TestTabArchived("ses_active") && page.RemovedTabs == 0,
+                "home.external-archive: moves projections and marks open tab without losing draft/tab");
+            page.TestArchiveEvent("ses_active", false);
+            check(page.TestCatalogCount == 1 && page.TestArchivedCount == 65 && !page.TestTabArchived("ses_active"),
+                "home.external-unarchive: returns active row and clears tab archive state");
+        }
+
         foreach (var kind in new[] { "session.execution.succeeded", "session.execution.failed", "session.execution.interrupted", "session.viewed", "session.moved", "session.archived", "session.unarchived", "session.forked", "session.metadata.updated", "session.usage.updated" })
         {
             using var server = new HomeRefreshServer(); using var client = server.CreateClient();
             var original = HomeRefreshServer.Info("ses_root", 100);
             server.Put(original);
             var page = server.Page(client); var stream = page.TestBeginEvents(); page.TestSeedCatalog([original]);
+            if (kind is "session.archived" or "session.unarchived") page.TestHomeSelected("ses_root");
             page.TestEnableHomeRefresh(); await page.TestHomeRefreshCompletion();
             var changed = kind switch
             {
@@ -147,6 +175,10 @@ internal static partial class Program
             page.TestReceive(stream, HomeEvent(kind, kind == "session.forked" ? "ses_root" : changed.Id!));
             page.TestHomeTimer(makeDue: true); await page.TestHomeRefreshCompletion();
             var row = page.TestHomeRow(changed.Id!);
+            if (kind == "session.archived") check(page.TestTabPresent("ses_root") && page.TestTabArchived("ses_root") && page.RemovedTabs == 0,
+                "home.sse-external-archive: native SSE preserves open tab and marks archive state");
+            if (kind == "session.unarchived") check(page.TestTabPresent("ses_root") && !page.TestTabArchived("ses_root"),
+                "home.sse-external-unarchive: native SSE clears open tab archive state");
             var followed = kind switch
             {
                 "session.archived" => row is null,
@@ -361,9 +393,10 @@ internal static partial class Program
                     var query = request.RequestUri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
                         .Select(pair => pair.Split('=', 2)).ToDictionary(pair => WebUtility.UrlDecode(pair[0]), pair => WebUtility.UrlDecode(pair[1]));
                     Check(query.GetValueOrDefault("parentID") == "null" && query.GetValueOrDefault("limit") == "50"
+                        && (Environment.GetCommandLineArgs().Contains("--base-home") || query.GetValueOrDefault("archived") is "true" or "false")
                         && (!query.ContainsKey("cursor") || !query.ContainsKey("order")), "Home reconciliation keeps the real roots/limit/opaque-cursor contract");
                     var offset = query.TryGetValue("cursor", out var cursor) ? int.Parse(cursor[7..]) : 0; // Fake server only; client never parses.
-                    var rows = _rows.Values.Where(row => row.Time?.Archived is null).OrderByDescending(row => row.Time!.Updated).ToArray();
+                    var rows = _rows.Values.Where(row => row.IsArchived == (query.GetValueOrDefault("archived") == "true")).OrderByDescending(row => row.Time!.Updated).ToArray();
                     var data = rows.Skip(offset).Take(50).Select(Wire).ToArray();
                     json = JsonSerializer.Serialize(new { data, cursor = new { next = offset + data.Length < rows.Length ? "cursor_" + (offset + data.Length) : null } });
                 }

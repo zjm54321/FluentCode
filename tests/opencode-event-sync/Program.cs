@@ -353,6 +353,23 @@ internal static class Program
         Check(handler.Query == "?archived=true", "archived true uses verified string query");
         await client.GetProjectsAsync(false);
         Check(handler.Query == "?archived=false", "archived false is not omitted");
+        handler.Response = "{\"data\":[]}";
+        foreach (var archived in new[] { false, true })
+        {
+            await client.ListSessionsAsync(new() { Archived = archived, ParentFilter = OpenCodeSessionParentFilter.Roots,
+                Search = "标题 & +", Project = "project/中", Subpath = "src/a +b" }, default);
+            Check(handler.Query.Contains("archived=" + (archived ? "true" : "false"), StringComparison.Ordinal)
+                && handler.Query.Contains("parentID=null", StringComparison.Ordinal)
+                && handler.Query.Contains("search=" + Uri.EscapeDataString("标题 & +"), StringComparison.Ordinal)
+                && handler.Query.Contains("project=" + Uri.EscapeDataString("project/中"), StringComparison.Ordinal)
+                && handler.Query.Contains("subpath=" + Uri.EscapeDataString("src/a +b"), StringComparison.Ordinal), "archive/text session query URI encoding");
+        }
+        foreach (var bad in new[] { new OpenCodeSessionListQuery { Search = "x\n" },
+            new OpenCodeSessionListQuery { Project = "x\u0000" }, new OpenCodeSessionListQuery { Subpath = "x\u007f" } })
+        {
+            try { await client.ListSessionsAsync(bad, default); Check(false, "query controls rejected"); }
+            catch (ArgumentException) { Check(true, "query controls rejected before HTTP"); }
+        }
         foreach (var invalid in new[] { "{\"data\":[" + project + "]}", "[{}]", "[null]" })
         {
             handler.Response = invalid;

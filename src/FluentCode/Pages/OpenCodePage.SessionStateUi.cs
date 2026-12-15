@@ -144,6 +144,7 @@ public sealed partial class OpenCodePage
 
     private void RefreshSessionStateUi()
     {
+        UpdateArchivedSessionBanner();
         if (!DispatcherQueue.HasThreadAccess) return;
         OpenCodeSessionUiSnapshot? snapshot = null;
         var source = _source;

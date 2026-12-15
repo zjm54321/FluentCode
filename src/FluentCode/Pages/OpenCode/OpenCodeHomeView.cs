@@ -72,6 +72,14 @@ public sealed class OpenCodeHomeView : UserControl
     private readonly ListView _projects = new() { SelectionMode = ListViewSelectionMode.Single };
     private readonly ListView _sessions = new() { SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = true };
     private readonly AutoSuggestBox _search = new() { PlaceholderText = "搜索会话、项目或 session ID", QueryIcon = new SymbolIcon(Symbol.Find), HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly Expander _archived = new() { Header = "已归档", IsExpanded = false,
+        HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        Margin = new Thickness(0, 12, 0, 0) };
+    private readonly ListView _archivedSessions = new() { SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = true };
+    private readonly Button _loadMoreArchived = new() { Content = "加载更多", HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Button _refreshArchived = new() { Content = "重新读取", HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly TextBlock _archivedMessage = new() { TextWrapping = TextWrapping.Wrap };
+    private string _archivedSearchQuery = string.Empty;
     private readonly TextBlock _message = new() { TextWrapping = TextWrapping.Wrap };
     private readonly ProgressRing _loading = new() { Width = 16, Height = 16, Visibility = Visibility.Collapsed };
     private readonly Border _leftCard = Card();
@@ -127,6 +135,9 @@ public sealed class OpenCodeHomeView : UserControl
     public event EventHandler<OpenCodeHomeContextEventArgs>? NewSession;
     public event EventHandler<OpenCodeHomeSearchEventArgs>? Search;
     public event EventHandler<OpenCodeHomeContextEventArgs>? LoadMore;
+    public event EventHandler<OpenCodeHomeContextEventArgs>? ArchivedExpanded;
+    public event EventHandler<OpenCodeHomeContextEventArgs>? LoadMoreArchived;
+    public event EventHandler<OpenCodeHomeContextEventArgs>? RefreshArchived;
     public event EventHandler<OpenCodeHomeSessionActionEventArgs>? SessionActionRequested;
     public Func<long, OpenCodeHomeSession, OpenCodeHomeSessionAction, bool>? CanRequestSessionAction { get; set; }
 
@@ -243,6 +254,27 @@ public sealed class OpenCodeHomeView : UserControl
         };
         Grid.SetRow(_sessions, 2);
         _center.Children.Add(_sessions);
+        var archiveBody = new StackPanel { Spacing = 8 };
+        archiveBody.Children.Add(_archivedSessions);
+        archiveBody.Children.Add(_archivedMessage);
+        var archiveActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        archiveActions.Children.Add(_loadMoreArchived);
+        archiveActions.Children.Add(_refreshArchived);
+        archiveBody.Children.Add(archiveActions);
+        _archived.Content = archiveBody;
+        _sessions.Footer = _archived;
+        SetIdentity(_archived, "OpenCodeHomeArchived", "已归档会话");
+        SetIdentity(_archivedSessions, "OpenCodeHomeArchivedSessions", "已归档会话列表");
+        OpenCodeToolTheme.Apply(_archivedMessage, OpenCodeToolTheme.Text(OpenCodeToolTheme.TextSecondary));
+        _archived.Expanding += (_, _) => ArchivedExpanded?.Invoke(this, Context());
+        _loadMoreArchived.Click += (_, _) => LoadMoreArchived?.Invoke(this, Context());
+        _refreshArchived.Click += (_, _) => RefreshArchived?.Invoke(this, Context());
+        _archivedSessions.ItemClick += (_, args) =>
+        {
+            var container = args.ClickedItem as ListViewItem ?? _archivedSessions.ContainerFromItem(args.ClickedItem) as ListViewItem;
+            var row = OpenCodeHomeClick.Resolve(args.ClickedItem, container?.Tag, (args.ClickedItem as FrameworkElement)?.Tag);
+            if (row is not null) SessionRequested?.Invoke(this, new(_snapshot.Revision, row.Session));
+        };
         OpenCodeToolTheme.Apply(_message, OpenCodeToolTheme.Text(OpenCodeToolTheme.TextSecondary));
         var footer = new StackPanel { Spacing = 8, Padding = new Thickness(12, 0, 12, 16) };
         var status = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -324,7 +356,8 @@ public sealed class OpenCodeHomeView : UserControl
         ArgumentNullException.ThrowIfNull(snapshot);
         var projectsChanged = !_snapshot.Projects.SequenceEqual(snapshot.Projects);
         // Own the collections, not the caller's mutable list containers. DTOs/records remain unchanged.
-        _snapshot = snapshot with { Projects = snapshot.Projects.ToArray(), Sessions = snapshot.Sessions.ToArray() };
+        _snapshot = snapshot with { Projects = snapshot.Projects.ToArray(), Sessions = snapshot.Sessions.ToArray(),
+            ArchivedSessions = snapshot.ArchivedSessions?.ToArray() };
         if (SelectedProject is not null && !_snapshot.Projects.Any(project => project.Key == SelectedProject)) SelectedProject = null;
         if (projectsChanged) RebuildProjects();
         RefreshProjectBadges();
@@ -379,7 +412,9 @@ public sealed class OpenCodeHomeView : UserControl
 
     private void ReadListScroller()
     {
-        if (_listScroller is { } scroller) OnListScrolled(scroller.VerticalOffset, scroller.ViewportHeight, scroller.ExtentHeight);
+        if (_listScroller is { } scroller)
+            OnListScrolled(scroller.VerticalOffset, scroller.ViewportHeight,
+                Math.Max(0, scroller.ExtentHeight - _archived.ActualHeight - _archived.Margin.Top));
     }
 
     private static ScrollViewer? FindScroller(DependencyObject root)
@@ -652,7 +687,40 @@ public sealed class OpenCodeHomeView : UserControl
 
     private void RefreshSessions()
     {
+        RefreshArchivedSessions();
         if (!_reconcilingSessions) PreserveSessionViewport(RefreshSessionsCore);
+    }
+
+    private void RefreshArchivedSessions()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var rows = OpenCodeHomeProjection.Rows(_snapshot with { Sessions = _snapshot.ArchivedSessions ?? Array.Empty<OpenCodeHomeSession>() },
+            SelectedProject, _search.Text, now, TimeZoneInfo.Local);
+        var query = _search.Text.Trim();
+        if (query != _archivedSearchQuery)
+        {
+            _archivedSearchQuery = query;
+            if (query.Length > 0) _archived.IsExpanded = true;
+        }
+        if (_openSessionMenus.Count == 0)
+        {
+            var old = _archivedSessions.Items.OfType<ListViewItem>()
+                .Where(item => item.Tag is OpenCodeHomeSessionRow).ToDictionary(item => SessionKey((OpenCodeHomeSessionRow)item.Tag!));
+            var desired = rows.Select(row => SessionItem(row, now, old.GetValueOrDefault(SessionKey(row)))).ToArray();
+            for (var index = 0; index < desired.Length; index++)
+            {
+                var at = _archivedSessions.Items.IndexOf(desired[index]);
+                if (at == index) continue;
+                if (at >= 0) _archivedSessions.Items.RemoveAt(at);
+                _archivedSessions.Items.Insert(index, desired[index]);
+            }
+            while (_archivedSessions.Items.Count > desired.Length) _archivedSessions.Items.RemoveAt(_archivedSessions.Items.Count - 1);
+        }
+        _archivedMessage.Text = _snapshot.ArchivedMessage ?? (_snapshot.ArchivedLoading ? "正在读取已归档会话…"
+            : !_snapshot.ArchivedLoaded ? "展开后读取已归档会话" : rows.Count == 0 ? "没有匹配的已加载归档会话" : "");
+        _archivedMessage.Visibility = _archivedMessage.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _loadMoreArchived.Visibility = _snapshot.HasMoreArchivedSessions ? Visibility.Visible : Visibility.Collapsed;
+        _loadMoreArchived.IsEnabled = _refreshArchived.IsEnabled = !_snapshot.ArchivedLoading;
     }
 
     private void PreserveSessionViewport(Action update)
@@ -893,7 +961,7 @@ public sealed class OpenCodeHomeView : UserControl
             indicator = icon;
         }
         indicator.VerticalAlignment = VerticalAlignment.Center;
-        var status = ToneLabel(row.Tone) + (row.IsUnread ? "，未读" : row.Session.Status?.CompletedAt is not null ? "，已查看" : string.Empty);
+        var status = row.IsArchived ? "已归档" : ToneLabel(row.Tone) + (row.IsUnread ? "，未读" : row.Session.Status?.CompletedAt is not null ? "，已查看" : string.Empty);
         AutomationProperties.SetName(indicator, status);
         ToolTipService.SetToolTip(indicator, status);
         // One dominant indicator: unread replaces terminal outcome; questions/protection/spinners win.
@@ -918,7 +986,7 @@ public sealed class OpenCodeHomeView : UserControl
         title.TextWrapping = TextWrapping.NoWrap;
         Grid.SetColumn(title, 1);
         grid.Children.Add(title);
-        var project = Label(row.ProjectName, "CaptionTextBlockStyle");
+        var project = Label(row.ProjectName + (row.IsArchived ? " · 已归档" : ""), "CaptionTextBlockStyle");
         project.TextTrimming = TextTrimming.CharacterEllipsis;
         project.TextWrapping = TextWrapping.NoWrap;
         OpenCodeToolTheme.Apply(project, OpenCodeToolTheme.Text(OpenCodeToolTheme.TextTertiary, "CaptionTextBlockStyle"));
@@ -927,7 +995,7 @@ public sealed class OpenCodeHomeView : UserControl
         var time = Label("", "CaptionTextBlockStyle");
         var timestamp = new OpenCodeTimestampView(time);
         time.Tag = timestamp;
-        var updated = OpenCodeHomeProjection.DisplayTimestamp(row);
+        var updated = row.IsArchived ? row.ArchivedAt : OpenCodeHomeProjection.DisplayTimestamp(row);
         timestamp.Bind(updated, now, updated is null ? OpenCodeHomeProjection.TimeLabel(row, now) : "");
         time.HorizontalAlignment = HorizontalAlignment.Right;
         OpenCodeToolTheme.Apply(time, OpenCodeToolTheme.Text(row.Tone == OpenCodeHomeTone.QuestionBlocked ? OpenCodeToolTheme.Caution
@@ -996,7 +1064,7 @@ public sealed class OpenCodeHomeView : UserControl
         indicator.VerticalAlignment = VerticalAlignment.Center;
         indicator.HorizontalAlignment = HorizontalAlignment.Center;
         indicator.Visibility = row.ShowStatusIndicator ? Visibility.Visible : Visibility.Collapsed;
-        var status = ToneLabel(row.Tone) + (row.IsUnread ? "，未读" : row.Session.Status?.CompletedAt is not null ? "，已查看" : string.Empty);
+        var status = row.IsArchived ? "已归档" : ToneLabel(row.Tone) + (row.IsUnread ? "，未读" : row.Session.Status?.CompletedAt is not null ? "，已查看" : string.Empty);
         AutomationProperties.SetAutomationId(indicator, "OpenCodeHomeStatus");
         AutomationProperties.SetName(indicator, status);
         ToolTipService.SetToolTip(indicator, status);
@@ -1007,9 +1075,9 @@ public sealed class OpenCodeHomeView : UserControl
         var title = (TextBlock)grid.Children[1];
         title.Text = row.Title;
         title.Style = OpenCodeInteractionUi.TryStyle(row.NeedsAttention ? "BodyStrongTextBlockStyle" : "BodyTextBlockStyle");
-        ((TextBlock)grid.Children[2]).Text = row.ProjectName;
+        ((TextBlock)grid.Children[2]).Text = row.ProjectName + (row.IsArchived ? " · 已归档" : "");
         var time = (TextBlock)grid.Children[3];
-        var updated = OpenCodeHomeProjection.DisplayTimestamp(row);
+        var updated = row.IsArchived ? row.ArchivedAt : OpenCodeHomeProjection.DisplayTimestamp(row);
         ((OpenCodeTimestampView)time.Tag!).Bind(updated, now, updated is null ? OpenCodeHomeProjection.TimeLabel(row, now) : "");
         OpenCodeToolTheme.Apply(time, OpenCodeToolTheme.Text(row.Tone == OpenCodeHomeTone.QuestionBlocked ? OpenCodeToolTheme.Caution
             : working ? OpenCodeToolTheme.Accent : OpenCodeToolTheme.TextTertiary, "CaptionTextBlockStyle"));
@@ -1061,7 +1129,8 @@ public sealed class OpenCodeHomeView : UserControl
                 Command(OpenCodeHomeSessionAction.Rename, "重命名", "\uE8AC") with { Row = true, Accelerator = "F2" },
                 Command(OpenCodeHomeSessionAction.CopyId, "复制 ID", "\uE8C8") with { Row = true },
                 Command(OpenCodeHomeSessionAction.Delete, "删除", "\uE74D") with { Row = true, Accelerator = "Del", Critical = true },
-                Command(OpenCodeHomeSessionAction.Archive, "归档此会话", "\uE7B8"),
+                target?.Info.IsArchived == true ? Command(OpenCodeHomeSessionAction.Unarchive, "取消归档", "\uE7B8")
+                    : Command(OpenCodeHomeSessionAction.Archive, "归档此会话", "\uE7B8"),
             };
         });
         menu.Opened += (_, _) => _openSessionMenus.Add(owner);

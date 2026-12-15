@@ -79,6 +79,7 @@ $sources = $openCode + @(
     (Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.MessagePrefetch.cs'),
     (Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.MessageBinding.cs'),
     (Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.SessionPagination.cs'),
+    (Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.ArchivedSessions.cs'),
     (Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.BackgroundState.cs'),
     (Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.SwitchPerformance.cs'),
     (Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.ViewAcknowledgement.cs'),
@@ -104,6 +105,25 @@ $sources = $openCode + @(
     (Join-Path $PSScriptRoot 'HomeViewRefreshTests.cs'),
     (Join-Path $PSScriptRoot 'Program.cs'))
 $sources = @($sources | ForEach-Object { Production-Path $_ })
+if ($BaseRegression) {
+    # New archive state is outside the historical Home wave; keep only inert archive integration boundaries.
+    $sources = @($sources | Where-Object { !($_.EndsWith('OpenCodePage.ArchivedSessions.cs')) })
+    $archiveBoundary = Join-Path $output 'Archive.BaseBoundary.cs'
+    @'
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using FluentCode.Services.OpenCode;
+namespace FluentCode.Pages;
+public sealed partial class OpenCodePage {
+    private readonly Dictionary<string, OpenCodeSessionInfo> _archivedSessionItems = new();
+    private string? _archivedNextCursor, _archivedMessage;
+    private bool TryGetSessionInfo(string id, out OpenCodeSessionInfo info) => _sessionItems.TryGetValue(id, out info!);
+    private Task LoadArchivedSessionsAsync(bool refresh = false) => Task.CompletedTask;
+    private void ApplySessionArchiveEvent(string id, bool archived) { }
+}
+'@ | Set-Content -Encoding UTF8 $archiveBoundary
+    $sources += $archiveBoundary
+}
 $pagePath = Production-Path (Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.xaml.cs')
 $builtinPath = Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.BuiltinActions.cs'
 $eventPath = Production-Path (Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.EventSync.cs')
@@ -183,9 +203,10 @@ $sources += $generated
 # Source-linked native Home policy with inert control ownership/viewport/popup seams.
 $homeView = [IO.File]::ReadAllText((Production-Path "$repo/src/FluentCode/Pages/OpenCode/OpenCodeHomeView.cs"))
 $viewMembers = foreach ($name in @('SetSnapshot', 'RefreshCalendar', 'RefreshProjectBadges', 'RebuildProjects', 'DistinctProjects', 'ProjectName', 'ProjectItem', 'SelectedItemFor', 'RefreshSessions', 'PreserveSessionViewport', 'IsSessionFocus',
-    'RefreshSessionsCore', 'HeaderItem', 'TailItem', 'SessionKey', 'ItemKey', 'SessionItem', 'UpdateSessionItem', 'CreateSessionMenu', 'GroupLabel', 'ToneLabel', 'Dot', 'Label', 'SetIdentity')) {
+    'RefreshSessionsCore', 'RefreshArchivedSessions', 'HeaderItem', 'TailItem', 'SessionKey', 'ItemKey', 'SessionItem', 'UpdateSessionItem', 'CreateSessionMenu', 'GroupLabel', 'ToneLabel', 'Dot', 'Label', 'SetIdentity')) {
     $match = [regex]::Matches($homeView, ('(?m)^    (?:private|internal|public) [^\r\n=]*\b' + $name + '\('))
-    if ($BaseRegression -and $match.Count -eq 0 -and $name -in @('RefreshCalendar', 'PreserveSessionViewport', 'IsSessionFocus', 'RefreshSessionsCore', 'UpdateSessionItem')) { continue }
+    if ($BaseRegression -and $match.Count -eq 0 -and $name -in @('RefreshCalendar', 'PreserveSessionViewport', 'IsSessionFocus', 'RefreshSessionsCore', 'UpdateSessionItem',
+        'RefreshArchivedSessions')) { continue }
     if ($match.Count -ne 1) { throw "Missing/ambiguous production Home view member: $name" }
     $start = $match[0].Index; $opening = $homeView.IndexOf('{', $start); $arrow = $homeView.IndexOf('=>', $start)
     $block = if ($opening -ge 0 -and ($arrow -lt 0 -or $opening -lt $arrow)) { [regex]::Match($homeView.Substring($start), '(?ms)\A.*?^    \}\r?$') }

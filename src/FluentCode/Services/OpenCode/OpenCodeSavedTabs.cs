@@ -380,9 +380,9 @@ public sealed record OpenCodeTabStripItem(OpenCodeTabStripKind Kind, string? Ses
 
 public enum OpenCodeSavedSessionLookup
 {
-    /// <summary>The server returned the session as a root session that is not archived.</summary>
+    /// <summary>The server returned a root session, including an archived root.</summary>
     Found,
-    /// <summary>The server answered that it does not exist (404), or it is archived or a child session.</summary>
+    /// <summary>Deleted or not a root session; an archived root is still Found.</summary>
     Gone,
     /// <summary>No answer: not connected, timed out, refused for another reason. Says nothing about the session.</summary>
     Unavailable,
