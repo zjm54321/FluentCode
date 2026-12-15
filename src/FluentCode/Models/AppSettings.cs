@@ -136,6 +136,12 @@ public sealed record AppSettings
     /// <summary>Session browser preferences, independent of OpenCode connection credentials.</summary>
     public BrowserSettings Browser { get; init; } = new();
 
+    /// <summary>Windows desktop CUA is an explicit local opt-in.</summary>
+    public bool OpenCodeCuaEnabled { get; init; }
+
+    /// <summary>Additionally permit foreground system keyboard and mouse input.</summary>
+    public bool OpenCodeCuaAllowSystemInput { get; init; }
+
     /// <summary>Native map provider preferences; API keys remain DPAPI credential references.</summary>
     public NativeUiMapSettings NativeUiMap { get; init; } = new();
 

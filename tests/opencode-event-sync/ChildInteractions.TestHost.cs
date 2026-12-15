@@ -145,6 +145,9 @@ public sealed partial class OpenCodePage : FrameworkElement
     private void OnBrowserEventSyncStopped() { }
     private void OnBrowserEventStreamHealthChanged(bool connected) { }
     private void OnBrowserControlEvent(OpenCodeEvent item) { }
+    private void OnComputerUseEventStopped() { }
+    private void OnComputerUseEventHealth(bool connected) { }
+    private void OnComputerUseControl(OpenCodeEvent item) { }
     private void OnAgentTreeReset() { }
     private void OnAgentTreeEvent(OpenCodeEvent item) { }
     private void OnAgentTreeConnected() { }

@@ -37,6 +37,10 @@ public sealed partial class OpenCodePage
     partial void OnBrowserEventSyncStopped();
     partial void OnBrowserEventStreamHealthChanged(bool connected);
     partial void OnBrowserControlEvent(OpenCodeEvent item);
+    partial void OnComputerUseEventStarting();
+    partial void OnComputerUseEventStopped();
+    partial void OnComputerUseEventHealth(bool connected);
+    partial void OnComputerUseControl(OpenCodeEvent item);
     partial void RefreshAgentSelectorDisplay();
     partial void OnHomeCatalogEvent(OpenCodeEvent item);
     partial void OnHomeEventStreamConnected();
@@ -59,6 +63,7 @@ public sealed partial class OpenCodePage
         ResetChildInteractions();
         _eventProjectionDirty = false;
         OnBrowserEventSyncStopped();
+        OnComputerUseEventStopped();
         OnAgentTreeReset();
         ResetRuntimeFeedback();
         _eventCts?.Cancel();
@@ -87,6 +92,7 @@ public sealed partial class OpenCodePage
         _eventSnapshotBeforeReady = false;
         _eventReconciliationPending = false;
         OnBrowserEventSyncStarting();
+        OnComputerUseEventStarting();
         _ = Task.Run(() => RunEventSyncAsync(client, source, cts));
     }
 
@@ -124,6 +130,7 @@ public sealed partial class OpenCodePage
         if (owner.IsCancellationRequested || !ReferenceEquals(owner, _eventCts) || !_pageActive || !SourceReady) return;
         _eventReady?.TrySetResult();
         OnBrowserEventStreamHealthChanged(true);
+        OnComputerUseEventHealth(true);
         OnHomeEventStreamConnected();
         var repair = reconnect || _eventSnapshotBeforeReady;
         _eventSnapshotBeforeReady = false;
@@ -150,6 +157,7 @@ public sealed partial class OpenCodePage
         // Readiness belongs to this connection, not the first handshake of the subscription loop.
         _eventReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
         OnBrowserEventStreamHealthChanged(false);
+        OnComputerUseEventHealth(false);
     }
 
     partial void OnMessageHistoryWorkflowEnded()
@@ -254,6 +262,11 @@ public sealed partial class OpenCodePage
             var item = queued.Event;
             OnHomeCatalogEvent(item); // Catalog metadata is independent of selected-message workflow ownership.
             OnChildInteractionEvent(item);
+            if (item.Type == "rpc.opencode.qol.cua.control")
+            {
+                OnComputerUseControl(item); // Independent of selected-message workflow buffering and reducers.
+                continue;
+            }
             if (item.Type is "persistent-pty.added" or "persistent-pty.removed" or "persistent-pty.updated")
             {
                 OnPersistentPtyEvent(item); // Separate server-scoped inventory, including during message workflows.

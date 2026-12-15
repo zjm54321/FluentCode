@@ -57,6 +57,7 @@ public sealed partial class OpenCodePage
             double page = PageRoot.ActualWidth;
             double width = Math.Max(0, Math.Min(NoticeLayer.MaxWidth, page) - pad.Left - pad.Right);
             double top = SessionTabs.ActualHeight + NoticeLayer.Margin.Top + pad.Top;
+            if (IsNoticeBarShown(ComputerUseBar)) top += NoticeSlotHeight(ComputerUseBar) + NoticeStack.Spacing;
             if (ssh) top += NoticeSlotHeight(SshConnectionAlertSurface) + NoticeStack.Spacing;
             if (permission) top += NoticeSlotHeight(PermissionBarSurface) + NoticeStack.Spacing;
             if (messageWanted)

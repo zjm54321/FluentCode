@@ -22,6 +22,7 @@ public sealed partial class OpenCodePage
         WatchNoticeBar(PermissionBar);
         WatchNoticeBar(MessageBar);
         WatchNoticeBar(ArchivedSessionBar);
+        WatchNoticeBar(ComputerUseBar);
         SessionStateHint.RegisterPropertyChangedCallback(VisibilityProperty, OnNoticeSourceChanged);
         // 浮层跟着它所属的界面一起隐藏：设置标签盖住会话区时、或工作区整体折叠（未配置）时不显示。
         SettingsTabHost.RegisterPropertyChangedCallback(VisibilityProperty, OnNoticeSourceChanged);
@@ -50,6 +51,7 @@ public sealed partial class OpenCodePage
         bool ssh = IsNoticeBarShown(SshConnectionAlert);
         bool permission = IsNoticeBarShown(PermissionBar);
         bool archived = IsNoticeBarShown(ArchivedSessionBar);
+        bool cua = IsNoticeBarShown(ComputerUseBar);
         bool hostShown = SettingsTabHost.Visibility != Visibility.Visible
             && WorkspaceGrid.Visibility == Visibility.Visible;
         bool messageWanted = IsNoticeBarShown(MessageBar);
@@ -64,7 +66,7 @@ public sealed partial class OpenCodePage
         MessageBarSurface.Visibility = NoticeVisibility(message);
         SessionStateHintSurface.Visibility = NoticeVisibility(hint);
 
-        bool shown = hostShown && (ssh || permission || archived || message || hint);
+        bool shown = hostShown && (cua || ssh || permission || archived || message || hint);
         NoticeLayer.Visibility = NoticeVisibility(shown);
         PlayNoticeEntrance(shown);
         // 关闭时立即归还终端；打开时等这一轮布局完成后再按真实位置判断是否重叠。

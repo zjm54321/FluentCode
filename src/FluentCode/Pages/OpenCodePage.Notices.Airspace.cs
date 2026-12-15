@@ -64,6 +64,10 @@ public sealed partial class OpenCodePage
         if (NoticeLayer.Visibility == Visibility.Visible)
         {
             var terminals = NoticeTerminals();
+            if (IsNoticeBarShown(ComputerUseBar)
+                && NoticeBoundsInPage(ComputerUseBar, inset: false) is { } cuaBounds)
+                foreach (var (terminal, area) in terminals)
+                    if (NoticeOverlaps(cuaBounds, area)) covered.Add(terminal);
             if (ArchivedSessionBarSurface.Visibility == Visibility.Visible
                 && NoticeBoundsInPage(ArchivedSessionBarSurface, inset: false) is { } archiveBounds)
                 foreach (var (terminal, area) in terminals)

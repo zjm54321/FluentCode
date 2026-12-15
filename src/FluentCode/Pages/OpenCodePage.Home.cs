@@ -51,6 +51,7 @@ public sealed partial class OpenCodePage
 
     partial void OnSessionCatalogChanged()
     {
+        OnComputerUseTabsChanged();
         foreach (var (id, info) in _sessionItems)
         {
             _sessionTitles[id] = string.IsNullOrWhiteSpace(info.Title) ? "未命名会话" : info.Title;
@@ -63,6 +64,7 @@ public sealed partial class OpenCodePage
 
     partial void OnArchivedCatalogChanged()
     {
+        OnComputerUseTabsChanged();
         QueueHomeProjection();
         OnTabCatalogChanged();
     }

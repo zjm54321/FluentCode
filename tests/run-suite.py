@@ -43,6 +43,7 @@ RUNNERS = (
     'opencode-session-return/run.ps1',
     'opencode-capabilities/run.ps1',
     'opencode-browser-engine/run.ps1',
+    'opencode-cua/run.ps1',
     'browser-runtime/run.ps1',
     'opencode-browser-settings/run.ps1',
     'desktop-bridge-qol/run.ps1',

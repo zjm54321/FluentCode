@@ -158,6 +158,7 @@ namespace FluentCode.Pages
         internal event Action<string?>? SessionTitleChanged;
         private object? CreateSessionTabMenu(SessionTabEntry entry) => null;
         private void OnBrowserSessionTabOpened(string sessionId) { }
+        private void OnComputerUseTabsChanged() { }
         internal TabViewItem Tab(string id, string title, OpenCodeSessionUiState? state)
         {
             _sessionTitles[id] = title;

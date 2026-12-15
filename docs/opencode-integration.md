@@ -1,8 +1,21 @@
 # OpenCode 协议集成指南
 
-本文档全面描述 FluentCode 与 OpenCode / opencode-qol 后端之间的通信契约，包括 HTTP REST 接口、SSE 事件流、认证与数据安全、交互仲裁门（Gate）、离线浏览器协议以及 PTY 终端流传输。
+本文档全面描述 FluentCode 与 OpenCode / opencode-qol 后端之间的通信契约，包括 HTTP REST 接口、SSE 事件流、认证与数据安全、交互仲裁门（Gate）、离线浏览器协议、Windows CUA 以及 PTY 终端流传输。
 
 展示契约以 **OpenCode QoL v2.4.4-qol.1 / oh-my-opencode-slim 3.0.8 / Billion Context 0.1.218** 为准，继续兼容 v2.2.5 的后台通知、计划模式提醒和会话工具输出。沿用 OpenCode V2 与现有 PTY 协议，不新增调用或委派通道。
+
+---
+
+## Windows 桌面操控（CUA，方案 1）
+
+- 要求服务端支持 `opencode.qol.cua` v1（OpenCode QoL v2.4.4-qol.8 起）。复用当前认证和精确 `location[directory]` 路由；客户端拥有 Windows 助手，服务端不启动助手、不增加监听端口。
+- `POST api/rpc/opencode.qol.cua/{attach,heartbeat,detach,pull,respond}` 使用 `{"input": {...}}` / `{"output": ...}`。`attach` 带 `protocolVersion:1, sessionID, directory`，返回服务端签发的 `connectionID` 与 `acceptedMethods`；响应即就绪屏障。心跳每 10 秒，服务端租期 30 秒。不存在协议时安静停用，仅在 SSE 重连后再次探测。
+- **先订阅再 attach**，仅从现有 `/api/event` 扇出 `rpc.opencode.qol.cua.control`。按 `connectionID` 与 `sessionID` 同时过滤 `command / cancel / detached`。`command` 只唤醒 `pull`，`commandID` 在执行前去重；响应和截图不走 SSE。只有已打开、服务端已确认且目录精确的**根会话标签**可附着；查看子智能体不创建 CUA 附着。
+- 设置 `OpenCodeCuaEnabled` 与 `OpenCodeCuaAllowSystemInput` 均默认关闭。后者独立限制 `activate / typeText / paste / scroll` 及 `useSystemInput:true`，在启动或调用助手前拒绝。本机许可不代替 OpenCode `cua` / `cua_system_input` 权限。
+- `getApp` 读取助手提供的原生应用授权标识，在返回任何句柄前用 stock `ContentDialog` 请求「仅本次会话允许 / 记住并允许 / 拒绝」，默认按钮是拒绝，未显示、超时或拒绝均关闭访问。AUMID 按大小写匹配；没有 AUMID 时用忽略大小写的完整可执行路径。绝不用名称或图标认证，也不因共用宿主路径把不同 AUMID 的应用视为同一个应用。持久授权原子写入数据目录 `cua-app-grants.json`，设置可逐项或全部撤销。所有会话临时授权和不透明句柄在连接结束时清除。
+- 原生助手固定为 `deepseek-harness dsh-v0.3.0-rc.2` / `5cbf6b8d614020bb10f4c1343b0f26c61a40767f`。启动前验证 `CuaRuntime/cua-runtime-manifest.json` 的每个文件字节数及 SHA-256，将完整负载复制到可写数据目录 `CuaRuntime/<manifest SHA-256>` 并再次核验，绝不直接从 WindowsApps 启动。清单提供本机完整性校验，不是签名。命名管道限制当前用户，UTF-8 无 BOM JSONL 有界传输，响应上限 8 MiB。
+- 25 个公开操作映射到原生协议；`findApps / paste / drag / getState` 的宿主资源预算由客户端填写。原生发现结果的 `name` 映射为 `displayName`，原生授权、图标和额外动作字段不回传。能力报告 `appLevelAccessibility:false, keyboard:["window"]`；系统输入能力反映本机设置。截图验证 PNG / canonical Base64，并将 `window-pixels` 标记归一为 `screenshot-pixels`；**编码数据不得超过 5 MiB**，其它 JSON 结果不得超过 512 KiB。坐标基于当前连接最新窗口观察和截图映射；绝对坐标必须先截图。
+- 活动根标签仅在执行操作或已有应用授权时显示 stock `InfoBar` 和「急停」。急停立即取消本机工作，发送原生 `cancel`、排空对应响应、调用 `releaseHeldInputs`、发送 `close` 等待 `closed`，关闭管道和连接器 stdin EOF 并核实退出。关闭管道也释放后台窗口消息的按键。随后在现有 `OpenCodeInteractionGate` 租约下尝试服务端中断，未知结果保留 `OutcomeUnknown`，不自动重发。清理或分离未确认时如实提示。急停后同一标签不自动重连，需关闭并重新打开；SSE 取消与断开同样释放输入，重连必须重新选择和观察应用。
 
 ---
 

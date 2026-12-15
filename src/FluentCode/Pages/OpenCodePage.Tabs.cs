@@ -60,6 +60,7 @@ public sealed partial class OpenCodePage
 
     partial void OnBrowserSessionTabOpened(string sessionId);
     partial void OnBrowserSessionTabClosed(string sessionId);
+    partial void OnComputerUseTabsChanged();
 
     private void InitializePinnedHomeTab()
     {
@@ -252,6 +253,7 @@ public sealed partial class OpenCodePage
         SelectSessionTabSilently(sessionId);
         UpdateSessionTabsEmptyState();
         OnBrowserSessionTabOpened(sessionId);
+        OnComputerUseTabsChanged();
         UpdateArchivedSessionBanner();
     }
 
@@ -306,6 +308,7 @@ public sealed partial class OpenCodePage
             _suppressTabSelection = previous;
         }
         OnBrowserSessionTabOpened(sessionId);
+        OnComputerUseTabsChanged();
     }
 
     // Shared context-menu shape: list 在首页查看会话 | 关闭其他标签; bottom row 重命名 · 关闭.
@@ -333,6 +336,7 @@ public sealed partial class OpenCodePage
 
     private void SelectSessionTabSilently(string? sessionId)
     {
+        OnComputerUseTabsChanged();
         SessionTitleChanged?.Invoke(CurrentSessionTitle);
         var target = _homeActive ? HomeTab
             : sessionId is not null && _sessionTabs.TryGetValue(sessionId, out var entry) ? entry.Item
@@ -562,6 +566,7 @@ public sealed partial class OpenCodePage
             _tabRestore.Forget(entry.SessionId);
             _sessionTabs.Remove(entry.SessionId);
             OnBrowserSessionTabClosed(entry.SessionId);
+            OnComputerUseTabsChanged();
         }
         _retiredSessionTabs.Remove(entry.Item);
         var previous = _suppressTabSelection;

@@ -1,4 +1,5 @@
 using System;
+using FluentCode.Services.OpenCode.ComputerUse;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -229,6 +230,8 @@ public sealed partial class SettingsView : UserControl
         }
 
         _settingsService.Changed += OnServiceChanged;
+        OpenCodeCuaAppGrantStore.Shared.RememberedChanged += OnComputerUseGrantsChanged;
+        RefreshComputerUseGrants();
         _subscribed = true;
     }
 
@@ -240,6 +243,7 @@ public sealed partial class SettingsView : UserControl
         }
 
         _settingsService.Changed -= OnServiceChanged;
+        OpenCodeCuaAppGrantStore.Shared.RememberedChanged -= OnComputerUseGrantsChanged;
         _subscribed = false;
     }
 
@@ -291,6 +295,7 @@ public sealed partial class SettingsView : UserControl
             ApplyFontsToUi();
             _terminalAppearance?.Apply(_settings.TerminalAppearance);
             ApplyBrowserToUi();
+            ApplyComputerUseToUi();
             ApplyNativeUiMapToUi();
         }
         finally
@@ -334,6 +339,7 @@ public sealed partial class SettingsView : UserControl
         _categories.Add(new CategoryEntry("\uE790", "外观", BuildAppearanceSection(), "SettingsCategoryAppearance"));
         _categories.Add(new CategoryEntry("\uE756", "终端", BuildTerminalSection(), "SettingsCategoryTerminal"));
         _categories.Add(new CategoryEntry("\uE774", "浏览器", BuildBrowserSection(), "SettingsCategoryBrowser"));
+        _categories.Add(new CategoryEntry("\uE7F4", "桌面操控", BuildComputerUseSection(), "SettingsCategoryCua"));
         _categories.Add(new CategoryEntry("\uE707", "原生卡片", BuildNativeUiMapSection(), "SettingsCategoryNativeUi"));
         _categories.Add(new CategoryEntry("\uE713", "常规", BuildGeneralSection(), "SettingsCategoryGeneral"));
 

@@ -169,6 +169,7 @@ public sealed partial class OpenCodePage : Page
         NavigationCacheMode = Microsoft.UI.Xaml.Navigation.NavigationCacheMode.Required;
         InitializeNoticeDismissal();
         InitializeNotices();
+        InitializeComputerUse();
 
         _conversationView = CreateConversationView();
         AutomationProperties.SetAutomationId(_conversationView, "OpenCodeMessageList");
@@ -418,6 +419,7 @@ public sealed partial class OpenCodePage : Page
         // Force pause even when Window.Closed precedes the native Unloaded notification.
         _pageReleased = true;
         PausePage();
+        UnsubscribeComputerUse();
         SessionStateUi_Unloaded(this, new RoutedEventArgs());
         ResetHomeSource();
         _homeChromeTimer?.Stop();
