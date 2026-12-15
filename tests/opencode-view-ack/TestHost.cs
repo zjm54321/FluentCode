@@ -164,6 +164,7 @@ namespace FluentCode.Pages
         private OpenCodeConversationView _conversationView = new();
         private readonly Microsoft.UI.Xaml.Controls.ScrollView MessageScroll = new();
         private readonly Dictionary<string, OpenCodeSessionInfo> _sessionItems = new();
+        private bool TryGetSessionInfo(string id, out OpenCodeSessionInfo info) => _sessionItems.TryGetValue(id, out info!);
         private bool _isRefreshing, _refreshQueued, _refreshQueuedInitial, _refreshQueuedForceFollow, _refreshQueuedExplicit;
         private readonly Dictionary<string, string> _lastIdleBySession = new();
         private const int MaxScrollSettlePasses = 3;

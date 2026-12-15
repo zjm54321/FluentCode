@@ -159,6 +159,7 @@ namespace FluentCode.Pages.OpenCode
             if (attachments is not null) _body.Children.Add(attachments);
             Element = _body;
         }
+        internal void SetAccessibilityContext(string messageKey, string? text) { }
         // The real bubble paints a card click's data as a 卡片选择 line under the sentence (inside its two-line clip).
         // Here it is one inert text element with the same AutomationId, present only once there was something to show.
         internal void SetCardSelection(FluentCode.Services.NativeUi.NativeUiCardSelection? selection)
