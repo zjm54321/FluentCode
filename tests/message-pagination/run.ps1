@@ -151,7 +151,7 @@ foreach ($extraction in $extractions) {
         if (!$block.Success) { throw "Extraction failed: $name" }; $members += $block.Value
     }
 }
-$members += [regex]::Matches([IO.File]::ReadAllText($eventPath), '(?m)^    partial void (?:OnBrowser|OnSessionBackground|OnHome)[^;]+;') | ForEach-Object Value
+$members += [regex]::Matches([IO.File]::ReadAllText($eventPath), '(?m)^    partial void (?:OnBrowser|OnComputerUse|OnSessionBackground|OnHome)[^;]+;') | ForEach-Object Value
 # The Home scheduler's instance state/limits are production declarations, not copied policy.
 foreach ($group in @(
     @{ Path = "$repo/src/FluentCode/Pages/OpenCodePage.Home.cs"; Names = @('_homeLiveCancellation', '_homeRefreshVisible', '_homeRefreshRunning', '_homeRefreshTask', '_homeCatchUpPending', '_homeCatchUpVersion', '_homeRefreshFailures', '_homeRefreshAt', '_homeStatusAt', '_homeDirtySessions', '_homeKnownChildren', '_homeCatalogPending', 'HomeMetadataReadsPerPass') },
