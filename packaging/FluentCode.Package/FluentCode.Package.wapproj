@@ -37,12 +37,6 @@
       <TargetPath>%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
       <ProjectName>$(ProjectName)</ProjectName>
     </AppxPackagePayload>
-    <!-- Upstream CuaProtocol publishes a PDB even though the helper EXE disables symbols.
-         Preserve its complete manifest-checked payload rather than applying the app's PDB filter. -->
-    <AppxPackagePayload Include="$(FluentCodePayloadDirectory)\CuaRuntime\**\*.pdb">
-      <TargetPath>CuaRuntime\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
-      <ProjectName>$(ProjectName)</ProjectName>
-    </AppxPackagePayload>
     <!-- Forward the Win2D WinMD to DesktopBridge's existing manifest harvester, not just its file glob. -->
     <_WinmdFilesFromReferences Include="$(FluentCodePayloadDirectory)\Microsoft.Graphics.Canvas.winmd">
       <TargetPath>Microsoft.Graphics.Canvas.winmd</TargetPath>

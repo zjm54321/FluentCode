@@ -52,7 +52,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'The installed .NET SDK is unavailable.' }
         & $DotNetPath publish $project --configuration Release --framework $versions.targetFramework `
             --runtime $versions.runtimeId --output $payload --verbosity minimal `
-            -p:RestoreLockedMode=true -p:NuGetAudit=false
+            -p:RestoreLockedMode=true -p:NuGetAudit=false -p:DebugType=None -p:DebugSymbols=false
         if ($LASTEXITCODE -ne 0) { throw "Pinned net48 helper publish failed (exit $LASTEXITCODE)." }
     } finally { Pop-Location }
     Copy-Item -LiteralPath (Join-Path $package 'native\protocol.schema.json') -Destination $payload

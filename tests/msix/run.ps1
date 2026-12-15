@@ -40,7 +40,7 @@ foreach ($target in $cuaTargets) {
 }
 Assert ($null -ne $appProject.SelectSingleNode('/Project/ItemGroup/Content[@Include="ThirdPartyNotices\CuaWindows.txt"]')) 'CUA attribution must ship in the application payload.'
 [xml]$wapProject = Get-Content -Raw (Join-Path $repo 'packaging/FluentCode.Package/FluentCode.Package.wapproj')
-Assert ($null -ne $wapProject.SelectSingleNode('//*[local-name()="AppxPackagePayload"][@Include="$(FluentCodePayloadDirectory)\CuaRuntime\**\*.pdb"]')) 'The complete CuaRuntime payload must survive the application PDB filter.'
+Assert ($null -ne $wapProject.SelectSingleNode('//*[local-name()="Error"][contains(@Condition,"CuaRuntime\dsh-cua-windows.exe")]')) 'WAP must require prepared CuaRuntime before packaging.'
 foreach ($relative in $mathAssets) {
     Assert (Test-Path -LiteralPath (Join-Path "$repo/src/FluentCode" $relative) -PathType Leaf) "Missing MathJax asset: $relative"
 }
