@@ -2,7 +2,7 @@
   <!-- A silent picture of a native card, drawn by the product's own renderer. Not part of the suite; see card-probe.ps1. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.19044.0</TargetPlatformMinVersion>
     <RootNamespace>CardProbe</RootNamespace>
     <Platforms>x64</Platforms>
@@ -21,7 +21,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- The same three packages as tests/richedit-prototype; the lock file is a copy of that one. -->
-    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools.MSIX" Version="1.7.261201100" PrivateAssets="all" />
   </ItemGroup>

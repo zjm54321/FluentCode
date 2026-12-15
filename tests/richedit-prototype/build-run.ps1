@@ -22,11 +22,11 @@ if (!$SkipBuild) {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 if ($BuildOnly) { exit 0 }
-$exe = Join-Path $PSScriptRoot 'bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\RichEditPrototype.exe'
+$exe = Join-Path $PSScriptRoot 'bin\x64\Debug\net11.0-windows10.0.26100.0\win-x64\RichEditPrototype.exe'
 if ($Adapter -and !$AlignmentOnly -and !$Manual) {
     # The trigger probe loads the freshly Debug-built product. Its source-generated WinRT
     # module needs the product's runtime version; start with that compatible newer runtime.
-    $productRuntime = Join-Path $PSScriptRoot '../../src/FluentCode/bin/x64/Debug/net10.0-windows10.0.26100.0/win-x64/WinRT.Runtime.dll'
+    $productRuntime = Join-Path $PSScriptRoot '../../src/FluentCode/bin/x64/Debug/net11.0-windows10.0.26100.0/win-x64/WinRT.Runtime.dll'
     Copy-Item $productRuntime (Join-Path (Split-Path $exe) 'WinRT.Runtime.dll') -Force
     Write-Output ('Using product WinRT runtime: ' + [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $productRuntime)).Version)
 }

@@ -3,14 +3,14 @@ $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $dotnet = (Get-Command dotnet.exe).Source
 $root = Split-Path $dotnet
-$sdk = Get-ChildItem "$root/sdk" -Directory | Where-Object Name -Like '10.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
-$pack = Get-ChildItem "$root/packs/Microsoft.NETCore.App.Ref" -Directory | Where-Object Name -Like '10.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+$sdk = Get-ChildItem "$root/sdk" -Directory | Where-Object Name -Like '11.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+$pack = Get-ChildItem "$root/packs/Microsoft.NETCore.App.Ref" -Directory | Where-Object Name -Like '11.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 $output = if ($EvidenceRoot) { $EvidenceRoot } else { Join-Path ([IO.Path]::GetTempPath()) ('opencode-event-sync-' + [guid]::NewGuid().ToString('N')) }
 New-Item -ItemType Directory -Path $output | Out-Null
 $assembly = Join-Path $output 'OpenCodeEventSyncTests.dll'
-# HtmlSanitizer targets net8; the net10 runtime unifies its framework references (as in native runners).
+# HtmlSanitizer targets net8; the net11 runtime unifies its framework references (as in native runners).
 $arguments = @('/nologo','/target:exe','/langversion:latest','/nullable:enable','/warnaserror+','/nowarn:CS1701,CS1702',('/out:"' + $assembly + '"'))
-$arguments += Get-ChildItem "$($pack.FullName)/ref/net10.0/*.dll" | ForEach-Object { '/reference:"' + $_.FullName + '"' }
+$arguments += Get-ChildItem "$($pack.FullName)/ref/net11.0/*.dll" | ForEach-Object { '/reference:"' + $_.FullName + '"' }
 $arguments += Get-ChildItem "$repo/src/FluentCode/Services/OpenCode/*.cs" | Where-Object Name -NE 'OpenCodePairingService.cs' | ForEach-Object { '"' + $_.FullName + '"' }
 @('OpenCodeInteractionGate.cs','OpenCodeExecutionProjection.cs','OpenCodePageSource.cs','NotificationInteractions.cs','NotificationArgumentCodec.cs','NotificationActivationInfo.cs','NotificationSource.cs') | ForEach-Object {
     $arguments += '"' + (Join-Path "$repo/src/FluentCode/Services/Notifications" $_) + '"'
@@ -30,8 +30,9 @@ $arguments += '"' + "$PSScriptRoot/SanitizerRegressionTests.cs" + '"'
 $arguments += '"' + "$PSScriptRoot/SessionLinkTargetTests.cs" + '"'
 $arguments += Get-ChildItem "$repo/src/FluentCode/Services/Billion/*.cs" | ForEach-Object { '"' + $_.FullName + '"' }
 $nuget = Join-Path $env:USERPROFILE '.nuget/packages'
-foreach ($relative in @('markdig/1.6.0/lib/net10.0/Markdig.dll', 'htmlsanitizer/11.0.74/lib/net8.0/HtmlSanitizer.dll',
-    'anglesharp/1.11.0/lib/net10.0/AngleSharp.dll', 'anglesharp.css/1.6.0/lib/net10.0/AngleSharp.Css.dll',
+# These upstream packages ship net10.0 compatibility assets, not net11.0 assets.
+foreach ($relative in @('markdig/1.6.0/lib/net10.0/Markdig.dll', 'htmlsanitizer/11.0.88/lib/net8.0/HtmlSanitizer.dll',
+    'anglesharp/1.11.1/lib/net10.0/AngleSharp.dll', 'anglesharp.css/1.6.0/lib/net10.0/AngleSharp.Css.dll',
     'excss/4.3.2/lib/net8.0/ExCSS.dll', 'skiasharp/3.119.4/lib/net10.0/SkiaSharp.dll',
     'svg.skia/3.2.1/lib/net8.0/Svg.Skia.dll', 'svg.custom/3.2.1/lib/net8.0/Svg.Custom.dll',
     'svg.model/3.2.1/lib/net8.0/Svg.Model.dll', 'shimskiasharp/3.2.1/lib/net8.0/ShimSkiaSharp.dll')) {
@@ -44,7 +45,7 @@ $rsp = Join-Path $output 'compile.rsp'
 $arguments | Set-Content -Encoding UTF8 $rsp
 & $dotnet exec "$($sdk.FullName)/Roslyn/bincore/csc.dll" "@$rsp" 2>&1 | Tee-Object -FilePath (Join-Path $output 'compile.log')
 if ($LASTEXITCODE -ne 0) { throw "Compilation failed: $LASTEXITCODE" }
-'{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'OpenCodeEventSyncTests.runtimeconfig.json')
+'{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'OpenCodeEventSyncTests.runtimeconfig.json')
 & $dotnet $assembly "$PSScriptRoot/mathjax-svg-fixtures.json" "$repo/src/FluentCode/Assets/OpenCode/Math" 2>&1 | Tee-Object -FilePath (Join-Path $output 'tests.log')
 if ($LASTEXITCODE -ne 0) { throw "Tests failed: $LASTEXITCODE" }
 Write-Output "Evidence directory: $output"
@@ -113,6 +114,6 @@ $childArguments | Set-Content -Encoding UTF8 $childRsp
 New-Item -ItemType File -Path (Join-Path $output 'child-permissions.compile.log') -Force | Out-Null
 & $dotnet exec "$($sdk.FullName)/Roslyn/bincore/csc.dll" "@$childRsp" 2>&1 | Tee-Object -FilePath (Join-Path $output 'child-permissions.compile.log')
 if ($LASTEXITCODE -ne 0) { throw "Child permission compilation failed: $LASTEXITCODE" }
-'{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'ChildPermissionTests.runtimeconfig.json')
+'{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'ChildPermissionTests.runtimeconfig.json')
 & $dotnet $childAssembly 2>&1 | Tee-Object -FilePath (Join-Path $output 'child-permissions.tests.log')
 if ($LASTEXITCODE -ne 0) { throw "Child permission tests failed: $LASTEXITCODE" }

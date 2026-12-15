@@ -4,9 +4,9 @@ $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $dotnet = (Get-Command dotnet.exe).Source
 $dotnetRoot = Split-Path $dotnet
-$sdk = Get-ChildItem (Join-Path $dotnetRoot 'sdk') -Directory | Where-Object Name -Like '10.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
-$pack = Get-ChildItem (Join-Path $dotnetRoot 'packs/Microsoft.NETCore.App.Ref') -Directory | Where-Object Name -Like '10.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
-if (!$sdk -or !$pack) { throw '.NET 10 SDK/reference pack required.' }
+$sdk = Get-ChildItem (Join-Path $dotnetRoot 'sdk') -Directory | Where-Object Name -Like '11.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+$pack = Get-ChildItem (Join-Path $dotnetRoot 'packs/Microsoft.NETCore.App.Ref') -Directory | Where-Object Name -Like '11.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+if (!$sdk -or !$pack) { throw '.NET 11 SDK/reference pack required.' }
 $output = if ($EvidenceRoot) { $EvidenceRoot } else { Join-Path ([IO.Path]::GetTempPath()) ('opencode-tool-presentation-' + [guid]::NewGuid().ToString('N')) }
 if (Test-Path $output) { throw 'A new evidence directory is required.' }
 New-Item -ItemType Directory -Path $output | Out-Null
@@ -89,8 +89,10 @@ foreach ($name in @('OpenCodeToolRowPresentation.cs', 'OpenCodeDetailPopupLayout
     $production += Join-Path "$repo/src/FluentCode/Pages/OpenCode" $name
 }
 $assembly = Join-Path $output 'OpenCodeToolPresentationTests.dll'
-$arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $assembly + '"'))
-$arguments += Get-ChildItem (Join-Path $pack.FullName 'ref/net10.0/*.dll') | ForEach-Object { '/reference:"' + $_.FullName + '"' }
+# SDK 11's shipped Roslyn parser assemblies reference System.Runtime 10.0.0.0.
+# The .NET 11 host unifies that reference; allow only CS1701, as in the native runners.
+$arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', '/nowarn:CS1701', ('/out:"' + $assembly + '"'))
+$arguments += Get-ChildItem (Join-Path $pack.FullName 'ref/net11.0/*.dll') | ForEach-Object { '/reference:"' + $_.FullName + '"' }
 # Source guards use the SDK's existing syntax parser; no package or app dependency is added.
 foreach ($name in @('Microsoft.CodeAnalysis.dll', 'Microsoft.CodeAnalysis.CSharp.dll')) {
     $library = Join-Path $sdk.FullName "Roslyn/bincore/$name"
@@ -102,8 +104,8 @@ $response = Join-Path $output 'compile.rsp'
 $arguments | Set-Content -Encoding UTF8 $response
 & $dotnet exec (Join-Path $sdk.FullName 'Roslyn/bincore/csc.dll') "@$response" 2>&1 | Tee-Object -FilePath (Join-Path $output 'compile.log')
 if ($LASTEXITCODE -ne 0) { throw "Headless compilation failed: $LASTEXITCODE" }
-'{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'OpenCodeToolPresentationTests.runtimeconfig.json')
-Write-Output "Headless compilation passed (SDK $($sdk.Name); warnings treated as errors)."
+'{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'OpenCodeToolPresentationTests.runtimeconfig.json')
+Write-Output "Headless compilation passed (SDK $($sdk.Name); SDK parser CS1701 unification allowed, other warnings treated as errors)."
 & $dotnet $assembly $repo 2>&1 | Tee-Object -FilePath (Join-Path $output 'tests.log')
 if ($LASTEXITCODE -ne 0) { throw "Headless tests failed: $LASTEXITCODE" }
 
@@ -129,13 +131,13 @@ namespace FluentCode.Pages.OpenCode {
     Set-Content -Encoding UTF8 $wrappingGenerated
 $wrappingAssembly = Join-Path $output 'LayoutWrappingTests.dll'
 $wrappingArguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $wrappingAssembly + '"'))
-$wrappingArguments += Get-ChildItem (Join-Path $pack.FullName 'ref/net10.0/*.dll') | ForEach-Object { '/reference:"' + $_.FullName + '"' }
+$wrappingArguments += Get-ChildItem (Join-Path $pack.FullName 'ref/net11.0/*.dll') | ForEach-Object { '/reference:"' + $_.FullName + '"' }
 $wrappingArguments += @($wrappingGenerated, (Join-Path $PSScriptRoot 'LayoutWrappingTests.cs')) | ForEach-Object { '"' + $_ + '"' }
 $wrappingResponse = Join-Path $output 'layout-wrapping.rsp'
 $wrappingArguments | Set-Content -Encoding UTF8 $wrappingResponse
 & $dotnet exec (Join-Path $sdk.FullName 'Roslyn/bincore/csc.dll') "@$wrappingResponse" 2>&1 | Tee-Object -FilePath (Join-Path $output 'layout-wrapping-compile.log')
 if ($LASTEXITCODE -ne 0) { throw "Layout wrapping compilation failed: $LASTEXITCODE" }
-'{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'LayoutWrappingTests.runtimeconfig.json')
+'{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'LayoutWrappingTests.runtimeconfig.json')
 & $dotnet $wrappingAssembly 2>&1 | Tee-Object -FilePath (Join-Path $output 'layout-wrapping-tests.log')
 if ($LASTEXITCODE -ne 0) { throw "Layout wrapping tests failed: $LASTEXITCODE" }
 
@@ -167,7 +169,7 @@ public sealed partial class OpenCodePage {
 '@ + "`n" + ($tabMembers -join "`n") + "`n}" | Set-Content -Encoding UTF8 $tabGenerated
 $tabAssembly = Join-Path $output 'OpenCodeTabStatusTests.dll'
 $tabArguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $tabAssembly + '"'))
-$tabArguments += Get-ChildItem (Join-Path $pack.FullName 'ref/net10.0/*.dll') | ForEach-Object { '/reference:"' + $_.FullName + '"' }
+$tabArguments += Get-ChildItem (Join-Path $pack.FullName 'ref/net11.0/*.dll') | ForEach-Object { '/reference:"' + $_.FullName + '"' }
 $motionSource = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCode/OpenCodeWorkingPhrases.cs")
 $motion = [regex]::Matches($motionSource, '(?ms)^internal static class OpenCodeWorkingMotion\r?\n\{.*?^\}')
 if ($motion.Count -ne 1) { throw 'Missing/ambiguous production working-motion constants.' }
@@ -182,6 +184,6 @@ $tabResponse = Join-Path $output 'tab-status.compile.rsp'
 $tabArguments | Set-Content -Encoding UTF8 $tabResponse
 & $dotnet exec (Join-Path $sdk.FullName 'Roslyn/bincore/csc.dll') "@$tabResponse" 2>&1 | Tee-Object -FilePath (Join-Path $output 'tab-status.compile.log')
 if ($LASTEXITCODE -ne 0) { throw "Tab status compilation failed: $LASTEXITCODE" }
-'{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'OpenCodeTabStatusTests.runtimeconfig.json')
+'{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'OpenCodeTabStatusTests.runtimeconfig.json')
 & $dotnet $tabAssembly $repo 2>&1 | Tee-Object -FilePath (Join-Path $output 'tab-status.tests.log')
 if ($LASTEXITCODE -ne 0) { throw "Tab status tests failed: $LASTEXITCODE" }

@@ -49,7 +49,7 @@ internal sealed partial class ProductionAdapterProbe
 
     private async Task TriggerLists()
     {
-        var directory = Path.GetFullPath(Path.Combine(Environment.CurrentDirectory, "src/FluentCode/bin/x64/Debug/net10.0-windows10.0.26100.0/win-x64"));
+        var directory = Path.GetFullPath(Path.Combine(Environment.CurrentDirectory, "src/FluentCode/bin/x64/Debug/net11.0-windows10.0.26100.0/win-x64"));
         Assembly? Resolve(AssemblyLoadContext context, AssemblyName name)
         {
             var path = Path.Combine(directory, name.Name + ".dll");

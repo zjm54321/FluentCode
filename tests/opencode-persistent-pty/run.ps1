@@ -4,9 +4,9 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).ProviderPath
 New-Item -ItemType Directory -Force $EvidenceRoot | Out-Null
 $dotnet = (Get-Command dotnet.exe).Source
 $root = Split-Path $dotnet
-$sdk = Get-ChildItem "$root/sdk" -Directory | Where-Object Name -Like '10.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
-$pack = Get-ChildItem "$root/packs/Microsoft.NETCore.App.Ref" -Directory | Where-Object Name -Like '10.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
-$refs = @(Get-ChildItem "$($pack.FullName)/ref/net10.0/*.dll")
+$sdk = Get-ChildItem "$root/sdk" -Directory | Where-Object Name -Like '11.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+$pack = Get-ChildItem "$root/packs/Microsoft.NETCore.App.Ref" -Directory | Where-Object Name -Like '11.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+$refs = @(Get-ChildItem "$($pack.FullName)/ref/net11.0/*.dll")
 $folder = "$repo/src/FluentCode/Pages/OpenCode"
 $models = @("$folder/OpenCodePersistentPtyPresentation.cs")
 function Compile([string]$name, [string]$kind, $references, $sources, [string]$defines = '') {
@@ -20,16 +20,16 @@ function Compile([string]$name, [string]$kind, $references, $sources, [string]$d
     if ($LASTEXITCODE -ne 0) { throw "$name compile failed: $LASTEXITCODE" }
 }
 Compile 'PtyPresentationTests' 'exe' $refs ($models + @("$folder/OpenCodePersistentPtyVtStream.cs", "$PSScriptRoot/Program.cs"))
-'{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $EvidenceRoot 'PtyPresentationTests.runtimeconfig.json')
+'{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $EvidenceRoot 'PtyPresentationTests.runtimeconfig.json')
 & $dotnet (Join-Path $EvidenceRoot 'PtyPresentationTests.dll') $repo | Tee-Object (Join-Path $EvidenceRoot 'results.txt')
 if ($LASTEXITCODE -ne 0) { throw "Presentation tests failed: $LASTEXITCODE" }
 $nuget = Join-Path $env:USERPROFILE '.nuget/packages'
 & $dotnet restore (Join-Path $PSScriptRoot 'Dependencies.proj') --nologo --verbosity minimal "-p:BaseIntermediateOutputPath=$EvidenceRoot/sdk-restore/"
 if ($LASTEXITCODE -ne 0) { throw 'Compile-only Windows SDK reference restore failed.' }
 $native = @(Get-Item "$nuget/microsoft.windows.sdk.net.ref/10.0.28000.87/lib/net9.0/Microsoft.Windows.SDK.NET.dll", "$nuget/microsoft.windows.sdk.net.ref/10.0.28000.87/lib/net9.0/WinRT.Runtime.dll")
-$native += Get-ChildItem "$nuget/microsoft.windowsappsdk.winui/2.7.0/lib/net6.0-windows10.0.17763.0/*.dll"
-$native += Get-ChildItem "$nuget/microsoft.windowsappsdk.foundation/2.7.0/lib/net6.0-windows10.0.17763.0/*.dll"
-$native += Get-ChildItem "$nuget/microsoft.windowsappsdk.interactiveexperiences/2.7.0/lib/net6.0-windows10.0.18362.0/*.dll"
+$native += Get-ChildItem "$nuget/microsoft.windowsappsdk.winui/2.7.2/lib/net6.0-windows10.0.17763.0/*.dll"
+$native += Get-ChildItem "$nuget/microsoft.windowsappsdk.foundation/2.7.2/lib/net6.0-windows10.0.17763.0/*.dll"
+$native += Get-ChildItem "$nuget/microsoft.windowsappsdk.interactiveexperiences/2.7.2/lib/net6.0-windows10.0.18362.0/*.dll"
 $library = Join-Path $EvidenceRoot 'native-library'
 & (Join-Path $PSScriptRoot 'BuildNativeTerminal.ps1') -EvidenceRoot $library
 if ($LASTEXITCODE -ne 0) { throw 'Native terminal dependency build failed' }
@@ -82,7 +82,7 @@ $recordedInputs = $recordedInputs | Sort-Object -Unique
 $inputHashes = @{}
 foreach ($input in $recordedInputs) { $inputHashes[$input] = (Get-FileHash -Algorithm SHA256 $input).Hash }
 Compile 'BillionPtyBindingTests' 'exe' $refs $bindingSources
-'{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $EvidenceRoot 'BillionPtyBindingTests.runtimeconfig.json')
+'{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $EvidenceRoot 'BillionPtyBindingTests.runtimeconfig.json')
 & $dotnet (Join-Path $EvidenceRoot 'BillionPtyBindingTests.dll') | Tee-Object (Join-Path $EvidenceRoot 'binding-results.txt')
 if ($LASTEXITCODE -ne 0) { throw "Billion/PTY Page binding tests failed: $LASTEXITCODE" }
 $bindingNative = @($bindingSources | Where-Object { $_ -notlike '*BillionBindingTests.cs' -and $_ -notlike '*PersistentPtyBindingTests.cs' -and $_ -notlike '*ShellTerminalTests.cs' }) + @(

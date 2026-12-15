@@ -2,11 +2,14 @@
 
 The prepared Windows x64 runtime redistributes these components:
 
-- **Node.js 26.13.0**, Copyright Node.js contributors. Node.js is MIT licensed;
+- **Node.js 26.15.0**, Copyright Node.js contributors. Node.js is MIT licensed;
   its distribution includes separately licensed components. The complete upstream
   license and bundled-component notices are in `licenses/Node-LICENSE.txt`, and
   the upstream readme is in `licenses/Node-README.md`.
-- **Lighthouse 13.7.0**, Copyright Google LLC and Lighthouse contributors,
+  The redistributed executable comes from the SHA-256-authenticated official ZIP;
+  `runtime-versions.json` separately records the extracted and standalone executable
+  hashes, because the two official payloads differ.
+- **Lighthouse 13.8.0**, Copyright Google LLC and Lighthouse contributors,
   licensed under Apache-2.0. Its complete license is retained at
   `node_modules/lighthouse/LICENSE`.
 - Lighthouse's locked production dependencies. `third-party-packages.json`
@@ -27,6 +30,6 @@ dependencies. Preparation runs with install scripts disabled and does not fetch
 Chromium. Their presence does not select an automation framework for FluentCode;
 the sidecar uses the application's existing CDP/tunnel callbacks.
 
-Sources: <https://nodejs.org/dist/v26.13.0/> and
-<https://registry.npmjs.org/lighthouse/13.7.0>. Hash pins and the complete resolved
+Sources: <https://nodejs.org/dist/v26.15.0/> and
+<https://registry.npmjs.org/lighthouse/13.8.0>. Hash pins and the complete resolved
 dependency graph are tracked in `runtime-versions.json` and `package-lock.json`.

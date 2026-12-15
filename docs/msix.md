@@ -2,11 +2,11 @@
 
 FluentCode 提供 x64 MSIX，最低 Windows 10 21H2（19044），使用 Windows SDK 26100 构建。包标识为 `mingz.SST.OpenCodeDesktop.Fluent`，发布者为 `CN=mingz`，显示名称为 FluentCode，版本为 `1.2612.18.0`，采用 GPL-3.0-or-later。
 
-MSIX 自带 .NET 10、Windows App SDK、原生 Terminal 控件及完整离线 BrowserRuntime；目标机不需要 Visual Studio、Node.js 或单独的 .NET Runtime。仍需安装 [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。原有 `build-debug.ps1`、`publish-release.ps1` 继续生成依赖 .NET Desktop Runtime 的非打包版本。
+MSIX 自带 .NET 11、Windows App SDK、原生 Terminal 控件及完整离线 BrowserRuntime；目标机不需要 Visual Studio、Node.js 或单独的 .NET Runtime。仍需安装 [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。原有 `build-debug.ps1`、`publish-release.ps1` 继续生成依赖 .NET Desktop Runtime 的非打包版本。
 
 ## 构建
 
-从客户端仓库根目录，在 Windows PowerShell 7 中执行。需要 .NET 10 SDK、Visual Studio 的 MSBuild / MSIX Packaging Tools / C++ 工具与 Windows SDK 26100。首次准备运行时：
+从客户端仓库根目录，在 Windows PowerShell 7 中执行。需要 .NET 11 SDK、Visual Studio 的 MSBuild / MSIX Packaging Tools / C++ 工具与 Windows SDK 26100。首次准备运行时：
 
 ```powershell
 .\tools\browser-runtime\prepare.ps1

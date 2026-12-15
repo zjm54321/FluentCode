@@ -6,7 +6,7 @@
 
 ## 1. 整体架构与分层
 
-FluentCode 是基于 .NET 10 与 WinUI 3（Windows App SDK 1.8）构建的原生 x64 Windows 桌面应用。其内部主要分为四层：
+FluentCode 是基于 .NET 11 与 WinUI 3（Windows App SDK 2.7.2）构建的原生 x64 Windows 桌面应用。其内部主要分为四层：
 
 ```
 ┌─────────────────────────────────────────────────────────────┐

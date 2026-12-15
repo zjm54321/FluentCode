@@ -28,11 +28,11 @@ try {
     $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = 'true'
     $dotnet = (Get-Command dotnet.exe).Source
     $root = Split-Path $dotnet
-    $sdk = Get-ChildItem (Join-Path $root 'sdk') -Directory | Where-Object Name -Like '10.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
-    $pack = Get-ChildItem (Join-Path $root 'packs/Microsoft.NETCore.App.Ref') -Directory | Where-Object Name -Like '10.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
-    if (!$sdk -or !$pack) { throw 'Cached .NET 10 SDK/reference pack required; no installation attempted.' }
+    $sdk = Get-ChildItem (Join-Path $root 'sdk') -Directory | Where-Object Name -Like '11.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+    $pack = Get-ChildItem (Join-Path $root 'packs/Microsoft.NETCore.App.Ref') -Directory | Where-Object Name -Like '11.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+    if (!$sdk -or !$pack) { throw 'Cached .NET 11 SDK/reference pack required; no installation attempted.' }
     $compiler = Join-Path $sdk.FullName 'Roslyn/bincore/csc.dll'
-    $refs = @(Get-ChildItem (Join-Path $pack.FullName 'ref/net10.0/*.dll') | Sort-Object FullName)
+    $refs = @(Get-ChildItem (Join-Path $pack.FullName 'ref/net11.0/*.dll') | Sort-Object FullName)
     $sources = @((Get-ChildItem "$repo/src/FluentCode/Services/OpenCode/*.cs" | Where-Object Name -NE 'OpenCodePairingService.cs' | Sort-Object FullName).FullName)
     foreach ($name in @('OpenCodeInteractionGate.cs', 'OpenCodePageSource.cs', 'OpenCodeExecutionProjection.cs', 'NotificationInteractions.cs', 'NotificationArgumentCodec.cs', 'NotificationActivationInfo.cs', 'NotificationSource.cs', 'AgentSwitchCoordinator.cs')) {
         $sources += Join-Path $repo "src/FluentCode/Services/Notifications/$name"
@@ -49,7 +49,7 @@ try {
     Write-Output "Compiler: $compiler; refs: $($pack.FullName)"
     & $dotnet exec $compiler "@$rsp" 2>&1 | Tee-Object -FilePath (Join-Path $EvidenceRoot 'compile.txt')
     if ($LASTEXITCODE -ne 0) { throw "Compile failed: $LASTEXITCODE" }
-    '{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $EvidenceRoot 'RevertLive.runtimeconfig.json')
+    '{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $EvidenceRoot 'RevertLive.runtimeconfig.json')
     & $dotnet $assembly '--evidence' $EvidenceRoot '--base-url' $BaseUrl '--password-file' $PasswordFile '--directory' $Directory '--directory-unc' $DirectoryUnc 2>&1 | Tee-Object -FilePath (Join-Path $EvidenceRoot 'results.txt')
     $exitCode = $LASTEXITCODE
 } catch {

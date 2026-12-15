@@ -85,7 +85,7 @@ $Out = (Resolve-Path $Out).Path
 $files = @(if (Test-Path $Cards -PathType Container) { Get-ChildItem $Cards -Filter '*.oui' | Sort-Object Name | ForEach-Object FullName } else { (Resolve-Path $Cards).Path })
 if ($files.Count -eq 0) { throw "No .oui file at $Cards." }
 if (Get-Process -Name CardProbe -ErrorAction SilentlyContinue) { throw 'A CardProbe process is already running; refusing to start another.' }
-$bin = Join-Path $PSScriptRoot 'bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64'
+$bin = Join-Path $PSScriptRoot 'bin\x64\Debug\net11.0-windows10.0.26100.0\win-x64'
 if ($Build) {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
     $msbuild = & $vswhere -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild\Current\Bin\MSBuild.exe' | Select-Object -First 1

@@ -5,7 +5,7 @@ It tests withdrawal/restore against a real **throw-away** server, real Git snaps
 It is deliberately **not registered in `tests/run-suite.py`, CI, or any default test entry**.
 
 Needs WSL with the installed `opencode` CLI (its adjacent unwrapped `.opencode-wrapped` binary), `bun`, Git,
-Python 3; Windows PowerShell and a cached Windows .NET 10 SDK/reference pack. It installs nothing.
+Python 3; Windows PowerShell and a cached Windows .NET 11 SDK/reference pack. It installs nothing.
 Windows must reach WSL on `127.0.0.1` and read its `\\wsl.localhost\…` UNC files; failure stops the run.
 
 From the clone root:

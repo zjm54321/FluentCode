@@ -11,9 +11,9 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 if ($SourceRoot) { $repo = (Resolve-Path $SourceRoot).Path }
 $dotnet = (Get-Command dotnet.exe).Source
 $dotnetRoot = Split-Path $dotnet
-$sdk = Get-ChildItem (Join-Path $dotnetRoot 'sdk') -Directory | Where-Object Name -Like '10.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
-$pack = Get-ChildItem (Join-Path $dotnetRoot 'packs/Microsoft.NETCore.App.Ref') -Directory | Where-Object Name -Like '10.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
-if (!$sdk -or !$pack) { throw '.NET 10 SDK/reference pack required.' }
+$sdk = Get-ChildItem (Join-Path $dotnetRoot 'sdk') -Directory | Where-Object Name -Like '11.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+$pack = Get-ChildItem (Join-Path $dotnetRoot 'packs/Microsoft.NETCore.App.Ref') -Directory | Where-Object Name -Like '11.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+if (!$sdk -or !$pack) { throw '.NET 11 SDK/reference pack required.' }
 $base = [IO.Path]::GetTempPath()
 if ($EvidenceRoot) { $base = $EvidenceRoot }
 $output = Join-Path $base ('opencode-composer-' + [guid]::NewGuid().ToString('N'))
@@ -23,7 +23,7 @@ New-Item -ItemType Directory -Path $env:TEMP | Out-Null
 $env:TMP = $env:TEMP
 $assembly = Join-Path $output 'OpenCodeComposerTests.dll'
 $arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $assembly + '"'))
-$references = @(Get-ChildItem (Join-Path $pack.FullName 'ref/net10.0/*.dll'))
+$references = @(Get-ChildItem (Join-Path $pack.FullName 'ref/net11.0/*.dll'))
 $arguments += $references | ForEach-Object { '/reference:"' + $_.FullName + '"' }
 $sources = @(Get-ChildItem "$repo/src/FluentCode/Services/OpenCode/*.cs" | Where-Object Name -NE 'OpenCodePairingService.cs')
 $sources += Get-Item "$repo/src/FluentCode/Pages/OpenCode/OpenCodeComposerController.BrowserAttachments.cs"
@@ -58,7 +58,7 @@ foreach ($name in @('Program.cs', 'SyncProtocol.cs', 'ImeComposition.cs', 'Built
 $arguments += $sources | ForEach-Object { '"' + $_.FullName + '"' }
 $rsp = Join-Path $output 'compile.rsp'
 $arguments | Set-Content -Encoding UTF8 $rsp
-'{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'OpenCodeComposerTests.runtimeconfig.json')
+'{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'OpenCodeComposerTests.runtimeconfig.json')
 $compiler = Join-Path $sdk.FullName 'Roslyn/bincore/csc.dll'
 Write-Output "Evidence directory: $output"
 & $dotnet exec $compiler "@$rsp" | Tee-Object -FilePath (Join-Path $output 'compile.txt')

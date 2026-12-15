@@ -6,14 +6,14 @@
 
 ## 1. 环境准备与先决条件
 
-FluentCode 是使用 C# 13、.NET 10 与 WinUI 3 开发的 Windows 桌面应用。
+FluentCode 是使用 C#、.NET 11 与 WinUI 3 开发的 Windows 桌面应用。SDK 由 `global.json` 固定为 **11.0.101**。
 
 ### 1.1 硬件与操作系统
 - **操作系统**：Windows 10 21H2（Build 19044）或更高版本（x64 架构）；推荐使用 Windows 11 24H2。
 - **内存与存储**：推荐至少 16 GB 内存与 10 GB 可用磁盘空间（用于 Visual Studio 构建工具与依赖缓存）。
 
 ### 1.2 必备软件与 SDK
-1. **.NET 10 SDK (x64)**：从微软官方下载并安装 .NET 10 SDK。
+1. **.NET 11 SDK (x64)**：从微软官方下载并安装 .NET 11 SDK。
 2. **Visual Studio 2022 / 2026 或 Visual Studio Build Tools**：
    必须勾选以下工作负载与组件：
    - **.NET 桌面开发**（.NET Desktop Development）
@@ -57,7 +57,7 @@ FluentCode 将独立的 Node.js 运行时打包在发布目录中，以支持会
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\browser-runtime\prepare.ps1
 ```
-> **说明**：该脚本会从官方源下载固定版本的 Node.js（Node 26.13.0 x64），严格比对 SHA-256 校验和，并在隔离缓存中运行 `npm ci` 安装锁定的生产依赖，最终生成 `artifacts/browser-runtime/`。此步骤需要网络连接；后续编译与启动均不再联网。
+> **说明**：该脚本会从官方源下载固定版本的 Node.js（Node 26.15.0 x64），严格比对 SHA-256 校验和，并在隔离缓存中运行 `npm ci` 安装锁定的生产依赖，最终生成 `artifacts/browser-runtime/`。此步骤需要网络连接；后续编译与启动均不再联网。
 
 ### 步骤 2：编译 Debug 版本
 ```powershell
@@ -89,7 +89,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\publish-releas
 
 FluentCode 采用依赖框架的部署模式（`SelfContained=false`），构建输出目录为：
 ```
-src\FluentCode\bin\x64\<Configuration>\net10.0-windows10.0.26100.0\win-x64\
+src\FluentCode\bin\x64\<Configuration>\net11.0-windows10.0.26100.0\win-x64\
 ```
 
 > ⚠️ **重要部署注意事项**：

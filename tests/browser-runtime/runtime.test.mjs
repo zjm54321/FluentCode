@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {once} from 'node:events';
+import {readFile} from 'node:fs/promises';
 import {createServer, request} from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
@@ -14,6 +15,17 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const listen = async server => { server.listen(0, '127.0.0.1'); await once(server, 'listening'); return server.address().port; };
 const close = async server => { server.closeAllConnections?.(); await new Promise(resolve => server.close(resolve)); };
 const digest = data => createHash('sha256').update(data).digest('hex');
+
+test('packaged Node retains separate authenticated archive and standalone provenance', async () => {
+  const pinned = JSON.parse(await readFile(path.join(root, 'tools/browser-runtime/runtime-versions.json'), 'utf8'));
+  const prepared = JSON.parse(await readFile(path.join(root, 'artifacts/browser-runtime/runtime-versions.json'), 'utf8'));
+  assert.deepEqual(prepared, pinned);
+  assert.equal(process.version, `v${pinned.nodeVersion}`);
+  assert.equal(digest(await readFile(process.execPath)), pinned.nodeExeSha256);
+  const sums = (await readFile(path.join(root, 'artifacts/browser-runtime/SHASUMS256.txt'), 'utf8')).split(/\r?\n/);
+  assert.ok(sums.includes(`${pinned.nodeArchiveSha256}  ${pinned.nodeArchive}`));
+  assert.ok(sums.includes(`${pinned.nodeStandaloneExeSha256}  win-x64/node.exe`));
+});
 
 async function fixture() {
   const mappings = new Map();

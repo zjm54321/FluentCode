@@ -30,7 +30,7 @@ try {
     Write-Host "Build exit code: $buildExitCode"
     Write-Host "Build log: $log"
     if ($buildExitCode -ne 0) { exit $buildExitCode }
-    $exe = Join-Path $root "src\FluentCode\bin\x64\$Configuration\net10.0-windows10.0.26100.0\win-x64\FluentCode.exe"
+    $exe = Join-Path $root "src\FluentCode\bin\x64\$Configuration\net11.0-windows10.0.26100.0\win-x64\FluentCode.exe"
     if (-not (Test-Path $exe)) { throw "Build completed but expected executable is missing: $exe" }
     Write-Host "Executable: $exe"
     exit 0

@@ -12,7 +12,7 @@ From Windows PowerShell:
 
 ```powershell
 # 1. C# Host Integration Harness
-# Compiles with .NET 10 (warnings as errors) and exercises C# sidecar callbacks,
+# Compiles with .NET 11 (warnings as errors) and exercises C# sidecar callbacks,
 # tunnel lifecycle, and CDP audit dispatch:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\browser-runtime\run.ps1
 

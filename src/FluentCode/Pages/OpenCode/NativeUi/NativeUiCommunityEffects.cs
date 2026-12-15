@@ -2,9 +2,8 @@
 // The one place in Native UI that touches DevWinUI effect controls and library animation calls.
 // Callers pass app-level inputs and receive ordinary WinUI elements; no DevWinUI or Toolkit type appears in this
 // surface or in renderer state. Each effect states its own lifetime rules below.
-// APIs checked against DevWinUI 10.9.1 (source at commit 6c6c70d55cb7487d3a2aa506d0055ffa0e52ef6e),
-// CommunityToolkit.WinUI.Animations 8.2.251219 (CommunityToolkit/Windows, branch rel/8.2.251219, commit
-// a6b4dc451c0e54dd29f58743894a956100e7f713) and WinUI 2.6.5.
+// Current package pins: DevWinUI 11.2.0, CommunityToolkit.WinUI.Animations 8.3.261208 and WinUI 2.7.2.
+// The adapter's composition/scoped-batch API calls are checked by the application build.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -231,7 +230,7 @@ internal static class NativeUiCommunityEffects
                 // The axis is vertical, so only the centre's X matters: a new face of another height needs nothing.
                 visual.CenterPoint = new((float)(_host.ActualWidth / 2), 0, 0);
                 // Composition layer with a completion callback: one scoped batch and no Storyboard
-                // (CommunityToolkit/Windows, branch rel/8.2.251219,
+                // (CommunityToolkit/Windows,
                 // components/Animations/src/Builders/AnimationBuilder.cs, Start(UIElement, Action)). No starting
                 // value is given, so a leg starts from the angle the card is at and a reversal mid-leg does not
                 // jump (same branch, components/Animations/src/Extensions/CompositorExtensions.cs,

@@ -12,7 +12,7 @@ From Windows PowerShell:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\opencode-commands-attachments\run.ps1
 ```
 
-The runner links production sources from `src/FluentCode/Services/OpenCode/`, compiles with the Windows .NET 10 `csc` compiler (warnings as errors), and executes offline tests against controlled mock HTTP handlers.
+The runner links production sources from `src/FluentCode/Services/OpenCode/`, compiles with the Windows .NET 11 `csc` compiler (warnings as errors), and executes offline tests against controlled mock HTTP handlers.
 
 ---
 

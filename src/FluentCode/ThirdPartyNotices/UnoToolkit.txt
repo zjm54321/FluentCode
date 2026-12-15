@@ -220,9 +220,10 @@ License: Apache-2.0
 
 ================================================================================
 
-Microsoft.Extensions.DependencyInjection, Microsoft.Extensions.DependencyInjection.Abstractions,
-Microsoft.Extensions.Logging, Microsoft.Extensions.Logging.Abstractions, Microsoft.Extensions.Options,
-Microsoft.Extensions.Primitives 10.0.15
+Microsoft.Extensions.DependencyInjection and Microsoft.Extensions.Logging 11.0.1 (NuGet packages);
+Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.Logging.Abstractions,
+Microsoft.Extensions.Options and Microsoft.Extensions.Primitives (.NET 11 framework assets).
+Dependency baseline refreshed 2026-12-15.
 https://github.com/dotnet/runtime
 (c) Microsoft Corporation. All rights reserved.
 

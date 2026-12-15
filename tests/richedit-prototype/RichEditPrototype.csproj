@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.19044.0</TargetPlatformMinVersion>
     <RootNamespace>RichEditPrototype</RootNamespace>
     <Platforms>x64</Platforms>
@@ -21,7 +21,7 @@
     <DefineConstants Condition="Exists('../../src/FluentCode/Pages/OpenCode/OpenCodeComposerEditor.ChipOverlay.cs')">$(DefineConstants);CHIP_OVERLAY</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools.MSIX" Version="1.7.261201100" PrivateAssets="all" />
     <ApplicationDefinition Include="App.xaml" />

@@ -4,8 +4,8 @@ $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $dotnet = (Get-Command dotnet.exe).Source
 $root = Split-Path $dotnet
-$sdk = Get-ChildItem "$root/sdk" -Directory | Where-Object Name -Like '10.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
-$pack = Get-ChildItem "$root/packs/Microsoft.NETCore.App.Ref" -Directory | Where-Object Name -Like '10.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+$sdk = Get-ChildItem "$root/sdk" -Directory | Where-Object Name -Like '11.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+$pack = Get-ChildItem "$root/packs/Microsoft.NETCore.App.Ref" -Directory | Where-Object Name -Like '11.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 $output = if ($EvidenceRoot) { $EvidenceRoot } else { Join-Path ([IO.Path]::GetTempPath()) ('opencode-observations-' + [guid]::NewGuid().ToString('N')) }
 New-Item -ItemType Directory $output | Out-Null
 $assembly = Join-Path $output 'Observations.dll'
@@ -22,11 +22,11 @@ if (!$registration.Contains('RegistrationIcon => NotificationInteractionXml.AppL
     throw 'Packaged/unpackaged application notification identity registration must remain intact.'
 }
 Write-Output 'PASS completion Toast body-logo source contract; application identity registration retained.'
-# WinAppSDK ships net6 projections and the SDK net9 references; the host is net10 (standard unification).
+# WinAppSDK ships net6 projections and the SDK net9 references; the host is net11 (standard unification).
 $args = @('/nologo', '/langversion:latest', '/nullable:enable', '/warnaserror+', '/nowarn:1701,1702', '/target:exe', ('/out:"' + $assembly + '"'))
-$args += Get-ChildItem "$($pack.FullName)/ref/net10.0/*.dll" | ForEach-Object { '/reference:"' + $_.FullName + '"' }
+$args += Get-ChildItem "$($pack.FullName)/ref/net11.0/*.dll" | ForEach-Object { '/reference:"' + $_.FullName + '"' }
 $packages = Join-Path $env:USERPROFILE '.nuget/packages'
-$foundation = Get-Item "$packages/microsoft.windowsappsdk.foundation/2.7.0"
+$foundation = Get-Item "$packages/microsoft.windowsappsdk.foundation/2.7.2"
 $windows = Join-Path $packages 'microsoft.windows.sdk.net.ref/10.0.28000.87'
 & $dotnet restore (Join-Path $repo 'tests/opencode-persistent-pty/Dependencies.proj') --nologo --verbosity minimal "-p:BaseIntermediateOutputPath=$output/sdk-restore/"
 if ($LASTEXITCODE -ne 0) { throw 'Compile-only Windows SDK reference restore failed.' }
@@ -45,7 +45,7 @@ $rsp = Join-Path $output 'compile.rsp'
 $args | Set-Content -Encoding UTF8 $rsp
 & $dotnet exec "$($sdk.FullName)/Roslyn/bincore/csc.dll" "@$rsp"
 if ($LASTEXITCODE -ne 0) { throw "Core compile failed: $LASTEXITCODE" }
-'{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'Observations.runtimeconfig.json')
+'{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'Observations.runtimeconfig.json')
 & $dotnet $assembly
 if ($LASTEXITCODE -ne 0) { throw "Core tests failed: $LASTEXITCODE" }
 Write-Output "Evidence directory: $output"

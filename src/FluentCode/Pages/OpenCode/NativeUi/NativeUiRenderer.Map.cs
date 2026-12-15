@@ -150,7 +150,7 @@ internal sealed partial class NativeUiRenderer
                 var label = S(item.Marker, "label"); var chosen = label == selected;
                 var feature = new PointFeature(item.Point); feature["label"] = label;
                 feature.Styles.Add(new SymbolStyle { SymbolScale = chosen ? 1.3 : 1, Fill = new Mapsui.Styles.Brush(chosen ? pinChosen : pinFill), Outline = outline });
-                feature.Styles.Add(new LabelStyle { Text = label, Font = new Mapsui.Styles.Font { FontFamily = NativeUiTheme.MapLabelFont, Size = 14 }, ForeColor = labelInk, BackColor = new Mapsui.Styles.Brush(edge), Offset = new Offset(0, 22), CollisionDetection = false }); features.Add(feature);
+                feature.Styles.Add(new LabelStyle { Text = label, Font = new Mapsui.Styles.Font { FontFamily = NativeUiTheme.MapLabelFont, Size = 14 }, ForeColor = labelInk, BackColor = new Mapsui.Styles.Brush(edge), Offset = new Offset(0, 22) }); features.Add(feature);
             }
             points.Features = features; points.FeaturesWereModified();
             // The order line is the pin colour with a casing in the edge colour, so it stays readable where it crosses

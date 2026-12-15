@@ -42,7 +42,7 @@ The WinUI control supports both `ContentExternalOutputLink` composition hosting 
 ## Building from source
 
 1. Install Visual Studio 2026 with the .NET desktop and WinUI development tools.
-2. Install the .NET 10 SDK.
+2. Install the .NET 11 SDK.
 3. Open `WindowsTerminalControl.slnx`.
 4. Select `x64`, then build the solution.
 

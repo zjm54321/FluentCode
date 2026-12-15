@@ -17,6 +17,9 @@ assert.equal(process.arch, 'x64');
 assert.equal(process.version, `v${versions.nodeVersion}`);
 assert.equal(path.resolve(process.execPath).toLowerCase(), path.join(root, 'node.exe').toLowerCase());
 assert.equal(await hash('node.exe'), versions.nodeExeSha256);
+const officialSums = (await readFile(path.join(root, 'SHASUMS256.txt'), 'utf8')).split(/\r?\n/);
+assert.ok(officialSums.includes(`${versions.nodeArchiveSha256}  ${versions.nodeArchive}`));
+assert.ok(officialSums.includes(`${versions.nodeStandaloneExeSha256}  win-x64/node.exe`));
 assert.equal(manifest.dependencies.lighthouse, versions.lighthouseVersion);
 assert.equal(lock.lockfileVersion, 3);
 assert.deepEqual(lock.packages[''].dependencies, manifest.dependencies);
@@ -65,6 +68,7 @@ const evidence = {
   nodeVersion: versions.nodeVersion,
   nodeArchive: versions.nodeArchive,
   nodeArchiveSha256: versions.nodeArchiveSha256,
+  nodeStandaloneExeSha256: versions.nodeStandaloneExeSha256,
   nodeExeSha256: await hash('node.exe'),
   lighthouseVersion: lighthousePackage.version,
   lighthouseIntegrity: versions.lighthouseIntegrity,

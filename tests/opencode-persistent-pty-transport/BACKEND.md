@@ -12,7 +12,7 @@ From Windows PowerShell:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\opencode-persistent-pty-transport\run-backend.ps1 -EvidenceRoot artifacts\pty-evidence
 ```
 
-The runner links production sources from `src/FluentCode/Services/OpenCode/PersistentPty/` and executes headless integration tests against simulated WebSocket endpoints using .NET 10.
+The runner links production sources from `src/FluentCode/Services/OpenCode/PersistentPty/` and executes headless integration tests against simulated WebSocket endpoints using .NET 11.
 
 ---
 

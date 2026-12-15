@@ -9,8 +9,8 @@ The native live-range identity assumption fails at a chip's leading boundary. Do
 ## Scope and reproducibility
 
 - Standalone unpackaged WinUI 3 scratch app. No product references, no `src/FluentCode` changes, no suite registration, installation, commit or push. Only the prototype window was launched.
-- Uses the repository's `global.json` (.NET SDK 10.0.401), Windows App SDK **1.8.260921001**, SDK BuildTools **10.0.26100.9169**, and a package lock. Restore uses only the existing global NuGet cache with audit disabled. Own `obj/` and `bin/`.
-- Observed runtime: Windows **10.0.26200**, .NET **10.0.14**, actual `RasterizationScale=1`. Minimum target remains **10.0.19044**; this host does not validate Windows 10 behavior.
+- Current build uses the repository's `global.json` (.NET SDK **11.0.101**), target **net11.0-windows10.0.26100.0**, Windows App SDK **2.7.2**, SDK BuildTools **10.0.28000.3231**, and a package lock. Own `obj/` and `bin/`.
+- Historical phase-1 observation: Windows **10.0.26200**, .NET **10.0.14**, actual `RasterizationScale=1`. This is not a measurement of the current .NET 11 build. Minimum target remains **10.0.19044**; this host does not validate Windows 10 behavior.
 - Automated mode briefly foregrounds the scratch window, positions it at (100,100), and makes it topmost to prevent mouse occlusion. SendInput requires prototype foreground ownership; mouse injection additionally verifies that the target belongs to this process. It modifies the clipboard with synthetic test data.
 
 From WSL at the repository root:

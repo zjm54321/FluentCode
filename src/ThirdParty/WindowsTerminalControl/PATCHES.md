@@ -4,7 +4,7 @@ Upstream **WindowsTerminalControl 0.1.0**, commit **8a9d4e05484ee848098471404e31
 
 Changes:
 
-- Retarget **WinAppSDK 2.4.1-experimental → 1.8.260921001**, BuildTools **10.0.28000.2270 → 10.0.26100.9169**, minimum OS declaration 17763 to match the app. Child-HWND hosting is explicit. Unavailable `ContentExternalOutputLink` code is guarded by `HAS_CONTENT_EXTERNAL_OUTPUT_LINK` (undefined); composition requests fail, never silently fall back.
+- Current dependency targets (2026-12-15): **.NET SDK 11.0.101**, Core **net11.0-windows**, WinUI **net11.0-windows10.0.26100.0**, **WinAppSDK 2.7.2**, BuildTools **10.0.28000.3231**. The WinUI minimum OS declaration remains 17763. This dependency refresh changes no hosting or ABI logic. Child-HWND hosting is explicit. Unavailable `ContentExternalOutputLink` code is guarded by `HAS_CONTENT_EXTERNAL_OUTPUT_LINK` (undefined); composition requests fail, never silently fall back.
 - Fix native ABI: remove the nonexistent `SelectionBackgroundAlpha` float (**84 → 80-byte** `TerminalTheme`); set **CharSet.Unicode** for `TerminalSendCharEvent` (previously corrupting CJK input).
 - Add authoritative `FixedSize`, non-mutating `MeasureViewport` via existing native resize/measurement exports, and coordinated native/XAML focus. `TerminalAppearance` live-applies font, the Windows Terminal built-in palettes, cursor shape/blink; **Cascadia Mono 12** defaults to **Campbell** in dark and **One Half Light** in light theme.
 - Add `SetHostVisible`, native HWND/selection/focus accessors for the application's airspace lease. Unsubscribe the retained XamlRoot on disposal, including after unload.

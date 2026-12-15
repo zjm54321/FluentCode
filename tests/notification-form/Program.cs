@@ -11,7 +11,7 @@ using FluentCode.Services.Notifications;
 using FluentCode.Services.OpenCode;
 
 // Headless verification of the EXISTING Windows notification Form/permission interaction.
-// Compiles the real production sources read-only against installed net10.0 reference packs.
+// Compiles the real production sources read-only against installed net11.0 reference packs.
 // No WinRT, no native registration/show, no network, no UI. Fake HttpMessageHandler only.
 await Checks.Run();
 

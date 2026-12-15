@@ -4,11 +4,11 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).ProviderPath
 New-Item -ItemType Directory -Force $EvidenceRoot | Out-Null
 $dotnet = (Get-Command dotnet.exe).Source
 $root = Split-Path $dotnet
-$sdk = Get-ChildItem "$root/sdk" -Directory | Where-Object Name -Like '10.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
-$pack = Get-ChildItem "$root/packs/Microsoft.NETCore.App.Ref" -Directory | Where-Object Name -Like '10.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+$sdk = Get-ChildItem "$root/sdk" -Directory | Where-Object Name -Like '11.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+$pack = Get-ChildItem "$root/packs/Microsoft.NETCore.App.Ref" -Directory | Where-Object Name -Like '11.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 $dll = Join-Path $EvidenceRoot 'PtyBackendTests.dll'
 $arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', "/out:`"$dll`"")
-$arguments += Get-ChildItem "$($pack.FullName)/ref/net10.0/*.dll" | ForEach-Object { '/reference:"' + $_.FullName + '"' }
+$arguments += Get-ChildItem "$($pack.FullName)/ref/net11.0/*.dll" | ForEach-Object { '/reference:"' + $_.FullName + '"' }
 @(
  'OpenCodeAuthenticationMode.cs','OpenCodeClientOptions.cs','OpenCodeSocketTransport.cs','OpenCodeExceptions.cs','OpenCodeJson.cs','OpenCodeConstants.cs',
  'OpenCodeRuntimeLog.cs','OpenCodeClient.cs','OpenCodeClient.Interactions.cs','OpenCodeClient.Agents.cs','OpenCodeClient.SessionControls.cs',
@@ -71,7 +71,7 @@ $backendResult = if ($backendExit -eq 0) { 'PASS production-linked persistent PT
  Set-Content -Encoding UTF8 (Join-Path $EvidenceRoot 'backend-compile.log')
 $backendOutput | Write-Output; Write-Output $backendResult
 if ($backendExit -ne 0) { throw "Backend compile failed: $backendExit" }
-'{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $EvidenceRoot 'PtyBackendTests.runtimeconfig.json')
+'{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $EvidenceRoot 'PtyBackendTests.runtimeconfig.json')
 $testOutput = @(& $dotnet $dll $vtFixture 2>&1)
 $testExit = $LASTEXITCODE
 $testOutput | Set-Content -Encoding UTF8 (Join-Path $EvidenceRoot 'backend-results.txt')

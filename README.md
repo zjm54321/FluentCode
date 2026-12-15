@@ -1,6 +1,6 @@
 # FluentCode
 
-> **FluentCode** is a Windows desktop client for [OpenCode](https://opencode.ai) and opencode-qol, built with C#, WinUI 3 (Windows App SDK 1.8), and .NET 10. It provides multi-session chat, native terminal control, an isolated browser runtime, and Windows desktop integration.
+> **FluentCode** is a Windows desktop client for [OpenCode](https://opencode.ai) and opencode-qol, built with C#, WinUI 3 (Windows App SDK 2.7.2), and .NET 11. It provides multi-session chat, native terminal control, an isolated browser runtime, and Windows desktop integration.
 
 [![License: GPL v3+](https://img.shields.io/badge/License-GPL%20v3%2B-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2021H2%2B%20%7C%20Windows%2011-0078D4.svg)](#系统要求)
@@ -69,12 +69,14 @@ FluentCode 为 OpenCode 及 opencode-qol 后端提供原生 Windows 桌面界面
 | 项目 | 要求 | 说明 |
 |---|---|---|
 | **操作系统** | Windows 10 21H2（Build 19044）或更高，推荐 Windows 11 | 仅支持 x64 架构 |
-| **运行时** | .NET 10 Desktop Runtime (x64)<br>Microsoft Edge WebView2 Runtime | 本项目采用依赖框架部署（`SelfContained=false`），需预先安装 .NET 10 桌面运行时。Windows App SDK 1.8 组件已随程序输出目录自带（`WindowsAppSDKSelfContained=true`），无需单独安装 App SDK。 |
+| **运行时** | .NET 11 Desktop Runtime (x64)<br>Microsoft Edge WebView2 Runtime | 本项目采用依赖框架部署（`SelfContained=false`），需预先安装 .NET 11 桌面运行时。Windows App SDK 2.7.2 组件已随程序输出目录自带（`WindowsAppSDKSelfContained=true`），无需单独安装 App SDK。 |
 | **外部服务** | OpenCode 兼容后端服务（如 `opencode-qol`） | FluentCode 仅作为前端客户端，不自动启动后端守护进程 |
 
 ---
 
 ## 构建与运行
+
+构建 SDK 固定为 **11.0.101**（`global.json`），目标为 **net11.0-windows10.0.26100.0**。依赖基线、离线 Node **26.15.0** / Lighthouse **13.8.0** / Mermaid **12.4.1** 及兼容性保留版本见 [依赖说明](docs/dependencies.md)（2026-12-15）。
 
 在 Windows 的短路径 Git 克隆中，从本仓库根目录执行以下命令；若通过 `opencode-qol` 子模块使用，则先在父仓库运行 `git submodule update --init --recursive`，再进入 `clients/windows`：
 
@@ -93,7 +95,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\publish-releas
 ```
 
 > **运行说明**：
-> 构建输出位于 `src\FluentCode\bin\x64\<Configuration>\net10.0-windows10.0.26100.0\win-x64\`。
+> 构建输出位于 `src\FluentCode\bin\x64\<Configuration>\net11.0-windows10.0.26100.0\win-x64\`。
 > 运行应用时必须保留该目录及其下 `BrowserRuntime` 子目录的完整结构，不能单独提取单个 `FluentCode.exe` 运行。
 
 ---

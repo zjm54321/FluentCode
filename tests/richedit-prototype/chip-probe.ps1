@@ -37,7 +37,7 @@ if ($Build) {
     & $msbuild (Join-Path $PSScriptRoot 'RichEditPrototype.csproj') /restore /t:Build /m:1 /nologo /verbosity:minimal /warnaserror /p:TreatWarningsAsErrors=true /p:Configuration=Debug /p:Platform=x64 "/p:RestoreSources=$cache" /p:RestoreLockedMode=true /p:NuGetAudit=false "/flp:logfile=$Out\chip-probe-msbuild.log;verbosity=minimal;encoding=UTF-8"
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
-$exe = Join-Path $PSScriptRoot 'bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\RichEditPrototype.exe'
+$exe = Join-Path $PSScriptRoot 'bin\x64\Debug\net11.0-windows10.0.26100.0\win-x64\RichEditPrototype.exe'
 if (!(Test-Path $exe)) { throw "Harness not built: $exe (use -Build)." }
 if (Get-Process -Name RichEditPrototype -ErrorAction SilentlyContinue) { throw 'A RichEditPrototype process is already running; refusing to start another.' }
 Add-Type -TypeDefinition @'
