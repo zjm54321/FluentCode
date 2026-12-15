@@ -87,7 +87,8 @@ if ($UnpackedDirectory) {
         Assert ($class -in $win2DClasses.ActivatableClassId) "Missing Win2D activatable-class registration: $class"
     }
     $runtimeConfig = Get-Content -Raw (Join-Path $UnpackedDirectory 'FluentCode.runtimeconfig.json') | ConvertFrom-Json
-    Assert (!$runtimeConfig.runtimeOptions.framework -and !$runtimeConfig.runtimeOptions.frameworks -and $runtimeConfig.runtimeOptions.includedFrameworks) '.NET publish is not self-contained.'
+    $rtProps = @($runtimeConfig.runtimeOptions.PSObject.Properties.Name)
+    Assert (('framework' -notin $rtProps) -and ('frameworks' -notin $rtProps) -and ('includedFrameworks' -in $rtProps) -and $runtimeConfig.runtimeOptions.includedFrameworks) '.NET publish is not self-contained.'
     $metadata = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $UnpackedDirectory 'FluentCode.exe'))
     Assert ($metadata.ProductName -eq 'FluentCode' -and $metadata.FileVersion -eq '1.2612.20.0' -and $metadata.LegalCopyright.Contains('© 2026 mingz')) 'Unexpected executable product/version/copyright.'
     if ($ExpectedPayloadDirectory) {
