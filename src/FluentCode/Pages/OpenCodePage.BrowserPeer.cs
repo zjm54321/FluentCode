@@ -40,14 +40,13 @@ public sealed partial class OpenCodePage
             _browserPeerManager = new(client, _browserEventFeed, _browserBackendFactory, source.RevocationToken);
             _browserPeerManager.AvailabilityChanged += OnBrowserPeerAvailabilityChanged;
         }
-        var routed = _homeActive ? null : _selectedSessionId;
+        // Inspecting a child does not change the root tab's browser attachment owner.
+        var routed = _homeActive ? null : _activeTabSessionId;
         if (_browserRoutedSession is { } previous && previous != routed && !_sessionTabs.ContainsKey(previous))
             _browserPeerManager.CloseSession(previous);
         _browserRoutedSession = routed;
         _browserPeerManager.SelectSession(routed);
         foreach (var sessionId in _sessionTabs.Keys) OnBrowserSessionTabOpened(sessionId);
-        // A child opened from the tree is routed without becoming a root-session tab.
-        if (_browserRoutedSession is { } selected) OnBrowserSessionTabOpened(selected);
         SyncBrowserChildSessions();
     }
 

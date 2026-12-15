@@ -23,8 +23,10 @@ internal static class ChildPeerTests
         manager.OpenSession("root", "/root");
         manager.SelectSession("child-open");
         manager.OpenSession("child-open", "/child", isChild: true);
+        check(manager.GetPeer("child-open") is null && !backends.ContainsKey("child-open"), "selecting a non-running child does not attach or construct a backend");
+        manager.SyncRunningChildren(new[] { new OpenCodeBrowserChildSession("child-open", "/child") });
         await Ready(manager, "child-open", ct);
-        check(manager.GetPeer("root")?.SessionId == "root" && manager.GetPeer("child-open")?.Attachment?.SessionId == "child-open", "opened child has its own exact-session attachment, never parent's");
+        check(manager.GetPeer("root")?.SessionId == "root" && manager.GetPeer("child-open")?.Attachment?.SessionId == "child-open", "running opened child has its own exact-session attachment, never parent's");
         check(client.Directories["child-open"] == "/child" && client.Connections["root"] != client.Connections["child-open"], "child location and connection are independent");
         check(backends.Values.All(backend => backend.PageCreations == 0), "attach alone creates no browser page");
         manager.SelectSession("root");
@@ -43,8 +45,13 @@ internal static class ChildPeerTests
         check(manager.GetPeer("child-bg") is null && manager.GetPeer("root") is not null, "finish detaches background child without touching root");
         check(manager.GetPeer("child-open") is null, "completed child in nonselected tab does not keep a background attachment");
         manager.SelectSession("child-open");
+        check(manager.GetPeer("child-open") is null, "viewing a completed child does not restore an attachment");
+        manager.SyncRunningChildren(new[] { new OpenCodeBrowserChildSession("child-open", "/child") });
         await Ready(manager, "child-open", ct);
-        check(manager.GetPeer("child-open") is not null, "opening a completed child restores its own attachment");
+        var selectedAttachment = manager.GetPeer("child-open")!.Attachment!;
+        manager.SyncRunningChildren(Array.Empty<OpenCodeBrowserChildSession>());
+        await Until(() => selectedAttachment.Lifetime.IsCancellationRequested, ct);
+        check(manager.GetPeer("child-open") is null && manager.GetPeer("root") is not null, "completion detaches even a selected child while preserving root");
         manager.SelectSession("root");
         var children = Enumerable.Range(0, 12).Select(i => new OpenCodeBrowserChildSession("child-" + i, "/child/" + i)).ToArray();
         manager.SyncRunningChildren(children);
@@ -63,8 +70,24 @@ internal static class ChildPeerTests
 
         var page = new OpenCodePage { BrowserBackendFactory = id => new Backend(id) };
         page.OpenChild("direct-child", "/own-directory");
-        await Ready(page.BrowserPeerManager!, "direct-child", ct);
-        check(page.BrowserPeerManager?.GetPeer("direct-child")?.Attachment?.SessionId == "direct-child", "production routed child attaches without any root-list item or session tab");
+        check(page.BrowserPeerManager?.AttachedSessionIds.Count == 0 && page.BrowserAttachCount("direct-child") == 0,
+            "production viewing a non-running child without a root tab does not attach");
+        page.OpenRoot("root-tab", "/root-tab");
+        await Ready(page.BrowserPeerManager!, "root-tab", ct);
+        var rootPeer = page.BrowserPeerManager!.GetPeer("root-tab")!;
+        var rootAttachment = rootPeer.Attachment!;
+        page.OpenChild("viewed-child", "/viewed-child");
+        check(page.BrowserPeerManager.GetPeer("viewed-child") is null && !page.BrowserPeerManager.OpenSessionIds.Contains("viewed-child")
+            && page.BrowserAttachCount("viewed-child") == 0, "production child inspection does not open or attach the viewed child");
+        check(ReferenceEquals(rootPeer, page.BrowserPeerManager.GetPeer("root-tab")) && ReferenceEquals(rootAttachment, rootPeer.Attachment)
+            && !rootAttachment.Lifetime.IsCancellationRequested && page.BrowserAttachCount("root-tab") == 1,
+            "production child inspection preserves the root peer and attachment without reconnecting");
+        page.OpenRoot("root-tab", "/root-tab");
+        check(page.BrowserPeerManager.AttachedSessionIds.SequenceEqual(new[] { "root-tab" }) && page.BrowserAttachCount("viewed-child") == 0,
+            "production returning from child inspection leaves no viewed-only child attachment");
+        check(ReferenceEquals(rootPeer, page.BrowserPeerManager.GetPeer("root-tab")) && ReferenceEquals(rootAttachment, rootPeer.Attachment)
+            && !rootAttachment.Lifetime.IsCancellationRequested && page.BrowserAttachCount("root-tab") == 1,
+            "production returning from child inspection does not detach or reconnect the root");
         page.TrackRoot("other-root", "tracked-child", "/tracked-child");
         await Ready(page.BrowserPeerManager!, "tracked-child", ct);
         check(page.BrowserPeerManager?.GetPeer("tracked-child") is not null, "production tree hook proactively attaches running child");

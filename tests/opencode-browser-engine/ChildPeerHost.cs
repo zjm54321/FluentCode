@@ -21,11 +21,13 @@ namespace FluentCode.Services.OpenCode
     public sealed class OpenCodeClient(OpenCodeBrowserEventFeed feed)
     {
         internal readonly ConcurrentDictionary<string, string> Connections = new();
+        internal readonly ConcurrentDictionary<string, int> AttachCounts = new();
         internal readonly ConcurrentDictionary<string, string> Directories = new();
         internal readonly ConcurrentDictionary<string, OpenCodeBrowserCommand> Commands = new();
         internal readonly ConcurrentDictionary<string, OpenCodeBrowserOutcome> Results = new();
         public async Task<string> BrowserAttachAsync(string directory, string session, string connection, CancellationToken ct)
         {
+            AttachCounts.AddOrUpdate(session, 1, (_, count) => count + 1);
             Connections[session] = connection; Directories[session] = directory;
             Publish(directory, connection, "attached");
             await Task.Delay(Timeout.InfiniteTimeSpan, ct);
@@ -80,6 +82,7 @@ namespace FluentCode.Pages
         private readonly int _sourceRevision = 1;
         private string? _agentSelectorSessionId;
         private string? _selectedSessionId;
+        private string? _activeTabSessionId;
         private Binding? _treeBinding;
         private readonly object? _treeParentTarget = null;
         private readonly MessageBinding? _messageBinding = null;
@@ -109,9 +112,16 @@ namespace FluentCode.Pages
             EnsureBrowserPeers();
             OnBrowserEventStreamHealthChanged(true);
         }
+        internal void OpenRoot(string id, string directory)
+        {
+            _sessionTabs[id] = 0; _sessionItems[id] = new(id, null, new(directory));
+            _activeTabSessionId = id; _selectedSessionId = id;
+            EnsureBrowserPeers();
+        }
+        internal int BrowserAttachCount(string id) => _client.AttachCounts.GetValueOrDefault(id);
         internal void TrackRoot(string id, string child, string directory)
         {
-            _selectedSessionId = id; _treeBinding = new(id);
+            OpenRoot(id, "/root/" + id); _treeBinding = new(id);
             _treeChildren[child] = new(child, id, new(directory));
             _treeStatuses[child] = OpenCode.OpenCodeTreeStatus.Running;
             EnsureBrowserPeers();

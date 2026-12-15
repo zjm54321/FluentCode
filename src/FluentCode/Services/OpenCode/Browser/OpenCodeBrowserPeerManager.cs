@@ -87,9 +87,9 @@ public sealed class OpenCodeBrowserPeerManager : IAsyncDisposable
 
     private void ReconcilePeers()
     {
-        // The routed child always gets a slot, including after completion. Other children attach only while running.
+        // Child inspection never grants a slot: children attach only while verified running.
         // Root tabs retain their normal independent attachments; all child leases share the same hard cap.
-        var children = _open.Where(p => _childSessions.Contains(p.Key) && (p.Key == _selectedSessionId || _runningChildren.ContainsKey(p.Key)))
+        var children = _open.Where(p => _childSessions.Contains(p.Key) && _runningChildren.ContainsKey(p.Key))
             .OrderByDescending(p => p.Key == _selectedSessionId)
             .Concat(_runningChildren.Where(p => !_open.ContainsKey(p.Key)))
             .Take(MaxChildAttachments);
