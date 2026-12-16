@@ -44,9 +44,10 @@ $openCode = @(
     'OpenCodeDtos.Forms.cs', 'OpenCodeDtos.Agents.cs', 'OpenCodeDtos.Models.cs', 'OpenCodeDtos.Capabilities.cs',
     'OpenCodeUsageAggregator.cs', 'OpenCodeContextEstimate.cs', 'OpenCodeSessionUiState.cs', 'OpenCodeSessionUiStateStore.cs',
     'OpenCodeManualBackgroundIndex.cs', 'OpenCodeShellCompletion.cs', 'OpenCodeClient.AgentTreeShells.cs', 'OpenCodeTodoReplay.cs', 'OpenCodeCapabilityStatus.cs',
-    'OpenCodeSessionOpenLog.cs', 'OpenCodeMessageWindowConnection.cs', 'OpenCodeSessionLink.cs'
+    'OpenCodeSessionOpenLog.cs', 'OpenCodeMessageWindowConnection.cs', 'OpenCodeSessionLink.cs', 'OpenCodeCuaPresentation.cs'
 ) | ForEach-Object { Join-Path "$repo/src/FluentCode/Services/OpenCode" $_ }
 $sources = $openCode + @(
+    (Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeAgentIcons.cs'),
     (Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeAgentTreeProjection.cs'),
     (Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeToolRowPresentation.cs'),
     (Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeStepRunPresentation.cs'),
