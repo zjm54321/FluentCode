@@ -133,7 +133,7 @@ $extractions = @(@{ Path = $pagePath; Names = @('CreateOperationToken', 'SwitchT
     @{ Path = "$repo/src/FluentCode/Pages/OpenCodePage.ComposerLayout.cs"; Names = @('ConversationColumn', 'ConversationScrollBarLeft') },
     @{ Path = $builtinPath; Names = @('ResetAcceptedHistoryProjection') },
     @{ Path = "$repo/src/FluentCode/Pages/OpenCodePage.AgentTree.cs"; Names = @('OnAgentTreeEvent', 'RenderAgentTree', 'MergeAgentTreeShell') },
-    @{ Path = $eventPath; Names = @('ApplyLiveSessionStatuses', 'CaptureHealthyEventStream', 'HasContinuousEventCoverage', 'PrepareEventSnapshot', 'OnEventStreamConnected', 'OnEventStreamDisconnected', 'OnMessageHistoryWorkflowEnded', 'OnEventMessageHistoryReset', 'StopEventSync', 'DrainEventQueue', 'UpdateLiveSessionRetry', 'IsSelectedBackgroundChildCompletion', 'RefreshListedSessionStatusesAsync', 'RefreshConversationSessionActivity') })
+    @{ Path = $eventPath; Names = @('ApplyLiveSessionStatuses', 'CaptureHealthyEventStream', 'HasContinuousEventCoverage', 'PrepareEventSnapshot', 'OnEventStreamConnected', 'OnEventStreamDisconnected', 'OnMessageHistoryWorkflowEnded', 'OnEventMessageHistoryReset', 'StopEventSync', 'RestartSessionEventSync', 'DrainEventQueue', 'UpdateLiveSessionRetry', 'IsSelectedBackgroundChildCompletion', 'RefreshListedSessionStatusesAsync', 'RefreshConversationSessionActivity') })
 $members = @()
 foreach ($extraction in $extractions) {
     $text = [IO.File]::ReadAllText((Production-Path $extraction.Path))

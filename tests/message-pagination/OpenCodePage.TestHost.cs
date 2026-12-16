@@ -295,7 +295,10 @@ namespace FluentCode.Pages
         private sealed record SessionReturnTarget(string Id);
         private void ClearSessionReturnContext() { _sessionReturnContext = null; }
         private void InstallSessionReturnContext(SessionReturnTarget? target) { }
-        private void RestartSessionEventSync(string sessionId) { StopEventSync(); }
+        private void StartEventSync() { } // SSE handshake is driven by EventLatencyHost; start ownership is tested by opencode-event-sync.
+        private void TryResumeSessionTab() { } // Reconnect tab routing is tested by opencode-tabs.
+        private string? _reconnectActiveTabSessionId => null;
+        private bool _draftRecoveryPending => false;
         private sealed class Surface
         {
             internal bool IsOpen;

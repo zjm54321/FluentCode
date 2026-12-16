@@ -19,19 +19,34 @@ namespace FluentCode.Services.OpenCode.ComputerUse
     internal sealed class OpenCodeCuaRpcException(int status, string? code)
         : OpenCodeException($"CUA RPC 失败（HTTP {status}）。")
     {
+        internal int Status => status;
         internal bool Unsupported => status == 404 || code == "rpc.method_not_found";
         internal bool Unavailable => code is "unavailable" or "rpc.unavailable";
+        internal bool InvalidInput => code == "rpc.invalid_input";
+        internal bool Transient => status is >= 500 and <= 599 && !Unsupported && !Unavailable && !InvalidInput;
     }
 
     /// <summary>Exact opencode.qol.cua v1 projection. The client supplies the existing authenticated location transport.</summary>
     internal sealed class OpenCodeCuaRpc(OpenCodeClient client, string directory)
     {
-        internal async Task<OpenCodeCuaAttachment> AttachAsync(string sessionId, CancellationToken ct)
+        internal async Task<OpenCodeCuaAttachment> AttachAsync(string sessionId, CancellationToken ct,
+            string? clientInstanceId = null, string? replaceConnectionId = null)
         {
-            var output = await SendAsync("attach", new()
+            var input = new JsonObject
             {
                 ["protocolVersion"] = 1, ["sessionID"] = sessionId, ["directory"] = directory, ["clientName"] = "FluentCode",
-            }, ct).ConfigureAwait(false);
+            };
+            if (clientInstanceId is not null) input["clientInstanceID"] = clientInstanceId;
+            if (replaceConnectionId is not null) input["replaceConnectionID"] = replaceConnectionId;
+            JsonElement output;
+            try { output = await SendAsync("attach", input, ct).ConfigureAwait(false); }
+            catch (OpenCodeCuaRpcException ex) when (ex.InvalidInput && (clientInstanceId is not null || replaceConnectionId is not null))
+            {
+                // Older v1 servers reject unknown fields before dispatch, so this request can be retried.
+                input.Remove("clientInstanceID");
+                input.Remove("replaceConnectionID");
+                output = await SendAsync("attach", input, ct).ConfigureAwait(false);
+            }
             if (!OpenCodeCuaJson.HasFields(output, "protocolVersion", "connectionID", "sessionID", "acceptedMethods")
                 || !output.GetProperty("protocolVersion").ValueEquals(1)
                 || !OpenCodeCuaJson.TryUuid(output, "connectionID", out var connectionId)

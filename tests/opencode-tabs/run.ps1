@@ -43,13 +43,14 @@ $tabs = [IO.File]::ReadAllText($tabsPath)
 $entry = [regex]::Matches($tabs, '(?ms)^    private sealed class SessionTabEntry\([^\r\n]+\)\r?\n    \{.*?^    \}')
 if ($entry.Count -ne 1) { throw 'Missing/ambiguous production SessionTabEntry.' }
 $members = @($entry[0].Value)
-foreach ($name in @('CreateSessionTabMenu', 'ApplySessionTabState', 'SetTabItemStatus')) {
+foreach ($name in @('CreateSessionTabMenu', 'ApplySessionTabState', 'SetTabItemStatus', 'ActivateSessionTab',
+    'RememberSessionTabForReconnect', 'TryResumeSessionTab')) {
     $match = [regex]::Matches($tabs, ('(?ms)^    private [^\r\n]*\b' + [regex]::Escape($name) + '\([^\r\n]*\)\r?\n    \{.*?^    \}'))
     if ($match.Count -ne 1) { throw "Missing/ambiguous production tab rename member: $name" }
     $members += $match[0].Value
 }
 $tabMembers = Join-Path $output 'TabRename.PageMembers.cs'
-"using System; using System.Collections.Generic; using System.Globalization; using FluentCode.Pages.OpenCode; using Microsoft.UI.Xaml.Automation; using Microsoft.UI.Xaml.Automation.Peers; using Microsoft.UI.Xaml.Controls; namespace FluentCode.Pages; public sealed partial class OpenCodePage {`n" +
+"using System; using System.Collections.Generic; using System.Globalization; using FluentCode.Services.OpenCode; using FluentCode.Pages.OpenCode; using Microsoft.UI.Xaml.Automation; using Microsoft.UI.Xaml.Automation.Peers; using Microsoft.UI.Xaml.Controls; namespace FluentCode.Pages; public sealed partial class OpenCodePage {`n" +
     ($members -join "`n") + "`n}" | Set-Content -Encoding UTF8 $tabMembers
 $renameSources = @((Get-ChildItem "$repo/src/FluentCode/Services/OpenCode/*.cs" | Where-Object Name -NE 'OpenCodePairingService.cs' | Sort-Object FullName).FullName)
 foreach ($name in @('OpenCodeInteractionGate.cs', 'OpenCodePageSource.cs', 'OpenCodeExecutionProjection.cs', 'NotificationInteractions.cs',

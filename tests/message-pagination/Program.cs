@@ -379,7 +379,7 @@ internal static partial class Program
                 ("connected SSE child-only work reaches grey-tab classification; terminal clears; source/session/continuity stay fenced", ConnectedBackgroundTabs),
                 ("historical children, early native terminals and reconnect cannot renew stale grey-ring evidence", StaleBackgroundFacts),
                 ("background child completion refreshes parent row/result/count/tree without parent part events", BackgroundChildCompletion),
-                ("healthy SSE skips periodic messages/status HTTP; reconnect and session switch restore fallback", HealthyStreamSkipsPolling),
+                ("healthy SSE skips polling across session switches; a real disconnect restores fallback", HealthyStreamSkipsPolling),
                 ("SSE execution window excludes retained older history across rollback boundaries", StreamExecutionWindowExcludesOlderHistory),
                 ("Home metadata-only source/directory/date/outcome projection", HomeMetadataProjection),
                 ("Home click routes directly from accepted session metadata", HomeUnchangedSelectionClick),

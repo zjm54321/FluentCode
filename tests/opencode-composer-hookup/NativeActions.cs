@@ -33,6 +33,7 @@ internal static partial class NativeTests
         await NativeComboBoxChoices();
         await RestorationAndOwnership(); var b = checks - a;
         await GuardsAndEpoch();
+        DraftSourceReconnect();
         Console.WriteLine($"PASS: 3 Page-native groups, {checks} assertions ({a}/{b}/{checks-a-b}); real production Page/core/backend; HTTP/WinUI/dialog doubles; separate continuation groups follow.");
     }
     internal sealed class Fixture : IDisposable
@@ -41,6 +42,7 @@ internal static partial class NativeTests
         internal readonly OpenCodePageSource Source;
         internal readonly OpenCodeClient Client;
         internal readonly OpenCodePage Page;
+        internal readonly Guid DraftScope = Guid.NewGuid();
         internal string? Model, Stage;
         internal string Agent = "old_agent";
         internal bool Running;
@@ -69,7 +71,7 @@ internal static partial class NativeTests
         {
             OpenCodeClient Create() => new(new HttpClient(Http, false), new() { BaseUrl = "https://offline.invalid", AuthenticationMode = OpenCodeAuthenticationMode.None }, true);
             Http.Respond = Respond;
-            Client = Create(); Source = new("native-" + Guid.NewGuid(), 7, Create); Page = new(Source, Client);
+            Client = Create(); Source = new("native-" + Guid.NewGuid(), 7, Create, DraftScope); Page = new(Source, Client);
             OpenCodeModelPickerDialog.Next = p => Task.FromResult(new OpenCodeModelPickerResult(OpenCodeModelPickerOutcome.Cancelled, null, p));
             OpenCodeVariantPickerDialog.Next = p => Task.FromResult(new OpenCodeModelPickerResult(OpenCodeModelPickerOutcome.Cancelled, null, p));
             OpenCodeDraftEditorDialog.Next = (_, _) => Task.FromResult(new OpenCodeDraftEditorResult(OpenCodeDraftEditorOutcome.Cancelled, null));
@@ -120,6 +122,29 @@ internal static partial class NativeTests
             return Task.FromResult(Program.Json(json));
         }
         public void Dispose() { Page.UnloadFixture(); Client.Dispose(); Source.Revoke(); }
+    }
+
+    private static void DraftSourceReconnect()
+    {
+        using var f = new Fixture();
+        f.Page.AddActiveReconnectTab();
+        f.Page.Text("unsent text");
+        var draft = f.Page.Snapshot.Token;
+        f.Source.Revoke();
+        f.Page.GapForReconnect();
+        Check(!f.Page.Snapshot.IsActive && !f.Page.RecoveryPending && f.Page.OpenReconnectTabs == 1,
+            "clean text and open actor survive source gap without an editable binding");
+        using var newClient = new OpenCodeClient(new HttpClient(f.Http, false),
+            new() { BaseUrl = "https://offline.invalid", AuthenticationMode = OpenCodeAuthenticationMode.None }, true);
+        var recovered = new OpenCodePageSource(f.Source.Identity, 8, () => newClient, f.DraftScope);
+        f.Page.BindReconnectSource(recovered, newClient);
+        Check(f.Page.Snapshot.IsActive && f.Page.Snapshot.Text == "unsent text" && f.Page.Snapshot.Token.Draft == draft.Draft
+            && f.Page.Snapshot.Token.Scope != draft.Scope && f.Http.Posts == 0,
+            "verified reconnect re-adopts the same draft with a fresh binding and no send");
+        recovered.Revoke();
+        f.Page.BindReconnectSource(new OpenCodePageSource(f.Source.Identity, 9, () => newClient), newClient);
+        Check(f.Page.RecoveryPending && !f.Page.Snapshot.IsActive && f.Page.OpenReconnectTabs == 0 && f.Http.Posts == 0,
+            "same endpoint but different account retires the tab and leaves its draft read-only");
     }
     private static async Task TypedAndModels()
     {
@@ -1006,6 +1031,37 @@ namespace FluentCode.Pages
         private sealed class TabStatusStub { internal void Clear(){} }
         private readonly Dictionary<string,SessionTabEntry> _sessionTabs=new();
         private readonly Dictionary<string,string> _sessionTitles=new();
+        internal int OpenReconnectTabs => _sessionTabs.Count;
+        internal void AddActiveReconnectTab()
+        {
+            var id = _selectedSessionId!;
+            CreateSessionTab(id);
+            _sessionTabs[id].DraftSlotKey = _activeDraftSlot?.Key;
+            _activeTabSessionId = id;
+            SelectSessionTabSilently(id);
+        }
+        internal void GapForReconnect()
+        {
+            SuspendDraftSlotForSourceGap();
+            _source = null;
+            _client = null;
+            _selectedSessionId = null;
+            _sourceGeneration++;
+            BindComposer();
+            DrainView();
+        }
+        internal void BindReconnectSource(OpenCodePageSource source, OpenCodeClient client)
+        {
+            if (!source.SharesDraftScope(_draftEpochSource)) InvalidateDraftSourceEpoch();
+            _source = source;
+            _sourceRevision = source.Revision;
+            _client = client;
+            _sourceGeneration++;
+            EnsureDraftSourceEpoch(source);
+            if (_activeTabSessionId is { } id) Switch(id);
+            else BindComposer();
+            DrainView();
+        }
         private void SelectSessionTabSilently(string? id)=>SessionTabs.SelectedItem=_homeActive?null:id is not null&&_sessionTabs.TryGetValue(id,out var s)?s.Item:_newSessionTab;
         private void CreateSessionTab(string id,int insertAt=-1)
         {var t=new TabViewItem{Tag=id,Header=id,IsClosable=true};_sessionTabs[id]=new(t);SessionTabs.TabItems.Insert(insertAt<0?SessionTabs.TabItems.Count:Math.Clamp(insertAt,0,SessionTabs.TabItems.Count),t);}

@@ -160,6 +160,14 @@ internal static partial class Program
         Check(f.Core.Snapshot.Text == "directory A" && fresh.Binding.Slot == a && fresh.Binding.Slot?.Directory == "/work/A"
             && fresh != old, "same server ID in different directories restores only explicitly supplied A data and fresh binding capability");
         Activate(f, b, db); Check(f.Core.Snapshot.Text == "directory B", "existing B does not inherit A text");
+        var scope = Guid.NewGuid();
+        FluentCode.Services.Notifications.OpenCodePageSource Bound(string identity, long revision, Guid? draftScope = null)
+            => new(identity, revision, () => throw new InvalidOperationException("identity check must not create a client"), draftScope);
+        var original = Bound(f.Source.Identity, 1, scope);
+        original.Revoke();
+        Check(Bound(f.Source.Identity, 2, scope).SharesDraftScope(original), "verified reconnect can carry the same draft epoch after revocation");
+        Check(!Bound(f.Source.Identity, 2).SharesDraftScope(original), "different account on the same endpoint cannot carry draft authority");
+        Check(!Bound("different", 2, scope).SharesDraftScope(original), "a different endpoint cannot carry draft authority even if its scope matches");
         return Task.CompletedTask;
     }
     private static async Task SlotAba()

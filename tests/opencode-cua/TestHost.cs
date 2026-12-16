@@ -22,6 +22,10 @@ internal sealed class CuaHandler(OpenCodeCuaEventFeed feed) : HttpMessageHandler
     internal readonly ConcurrentDictionary<string, OpenCodeCuaCommand> Commands = new();
     internal readonly ConcurrentDictionary<string, JsonElement> Responses = new();
     internal readonly ConcurrentQueue<(Uri Uri, string? Auth, JsonElement Input)> Requests = new();
+    internal readonly ConcurrentQueue<HttpStatusCode> AttachFailures = new();
+    internal readonly ConcurrentQueue<HttpStatusCode> HeartbeatFailures = new();
+    internal readonly ConcurrentQueue<OpenCodeCuaBinding> Heartbeats = new();
+    internal bool LegacyAttach;
     internal int Unsupported;
     internal string? EarlyCommand;
     internal int UnexpectedEventConnections;
@@ -45,7 +49,11 @@ internal sealed class CuaHandler(OpenCodeCuaEventFeed feed) : HttpMessageHandler
         {
             case "attach":
                 Attaches.AddOrUpdate(session, 1, (_, count) => count + 1);
+                if (AttachFailures.TryDequeue(out var status)) return new(status);
                 if (Volatile.Read(ref Unsupported) != 0) return new(HttpStatusCode.NotFound);
+                if (LegacyAttach && (input.TryGetProperty("clientInstanceID", out _) || input.TryGetProperty("replaceConnectionID", out _)))
+                    return new(HttpStatusCode.BadRequest) { Content = new StringContent(
+                        """{"type":"rpc.invalid_input"}""", Encoding.UTF8, "application/json") };
                 var binding = new OpenCodeCuaBinding(Guid.NewGuid().ToString(), session);
                 Bindings[session] = binding;
                 if (EarlyCommand is { } early) Signal(binding, "command", early);
@@ -54,6 +62,8 @@ internal sealed class CuaHandler(OpenCodeCuaEventFeed feed) : HttpMessageHandler
                 break;
             case "heartbeat":
                 RequireBinding(input, session);
+                if (HeartbeatFailures.TryDequeue(out var failure)) return new(failure);
+                Heartbeats.Enqueue(Bindings[session]);
                 output = new { ok = true };
                 break;
             case "detach":

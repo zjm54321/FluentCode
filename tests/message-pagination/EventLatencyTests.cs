@@ -32,11 +32,16 @@ internal static partial class Program
             switch (request.RequestUri!.AbsolutePath)
             {
                 case "/api/session/ses_test": States++; return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(State) });
-                case "/api/session/ses_test/message": Messages++; return ReadMessages();
+                case "/api/session/ses_other": States++; return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(State.Replace("ses_test", "ses_other", StringComparison.Ordinal)) });
+                case "/api/session/ses_test/message":
+                case "/api/session/ses_other/message": Messages++; return ReadMessages();
                 case "/api/session/active": Active++; return ReadActive();
                 case "/api/session/ses_test/permission":
                 case "/api/session/ses_test/form":
-                case "/api/session/ses_test/inbox": return Task.FromResult(Json(new { data = Array.Empty<object>() }));
+                case "/api/session/ses_test/inbox":
+                case "/api/session/ses_other/permission":
+                case "/api/session/ses_other/form":
+                case "/api/session/ses_other/inbox": return Task.FromResult(Json(new { data = Array.Empty<object>() }));
                 default: throw new InvalidOperationException("Unexpected latency fixture route: " + request.RequestUri.AbsolutePath);
             }
         }
@@ -265,7 +270,7 @@ internal static partial class Program
         return Task.CompletedTask;
     }
 
-    private static Task HealthyStreamSkipsPolling()
+    private static async Task HealthyStreamSkipsPolling()
     {
         var backend = new LatencyBackend(); using var client = backend.Client();
         var page = new OpenCodePage(); page.TestActivate(Session, client);
@@ -291,17 +296,23 @@ internal static partial class Program
         var replacement = page.TestBeginEvents();
         page.TestDisconnected(stream);
         page.TestReady(stream, reconnect: true);
-        Check(!replacement.Ready.Task.IsCompleted, "old connection callbacks cannot mark replacement session ready");
+        Check(!replacement.Ready.Task.IsCompleted, "old connection callbacks cannot mark a replacement stream ready");
         page.TestPoll();
-        Check(backend.Messages == messages + 3 && backend.Active == active + 3, "replacement session polls while awaiting its own handshake");
+        Check(backend.Messages == messages + 3 && backend.Active == active + 3, "polling resumes while the replacement stream awaits its handshake");
         page.TestReady(replacement);
         messages = backend.Messages; active = backend.Active;
         page.TestDisconnected(stream);
         page.TestPoll();
         Check(backend.Messages == messages && backend.Active == active, "stale disconnect cannot re-enable polling for healthy replacement");
+        var healthy = page.TestCaptureCoverage();
+        await page.TestSwitchOnlyAsync("ses_other", "/synthetic");
+        Check(healthy is not null && ReferenceEquals(healthy, page.TestCaptureCoverage()) && !replacement.Owner.IsCancellationRequested,
+            "a selected-session switch resets projection without replacing healthy source coverage");
+        messages = backend.Messages; active = backend.Active;
+        page.TestPoll();
+        Check(backend.Messages == messages && backend.Active == active, "a session switch does not re-enable fallback polling");
         page.TestUnload();
         page.TestPoll();
         Check(backend.Messages == messages && backend.Active == active, "inactive page tick keeps original no-fetch guard");
-        return Task.CompletedTask;
     }
 }

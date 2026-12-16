@@ -53,8 +53,9 @@ internal static class OpenCodeCuaNativeProtocol
         if (command.Parameters.TryGetProperty("useSystemInput", out var flag)
             && flag.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
             throw new OpenCodeCuaRefusal("useSystemInput 必须为布尔值。");
-        if (!allowSystemInput && (flag.ValueKind == JsonValueKind.True || command.Method is "activate" or "typeText" or "paste" or "scroll"))
-            throw new OpenCodeCuaRefusal("本机未启用 CUA 前景系统键鼠输入；请改用后台 UI Automation。");
+        if (!allowSystemInput && (flag.ValueKind == JsonValueKind.True || command.Method is
+            "activate" or "show" or "launchApp" or "pressKey" or "sendKeyEvent" or "typeText" or "paste" or "scroll"))
+            throw new OpenCodeCuaRefusal("设置中的「允许前景系统键鼠输入」已关闭，不能执行可能激活窗口或抢占焦点的操作；请改用后台 UI Automation。");
     }
 
     internal static JsonObject NativeParameters(OpenCodeCuaCommand command)

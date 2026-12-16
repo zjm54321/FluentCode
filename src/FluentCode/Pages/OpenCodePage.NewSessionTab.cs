@@ -93,6 +93,7 @@ public sealed partial class OpenCodePage
         }
 
         InvalidateViewAcknowledgement();
+        _reconnectActiveTabSessionId = null;
         _homeActive = false;
         _newSessionTab = blank!.Item;
         _activeBlankSlotId = blank.Id;

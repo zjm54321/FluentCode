@@ -10,7 +10,7 @@ namespace FluentCode.Services.OpenCode;
 /// <summary>A best-effort, bounded runtime record. Only fixed labels and numeric metadata reach disk.</summary>
 internal sealed class OpenCodeRuntimeLog
 {
-    internal enum Source { App, Ui, Http, Sse, Reconcile, Bridge, SleepGuard }
+    internal enum Source { App, Ui, Http, Sse, Reconcile, Bridge, SleepGuard, Browser, Cua }
     internal enum Event
     {
         Diagnostic, HandledException, Status, Timeout, TransportFailed, InvalidResponse, Disconnected, RefreshFailed, HelloFailed,
@@ -20,6 +20,9 @@ internal sealed class OpenCodeRuntimeLog
 
     internal const int MaxBytes = 256 * 1024;
     internal static OpenCodeRuntimeLog Shared { get; } = new();
+
+    internal static void Peer(Source source, string reason, int? status = null)
+        => Shared.Write(source, Event.Diagnostic, diagnostic: reason, status: status);
 
     private readonly object _sync = new();
     private readonly Queue<string> _pending = new();
@@ -91,7 +94,11 @@ internal sealed class OpenCodeRuntimeLog
             or "opencode-session-view-unconfirmed" or "opencode-shutdown-failed" or "opencode-ssh-connect-failed"
             or "opencode-ssh-old-credential-cleanup-failed" or "taskbar-initialize" or "taskbar-observation-updated"
             or "taskbar-session-observed" or "taskbar-shutdown" or "taskbar-task-acknowledged" or "taskbar-task-updated"
-            or "tray-callback-failed" or "tray-unavailable" or "window-close-dispatch-unavailable" => code!,
+            or "tray-callback-failed" or "tray-unavailable" or "window-close-dispatch-unavailable"
+            or "attaching" or "attached" or "sse-down" or "heartbeat-failed" or "http-503" or "http-5xx"
+            or "unavailable" or "replaced" or "server-detached" or "tab-closed" or "source-closed" or "unsupported"
+            or "attach-failed" or "connection-lost" or "protocol-failed" or "command-failed"
+            or "disabled" or "tab-or-policy-changed" or "emergency-stop" or "local-grant-revoked" => code!,
         _ => "redacted-diagnostic",
     };
 

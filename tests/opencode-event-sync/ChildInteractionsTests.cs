@@ -34,11 +34,33 @@ internal static class ChildPermissionTests
         => Elements(page.CurrentPermission!.Presenter).OfType<Button>().Single(b => b.AutomationId == prefix + page.CurrentPermission.Id);
     private static async Task Main()
     {
+        await GlobalSseSurvivesSessionSwitch();
         await LivePermissionAndReply();
         await ExistingReconnectAndNavigation();
         await WorkflowImeBusyAndStaleRead();
         await ChildRejectUnknownRecovery();
         Console.WriteLine($"PASS child permissions: {_checks} assertions; production page routing/card/overlay/gate/client, fake HTTP and inert native controls only.");
+    }
+
+    private static async Task GlobalSseSurvivesSessionSwitch()
+    {
+        using var fixture = new Fixture();
+        await fixture.Page.Select("ses_root");
+        var owner = fixture.Page.EventOwner;
+        fixture.Page.Connected(reconnect: false);
+        var ready = fixture.Page.EventReadiness;
+        fixture.Page.BeginWorkflow();
+        fixture.Page.Receive(Event("rpc.experimental.browser.control", new { }));
+        fixture.Page.Receive(Event("rpc.opencode.qol.cua.control", new { }));
+        Check(fixture.Page.BrowserControls == 1 && fixture.Page.CuaControls == 1,
+            "browser and CUA controls bypass an active transcript workflow");
+        fixture.Page.EndWorkflow();
+        await fixture.Page.Select("ses_child");
+        Check(owner is { IsCancellationRequested: false } && ReferenceEquals(owner, fixture.Page.EventOwner)
+            && ReferenceEquals(ready, fixture.Page.EventReadiness) && ready?.IsCompletedSuccessfully == true,
+            "switching session preserves the global SSE owner and negotiated readiness");
+        Check(fixture.Page.BrowserStarts == 1 && fixture.Page.CuaStarts == 1,
+            "the peer feeds were started once and not reset by the session switch");
     }
 
     private static async Task LivePermissionAndReply()

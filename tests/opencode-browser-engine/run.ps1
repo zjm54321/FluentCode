@@ -14,6 +14,13 @@ $sources+="$repo/src/FluentCode/Pages/OpenCodePage.BrowserPeer.cs"
 $sources+="$repo/src/FluentCode/Pages/OpenCodePage.BrowserChildren.cs"
 $sources+="$PSScriptRoot/ChildPeerHost.cs"
 $sources+="$PSScriptRoot/ChildPeerTests.cs"
+$sources+="$repo/src/FluentCode/Services/OpenCode/OpenCodeRuntimeLog.cs"
+$sources+="$repo/src/FluentCode/Services/OpenCode/OpenCodeBrowserTransportErrors.cs"
+$transport=[IO.File]::ReadAllText("$repo/src/FluentCode/Services/OpenCode/OpenCodeClient.Browser.cs")
+$rpcException=Join-Path $EvidenceRoot 'BrowserRpcException.cs'
+"namespace FluentCode.Services.OpenCode;`n" + $transport.Substring($transport.IndexOf('public sealed class OpenCodeBrowserRpcException')) |
+    Set-Content -Encoding UTF8 $rpcException
+$sources+=$rpcException
 $sources+="$repo/src/FluentCode/Pages/OpenCode/OpenCodeBrowserOverlayLayout.cs"
 $sources+="$repo/src/FluentCode/Pages/OpenCode/OpenCodeBrowserSelectionScript.cs"
 $sources+="$repo/src/FluentCode/Pages/OpenCode/OpenCodeBrowserSelectionViewport.cs"

@@ -76,4 +76,6 @@ public sealed class OpenCodeBrowserRpcException(int statusCode, string? code, st
     public string? Code { get; } = code;
     public bool IsUnsupported => StatusCode == 404 || Code == "rpc.method_not_found";
     public bool IsUnavailable => Code is "unavailable" or "rpc.unavailable";
+    public bool IsTransient => StatusCode is >= 500 and <= 599 && !IsUnsupported
+        && Code is not ("rpc.invalid_input" or "rpc.invalid_output");
 }

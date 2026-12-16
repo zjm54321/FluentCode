@@ -33,6 +33,7 @@ public partial class App
     private OpenCodePageSource? _openCodePageSource;
     private long _openCodeSourceRevision;
     private string? _openCodeEndpointIdentity;
+    private Guid _openCodeDraftScope;
     private string? _trackedEndpointIdentity;
     private readonly HashSet<string> _trackedOpenCodeSessions = new(StringComparer.Ordinal);
     private readonly Queue<AppIntegrationDiagnostic> _integrationDiagnostics = new();
@@ -116,7 +117,9 @@ public partial class App
                 relevant = relevant with { BaseUrl = OpenCodeClient.NormalizeBaseUri(relevant.BaseUrl).AbsoluteUri };
         }
         catch (Exception ex) { RecordDiagnostic("opencode-configuration-invalid", error: ex); }
-        if (recoveredOptions is null && recoveredSsh is null && _configurationRequested && Equals(relevant, _requestedOpenCodeConfiguration)) return;
+        var recovering = recoveredOptions is not null || recoveredSsh is not null;
+        var sameConfiguration = _configurationRequested && Equals(relevant, _requestedOpenCodeConfiguration);
+        if (!recovering && sameConfiguration) return;
         StopWslRecovery();
         StopSshRecovery();
         _configurationRequested = true;
@@ -124,9 +127,13 @@ public partial class App
         ResetOpenCodeObservations();
         // Fence native/redirected activation synchronously, even while an older configuration holds the semaphore.
         int generation;
+        Guid draftScope;
         lock (_integrationSync)
         {
             generation = Interlocked.Increment(ref _configurationGeneration);
+            if (!recovering || !sameConfiguration || _openCodeDraftScope == Guid.Empty)
+                _openCodeDraftScope = Guid.NewGuid();
+            draftScope = _openCodeDraftScope;
             _openCodePageSource?.Revoke();
             _openCodePageSource = null;
             StopOpenCodeMonitorsLocked();
@@ -138,11 +145,11 @@ public partial class App
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_appLifetime.Token);
         var previous = Interlocked.Exchange(ref _configurationCancellation, cancellation);
         try { previous?.Cancel(); } catch (ObjectDisposedException) { /* Previous configuration already drained. */ }
-        _ = ConfigureOpenCodeAsync(settings, generation, cancellation, recoveredOptions, recoveredSsh);
+        _ = ConfigureOpenCodeAsync(settings, generation, cancellation, draftScope, recoveredOptions, recoveredSsh);
     }
 
     private async Task ConfigureOpenCodeAsync(AppSettings? settings, int generation, CancellationTokenSource cancellation,
-        OpenCodeClientOptions? recoveredOptions = null, SshOpenCodeConnection? recoveredSsh = null)
+        Guid draftScope, OpenCodeClientOptions? recoveredOptions = null, SshOpenCodeConnection? recoveredSsh = null)
     {
         bool held = false;
         SshOpenCodeConnection? stagedSsh = recoveredSsh;
@@ -219,7 +226,7 @@ public partial class App
                 _openCodeMonitor = monitor;
                 _openCodeEndpointIdentity = endpoint;
                 _openCodePageSource = new OpenCodePageSource(endpoint, checked(++_openCodeSourceRevision),
-                    () => new OpenCodeClient(clientOptions)); // Same immutable options; no second secret read.
+                    () => new OpenCodeClient(clientOptions), draftScope); // Same immutable options; no second secret read.
                 if (_trackedEndpointIdentity != endpoint) _trackedOpenCodeSessions.Clear();
                 _trackedEndpointIdentity = endpoint;
                 foreach (string session in _trackedOpenCodeSessions) monitor.TrackSession(session);

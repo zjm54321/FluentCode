@@ -599,6 +599,8 @@ public sealed partial class OpenCodeClient : IDisposable
                     error: (int)response.StatusCode >= 500, status: (int)response.StatusCode, endpoint: GetEndpointTemplate(relativePath));
             if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
                 ReportConnectionFailure(unreachable: false);
+            else if (response.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable && !cancellationToken.IsCancellationRequested)
+                ReportConnectionFailure(unreachable: true);
             return response;
         }
         catch (HttpRequestException error)
@@ -666,7 +668,10 @@ public sealed partial class OpenCodeClient : IDisposable
         catch (OperationCanceledException)
         {
             if (timeoutCts.IsCancellationRequested)
+            {
                 OpenCodeRuntimeLog.Shared.Write(OpenCodeRuntimeLog.Source.Http, OpenCodeRuntimeLog.Event.Timeout);
+                ReportConnectionFailure(unreachable: true);
+            }
             throw new OpenCodeTimeoutException($"OpenCode 请求超时（{label}）。");
         }
         catch (JsonException)

@@ -138,16 +138,23 @@ public sealed partial class OpenCodePage : FrameworkElement
     internal void FocusPermission(string id) => _interactionsView.TryFocusCard(false, id);
     internal void Revoke() { _source!.Revoke(); StopEventSync(); }
     internal void DisposeFixture() { StopEventSync(); _pageCts?.Cancel(); _sessionCts?.Cancel(); _client?.Dispose(); }
-    private void StartEventSync() { _eventCts?.Cancel(); _eventCts = new(); _eventReady = new(TaskCreationOptions.RunContinuationsAsynchronously); }
+    internal CancellationTokenSource? EventOwner => _eventCts;
+    internal Task? EventReadiness => _eventReady?.Task;
+    internal int BrowserStarts, CuaStarts, BrowserControls, CuaControls;
+    private Task RunEventSyncAsync(OpenCodeClient client, OpenCodePageSource source, CancellationTokenSource owner)
+        => Task.CompletedTask; // Inject events via Receive/Connected; only subscription lifetime is under test here.
+    private void TryResumeSessionTab() { }
+    private void OnBrowserEventSyncStarting() => BrowserStarts++;
+    private void OnComputerUseEventStarting() => CuaStarts++;
     private void ResetRuntimeFeedback() { }
     private void RefreshCurrentRetry() { }
     private void RetainHistoryChildEvidence(string sessionId, IReadOnlyList<OpenCodeMessage> messages) { } // Real history/child projection is linked by message-pagination, not this permission UI fixture.
     private void OnBrowserEventSyncStopped() { }
     private void OnBrowserEventStreamHealthChanged(bool connected) { }
-    private void OnBrowserControlEvent(OpenCodeEvent item) { }
+    private void OnBrowserControlEvent(OpenCodeEvent item) => BrowserControls++;
     private void OnComputerUseEventStopped() { }
     private void OnComputerUseEventHealth(bool connected) { }
-    private void OnComputerUseControl(OpenCodeEvent item) { }
+    private void OnComputerUseControl(OpenCodeEvent item) => CuaControls++;
     private void OnAgentTreeReset() { }
     private void OnAgentTreeEvent(OpenCodeEvent item) { }
     private void OnAgentTreeConnected() { }

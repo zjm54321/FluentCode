@@ -15,6 +15,19 @@ internal static class ChildPeerTests
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var ct = timeout.Token;
+        var retryFeed = new OpenCodeBrowserEventFeed();
+        retryFeed.SetConnected(true);
+        var retryClient = new OpenCodeClient(retryFeed);
+        retryClient.AttachFailures.Enqueue(503);
+        retryClient.AttachFailures.Enqueue(502);
+        await using (var retryPeer = new OpenCodeBrowserPeer(retryClient, "/retry", retryFeed, new Backend("retry"),
+            backoff: _ => TimeSpan.FromMilliseconds(10)))
+        {
+            retryPeer.Start();
+            await Until(() => retryPeer.Availability == OpenCodeBrowserAvailability.Available, ct);
+            check(retryClient.AttachCounts["retry"] == 3 && retryFeed.IsConnected && retryPeer.LastError is null,
+                "production browser peer retries HTTP 503 and 502 while SSE stays connected");
+        }
         var feed = new OpenCodeBrowserEventFeed(); feed.SetConnected(true);
         var client = new OpenCodeClient(feed);
         var backends = new Dictionary<string, Backend>();

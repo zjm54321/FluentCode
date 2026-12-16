@@ -145,7 +145,7 @@ public sealed class OpenCodeBrowserPeer : IAsyncDisposable
                     case "health":
                         if (signal.Value == "disconnected")
                         {
-                            EndAttempt();
+                            EndAttempt("sse-down");
                             if (!_paused) SetAvailability(OpenCodeBrowserAvailability.Reconnecting);
                         }
                         else if (!_paused && _attempt is null)
@@ -155,7 +155,7 @@ public sealed class OpenCodeBrowserPeer : IAsyncDisposable
                         }
                         break;
                     case "reclaim":
-                        EndAttempt();
+                        EndAttempt("replaced");
                         _paused = false;
                         _retry = 0;
                         if (_feed.IsConnected) BeginAttempt();
@@ -165,7 +165,7 @@ public sealed class OpenCodeBrowserPeer : IAsyncDisposable
                         if (!_paused && _feed.IsConnected && _attempt is null) BeginAttempt();
                         break;
                     case "ended":
-                        EndAttempt();
+                        EndAttempt(signal.Value == "replaced" ? "replaced" : FailureReason(signal.Error));
                         if (signal.Value == "replaced")
                         {
                             _paused = true;
@@ -174,7 +174,7 @@ public sealed class OpenCodeBrowserPeer : IAsyncDisposable
                         else HandleFailure(signal.Error);
                         break;
                     case "fault":
-                        EndAttempt();
+                        EndAttempt(FailureReason(signal.Error));
                         HandleFailure(signal.Error);
                         break;
                     case "state":
@@ -187,13 +187,14 @@ public sealed class OpenCodeBrowserPeer : IAsyncDisposable
             }
         }
         catch (OperationCanceledException) when (_stop.IsCancellationRequested) { }
-        finally { EndAttempt(); SetAvailability(OpenCodeBrowserAvailability.Detached); }
+        finally { EndAttempt("tab-closed"); SetAvailability(OpenCodeBrowserAvailability.Detached); }
     }
 
     private void BeginAttempt()
     {
         var owner = new Attempt(Guid.NewGuid().ToString("N"), _stop.Token);
         _attempt = owner;
+        OpenCodeRuntimeLog.Peer(OpenCodeRuntimeLog.Source.Browser, "attaching");
         SetAvailability(!_attempted ? OpenCodeBrowserAvailability.Attaching : OpenCodeBrowserAvailability.Reconnecting);
         _attempted = true;
         owner.Workers.Add(HoldAttachmentAsync(owner, owner.Stop.Token));
@@ -221,12 +222,13 @@ public sealed class OpenCodeBrowserPeer : IAsyncDisposable
             if (owner.Attached) return;
             if (!item.Data.TryGetProperty("version", out var version) || !version.TryGetInt32(out var protocol) || protocol != 4)
             {
-                EndAttempt();
+                EndAttempt("unsupported");
                 _paused = true;
                 SetAvailability(OpenCodeBrowserAvailability.Unsupported);
                 return;
             }
             owner.Attached = true;
+            OpenCodeRuntimeLog.Peer(OpenCodeRuntimeLog.Source.Browser, "attached");
             Volatile.Write(ref _attachment, new OpenCodeBrowserAttachmentLease(SessionId, owner.ConnectionId,
                 new AttachmentRpc(_client, _directory, SessionId, owner.ConnectionId, owner.Stop.Token), owner.Stop.Token));
             AttachmentChanged?.Invoke(this, EventArgs.Empty);
@@ -331,7 +333,7 @@ public sealed class OpenCodeBrowserPeer : IAsyncDisposable
         { _paused = true; SetAvailability(OpenCodeBrowserAvailability.Unsupported); return; }
         // Transport/unavailable may recover. Other errors remain visible and require explicit retry.
         _paused = error is not null && error is not (OpenCodeTransportException or OpenCodeTimeoutException
-            or OpenCodeBrowserRpcException { IsUnavailable: true });
+            or OpenCodeBrowserRpcException { IsUnavailable: true } or OpenCodeBrowserRpcException { IsTransient: true });
         SetAvailability(OpenCodeBrowserAvailability.Reconnecting);
         if (!_paused) _ = RetryAsync(_backoff(_retry++));
     }
@@ -342,11 +344,22 @@ public sealed class OpenCodeBrowserPeer : IAsyncDisposable
         catch (OperationCanceledException) when (_stop.IsCancellationRequested) { }
     }
 
-    private void EndAttempt()
+    private static string FailureReason(Exception? error) => error switch
+    {
+        OpenCodeBrowserRpcException { IsUnsupported: true } => "unsupported",
+        OpenCodeBrowserRpcException { StatusCode: 503 } => "http-503",
+        OpenCodeBrowserRpcException { IsUnavailable: true } => "unavailable",
+        OpenCodeBrowserRpcException { IsTransient: true } => "http-5xx",
+        null or OpenCodeTransportException or OpenCodeTimeoutException => "connection-lost",
+        _ => "protocol-failed",
+    };
+
+    private void EndAttempt(string reason)
     {
         var owner = _attempt;
         _attempt = null;
         if (owner is null) return;
+        OpenCodeRuntimeLog.Peer(OpenCodeRuntimeLog.Source.Browser, reason);
         var requests = new List<CancellationTokenSource>(owner.Requests.Values);
         owner.Dispose();
         // Invalidate in-flight sockets before any observer sees detach or a replacement attachment.

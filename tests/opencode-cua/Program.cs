@@ -26,6 +26,7 @@ internal static class Program
         await StagingAsync(args[1]);
         await ConsentAsync(args[1]);
         await PeersAsync(args[1]);
+        await TransientPeerAsync(args[1]);
         SourceGuards(args[0]);
         Console.WriteLine($"PASS opencode-cua: {_assertions} assertions; no desktop input, no external server, no second SSE.");
     }
@@ -94,6 +95,15 @@ internal static class Program
             Check(request.Auth == "Bearer test-cua-token", "existing authenticated transport");
         }
         Check(handler.UnexpectedEventConnections == 0, "no extra SSE connection");
+        handler.LegacyAttach = true;
+        await rpc.AttachAsync("ses_wire", default, "same-client", attached.Binding.ConnectionId);
+        var fallback = handler.Requests.ToArray()[6..];
+        Check(fallback.Length == 2
+            && fallback[0].Input.GetProperty("clientInstanceID").GetString() == "same-client"
+            && fallback[0].Input.GetProperty("replaceConnectionID").GetString() == attached.Binding.ConnectionId,
+            "v1 reconnect sends both optional fields and retries exactly once on legacy invalid_input");
+        Check(OpenCodeCuaJson.HasFields(fallback[1].Input, "protocolVersion", "sessionID", "directory", "clientName"),
+            "legacy retry omits both optional fields");
     }
 
     private static void EventFeed()
@@ -152,9 +162,13 @@ internal static class Program
         await RefusesAsync(async () => await new OpenCodeCuaNativeProtocol.FrameReader(new MemoryStream([0x7b, 0x22, 0xff, 0x22, 0x3a, 0x30, 0x7d, 0x0a])).ReadAsync(100, default), "strict malformed UTF-8");
         await RefusesAsync(async () => await new OpenCodeCuaNativeProtocol.FrameReader(new MemoryStream(Encoding.UTF8.GetBytes("{\"long\":1}\n"))).ReadAsync(8, default), "bounded frame admission");
 
-        foreach (var method in new[] { "activate", "typeText", "paste", "scroll" })
-            Refuses(() => OpenCodeCuaNativeProtocol.CheckPolicy(Command(method, new { appHandle = "app" }), false), "local system-only denial " + method);
-        foreach (var method in new[] { "mouseMove", "toggleMouse", "click", "pressKey", "sendKeyEvent", "drag" })
+        foreach (var method in new[] { "activate", "show", "launchApp", "pressKey", "sendKeyEvent", "typeText", "paste", "scroll" })
+        {
+            Refuses(() => OpenCodeCuaNativeProtocol.CheckPolicy(Command(method, new { useSystemInput = false }), false), "local system-only denial " + method);
+            OpenCodeCuaNativeProtocol.CheckPolicy(Command(method, new { useSystemInput = false }), true);
+            Check(true, "explicit system setting allows " + method);
+        }
+        foreach (var method in new[] { "mouseMove", "toggleMouse", "click", "drag" })
         {
             Refuses(() => OpenCodeCuaNativeProtocol.CheckPolicy(Command(method, new { useSystemInput = true }), false), "local system flag denial " + method);
             OpenCodeCuaNativeProtocol.CheckPolicy(Command(method, new { useSystemInput = false }), false);
@@ -402,6 +416,11 @@ internal static class Program
         feed.SetConnected(false);
         feed.SetConnected(true);
         await WaitAsync(() => handler.Attaches["ses_root"] == 2);
+        var attachInputs = handler.Requests.Where(request => request.Uri.Segments[^1] == "attach").Select(request => request.Input).ToArray();
+        var clientId = attachInputs[0].GetProperty("clientInstanceID").GetString();
+        Check(clientId is { Length: > 0 and <= 128 } && attachInputs[1].GetProperty("clientInstanceID").GetString() == clientId
+            && attachInputs[1].GetProperty("replaceConnectionID").GetString() == binding.ConnectionId,
+            "peer keeps its instance ID and names the prior server connection across SSE epochs");
         var fresh = handler.Submit("ses_root", "getApp", new { selector = "selector" });
         await WaitAsync(() => handler.Responses.ContainsKey(fresh));
         Check(consentCalls == 2, "SSE reconnect clears session consent");
@@ -446,6 +465,31 @@ internal static class Program
         await WaitAsync(() => oldHandler.Attaches["ses_old"] == 2);
         Check(oldHandler.Attaches["ses_old"] == 2, "older server retries on SSE reconnect only");
         await old.DisposeAsync();
+    }
+
+    private static async Task TransientPeerAsync(string output)
+    {
+        var feed = new OpenCodeCuaEventFeed();
+        feed.SetConnected(true);
+        var generation = feed.Generation;
+        var handler = new CuaHandler(feed);
+        handler.AttachFailures.Enqueue(System.Net.HttpStatusCode.ServiceUnavailable);
+        handler.HeartbeatFailures.Enqueue(System.Net.HttpStatusCode.ServiceUnavailable);
+        using var http = new HttpClient(handler);
+        using var client = Client(http);
+        await using var manager = new OpenCodeCuaPeerManager(client, feed, new(Path.Combine(output, "transient")), null,
+            _ => throw new InvalidOperationException("a peer heartbeat must never launch native input"), default);
+        manager.SyncTabs([new("ses_retry", "/retry", null)], true, false);
+        await WaitAsync(() => handler.Bindings.ContainsKey("ses_retry"));
+        var binding = handler.Bindings["ses_retry"];
+        Check(handler.Attaches["ses_retry"] == 2 && feed.Generation == generation, "attach HTTP 503 retries under the same healthy SSE epoch");
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        while (handler.Heartbeats.IsEmpty) await Task.Delay(10, deadline.Token);
+        Check(handler.Heartbeats.TryPeek(out var renewed) && renewed == binding
+            && handler.Requests.Count(request => request.Uri.Segments[^1] == "heartbeat") == 2,
+            "single heartbeat 503 is retried before lease expiry on the existing connection");
+        Check(handler.Attaches["ses_retry"] == 2 && !handler.Requests.Any(request => request.Uri.Segments[^1] == "detach"),
+            "transient heartbeat did not tear down or reattach");
     }
 
     private static void SourceGuards(string repo)

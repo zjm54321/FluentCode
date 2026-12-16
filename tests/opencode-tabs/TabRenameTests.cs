@@ -86,6 +86,7 @@ internal static class TabRenameTests
 
     private static async Task Main()
     {
+        ReconnectSelection();
         await MenusAndKeyboard();
         await AcceptedPublication();
         await OwnershipFences();
@@ -94,6 +95,27 @@ internal static class TabRenameTests
         await ArchiveMenusAndActions();
         Check(NativeUiAirspace.Active == 0, "all dialog airspace scopes released");
         Console.WriteLine($"PASS tab rename: {_checks} assertions; production page flow/menu/F2/header, coordinator/gate/client; inert WinUI/catalog, fake HTTP only.");
+    }
+    private static void ReconnectSelection()
+    {
+        using var f = new Fixture();
+        f.Page.AddTab("ses_a", active: true);
+        f.Page.AddTab("ses_b");
+        var a = f.Page.Item("ses_a");
+        var b = f.Page.Item("ses_b");
+        f.Page.RememberAndClearTranscript();
+        f.Page.RestoreCatalog("ses_a");
+        Check(f.Page.ReconnectReloads == 1 && ReferenceEquals(f.Page.SelectedItem, a),
+            "reconnection automatically reloads the remembered tab when the user has not moved");
+        f.Page.RememberAndClearTranscript();
+        f.Page.ClickUnavailable("ses_b");
+        Check(ReferenceEquals(f.Page.SelectedItem, b) && !f.Page.IsHome && f.Page.HasTab("ses_a"),
+            "unavailable session click retains the native tab and does not return Home");
+        f.Page.RestoreCatalog("ses_a");
+        Check(f.Page.ReconnectReloads == 1, "an older tab refresh cannot override a newer manual selection");
+        f.Page.RestoreCatalog("ses_b");
+        Check(f.Page.ReconnectReloads == 2 && f.Page.Selected == "ses_b" && ReferenceEquals(f.Page.SelectedItem, b)
+            && ReferenceEquals(f.Page.Item("ses_a"), a), "catalog recovery reloads the selected tab, preserving both native actors");
     }
     private static async Task MenusAndKeyboard()
     {

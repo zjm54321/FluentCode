@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.Http;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
@@ -419,6 +420,29 @@ internal static class Program
             try { await client.GetLocationAsync(null, default); } catch (OpenCodeException) { }
             Check(notices == 1, "WK1 actual HTTP failure emits one recovery notification and is not retried");
         }
+        var failures = new List<bool>();
+        using var unavailable = new HttpClient(new RecoveryHttp((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable))));
+        using var unavailableClient = new OpenCodeClient(unavailable, new() {
+            BaseUrl = "http://offline.invalid", ConnectionFailure = failures.Add }, true);
+        await Throws<OpenCodeApiException>(() => unavailableClient.GetLocationAsync(null, default), "HTTP 503 remains the original REST failure");
+        Check(failures.SequenceEqual(new[] { true }), "HTTP 503 signals unreachable exactly once");
+
+        failures.Clear();
+        using var stalled = new HttpClient(new RecoveryHttp(async (_, ct) =>
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            throw new InvalidOperationException("test transport must be cancelled");
+        }));
+        using var stalledClient = new OpenCodeClient(stalled, new() {
+            BaseUrl = "http://offline.invalid", Timeout = TimeSpan.FromMilliseconds(50), ConnectionFailure = failures.Add }, true);
+        await Throws<OpenCodeTimeoutException>(() => stalledClient.GetLocationAsync(null, default), "genuine client deadline remains a timeout");
+        Check(failures.SequenceEqual(new[] { true }), "client request timeout signals unreachable exactly once");
+        failures.Clear();
+        using var callerCancelled = new CancellationTokenSource();
+        callerCancelled.Cancel();
+        await Throws<OperationCanceledException>(() => stalledClient.GetLocationAsync(null, callerCancelled.Token), "caller cancellation remains cancellation");
+        Check(failures.Count == 0, "caller cancellation never requests recovery");
         Console.WriteLine("PASS WK1 recovery: stopped WSL/service, running service/auth refresh, Remote unchanged, single-flight, retry cap/backoff, fresh source/refetch, real transport notification; all CLI/HTTP injected.");
     }
 

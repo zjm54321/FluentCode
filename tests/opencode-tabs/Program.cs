@@ -641,8 +641,16 @@ internal static class Program
         var contextMenu = Read("Pages/OpenCode/OpenCodeContextMenu.cs");
         Check(contextMenu.Contains("flyout.Opening += (_, _) => flyout.Content = Build(flyout, build(flyout)", StringComparison.Ordinal),
             "page.tab-rename-availability-rebuilt-at-each-real-menu-opening");
-        Check(tabs.Contains("var lookup = await LookupTabSessionAsync(sessionId);", StringComparison.Ordinal)
+        Check(tabs.Contains("lookup = await LookupTabSessionAsync(sessionId);", StringComparison.Ordinal)
             && !tabs.Contains("该会话不在当前已加载的会话列表中", StringComparison.Ordinal), "page.unlisted-session-is-asked-by-id-not-refused");
+        var page = Read("Pages/OpenCodePage.xaml.cs");
+        Check(page.Contains("InvalidateForSourceChange(retireDraftSource: false);", StringComparison.Ordinal)
+            && page.Contains("RememberSessionTabForReconnect();", StringComparison.Ordinal)
+            && page.Contains("if (homeReadAccepted) TryResumeSessionTab();", StringComparison.Ordinal),
+            "page.source-gap-keeps-open-actors-and-accepted-catalog-resumes-pending-tab");
+        Check(page.Contains("_lastBoundSourceIdentity != source.Identity || !source.SharesDraftScope(_draftEpochSource)", StringComparison.Ordinal)
+            && page.Contains("InvalidateDraftSourceEpoch();", StringComparison.Ordinal),
+            "page.different-account-retires-drafts-even-on-identical-endpoint");
         Check(Read("Pages/OpenCodePage.xaml.cs").Contains("CancelSavedTabSelection(); // A notification's session outranks the saved selection.", StringComparison.Ordinal),
             "page.notification-cancels-saved-selection");
         Check(Read("App.Notifications.cs").Contains("_tabsSaved = window.SaveOpenCodeTabsAsync(final: true);", StringComparison.Ordinal)

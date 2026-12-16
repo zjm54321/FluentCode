@@ -28,10 +28,6 @@ public sealed partial class OpenCodePage
         internal string? Identity { get; set; }
         /// <summary>Last title shown; outlives the title cache, so a tab keeps its name while the connection is away.</summary>
         internal string? LastTitle { get; set; }
-        /// <summary>The tab has been the active one in this run (it may own a draft).</summary>
-        internal bool Activated { get; set; }
-        /// <summary>Created from the saved list after a restart.</summary>
-        internal bool Restored { get; set; }
         /// <summary>Restored and not yet confirmed by the server.</summary>
         internal bool TrackWhenConfirmed { get; set; }
         internal bool IsArchived { get; set; }
@@ -226,6 +222,9 @@ public sealed partial class OpenCodePage
     {
         if (_draftRecoveryPending) return; // List rebuild/highlight cannot relabel a readonly recovery actor.
         if (_homeActive && !userInitiated) return; // Background list rebuild/highlight must not navigate away from Home.
+        if (_reconnectActiveTabSessionId is not null && MessageBar.Title == SessionReconnectTitle)
+            MessageBar.IsOpen = false;
+        _reconnectActiveTabSessionId = null;
         // Only an accepted create converts its originating blank. Opening an existing session
         // keeps every blank slot and its independent draft/configuration alive.
         if (!_sessionTabs.ContainsKey(sessionId))
@@ -247,7 +246,6 @@ public sealed partial class OpenCodePage
         _activeTabSessionId = sessionId;
         if (_sessionTabs.TryGetValue(sessionId, out var active))
         {
-            active.Activated = true;
             active.Identity ??= _source?.Identity;
         }
         SelectSessionTabSilently(sessionId);
@@ -422,6 +420,30 @@ public sealed partial class OpenCodePage
         ActivateSessionTab(sessionId);
     }
 
+    private string? _lastBoundSourceIdentity;
+    private string? _reconnectActiveTabSessionId;
+    private (SessionTabEntry Tab, int Generation)? _tabLookupInFlight;
+    private const string SessionReconnectTitle = "正在重新连接 OpenCode";
+
+    private void RememberSessionTabForReconnect()
+    {
+        _reconnectActiveTabSessionId = null;
+        if (_homeActive || _newSessionDraftActive) return;
+        if (SessionTabs.SelectedItem is TabViewItem { Tag: string selected }
+            && _sessionTabs.TryGetValue(selected, out var tab) && ReferenceEquals(tab.Item, SessionTabs.SelectedItem))
+            _reconnectActiveTabSessionId = selected;
+        else if (_settingsTab is not null && ReferenceEquals(SessionTabs.SelectedItem, _settingsTab))
+            _reconnectActiveTabSessionId = _activeTabSessionId;
+    }
+
+    private void TryResumeSessionTab()
+    {
+        if (!_pageActive || !_hostWindowVisible || !SourceReady || _draftRecoveryPending
+            || _reconnectActiveTabSessionId is not { } id || !_sessionTabs.TryGetValue(id, out var tab)
+            || !ReferenceEquals(tab.Item, SessionTabs.SelectedItem)) return;
+        ActivateSessionTab(id);
+    }
+
     private async void ActivateSessionTab(string sessionId)
     {
         if (_draftRecoveryPending) { RestoreDraftSlotTabSelection(); return; }
@@ -436,19 +458,49 @@ public sealed partial class OpenCodePage
             UpdateSessionTabsEmptyState();
             return;
         }
-        var listed = TryGetSessionInfo(sessionId, out _);
+        var listed = SourceReady && TryGetSessionInfo(sessionId, out _);
         if (!listed)
         {
+            if (!_sessionTabs.TryGetValue(sessionId, out var clicked)
+                || !ReferenceEquals(SessionTabs.SelectedItem, clicked.Item)) return;
+            var owner = (Tab: clicked, Generation: _sourceGeneration);
+            if (_tabLookupInFlight == owner) return;
+            _tabLookupInFlight = owner;
+            _reconnectActiveTabSessionId = sessionId;
             // The loaded list is only the most recent page. Ask for this session by id instead of refusing.
-            var lookup = await LookupTabSessionAsync(sessionId);
-            if (!_pageActive) return;
+            OpenCodeSavedSessionLookup lookup;
+            try { lookup = await LookupTabSessionAsync(sessionId); }
+            finally { if (_tabLookupInFlight == owner) _tabLookupInFlight = null; }
+            if (!_pageActive || owner.Generation != _sourceGeneration || _reconnectActiveTabSessionId != sessionId
+                || !_sessionTabs.TryGetValue(sessionId, out var current)
+                || !ReferenceEquals(clicked, current) || !ReferenceEquals(SessionTabs.SelectedItem, clicked.Item)) return;
+            listed = SourceReady && lookup == OpenCodeSavedSessionLookup.Found && TryGetSessionInfo(sessionId, out _);
+            if (!SourceReady || lookup == OpenCodeSavedSessionLookup.Unavailable || lookup == OpenCodeSavedSessionLookup.Found && !listed)
+            {
+                if (!TryPrepareDraftSlotNavigation() || !SuspendPreparedDraftSlot())
+                {
+                    _reconnectActiveTabSessionId = null;
+                    RestoreDraftSlotTabSelection();
+                    return;
+                }
+                // The selected tab stays selected, but never displays another tab's writable composer.
+                DeselectSessionForNewTab();
+                ExitNewSessionLayout();
+                _activeTabSessionId = sessionId;
+                BindComposer();
+                if (SourceReady) ShowMessage(InfoBarSeverity.Informational, SessionReconnectTitle,
+                    "已保留此标签。连接恢复后将自动重新加载。");
+                UpdateSessionTabsEmptyState();
+                return;
+            }
             var dropped = ApplyTabLookup(sessionId, lookup);
-            if (dropped) ShowMessage(InfoBarSeverity.Informational, "会话已不存在", "这个会话已在服务端删除，标签已关闭。");
-            // The user may have moved on while the answer was on its way; then their newer choice stands.
-            if (!_sessionTabs.TryGetValue(sessionId, out var clicked) || !ReferenceEquals(SessionTabs.SelectedItem, clicked.Item)) return;
-            listed = lookup == OpenCodeSavedSessionLookup.Found && TryGetSessionInfo(sessionId, out _);
-            if (!listed) ShowMessage(InfoBarSeverity.Informational, "暂时无法打开该会话",
-                "连接尚未就绪，或请求没有成功。连接恢复后再点一次这个标签。");
+            if (!listed)
+            {
+                _reconnectActiveTabSessionId = null;
+                ShowMessage(InfoBarSeverity.Informational, "会话已不存在",
+                    dropped ? "这个会话已在服务端删除，标签已关闭。" : "服务端找不到此会话。");
+                if (dropped) return;
+            }
         }
 
         if (listed)
@@ -562,6 +614,7 @@ public sealed partial class OpenCodePage
         entry.Status.Clear();
         if (isCurrent)
         {
+            if (_reconnectActiveTabSessionId == entry.SessionId) _reconnectActiveTabSessionId = null;
             RetireConversationSession(entry.SessionId);
             _tabRestore.Forget(entry.SessionId);
             _sessionTabs.Remove(entry.SessionId);

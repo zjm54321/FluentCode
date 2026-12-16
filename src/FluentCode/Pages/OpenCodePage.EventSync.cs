@@ -82,8 +82,8 @@ public sealed partial class OpenCodePage
 
     private void StartEventSync()
     {
+        if (_eventCts is { IsCancellationRequested: false }) return; // One stream per bound source, not per selected tab.
         if (_client is not { } client || _source is not { } source || _pageCts is null || !SourceReady) return;
-        _eventCts?.Cancel();
         while (_eventQueue.TryDequeue(out _)) { }
         _workflowEventQueue.Clear();
         var cts = CancellationTokenSource.CreateLinkedTokenSource(_pageCts.Token, source.RevocationToken);
@@ -100,6 +100,7 @@ public sealed partial class OpenCodePage
     {
         ResetChildInteractions();
         ResetRuntimeFeedback();
+        _workflowEventQueue.Clear(); // Only buffers owned by the old transcript are retired.
         _eventReducer = new(sessionId);
         StartEventSync();
     }
@@ -267,6 +268,11 @@ public sealed partial class OpenCodePage
                 OnComputerUseControl(item); // Independent of selected-message workflow buffering and reducers.
                 continue;
             }
+            if (item.Type == "rpc.experimental.browser.control")
+            {
+                OnBrowserControlEvent(item); // Peer controls must never enter a transcript workflow buffer.
+                continue;
+            }
             if (item.Type is "persistent-pty.added" or "persistent-pty.removed" or "persistent-pty.updated")
             {
                 OnPersistentPtyEvent(item); // Separate server-scoped inventory, including during message workflows.
@@ -280,7 +286,6 @@ public sealed partial class OpenCodePage
                 _workflowEventQueue.Enqueue(queued);
                 continue;
             }
-            OnBrowserControlEvent(item); // Before selected-session reducer filtering; includes background tabs.
             OnAgentTreeEvent(item);
             count++;
             if (item.ReceivedAt < first) first = item.ReceivedAt;

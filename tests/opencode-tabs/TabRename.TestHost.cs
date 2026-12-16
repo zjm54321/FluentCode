@@ -38,7 +38,7 @@ namespace Microsoft.UI.Xaml.Controls
     using Microsoft.UI.Xaml.Input;
     public enum ContentDialogButton { None, Primary }
     public enum ContentDialogResult { None, Primary }
-    public enum InfoBarSeverity { Success, Warning }
+    public enum InfoBarSeverity { Success, Warning, Informational }
     public class TextBlock : FrameworkElement { public string Text { get; set; } = ""; public TextWrapping TextWrapping; }
     public class TextBox : FrameworkElement
     {
@@ -273,8 +273,50 @@ namespace FluentCode.Pages
         private void CloseOtherSessionTabs(string id) { }
         private void LocateSessionInPane() => Switches++;
         private bool IsSessionReturnContextCurrent(ReturnContext context) => false;
-        private void DeselectSessionForNewTab() { Switches++; }
+        private void DeselectSessionForNewTab() { Switches++; _selectedSessionId = null; }
         private void BindComposer() { }
+        private readonly TabSelection SessionTabs = new();
+        private sealed class TabSelection { internal TabViewItem? SelectedItem; }
+        private readonly TabViewItem? _settingsTab = null;
+        private bool _hostWindowVisible => true;
+        private bool _sessionMissing => false;
+        private const string SessionReconnectTitle = "正在重新连接 OpenCode";
+        private bool _newSessionDraftActive => false;
+        private bool _draftRecoveryPending => false;
+        private sealed record TabMessageBinding(string? Directory);
+        private TabMessageBinding? _messageBinding => null;
+        private string? _reconnectActiveTabSessionId;
+        private (SessionTabEntry Tab, int Generation)? _tabLookupInFlight;
+        private bool IsSameMessageBinding(string id, string? directory) => false;
+        private void OnSessionContextSelected(string id) { }
+        private bool TryPrepareDraftSlotNavigation() => true;
+        private bool SuspendPreparedDraftSlot() => true;
+        private void UpdateSessionTabsEmptyState() { }
+        private void ExitNewSessionLayout() => _homeActive = false;
+        private void MirrorSessionSelection(string id, bool userInitiated)
+        { _activeTabSessionId = id; _reconnectActiveTabSessionId = null; }
+        private Task SwitchToSessionAsync(string id, Action? onBound = null)
+        { _selectedSessionId = id; ReconnectReloads++; onBound?.Invoke(); return Task.CompletedTask; }
+        private void SelectSessionTabSilently(string? id)
+            => SessionTabs.SelectedItem = id is not null ? _sessionTabs.GetValueOrDefault(id)?.Item : null;
+        private void RestoreDraftSlotTabSelection() => SelectSessionTabSilently(_activeTabSessionId);
+        private Task<OpenCodeSavedSessionLookup> LookupTabSessionAsync(string id)
+            => Task.FromResult(OpenCodeSavedSessionLookup.Unavailable); // Force a timing gap until a fresh catalog is injected.
+        private bool ApplyTabLookup(string id, OpenCodeSavedSessionLookup lookup) => false;
+        internal int ReconnectReloads;
+        internal bool IsHome => _homeActive;
+        internal TabViewItem? SelectedItem => SessionTabs.SelectedItem;
+        internal void ClickUnavailable(string id)
+        { SessionTabs.SelectedItem = _sessionTabs[id].Item; ActivateSessionTab(id); }
+        internal void RestoreCatalog(string id)
+        { _sessionItems[id] = new() { Id = id, Location = new() { Directory = "/work" } }; TryResumeSessionTab(); }
+        internal void RememberAndClearTranscript()
+        {
+            SelectSessionTabSilently(_activeTabSessionId);
+            RememberSessionTabForReconnect();
+            _selectedSessionId = null;
+            _sessionItems.Clear();
+        }
         private readonly Dictionary<string, object> _lastIdleBySession = new();
         private readonly HashSet<string> _workingSessions = new();
         private Task<IDisposable?> EnterSessionCatalogReadAsync(OpenCodeClient client, CancellationToken ct) => Task.FromResult<IDisposable?>(new CatalogLease());

@@ -10,14 +10,9 @@ using FluentCode.Services.OpenCode.Browser;
 namespace FluentCode.Services.OpenCode
 {
     public sealed record OpenCodeEvent(string Type, string LocationDirectory, JsonElement Data);
-    public class OpenCodeException : Exception { }
+    public class OpenCodeException(string message = "") : Exception(message) { }
     public sealed class OpenCodeTransportException : OpenCodeException { }
     public sealed class OpenCodeTimeoutException : OpenCodeException { }
-    public sealed class OpenCodeBrowserRpcException : OpenCodeException
-    {
-        public bool IsUnsupported => false;
-        public bool IsUnavailable => false;
-    }
     public sealed class OpenCodeClient(OpenCodeBrowserEventFeed feed)
     {
         internal readonly ConcurrentDictionary<string, string> Connections = new();
@@ -25,9 +20,11 @@ namespace FluentCode.Services.OpenCode
         internal readonly ConcurrentDictionary<string, string> Directories = new();
         internal readonly ConcurrentDictionary<string, OpenCodeBrowserCommand> Commands = new();
         internal readonly ConcurrentDictionary<string, OpenCodeBrowserOutcome> Results = new();
+        internal readonly ConcurrentQueue<int> AttachFailures = new();
         public async Task<string> BrowserAttachAsync(string directory, string session, string connection, CancellationToken ct)
         {
             AttachCounts.AddOrUpdate(session, 1, (_, count) => count + 1);
+            if (AttachFailures.TryDequeue(out var status)) throw new OpenCodeBrowserRpcException(status, null);
             Connections[session] = connection; Directories[session] = directory;
             Publish(directory, connection, "attached");
             await Task.Delay(Timeout.InfiniteTimeSpan, ct);

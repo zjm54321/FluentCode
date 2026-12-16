@@ -17,15 +17,21 @@ public sealed class OpenCodePageSource
     private bool _revoked;
     private readonly OpenCodeDesktopBridge _desktopBridge = new();
 
-    internal OpenCodePageSource(string identity, long revision, Func<OpenCodeClient> createClient)
+    internal OpenCodePageSource(string identity, long revision, Func<OpenCodeClient> createClient, Guid? draftScope = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(identity);
         Identity = identity;
+        DraftScope = draftScope ?? Guid.NewGuid();
         Revision = revision;
         _createClient = createClient ?? throw new ArgumentNullException(nameof(createClient));
     }
 
     public string Identity { get; }
+    // Endpoint identity is deliberately account-independent for unknown mutation results. Drafts
+    // require this extra in-memory proof; only automatic recovery of the same profile carries it.
+    private Guid DraftScope { get; }
+    internal bool SharesDraftScope(OpenCodePageSource? previous)
+        => previous is not null && previous.Identity == Identity && previous.DraftScope == DraftScope;
     public long Revision { get; }
     public bool IsRevoked { get { lock (_sync) return _revoked; } }
     public CancellationToken RevocationToken => _revocation.Token;

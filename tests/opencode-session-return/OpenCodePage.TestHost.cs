@@ -286,6 +286,11 @@ namespace FluentCode.Pages
         private void RestoreDraftSlotTabSelection() { }
         private void ForceSuspendDraftSlot(string reason) { }
         private void SuspendDraftSlotForPageUnload() { } // No composer/editor exists in this navigation-only fixture; real helper covered in opencode-tabs.
+        private void SuspendDraftSlotForSourceGap() { }
+        private void RememberSessionTabForReconnect() { }
+        private string? _reconnectActiveTabSessionId { get; set; }
+        private string? _activeTabSessionId => null;
+        private bool _draftRecoveryPending => false;
         private void InvalidateDraftSourceEpoch() { }
         private void OnSessionContextSelected(string sessionId) => _homeActive = false;
         private void UpdateInteractionsSection() { }

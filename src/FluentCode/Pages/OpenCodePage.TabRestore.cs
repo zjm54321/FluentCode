@@ -20,8 +20,7 @@ namespace FluentCode.Pages;
 /// </summary>
 /// <remarks>
 /// Tabs appear as soon as the connection for their server is known, with their saved titles. A restored session tab
-/// that nobody opened yet holds no draft, so it stays a normal tab while the connection is replaced (reconnect after
-/// a failed start); tabs that were opened keep today's behaviour and become read-only leftovers.
+/// stays live during verified recovery of its source. A different source/account cannot adopt its draft.
 /// </remarks>
 public sealed partial class OpenCodePage
 {
@@ -101,10 +100,6 @@ public sealed partial class OpenCodePage
     // A connection arrived
     // ------------------------------------------------------------------
 
-    partial void KeepSessionTabAcrossSourceGap(SessionTabEntry entry, ref bool keep)
-        => keep = entry.Restored && !entry.Activated && entry.DraftSlotKey is null && entry.Identity is not null
-            && !ReferenceEquals(SessionTabs.SelectedItem, entry.Item) && !ReferenceEquals(_draftRecoveryTab, entry.Item);
-
     /// <summary>Called once per installed source, after the draft epoch for it exists.</summary>
     private async void BeginTabRestore(OpenCodePageSource source)
     {
@@ -120,7 +115,6 @@ public sealed partial class OpenCodePage
             PublishTabsNow(); // The other server's list is complete as it stands; nothing below may shrink it.
             _tabRestore.Leave(source.Identity);
         }
-        AdoptUnopenedTabs(source.Identity);
         var store = OpenCodeSavedTabsStore.Shared;
         if (!store.IsLoaded)
         {
@@ -159,7 +153,6 @@ public sealed partial class OpenCodePage
                     var entry = _sessionTabs[tab.SessionId!];
                     entry.Identity = identity;
                     entry.LastTitle = tab.Title;
-                    entry.Restored = true;
                     entry.TrackWhenConfirmed = true;
                     ApplySessionTabState(entry);
                     item = entry.Item;
@@ -176,21 +169,6 @@ public sealed partial class OpenCodePage
                 _tabSelectionPending = tab;
                 _tabSelectionItem = item;
             }
-        }
-    }
-
-    /// <summary>Tabs nobody opened in this run: the same server keeps them as they are, another server's are removed
-    /// (they stay in that server's saved list and come back when the app starts on it).</summary>
-    private void AdoptUnopenedTabs(string identity)
-    {
-        foreach (var entry in _sessionTabs.Values.Where(entry => entry.Identity is { } owner && owner != identity).ToList())
-            RemoveSessionTab(entry);
-        foreach (var blank in _blankTabs.Values.ToList())
-        {
-            if (blank.Slot is not null || blank.Identity is null || blank.Epoch == _draftSourceEpoch
-                || ReferenceEquals(SessionTabs.SelectedItem, blank.Item) || ReferenceEquals(_draftRecoveryTab, blank.Item)) continue;
-            if (blank.Identity == identity) blank.Epoch = _draftSourceEpoch; // Nothing was ever typed into it.
-            else RemoveNewSessionTab(blank.Item);
         }
     }
 

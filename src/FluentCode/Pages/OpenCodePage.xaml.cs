@@ -536,7 +536,7 @@ public sealed partial class OpenCodePage : Page
         }
 
         var source = ReadAppSource();
-        if (ReferenceEquals(source, _source) && (source is null ? _draftEpochSource is null
+        if (ReferenceEquals(source, _source) && (source is null ? _client is null
             : !source.IsRevoked && source.Revision == _sourceRevision && _client is not null))
         {
             if (source is not null && _client is { } currentClient) _ = InitializeDesktopBridgeAsync(source, currentClient);
@@ -545,7 +545,7 @@ public sealed partial class OpenCodePage : Page
 
         if (source is null || source.IsRevoked)
         {
-            InvalidateForSourceChange();
+            InvalidateForSourceChange(retireDraftSource: false);
             ShowSourceWaiting();
             return;
         }
@@ -558,7 +558,7 @@ public sealed partial class OpenCodePage : Page
         catch (InvalidOperationException)
         {
             // 创建期间来源被撤销：按等待处理（换代事件会再次到达并重读）。
-            InvalidateForSourceChange(retireDraftSource: !IsDraftSourceCurrent(ReadAppSource()));
+            InvalidateForSourceChange(retireDraftSource: false);
             ShowSourceWaiting();
             return;
         }
@@ -567,14 +567,16 @@ public sealed partial class OpenCodePage : Page
         if (source.IsRevoked || !ReferenceEquals(ReadAppSource(), source))
         {
             client.Dispose();
-            InvalidateForSourceChange(retireDraftSource: !IsDraftSourceCurrent(ReadAppSource()));
+            InvalidateForSourceChange(retireDraftSource: false);
             ShowSourceWaiting();
             return;
         }
 
-        InvalidateForSourceChange(retireDraftSource: !IsDraftSourceCurrent(source));
+        InvalidateForSourceChange(retireDraftSource: _lastBoundSourceIdentity is not null
+            && (_lastBoundSourceIdentity != source.Identity || !source.SharesDraftScope(_draftEpochSource)));
         _source = source;
         _sourceRevision = source.Revision;
+        _lastBoundSourceIdentity = source.Identity;
         _client = client;
         _ = InitializeDesktopBridgeAsync(source, client);
         EnsureDraftSourceEpoch(source);
@@ -586,6 +588,7 @@ public sealed partial class OpenCodePage : Page
         BeginTabRestore(source); // Saved tabs of this server; the page is fully bound to the source by now.
         _ = ReadServerInfoAsync(); // B2 footer: once per installed source, never polled.
         _ = RefreshSessionsAsync();
+        TryResumeSessionTab();
         _ = TryDrainNavigationQueueAsync();
     }
 
@@ -596,7 +599,16 @@ public sealed partial class OpenCodePage : Page
     private void InvalidateForSourceChange(bool retireDraftSource = true)
     {
         InvalidateViewAcknowledgement();
-        if (retireDraftSource) InvalidateDraftSourceEpoch();
+        if (retireDraftSource)
+        {
+            _reconnectActiveTabSessionId = null;
+            InvalidateDraftSourceEpoch();
+        }
+        else if (_source is not null)
+        {
+            RememberSessionTabForReconnect();
+            SuspendDraftSlotForSourceGap();
+        }
         ResetHomeSource();
         StopEventSync();
         _sourceGeneration++;
@@ -605,6 +617,7 @@ public sealed partial class OpenCodePage : Page
         _pageGeneration++;
         _source = null;
         _sourceRevision = 0;
+        _selectedSessionId = null;
         BindComposer();
         var pageCts = _pageCts;
         _pageCts = new CancellationTokenSource();
@@ -627,7 +640,6 @@ public sealed partial class OpenCodePage : Page
         _sessionItems.Clear();
         ResetSessionPaginationState();
         ResetMessagePaginationState();
-        if (retireDraftSource) _selectedSessionId = null;
         _sessionMissing = false;
         BindComposer();
         _pendingAckIds.Clear();
@@ -662,6 +674,11 @@ public sealed partial class OpenCodePage : Page
     /// <summary>来源未就绪（App 尚未提供或已撤销）：显示等待面板；绝不使用匿名回退或自行读取凭据。</summary>
     private void ShowSourceWaiting()
     {
+        if (_lastBoundSourceIdentity is not null)
+        {
+            ShowNotConfigured(SessionReconnectTitle, "已保留打开的标签和未发送草稿。连接恢复后将自动重新加载当前会话。");
+            return;
+        }
         ShowNotConfigured(
             "OpenCode 连接尚未就绪",
             "等待应用提供 OpenCode 连接（本页不再自行读取设置或凭据）。若已在设置中填写 openCode.baseUrl，稍候会自动加载；也可打开设置检查配置后返回本页。");
@@ -811,6 +828,7 @@ public sealed partial class OpenCodePage : Page
             {
                 _homeSessionsMessage = homeReadAccepted ? null : "会话列表暂未更新；已保留列表，稍后自动重试。";
                 QueueHomeProjection();
+                if (homeReadAccepted) TryResumeSessionTab();
             }
         }
     }
@@ -832,7 +850,8 @@ public sealed partial class OpenCodePage : Page
         if (_selectedSessionId is { } selected)
             return !_homeActive && _sessionCts is null ? selected : null;
 
-        if (!_homeActive && !_newSessionDraftActive)
+        if (!_homeActive && !_newSessionDraftActive && _reconnectActiveTabSessionId is null
+            && _activeTabSessionId is null && !_draftRecoveryPending)
         {
             if (_sessionItems.Count > 0) return _sessionItems.Keys.First();
             ShowHomePage();
@@ -956,6 +975,7 @@ public sealed partial class OpenCodePage : Page
             return;
         }
 
+        TryResumeSessionTab(); // A request can fail transiently even while the event feed stays healthy.
         // The public feed updates messages AND all listed sessions' activity. Reconnect refetches gaps.
         if (SourceReady && _eventCts is { IsCancellationRequested: false }
             && _eventReady?.Task.IsCompletedSuccessfully == true) return;

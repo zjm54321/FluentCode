@@ -41,9 +41,6 @@ public sealed partial class OpenCodePage
 
     /// <summary>The tab set, its order, the selection or a blank tab's directory changed (saved-tabs hook).</summary>
     partial void OnSavedTabsChanged();
-    /// <summary>A tab nobody opened in this run holds no draft, so it need not become a read-only leftover.</summary>
-    partial void KeepSessionTabAcrossSourceGap(SessionTabEntry entry, ref bool keep);
-
     private readonly Dictionary<OpenCodeDraftSlotKey, PageDraftSlot> _draftSlots = new();
     private readonly Dictionary<Guid, BlankTabEntry> _blankTabs = new();
     // Native actors survive account changes; the current-source ID lookup never owns retired tabs.
@@ -82,6 +79,19 @@ public sealed partial class OpenCodePage
             if (SuspendPreparedDraftSlot(displayUnavailable: false)) return;
         }
         ForceSuspendDraftSlot("页面已离开。未完成的输入只读保留；返回后请先复制需要的内容。");
+    }
+
+    private void SuspendDraftSlotForSourceGap()
+    {
+        // Only a clean editor can be automatically re-adopted. An in-flight IME/held edit
+        // keeps its exact native text in the existing read-only recovery surface instead.
+        if (!_draftRecoveryPending && (_activeDraftSlot is null || _composerView?.PrepareDraftSlotPageUnload() == true)
+            && CaptureCurrentDraftSlot())
+        {
+            _draftNavigationPrepared = _lastCapturedDraftToken;
+            if (SuspendPreparedDraftSlot()) return;
+        }
+        ForceSuspendDraftSlot("OpenCode 正在重新连接。未同步的输入已只读保留，请先复制需要的内容。");
     }
 
     private void ForceSuspendDraftSlot(string reason)
@@ -220,9 +230,6 @@ public sealed partial class OpenCodePage
         {
             var entry = pair.Value;
             entry.Status.Clear();
-            var keep = false;
-            KeepSessionTabAcrossSourceGap(entry, ref keep);
-            if (keep) continue;
             _retiredSessionTabs[entry.Item] = entry;
             _sessionTabs.Remove(pair.Key);
         }
@@ -417,7 +424,7 @@ public sealed partial class OpenCodePage
     private void EnsureDraftSourceEpoch(OpenCodePageSource source)
     {
         if (ReferenceEquals(source, _draftEpochSource) && source.Revision == _draftEpochRevision) return;
-        if (_draftEpochSource is not null) _draftSourceEpoch = Guid.NewGuid();
+        if (_draftEpochSource is not null && !source.SharesDraftScope(_draftEpochSource)) _draftSourceEpoch = Guid.NewGuid();
         _draftEpochSource = source;
         _draftEpochRevision = source.Revision;
         // First connection keeps the initial epoch. Never relabel any retired native blank.

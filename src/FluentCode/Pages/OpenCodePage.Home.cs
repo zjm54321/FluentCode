@@ -415,6 +415,7 @@ public sealed partial class OpenCodePage
         if (!_pageActive) return;
         InvalidateViewAcknowledgement();
         if (!TryPrepareDraftSlotNavigation()) { RestoreDraftSlotTabSelection(); return; }
+        _reconnectActiveTabSessionId = null;
         _homeActive = true;
         UpdateArchivedSessionBanner();
         _newSessionDraftActive = false;
