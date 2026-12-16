@@ -4279,7 +4279,7 @@ public sealed class OpenCodeConversationView : StackPanel
 
     private static OpenCodeTimelineRowContent DescribeSkillNotice(OpenCodeMessage message)
     {
-        var name = message.Name ?? message.Skill ?? "（未命名）";
+        var name = OpenCodeCuaPresentation.DisplayIdentity(message.Name ?? message.Skill ?? "（未命名）");
         return new("加载技能", name, string.Empty, null, "加载技能 " + name, "加载技能",
             Array.Empty<OpenCodeToolProperty>(), message.Text);
     }

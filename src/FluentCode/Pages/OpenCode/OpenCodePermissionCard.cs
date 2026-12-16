@@ -511,7 +511,7 @@ internal sealed class OpenCodePermissionCard : StackPanel
 
     private void ApplyContent(OpenCodePermissionRequest request)
     {
-        var action = OpenCodePermissionPresentation.DescribeAction(request.Action);
+        var action = OpenCodePermissionPresentation.DescribeRequestAction(request);
         var resources = OpenCodePermissionPresentation.SummarizeResources(request.Resources);
         _headlineText.Inlines.Clear();
         _headlineText.Inlines.Add(new Run { Text = "助手想" + action + (resources is null ? "。" : "：") });

@@ -85,14 +85,17 @@ public sealed partial class OpenCodePage
 
     private void RefreshComputerUseStatus()
     {
+        foreach (var entry in _sessionTabs.Values) ApplySessionTabState(entry);
         var status = !_homeActive && _activeTabSessionId is { } root ? _cuaPeerManager?.GetPeer(root)?.Status : null;
-        var shown = !_cuaStopBusy && status is not null && (status.Running || status.HasGrant);
-        ComputerUseBar.Message = shown
-            ? $"目标应用：{status!.AppName ?? "正在选择应用"}；{(status.Running ? "正在执行桌面操作" : "本次连接已有应用授权")}"
-            : "";
+        var shown = !_cuaStopBusy && OpenCodeCuaStatusPresentation.ShowBar(status);
+        ComputerUseBar.Severity = OpenCodeCuaStatusPresentation.DesktopControlActive(status) ? InfoBarSeverity.Warning : InfoBarSeverity.Informational;
+        ComputerUseBar.Message = shown ? OpenCodeCuaStatusPresentation.Message(status) : "";
         ComputerUseBar.IsOpen = shown;
         ComputerUseBar.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    private bool IsDesktopControlActive(string sessionId)
+        => OpenCodeCuaStatusPresentation.DesktopControlActive(_cuaPeerManager?.GetPeer(sessionId)?.Status);
 
     private async Task<OpenCodeCuaGrantDecision> RequestComputerUseConsentAsync(string sessionId,
         OpenCodeCuaAppIdentity app, CancellationToken ct)

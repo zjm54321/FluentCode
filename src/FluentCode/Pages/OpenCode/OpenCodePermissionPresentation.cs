@@ -41,10 +41,24 @@ internal static class OpenCodePermissionPresentation
             "todowrite" => "更新 To Do",
             "todoread" => "查看 To Do",
             "skill" => "使用技能",
+            "cua" => "操控 Windows 应用",
+            "cua_system_input" => "前景键鼠输入与窗口激活",
             "lsp" => "使用语言服务",
             "doom_loop" => "继续重复调用同一工具",
             _ => action.Trim(),
         };
+    }
+
+    internal static string DescribeRequestAction(OpenCodePermissionRequest request)
+    {
+        var action = DescribeAction(request.Action);
+        if (request.Action?.Trim() != "cua" || request.Resources is null) return action;
+        var methods = new List<string>();
+        foreach (var resource in request.Resources)
+            foreach (var token in resource.Split(new[] { ' ', '.', '/', ':', '_', '*', ',', ';', '(', ')', '[', ']', '"', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                if (OpenCodeCuaPresentation.Methods.TryGetValue(token, out var method) && !methods.Contains(method.Name))
+                    methods.Add(method.Name);
+        return methods.Count > 0 ? action + " · " + string.Join("、", methods) : action;
     }
 
     /// <summary>摘要中的资源文本：前 <see cref="SummaryResourceCount"/> 项，其余为“等 N 项”。无资源返回 null。</summary>

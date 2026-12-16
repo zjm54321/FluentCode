@@ -70,6 +70,7 @@ $extracted = Join-Path $output 'OpenCodePage.Extracted.cs'
 ($header + "`r`n" + ($methods -join "`r`n`r`n") + "`r`n}`r`n") | Set-Content -Encoding UTF8 $extracted
 
 $production = @()
+$production += "$repo/src/FluentCode/Services/OpenCode/OpenCodeCuaPresentation.cs"
 @('OpenCodeRuntimeLog.cs', 'OpenCodeClient.cs', 'OpenCodeClient.Interactions.cs', 'OpenCodeClient.Agents.cs', 'OpenCodeClient.View.cs',
     'OpenCodeClient.Prompts.cs', 'OpenCodeClient.Attachments.cs', 'OpenCodeClient.Skills.cs',
     'OpenCodeDesktopBridge.cs', 'OpenCodeClient.PluginRpc.cs', 'OpenCodeModelFavoritesRpc.cs',

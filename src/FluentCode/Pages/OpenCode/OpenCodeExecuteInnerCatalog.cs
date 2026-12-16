@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using FluentCode.Services.OpenCode;
 
 namespace FluentCode.Pages.OpenCode;
 
@@ -89,7 +90,9 @@ internal static class OpenCodeExecuteInnerCatalog
         => Entries.TryGetValue(id.Trim().ToLowerInvariant(), out var entry) && entry.Family is "oc" or "pty" ? entry : null;
 
     internal static OpenCodeExecuteInnerName? Find(string id)
-        => OpenCodeBrowserToolPresentation.Action(id) is { } action
+        => OpenCodeCuaPresentation.Find(id) is { } cua
+            ? new(cua.Name, "cua", cua.Keys, cua.Glyph)
+            : OpenCodeBrowserToolPresentation.Action(id) is { } action
             ? new(OpenCodeBrowserToolPresentation.DisplayName(id)!, "web", OpenCodeBrowserToolPresentation.Actions[action].Keys)
             : Entries.TryGetValue(id, out var entry) ? entry : null;
     internal static string Summary(OpenCodeExecuteCall call)
@@ -98,6 +101,11 @@ internal static class OpenCodeExecuteInnerCatalog
         using var document = JsonDocument.Parse(call.Input);
         var input = document.RootElement;
         if (input.ValueKind != JsonValueKind.Object) return input.GetArrayLength() + " 个参数";
+        if (OpenCodeCuaPresentation.Find(call.Tool) is not null)
+        {
+            var arguments = OpenCodeCuaPresentation.Arguments(call.Tool, input);
+            return arguments.Length > 0 ? arguments : input.EnumerateObject().Any() ? input.EnumerateObject().Count() + " 个参数" : "（无参数）";
+        }
         if (call.Tool == "task_report" && input.TryGetProperty("message", out var message) && message.ValueKind == JsonValueKind.String)
             return OpenCodeToolRowPresentation.TaskReportSummary(message.GetString());
         var entry = Find(call.Tool);

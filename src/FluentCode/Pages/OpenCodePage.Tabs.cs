@@ -690,6 +690,7 @@ public sealed partial class OpenCodePage
         var tone = ClassifySessionIndicator(state);
 
         entry.Title.Text = title;
+        entry.Status.DesktopControlActive = IsDesktopControlActive(entry.SessionId);
         entry.Status.Show(tone switch
         {
             SessionIndicatorTone.Working => OpenCodeTabStatusGlyph.Working,
@@ -716,6 +717,7 @@ public sealed partial class OpenCodePage
             SessionIndicatorTone.Unread => "有新的回复",
             _ => state.Working == false ? "空闲" : "状态未知",
         };
+        if (entry.Status.DesktopControlActive) status = "正在操控桌面" + (state?.PendingAction == true ? "，需要你处理" : "");
         if (entry.IsArchived) status = "已归档，" + status;
         AutomationProperties.SetName(entry.Item, title + "（" + entry.SessionId + "）" + (entry.IsArchived ? "，已归档" : ""));
         AutomationProperties.SetHelpText(entry.Item, status);

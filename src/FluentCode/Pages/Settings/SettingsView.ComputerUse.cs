@@ -34,7 +34,7 @@ public sealed partial class SettingsView
                     SettingsCards.Card("\uE7F4", "启用 Windows 桌面操控（CUA）",
                         "仅开放给已打开的根会话。操作仍须通过 OpenCode 权限及本机应用授权。", _cuaEnabled),
                     SettingsCards.Card("\uE765", "允许前景系统键鼠输入",
-                        "允许 activate / show / launchApp / pressKey / sendKeyEvent / typeText / paste / scroll 及 useSystemInput: true。默认关闭，防止窗口被激活或抢占焦点。", _cuaSystemInput)),
+                        "允许启动或激活窗口、按键与文字输入、粘贴及滚动等可能影响前台焦点的操作。默认关闭，纯后台界面读取与控件触发无须抢占焦点。", _cuaSystemInput)),
                 SettingsCards.Group("已记住的应用授权",
                     SettingsCards.Card("\uE74D", "撤销所有已记住的应用授权", "再次访问时须重新确认。", _cuaRevokeAll),
                     _cuaRemembered),

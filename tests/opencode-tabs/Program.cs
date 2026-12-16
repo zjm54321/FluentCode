@@ -633,6 +633,14 @@ internal static class Program
             && !Read("Pages/OpenCodePage.SessionLinks.cs").Contains("这个会话已归档", StringComparison.Ordinal),
             "page.archived-links-open-without-unarchive");
         var tabs = Read("Pages/OpenCodePage.Tabs.cs");
+        Check(tabs.Contains("entry.Status.DesktopControlActive = IsDesktopControlActive(entry.SessionId);", StringComparison.Ordinal)
+            && tabs.Contains("if (entry.Status.DesktopControlActive) status = \"正在操控桌面\"", StringComparison.Ordinal)
+            && tabs.Contains("SetTabItemStatus(entry.Item, status);", StringComparison.Ordinal),
+            "page.CUA-active-status-shares-existing-tab-tooltip-and-UIA-status-path");
+        Check(tabs.Contains("entry.Status.Show(tone switch", StringComparison.Ordinal)
+            && tabs.Contains("}, unreadOverlay: state?.IsUnread == true);", StringComparison.Ordinal)
+            && tabs.Contains("retired.Status.Clear();", StringComparison.Ordinal),
+            "page.CUA-preserves-normal-glyph-priority-unread-overlay-and-retirement");
         TabDragContracts();
         Check(tabs.Contains("entry.Item.KeyDown -= SessionTab_KeyDown;", StringComparison.Ordinal)
             && tabs.Contains("entry.RenameDetached = true;", StringComparison.Ordinal)

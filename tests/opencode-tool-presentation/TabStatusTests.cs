@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Shapes;
 using Tone = FluentCode.Pages.OpenCodePage.SessionIndicatorTone;
 
@@ -30,7 +31,94 @@ internal static class TabStatusTests
         StableNameAndStatusEvents();
         ViewClearsUnread();
         HeaderGeometryAndSourceContracts(args[0]);
+        DesktopControlTransitions();
+        DesktopControlMotion();
         Console.WriteLine($"PASS {_checks} v3 tab classification, glyph/collapse, ItemStatus/change-event and finite-header geometry/source checks; inert WinUI only, no native rendering or Narrator audio.");
+    }
+
+    private static void DesktopControlTransitions()
+    {
+        var page = new OpenCodePage();
+        var working = Idle() with { Working = true };
+        var tab = page.Tab("ses_desktop", "应用任务", working);
+        var slot = page.Slot("ses_desktop");
+        var ring = (ProgressRing)slot.Children.Single();
+        var peer = tab.Peer = new FrameworkElementAutomationPeer();
+        page.Tab("ses_desktop", "应用任务", working, desktopControlActive: true);
+        Check(slot.DesktopControlActive && !ring.IsActive && !slot.Children.OfType<ProgressRing>().Any(), "Running replaces and stops ordinary ring");
+        Check(tab.ItemStatus == "正在操控桌面" && tab.HelpText == "正在操控桌面"
+            && Equals(tab.ToolTip, "应用任务" + Environment.NewLine + "正在操控桌面"), "active tab tooltip and accessible status use desktop phrase");
+        Check(peer.Changes.Single() == (AutomationElementIdentifiers.ItemStatusProperty, "工作中", "正在操控桌面"), "desktop transition raises exact UIA status");
+        page.Tab("ses_desktop", "应用任务", working);
+        Check(!slot.DesktopControlActive && ReferenceEquals(slot.Children.Single(), ring) && ring.IsActive
+            && tab.ItemStatus == "工作中", "Running false immediately restores cached normal session ring");
+        page.Tab("ses_desktop", "应用任务", Idle(), desktopControlActive: true);
+        Check(slot.Visibility == Visibility.Visible && tab.ItemStatus == "正在操控桌面", "actual desktop activity still visible when general state idle");
+        page.Tab("ses_desktop", "应用任务", Idle());
+        Check(slot.Visibility == Visibility.Collapsed && !slot.DesktopControlActive && tab.ItemStatus == "空闲", "authorized idle does not light activity slot");
+        page.Tab("ses_desktop", "应用任务", Unread(), desktopControlActive: true);
+        page.Tab("ses_desktop", "应用任务", Unread());
+        Check(slot.Children.Single() is Ellipse { Width: 8 } && tab.ItemStatus == "有新的回复", "desktop ending preserves unread completion state");
+        slot.DesktopControlActive = true;
+        slot.Clear();
+        Check(!slot.DesktopControlActive && slot.Children.Count == 0 && slot.Visibility == Visibility.Collapsed, "close/retirement clear resets desktop activity");
+    }
+
+    private static void DesktopControlMotion()
+    {
+        var clock = OpenCodeWorkingClock.Shared;
+        clock.SetHostVisible(true);
+        clock.SetMotionEnabled(true);
+        var count = clock.SubscriberCount;
+        var parent = new Grid();
+        var slot = new OpenCodeTabStatusSlot { Parent = parent, DesktopControlActive = true };
+        var desktop = (Grid)slot.Children.Single();
+        var monitor = desktop.Children.OfType<FontIcon>().Single();
+        var dot = desktop.Children.OfType<Ellipse>().Single();
+        var visual = ElementCompositionPreview.GetElementVisual(dot);
+        Check(desktop.Width == 16 && desktop.Height == 16 && monitor.Glyph == "\uE7F4" && monitor.FontSize == 13
+            && monitor.Style?.Key is "TextFillColorPrimaryBrush" or "AccentTextFillColorPrimaryBrush", "desktop monitor uses crisp 13px glyph and live text-theme brush");
+        Check(dot.Width == 6 && dot.Height == 6 && dot.HorizontalAlignment == HorizontalAlignment.Right
+            && dot.VerticalAlignment == VerticalAlignment.Bottom && dot.Style?.Key == "OpenCodeCautionDotStyle", "desktop live dot sits bottom-right with caution theme");
+        RawTree(slot);
+        Check(clock.SubscriberCount == count && visual.Animations.Count == 0, "unloaded active slot never subscribes or starts animation");
+        slot.RaiseLoaded();
+        Check(clock.IsJoined(slot) && visual.Animations.TryGetValue("Opacity", out var pulse)
+            && pulse.Expression.Contains("Cos(clock.Phase", StringComparison.Ordinal) && pulse.References.ContainsKey("clock"),
+            "loaded active slot breathes on existing shared phase without own timer");
+        var starts = visual.StartCount;
+        slot.DesktopControlActive = true;
+        slot.Show(OpenCodeTabStatusGlyph.Background, unreadOverlay: true);
+        Check(visual.StartCount == starts && ReferenceEquals(slot.Children.Single(), desktop), "same activity and normal state changes do not restart pulse");
+        clock.SetMotionEnabled(false);
+        Check(visual.Animations.Count == 0 && visual.Opacity == 1, "reduced motion immediately stops pulse and leaves fully visible dot");
+        clock.SetMotionEnabled(true);
+        Check(visual.Animations.Count == 1, "restoring animations resumes active loaded dot");
+        clock.SetHostVisible(false);
+        Check(visual.Animations.Count == 0 && visual.Opacity == 1, "hidden window immediately stops shared pulse");
+        clock.SetHostVisible(true);
+        Check(visual.Animations.Count == 1, "visible window resumes only active loaded dot");
+        slot.Visibility = Visibility.Collapsed;
+        Check(!clock.IsJoined(slot) && visual.Animations.Count == 0, "collapsed slot releases subscription and animation immediately");
+        slot.Visibility = Visibility.Visible;
+        Check(clock.IsJoined(slot) && visual.Animations.Count == 1, "visible active slot resumes pulse");
+        parent.Visibility = Visibility.Collapsed;
+        Check(!clock.IsJoined(slot) && visual.Animations.Count == 0, "collapsed ancestor releases subscription and animation immediately");
+        parent.Visibility = Visibility.Visible;
+        Check(clock.IsJoined(slot) && visual.Animations.Count == 1, "visible ancestor resumes active pulse");
+        slot.RaiseUnloaded();
+        Check(clock.SubscriberCount == count && visual.Animations.Count == 0 && slot.PropertyWatchCount == 0 && parent.PropertyWatchCount == 0,
+            "unload cleans shared-clock subscription, pulse and all visibility watches");
+        slot.RaiseLoaded();
+        Check(clock.IsJoined(slot) && visual.Animations.Count == 1, "reload resumes actual desktop activity");
+        slot.DesktopControlActive = false;
+        Check(clock.SubscriberCount == count && visual.Animations.Count == 0 && slot.Children.OfType<ProgressRing>().Single().IsActive
+            && slot.Children.OfType<Ellipse>().Single().Width == 6, "ending desktop activity restores newest normal background/unread state without pulse leak");
+        slot.DesktopControlActive = true;
+        slot.Clear();
+        Check(clock.SubscriberCount == count && visual.Animations.Count == 0 && !slot.DesktopControlActive && slot.Visibility == Visibility.Collapsed,
+            "clearing loaded active tab stops pulse and drops shared subscription");
+        slot.RaiseUnloaded();
     }
 
     private static void ClassificationAndStatus()

@@ -29,11 +29,17 @@ if (!$homeGeometry.Success) { throw 'Missing production home geometry constants.
 $extracted = Join-Path $output 'ViewMethods.cs'
 (@(
     'using System;'
+    'using System.Linq;'
     'using FluentCode.Pages.OpenCode;'
+    'using FluentCode.Services.OpenCode;'
     "internal sealed partial class HoverProbe {`n$hover`n}"
     "internal static partial class GenericProbe {`n$generic`n}"
     "internal sealed partial class HomeLayoutProbe {`n$($homeGeometry.Value)`n$homeLayout`n$homeSettingsLayout`n}"
 ) -join "`n") | Set-Content -Encoding UTF8 $extracted
+$groupText = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCode/OpenCodeToolGroupView.cs")
+$activity = [regex]::Match($groupText, '(?ms)^    internal static OpenCodeWorkingActivity WorkingActivity\([^\r\n]*\)\r?\n    \{.*?^    \}')
+if (!$activity.Success) { throw 'Missing production working-activity boundary.' }
+"internal static class CuaWorkingProbe {`n$($activity.Value)`n}" | Add-Content -Encoding UTF8 $extracted
 
 # Execute the fixed timer/disposal bodies against inert event sources (no Dispatcher or window).
 $groupSource = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCode/OpenCodeToolGroupView.cs")
@@ -79,13 +85,13 @@ $production = @()
 foreach ($name in @('OpenCodeConstants.cs', 'OpenCodeJson.cs', 'OpenCodeExceptions.cs', 'OpenCodeDtos.Common.cs',
     'OpenCodeDtos.Messages.cs', 'OpenCodeDtos.Sessions.cs', 'OpenCodeDtos.Agents.cs', 'OpenCodeDtos.Location.cs', 'OpenCodeDtos.Models.cs', 'OpenCodeDtos.Capabilities.cs',
     'OpenCodeShellCompletion.cs', 'OpenCodeInstructionNotice.cs', 'OpenCodeInstructionSource.cs', 'OpenCodeTodoReplay.cs',
-    'OpenCodeRecentModels.cs', 'OpenCodeCapabilityStatus.cs')) {
+    'OpenCodeRecentModels.cs', 'OpenCodeCapabilityStatus.cs', 'OpenCodeCuaPresentation.cs', 'OpenCodeCodeModeCatalogNotice.cs', 'OpenCodeDtos.Permissions.cs')) {
     $production += Join-Path "$repo/src/FluentCode/Services/OpenCode" $name
 }
 foreach ($name in @('OpenCodeToolRowPresentation.cs', 'OpenCodeDetailPopupLayout.cs', 'OpenCodeStepRunPresentation.cs', 'OpenCodeLineDiff.cs',
     'OpenCodeToolDetailBuiltinData.cs', 'OpenCodeDisplayText.cs', 'OpenCodeBrowserToolPresentation.cs', 'OpenCodeSubagentPresentation.cs',
     'OpenCodeExecuteInnerCatalog.cs', 'OpenCodeSessionToolData.cs', 'OpenCodeTimestampFormatter.cs', 'OpenCodeContextStatusParser.cs', 'OpenCodeWorkingPhrases.cs', 'OpenCodeWorkingClock.cs',
-    'OpenCodeWorkingFamily.cs', 'OpenCodeModelPresentation.cs', 'OpenCodeAgentIcons.cs', 'OpenCodeAgentMentionScope.cs', 'OpenCodeAgentTreeProjection.cs', 'OpenCodeComposerNativeDialogModels.cs', 'OpenCodeComposerInputPolicy.cs')) {
+    'OpenCodeWorkingFamily.cs', 'OpenCodeModelPresentation.cs', 'OpenCodeAgentIcons.cs', 'OpenCodeAgentMentionScope.cs', 'OpenCodeAgentTreeProjection.cs', 'OpenCodeComposerNativeDialogModels.cs', 'OpenCodeComposerInputPolicy.cs', 'OpenCodePermissionPresentation.cs')) {
     $production += Join-Path "$repo/src/FluentCode/Pages/OpenCode" $name
 }
 $assembly = Join-Path $output 'OpenCodeToolPresentationTests.dll'
@@ -99,7 +105,7 @@ foreach ($name in @('Microsoft.CodeAnalysis.dll', 'Microsoft.CodeAnalysis.CSharp
     $arguments += '/reference:"' + $library + '"'
     Copy-Item $library $output
 }
-$arguments += ($production + @($extracted, $tooltipGenerated, $lifecycleGenerated, (Join-Path $PSScriptRoot 'View.TestHost.cs'), (Join-Path $PSScriptRoot 'Program.cs'), (Join-Path $PSScriptRoot 'Omo307PresentationTests.cs'), (Join-Path $PSScriptRoot 'AgentIdentityTests.cs'), (Join-Path $PSScriptRoot 'TooltipCopyTests.cs'), (Join-Path $PSScriptRoot 'QuestionTodoFormatTests.cs'), (Join-Path $PSScriptRoot 'ImageToolTests.cs'), (Join-Path $PSScriptRoot 'GroupLifecycle.TestHost.cs'), (Join-Path $PSScriptRoot 'TimelineLifecycleTests.cs'), (Join-Path $PSScriptRoot 'DetailPopupAccessTests.cs'), (Join-Path $PSScriptRoot 'SessionReaderTests.cs'), (Join-Path $PSScriptRoot 'ControlBaseTypeTests.cs'))) | ForEach-Object { '"' + $_ + '"' }
+$arguments += ($production + @($extracted, $tooltipGenerated, $lifecycleGenerated, (Join-Path $PSScriptRoot 'View.TestHost.cs'), (Join-Path $PSScriptRoot 'Program.cs'), (Join-Path $PSScriptRoot 'CuaPresentationTests.cs'), (Join-Path $PSScriptRoot 'Omo307PresentationTests.cs'), (Join-Path $PSScriptRoot 'AgentIdentityTests.cs'), (Join-Path $PSScriptRoot 'TooltipCopyTests.cs'), (Join-Path $PSScriptRoot 'QuestionTodoFormatTests.cs'), (Join-Path $PSScriptRoot 'ImageToolTests.cs'), (Join-Path $PSScriptRoot 'GroupLifecycle.TestHost.cs'), (Join-Path $PSScriptRoot 'TimelineLifecycleTests.cs'), (Join-Path $PSScriptRoot 'DetailPopupAccessTests.cs'), (Join-Path $PSScriptRoot 'SessionReaderTests.cs'), (Join-Path $PSScriptRoot 'ControlBaseTypeTests.cs'))) | ForEach-Object { '"' + $_ + '"' }
 $response = Join-Path $output 'compile.rsp'
 $arguments | Set-Content -Encoding UTF8 $response
 & $dotnet exec (Join-Path $sdk.FullName 'Roslyn/bincore/csc.dll') "@$response" 2>&1 | Tee-Object -FilePath (Join-Path $output 'compile.log')
@@ -177,7 +183,7 @@ $motionGenerated = Join-Path $output 'TabStatus.WorkingMotion.cs'
 "using System; namespace FluentCode.Pages.OpenCode;`n" + $motion[0].Value | Set-Content -Encoding UTF8 $motionGenerated
 $tabSources = @("$repo/src/FluentCode/Services/OpenCode/OpenCodeSessionUiState.cs",
     "$repo/src/FluentCode/Services/OpenCode/OpenCodeSessionUiStateStore.cs", "$repo/src/FluentCode/Services/OpenCode/OpenCodeConstants.cs",
-    "$repo/src/FluentCode/Pages/OpenCode/OpenCodeTabStatusSlot.cs", $tabGenerated,
+    "$repo/src/FluentCode/Pages/OpenCode/OpenCodeTabStatusSlot.cs", "$repo/src/FluentCode/Pages/OpenCode/OpenCodeWorkingClock.cs", $tabGenerated,
     $motionGenerated, (Join-Path $PSScriptRoot 'TabStatus.TestHost.cs'), (Join-Path $PSScriptRoot 'TabStatusTests.cs'))
 $tabArguments += $tabSources | ForEach-Object { '"' + $_ + '"' }
 $tabResponse = Join-Path $output 'tab-status.compile.rsp'

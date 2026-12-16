@@ -1,5 +1,7 @@
 using System;
 using System.Globalization;
+using System.Linq;
+using FluentCode.Services.OpenCode;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -315,11 +317,21 @@ internal sealed class OpenCodeToolGroupVisual
     /// <summary>Only a live tool row (including a live background child) refines the working activity.</summary>
     internal static OpenCodeWorkingActivity WorkingActivity(bool reasoning, OpenCodeToolRowModel? runningTool, bool toolRunning = false)
     {
-        if (reasoning) return OpenCodeWorkingActivity.Reasoning;
         if (runningTool is not { IsActive: true })
-            return toolRunning ? OpenCodeWorkingActivity.Tool : OpenCodeWorkingActivity.General;
+            return reasoning ? OpenCodeWorkingActivity.Reasoning : toolRunning ? OpenCodeWorkingActivity.Tool : OpenCodeWorkingActivity.General;
+        if (runningTool.Kind == OpenCodeToolKind.Subagent && string.Equals(runningTool.AgentName, "cua", StringComparison.OrdinalIgnoreCase))
+            return OpenCodeWorkingActivity.DesktopControl;
+        if (runningTool.ToolName is "execute" or "codemode")
+        {
+            var detail = OpenCodeToolDetailBuiltinData.Execute(runningTool);
+            var call = detail.Calls.LastOrDefault(call => OpenCodeCuaPresentation.Find(call.Tool) is not null
+                && call.Status is "running" or "pending");
+            if (call is not null) return OpenCodeWorkingPhrases.Activity(call.Tool);
+        }
         var activity = OpenCodeWorkingPhrases.Activity(runningTool.ToolName,
             waitingForSubagent: runningTool.Status == OpenCodeToolRowStatus.Running || runningTool.IsBackground);
+        if (OpenCodeWorkingPhrases.IsDesktop(activity)) return activity;
+        if (reasoning) return OpenCodeWorkingActivity.Reasoning;
         if (activity != OpenCodeWorkingActivity.Tool) return activity;
         return runningTool.Kind switch
         {

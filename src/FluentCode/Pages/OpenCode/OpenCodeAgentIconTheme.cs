@@ -10,8 +10,16 @@ internal static class OpenCodeAgentIconTheme
     internal static FontIcon Create(string? agentName, string? runtimeColor = null, double fontSize = 14)
     {
         var icon = new FontIcon { Glyph = OpenCodeAgentIcons.Glyph(agentName), FontSize = fontSize };
-        void Refresh() => icon.Foreground = new SolidColorBrush(OpenCodeAgentPresentation.Color(
-            OpenCodeAgentIcons.Color(agentName, runtimeColor, icon.ActualTheme == ElementTheme.Dark))!.Value);
+        void Refresh()
+        {
+            if (OpenCodeAgentIcons.ThemeBrushKey(agentName) is { } key)
+            {
+                icon.ClearValue(FontIcon.ForegroundProperty);
+                OpenCodeToolTheme.Apply(icon, OpenCodeToolTheme.Icon(key));
+            }
+            else icon.Foreground = new SolidColorBrush(OpenCodeAgentPresentation.Color(
+                OpenCodeAgentIcons.Color(agentName, runtimeColor, icon.ActualTheme == ElementTheme.Dark))!.Value);
+        }
         Services.Appearance.ThemeResources.Observe(icon, Refresh);
         return icon;
     }

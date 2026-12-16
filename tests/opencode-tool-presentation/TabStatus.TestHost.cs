@@ -24,7 +24,39 @@ namespace Microsoft.UI.Xaml
         public static GridLength Auto => new(1, GridUnitType.Auto);
     }
     public sealed record Style(string Key);
-    public class FrameworkElement
+    public sealed class RoutedEventArgs : EventArgs { }
+    public delegate void RoutedEventHandler(object sender, RoutedEventArgs e);
+    public sealed class DependencyProperty { }
+    public class DependencyObject
+    {
+        private readonly Dictionary<long, (DependencyProperty Property, Action<DependencyObject, DependencyProperty> Callback)> _callbacks = new();
+        private long _nextToken;
+        internal DependencyObject? Parent { get; set; }
+        internal int PropertyWatchCount => _callbacks.Count;
+        public long RegisterPropertyChangedCallback(DependencyProperty property, Action<DependencyObject, DependencyProperty> callback)
+        {
+            var token = ++_nextToken;
+            _callbacks.Add(token, (property, callback));
+            return token;
+        }
+        public void UnregisterPropertyChangedCallback(DependencyProperty property, long token) => _callbacks.Remove(token);
+        protected void Changed(DependencyProperty property)
+        {
+            foreach (var entry in new List<(DependencyProperty Property, Action<DependencyObject, DependencyProperty> Callback)>(_callbacks.Values))
+                if (entry.Property == property) entry.Callback(this, property);
+        }
+    }
+    public class UIElement : DependencyObject
+    {
+        public static DependencyProperty VisibilityProperty { get; } = new();
+        private Visibility _visibility = Visibility.Visible;
+        public Visibility Visibility
+        {
+            get => _visibility;
+            set { if (_visibility == value) return; _visibility = value; Changed(VisibilityProperty); }
+        }
+    }
+    public class FrameworkElement : UIElement
     {
         public double Width { get; set; } = double.NaN;
         public double Height { get; set; } = double.NaN;
@@ -33,8 +65,12 @@ namespace Microsoft.UI.Xaml
         public VerticalAlignment VerticalAlignment { get; set; }
         public HorizontalAlignment HorizontalAlignment { get; set; }
         public bool IsHitTestVisible { get; set; } = true;
-        public Visibility Visibility { get; set; } = Visibility.Visible;
         public Style? Style { get; set; }
+        public bool IsLoaded { get; private set; }
+        public event RoutedEventHandler? Loaded;
+        public event RoutedEventHandler? Unloaded;
+        internal void RaiseLoaded() { IsLoaded = true; Loaded?.Invoke(this, new()); }
+        internal void RaiseUnloaded(bool stillLoaded = false) { IsLoaded = stillLoaded; Unloaded?.Invoke(this, new()); }
         internal int Column { get; set; }
         internal string AutomationId { get; set; } = "";
         internal string AutomationName { get; set; } = "";
@@ -43,6 +79,49 @@ namespace Microsoft.UI.Xaml
         internal Automation.Peers.AccessibilityView AccessibilityView { get; set; }
         internal Automation.Peers.FrameworkElementAutomationPeer? Peer { get; set; }
         internal object? ToolTip { get; set; }
+    }
+}
+namespace Microsoft.UI.Xaml.Media
+{
+    public static class VisualTreeHelper
+    {
+        public static DependencyObject? GetParent(DependencyObject element) => element.Parent;
+    }
+}
+namespace Microsoft.UI.Composition
+{
+    public sealed class CompositionPropertySet { }
+    public sealed class ExpressionAnimation(string expression)
+    {
+        internal string Expression { get; } = expression;
+        internal Dictionary<string, CompositionPropertySet> References { get; } = new();
+        public void SetReferenceParameter(string key, CompositionPropertySet value) => References[key] = value;
+    }
+    public sealed class Compositor
+    {
+        public ExpressionAnimation CreateExpressionAnimation(string expression) => new(expression);
+    }
+    public sealed class Visual
+    {
+        public Compositor Compositor { get; } = new();
+        public float Opacity { get; set; } = 1;
+        internal Dictionary<string, ExpressionAnimation> Animations { get; } = new();
+        internal int StartCount { get; private set; }
+        internal int StopCount { get; private set; }
+        public void StartAnimation(string property, ExpressionAnimation animation) { Animations[property] = animation; StartCount++; }
+        public void StopAnimation(string property) { Animations.Remove(property); StopCount++; }
+    }
+}
+namespace Microsoft.UI.Xaml.Hosting
+{
+    public static class ElementCompositionPreview
+    {
+        private static readonly Dictionary<FrameworkElement, Composition.Visual> Visuals = new();
+        public static Composition.Visual GetElementVisual(FrameworkElement element)
+        {
+            if (!Visuals.TryGetValue(element, out var visual)) Visuals[element] = visual = new();
+            return visual;
+        }
     }
 }
 namespace Microsoft.UI.Xaml.Controls
@@ -139,6 +218,12 @@ namespace FluentCode.Pages.OpenCode
             return ring;
         }
     }
+    internal static class OpenCodeWorkingClockComposition
+    {
+        private static readonly Microsoft.UI.Composition.CompositionPropertySet Phase = new();
+        internal static void EnsureInitialized() { }
+        internal static Microsoft.UI.Composition.CompositionPropertySet PhaseSet(Microsoft.UI.Composition.Compositor compositor) => Phase;
+    }
 }
 namespace FluentCode.Pages
 {
@@ -151,6 +236,8 @@ namespace FluentCode.Pages
         private bool TryGetSessionInfo(string id, out OpenCodeSessionInfo info) { info = null!; return false; }
         private readonly Dictionary<string, string> _sessionTitles = new(StringComparer.Ordinal);
         private readonly Dictionary<string, OpenCodeSessionUiState> _sessionTabStates = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, bool> _desktopActivity = new(StringComparer.Ordinal);
+        private bool IsDesktopControlActive(string sessionId) => _desktopActivity.GetValueOrDefault(sessionId);
         private readonly TabView SessionTabs = new();
         private bool _suppressTabSelection = false;
         private string? _activeTabSessionId = null;
@@ -159,8 +246,9 @@ namespace FluentCode.Pages
         private object? CreateSessionTabMenu(SessionTabEntry entry) => null;
         private void OnBrowserSessionTabOpened(string sessionId) { }
         private void OnComputerUseTabsChanged() { }
-        internal TabViewItem Tab(string id, string title, OpenCodeSessionUiState? state)
+        internal TabViewItem Tab(string id, string title, OpenCodeSessionUiState? state, bool desktopControlActive = false)
         {
+            _desktopActivity[id] = desktopControlActive;
             _sessionTitles[id] = title;
             if (state is null) _sessionTabStates.Remove(id); else _sessionTabStates[id] = state;
             if (!_sessionTabs.TryGetValue(id, out var entry)) CreateSessionTab(id);

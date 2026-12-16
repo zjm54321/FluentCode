@@ -383,8 +383,15 @@ internal sealed class OpenCodeTimelineChipView : IOpenCodeDetailContentSource
     private void ApplyAgentColor()
     {
         if (_content.AgentName is { } agent)
-            _icon.Foreground = new SolidColorBrush(OpenCodeAgentPresentation.Color(
+        {
+            if (OpenCodeAgentIcons.ThemeBrushKey(agent) is { } key)
+            {
+                _icon.ClearValue(FontIcon.ForegroundProperty);
+                OpenCodeToolTheme.Apply(_icon, OpenCodeToolTheme.Icon(key));
+            }
+            else _icon.Foreground = new SolidColorBrush(OpenCodeAgentPresentation.Color(
                 OpenCodeAgentIcons.Color(agent, null, _root.ActualTheme == ElementTheme.Dark))!.Value);
+        }
         else _icon.ClearValue(FontIcon.ForegroundProperty);
     }
 

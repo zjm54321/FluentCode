@@ -292,6 +292,7 @@ internal sealed class OpenCodeToolRowModel
             or "task_reply" or "codegraph_codegraph_explore" or "ast_grep_search" or "ast_grep_replace" or "marketplace_inspect" or "native_ui")
         && OpenCodeExecuteInnerCatalog.FindNonFile(ToolName) is null
         && OpenCodeBrowserToolPresentation.Action(ToolName) is null
+        && OpenCodeCuaPresentation.Find(ToolName) is null
         ? ToolName : string.Empty;
 }
 
@@ -346,6 +347,7 @@ internal static class OpenCodeToolRowPresentation
         }
 
         var lower = name.Trim().ToLowerInvariant();
+        if (OpenCodeCuaPresentation.Find(name) is not null) return OpenCodeToolKind.Other;
         if (OpenCodeExecuteInnerCatalog.FindNonFile(lower) is not null) return OpenCodeToolKind.Other;
         if (OpenCodeBrowserToolPresentation.Action(name) is not null) return OpenCodeToolKind.Browser;
         var kind = ClassifyExact(lower);
@@ -439,7 +441,8 @@ internal static class OpenCodeToolRowPresentation
     };
 
     internal static string? SubagentDisplayName(string? agent)
-        => agent is { Length: > 0 } ? char.ToUpperInvariant(agent[0]) + agent[1..] : null;
+        => string.Equals(agent?.Trim(), "cua", StringComparison.OrdinalIgnoreCase) ? OpenCodeAgentIcons.DisplayName(agent)
+            : agent is { Length: > 0 } ? char.ToUpperInvariant(agent[0]) + agent[1..] : null;
 
     internal static string TaskReportSummary(string? message)
         => (message?.Trim() ?? string.Empty).Split(new[] { '\r', '\n' }, 2)[0];
@@ -460,6 +463,7 @@ internal static class OpenCodeToolRowPresentation
     {
         if (string.IsNullOrWhiteSpace(name)) return "工具";
         var trimmed = name.Trim();
+        if (OpenCodeCuaPresentation.Find(trimmed) is { } cua) return cua.Name;
         if (OpenCodeExecuteInnerCatalog.FindNonFile(trimmed) is { } nonFile) return nonFile.Name;
         if (OpenCodeBrowserToolPresentation.DisplayName(trimmed) is { } browserName) return browserName;
         if (trimmed.StartsWith("lsp_", StringComparison.OrdinalIgnoreCase)) return "代码导航";
@@ -812,7 +816,8 @@ internal static class OpenCodeToolRowPresentation
 
             default:
                 target = FirstString(input, "filePath", "path", "command", "pattern", "url", "description", "query", "name", "reason", "message", "prompt", "task_id", "sessionID", "id") ?? string.Empty;
-                if (part.Name == "skill") target = FirstString(metadata, "name") ?? FirstString(input, "id") ?? target;
+                if (OpenCodeCuaPresentation.Find(part.Name) is not null) target = OpenCodeCuaPresentation.Arguments(part.Name, input);
+                if (part.Name == "skill") target = OpenCodeCuaPresentation.DisplayIdentity(FirstString(metadata, "name") ?? FirstString(input, "id") ?? target);
                 if (OpenCodeSessionToolData.RowTarget(builtinModel) is { } sessionTarget) target = sessionTarget;
                 if (toolId is "execute" or "codemode")
                 {
@@ -834,8 +839,8 @@ internal static class OpenCodeToolRowPresentation
                     if (part.Name is "task_status" or "task_result" or "task_cancel")
                         target = related is { } known
                             ? string.IsNullOrWhiteSpace(known.Agent) ? known.Description ?? target
-                                : char.ToUpperInvariant(known.Agent[0]) + known.Agent[1..] + (string.IsNullOrWhiteSpace(known.Description) ? "" : " · " + known.Description)
-                            : !string.IsNullOrWhiteSpace(agentName) ? char.ToUpperInvariant(agentName[0]) + agentName[1..]
+                                : SubagentDisplayName(known.Agent) + (string.IsNullOrWhiteSpace(known.Description) ? "" : " · " + known.Description)
+                            : !string.IsNullOrWhiteSpace(agentName) ? SubagentDisplayName(agentName) ?? target
                             : child is null ? target : child[..Math.Min(12, child.Length)];
                     else target = FirstLine(FirstString(input, "reason", "message", "prompt")) ?? target;
                     if (part.Name is "task_status" or "task_cancel" && companion.Uncertain && status == OpenCodeToolRowStatus.Completed)
@@ -1083,7 +1088,7 @@ internal static class OpenCodeToolRowPresentation
             RawOutputText = rawOutput,
             GlyphOverride = part.Name == "task_message" ? OpenCodeStepRunPresentation.SubagentGlyph
                 : kind == OpenCodeToolKind.Report ? reportKind == "escalation" ? "\uE7BA" : "\uE8F2"
-                : OpenCodeExecuteInnerCatalog.FindNonFile(part.Name ?? string.Empty)?.Glyph ?? glyph,
+                : OpenCodeCuaPresentation.Find(part.Name)?.Glyph ?? OpenCodeExecuteInnerCatalog.FindNonFile(part.Name ?? string.Empty)?.Glyph ?? glyph,
             AgentName = agentName,
             IsEscalation = reportKind == "escalation",
             ToolName = part.Name?.Trim() ?? string.Empty,

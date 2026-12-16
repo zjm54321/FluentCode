@@ -191,9 +191,14 @@ internal static class OpenCodeComposerBitmapCache
         else
         {
             alt = (token.IsSkill ? "技能，" : "智能体，") + token.Label;
-            var color = OpenCodeAgentIcons.Color(token.Value, token.Color, dark);
-            var rgb = uint.Parse(color.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-            if (!key.HighContrast) foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
+            if (!key.HighContrast && OpenCodeAgentIcons.ThemeBrushKey(token.Value) is { } themeKey)
+                foreground = (Brush)Application.Current.Resources[themeKey];
+            else if (!key.HighContrast)
+            {
+                var color = OpenCodeAgentIcons.Color(token.Value, token.Color, dark);
+                var rgb = uint.Parse(color.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+                foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
+            }
             icon = new FontIcon { Glyph = token.IsSkill ? "\uE8A5" : OpenCodeAgentIcons.Glyph(token.Value), FontSize = 14,
                 FontFamily = (FontFamily)Application.Current.Resources["SymbolThemeFontFamily"], Foreground = foreground };
         }

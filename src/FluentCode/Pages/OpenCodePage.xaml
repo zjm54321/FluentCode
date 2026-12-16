@@ -162,6 +162,9 @@
                     <InfoBar x:Name="ComputerUseBar" IsOpen="False" Visibility="Collapsed"
                              Severity="Warning" IsClosable="False" Title="Windows 桌面操控（CUA）"
                              AutomationProperties.AutomationId="OpenCodeComputerUseBar">
+                        <InfoBar.IconSource>
+                            <FontIconSource Glyph="&#xE7F4;" FontFamily="{ThemeResource SymbolThemeFontFamily}" />
+                        </InfoBar.IconSource>
                         <InfoBar.ActionButton>
                             <Button Content="急停" Click="ComputerUseStop_Click"
                                     AutomationProperties.AutomationId="OpenCodeComputerUseStop" />

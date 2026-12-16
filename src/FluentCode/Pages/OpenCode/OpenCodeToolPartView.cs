@@ -602,8 +602,15 @@ public sealed class OpenCodeToolPartView : IOpenCodeToolDetailSource, IOpenCodeT
     private void ApplyAgentColor(OpenCodeToolRowModel model)
     {
         if (model.Status != OpenCodeToolRowStatus.Error && model.AgentName is { Length: > 0 } agent)
-            _kindIcon.Foreground = new SolidColorBrush(OpenCodeAgentPresentation.Color(
+        {
+            if (OpenCodeAgentIcons.ThemeBrushKey(agent) is { } key)
+            {
+                _kindIcon.ClearValue(FontIcon.ForegroundProperty);
+                OpenCodeToolTheme.Apply(_kindIcon, OpenCodeToolTheme.Icon(key));
+            }
+            else _kindIcon.Foreground = new SolidColorBrush(OpenCodeAgentPresentation.Color(
                 OpenCodeAgentIcons.Color(agent, null, _root.ActualTheme == ElementTheme.Dark))!.Value);
+        }
         else _kindIcon.ClearValue(FontIcon.ForegroundProperty);
     }
 

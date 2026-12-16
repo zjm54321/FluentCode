@@ -98,7 +98,9 @@ internal sealed record OpenCodeCodeModeCatalogNotice(
             var names = details.Where(change => change.Kind == ns || change.Kind == tool || change.Kind == skill)
                 .Where(change => change.Kind != tool || !details.Any(parent => parent.Kind == ns
                     && change.Name.StartsWith("tools." + parent.Name + ".", StringComparison.Ordinal)))
-                .Select(change => change.Kind == tool ? change.Name["tools".Length..].TrimStart('.') : change.Name)
+                .Select(change => change.Kind == tool ? OpenCodeCuaPresentation.Find(change.Name)?.Name
+                    ?? change.Name["tools".Length..].TrimStart('.') : change.Name)
+                .Select(OpenCodeCuaPresentation.DisplayIdentity)
                 .Distinct(StringComparer.Ordinal).Take(3).ToArray();
             if (names.Length == 0) return;
             var shown = string.Join("、", names.Take(2).Select(name => name.Length <= 32

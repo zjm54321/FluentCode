@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using FluentCode.Services.OpenCode;
 
 namespace FluentCode.Pages.OpenCode;
 
 /// <summary>B17：working 指示器所处的真实活动（由服务端事件推出的部件状态决定，不由装饰词推断）。</summary>
-internal enum OpenCodeWorkingActivity { General, Reasoning, Tool, SubagentDispatch, SubagentWait, Read, Edit, Shell, Search, Web, Plan }
+internal enum OpenCodeWorkingActivity { General, Reasoning, Tool, SubagentDispatch, SubagentWait, Read, Edit, Shell, Search, Web, Plan, DesktopControl, DesktopRead, DesktopScreenshot }
 
 /// <summary>B17：词条分层。</summary>
 internal enum OpenCodeWorkingTier { Standard, Contextual, Playful, Satire }
@@ -36,6 +37,11 @@ internal static class OpenCodeWorkingPhrases
     {
         if (string.IsNullOrWhiteSpace(toolName)) return OpenCodeWorkingActivity.Tool;
         var name = toolName.Trim().ToLowerInvariant();
+        if (name == "cua") return OpenCodeWorkingActivity.DesktopControl;
+        if (OpenCodeCuaPresentation.Find(name) is { } cua)
+            return cua.Name == "截取目标窗口" ? OpenCodeWorkingActivity.DesktopScreenshot
+                : cua.Name is "读取界面状态" or "列出窗口" or "列出应用" ? OpenCodeWorkingActivity.DesktopRead
+                : OpenCodeWorkingActivity.DesktopControl;
         var separator = name.LastIndexOfAny(new[] { '.', '/', ':' });
         if (separator >= 0) name = name[(separator + 1)..];
         if (name.StartsWith("browser", StringComparison.Ordinal)) return OpenCodeWorkingActivity.Web;
@@ -62,12 +68,21 @@ internal static class OpenCodeWorkingPhrases
     {
         OpenCodeWorkingActivity.Reasoning => StandardReasoning,
         OpenCodeWorkingActivity.General => StandardGeneral,
+        OpenCodeWorkingActivity.DesktopControl => StandardDesktopControl,
+        OpenCodeWorkingActivity.DesktopRead => StandardDesktopRead,
+        OpenCodeWorkingActivity.DesktopScreenshot => StandardDesktopScreenshot,
         _ => StandardTool,
     };
 
     private static readonly string[] StandardGeneral = { "处理中…", "工作中…" };
     private static readonly string[] StandardReasoning = { "思考中…", "推敲中…" };
     private static readonly string[] StandardTool = { "处理中…", "执行中…" };
+    private static readonly string[] StandardDesktopControl = { "正在操控桌面…" };
+    private static readonly string[] StandardDesktopRead = { "正在读取界面状态…" };
+    private static readonly string[] StandardDesktopScreenshot = { "正在截取目标窗口…" };
+
+    internal static bool IsDesktop(OpenCodeWorkingActivity activity)
+        => activity is OpenCodeWorkingActivity.DesktopControl or OpenCodeWorkingActivity.DesktopRead or OpenCodeWorkingActivity.DesktopScreenshot;
 
     internal static IReadOnlyList<string> Contextual(OpenCodeWorkingActivity activity) => activity switch
     {
@@ -249,6 +264,14 @@ internal sealed class OpenCodeWorkingPhrasePicker
     internal bool UpdateContext(OpenCodeWorkingActivity activity, OpenCodeWorkingFamily family, double nowMs)
     {
         if (!_started) { Start(activity, family, nowMs); return true; }
+        if (OpenCodeWorkingPhrases.IsDesktop(activity) || OpenCodeWorkingPhrases.IsDesktop(_activity))
+        {
+            var desktopPrevious = Current;
+            _activity = activity;
+            _family = family;
+            Set(PickFrom(OpenCodeWorkingPhrases.Standard(activity)), OpenCodeWorkingTier.Standard);
+            return !string.Equals(desktopPrevious, Current, StringComparison.Ordinal);
+        }
         var familyChanged = _family != family;
         _family = family;
         if (familyChanged && Tier == OpenCodeWorkingTier.Satire)
@@ -273,6 +296,7 @@ internal sealed class OpenCodeWorkingPhrasePicker
     internal bool Tick(double nowMs)
     {
         if (!_started || nowMs < _nextChangeAt) return false;
+        if (OpenCodeWorkingPhrases.IsDesktop(_activity)) { Schedule(nowMs); return false; }
         var previous = Current;
         var roll = _random();
         var satire = _satireEnabled ? OpenCodeWorkingPhrases.Satire(_family) : Array.Empty<string>();

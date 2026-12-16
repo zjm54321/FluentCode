@@ -13,6 +13,9 @@ namespace FluentCode.Pages.OpenCode;
 internal static class OpenCodeAgentIcons
 {
     internal const string DefaultGlyph = "\uE99A";
+    // CUA uses a stable semantic palette entry rather than a new RGB pair.
+    internal static string? ThemeBrushKey(string? agentName)
+        => string.Equals(agentName?.Trim(), "cua", StringComparison.OrdinalIgnoreCase) ? "SystemFillColorSuccessBrush" : null;
 
     // Fluent colors, light/dark respectively. Never use the user's accent as an agent identity.
     private static readonly (string Light, string Dark)[] ExtraColors =
@@ -82,6 +85,7 @@ internal static class OpenCodeAgentIcons
             "councillor" => "\uE77B",
             "librarian" => "\uE8F1",
             "designer" => "\uE790",
+            "cua" => "\uE7F4",
             "fixer" => "\uE90F",
             "observer" => "\uE7B3",
             "validator" => "\uE9D5",
@@ -106,6 +110,7 @@ internal static class OpenCodeAgentIcons
     internal static string DisplayName(string? agentName)
     {
         if (string.IsNullOrWhiteSpace(agentName)) return agentName ?? "";
+        if (string.Equals(agentName.Trim(), "cua", StringComparison.OrdinalIgnoreCase)) return "桌面操控";
         if (string.Equals(agentName.Trim(), "validator", StringComparison.OrdinalIgnoreCase)) return "Validator";
         var parts = agentName.Trim().Split('-');
         for (var i = 0; i < parts.Length; i++)

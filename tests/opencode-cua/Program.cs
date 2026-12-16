@@ -398,13 +398,22 @@ internal static class Program
         await WaitAsync(() => handler.Responses.ContainsKey(app));
         Check(fake.Calls["getCapabilities"] == 1 && handler.Requests.Count(request => request.Uri.Segments[^1] == "pull") == 2, "binding filters and commandID dedup before pull");
         Check(consentCalls == 1 && peer.Status.HasGrant, "current root has grant status");
+        await WaitAsync(() => !peer.Status.Running);
+        Check(!OpenCodeCuaStatusPresentation.DesktopControlActive(peer.Status) && OpenCodeCuaStatusPresentation.ShowBar(peer.Status)
+            && OpenCodeCuaStatusPresentation.Message(peer.Status).Contains("当前空闲", StringComparison.Ordinal),
+            "HasGrant idle shows calm bar without active tab indicator");
         fake.BlockMethod = "invoke";
         var blocked = handler.Submit("ses_root", "invoke", new { appHandle = "handle", snapshotId = "snap", elementId = "el" });
         await WaitAsync(() => fake.Calls.ContainsKey("invoke"));
         Check(peer.Status.Running, "active command status");
+        Check(OpenCodeCuaStatusPresentation.DesktopControlActive(peer.Status)
+            && OpenCodeCuaStatusPresentation.Message(peer.Status).StartsWith("正在操作", StringComparison.Ordinal),
+            "actual Running command activates tab and active bar");
         handler.Signal(binding, "cancel", blocked);
         await WaitAsync(() => fake.Released == 1 && fake.Disposed == 1);
         Check(fake.Cancelled == 1 && !handler.Responses.ContainsKey(blocked), "cancel stops native and releases held input, no replay/success");
+        Check(!OpenCodeCuaStatusPresentation.DesktopControlActive(peer.Status) && !OpenCodeCuaStatusPresentation.ShowBar(peer.Status),
+            "cancel clears active tab and bar immediately after native release");
         var stale = handler.Submit("ses_root", "invoke", new { appHandle = "handle", snapshotId = "snap", elementId = "el" });
         await WaitAsync(() => handler.Responses.ContainsKey(stale));
         Check(!handler.Responses[stale].GetProperty("ok").GetBoolean(), "cancel invalidates opaque handles");
@@ -439,6 +448,8 @@ internal static class Program
         await WaitAsync(() => handler.Responses.ContainsKey(again));
         var stopped = await manager.EmergencyStopAsync("ses_root");
         Check(stopped && manager.GetPeer("ses_root") is null && runtimes.Sum(runtime => runtime.Released) == 4, "emergency stop release/detach");
+        Check(!OpenCodeCuaStatusPresentation.DesktopControlActive(manager.GetPeer("ses_root")?.Status)
+            && !OpenCodeCuaStatusPresentation.ShowBar(manager.GetPeer("ses_root")?.Status), "emergency stop restores normal tab state and closes bar");
         manager.SyncTabs([new("ses_root", null, null)], false, false);
         manager.SyncTabs([new("ses_root", "/root", null)], true, false);
         Check(manager.GetPeer("ses_root") is null && handler.Attaches["ses_root"] == 3, "emergency stop survives metadata loss and setting change");
@@ -498,6 +509,11 @@ internal static class Program
         var page = Source("src/FluentCode/Pages/OpenCodePage.ComputerUse.cs");
         Check(page.Contains("_sessionTabs.Keys", StringComparison.Ordinal) && page.Contains("info.ParentId is null", StringComparison.Ordinal), "composition verified root tabs only");
         Check(!page.Contains("_selectedSessionId", StringComparison.Ordinal), "child inspection never establishes peer owner");
+        Check(page.Contains("foreach (var entry in _sessionTabs.Values) ApplySessionTabState(entry);", StringComparison.Ordinal)
+            && page.Contains("OpenCodeCuaStatusPresentation.DesktopControlActive(_cuaPeerManager?.GetPeer(sessionId)?.Status)", StringComparison.Ordinal),
+            "every root tab reads actual peer Running on status refresh");
+        Check(page.Contains("InfoBarSeverity.Warning : InfoBarSeverity.Informational", StringComparison.Ordinal)
+            && page.Contains("OpenCodeCuaStatusPresentation.Message(status)", StringComparison.Ordinal), "bar active/idle severity follows tested status projection");
         var events = Source("src/FluentCode/Pages/OpenCodePage.EventSync.cs");
         Check(events.IndexOf("OnComputerUseControl(item);", StringComparison.Ordinal) < events.IndexOf("_workflowEventQueue.Enqueue(queued)", StringComparison.Ordinal), "CUA controls before workflow buffering");
         var overlay = Source("src/FluentCode/Pages/OpenCode/OpenCodeComputerUseOverlay.cs");
