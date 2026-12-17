@@ -42,7 +42,7 @@ public enum OpenCodeSessionParentFilter { All = 0, Roots = 1, Children = 2 }
 /// 会话信息（OpenAPI 组件 Session.Info；同时也是 SessionsResponse.data 的元素类型）。
 /// 已核实必填：id、projectID、cost、tokens、time、location；
 /// 其余字段（parentID、agent、model、outcome、title、subpath、metadata、permissions、
-/// revert、fork）为可选。本 DTO 未建模 fork / permissions / revert（见合同文档）。
+/// revert、fork）为可选。本 DTO 未建模 permissions / revert（见合同文档）。
 /// </summary>
 public sealed record OpenCodeSessionInfo
 {
@@ -56,6 +56,10 @@ public sealed record OpenCodeSessionInfo
     /// <summary>父会话 id（模式 ^ses）。</summary>
     [JsonPropertyName("parentID")]
     public string? ParentId { get; init; }
+
+    /// <summary>分叉来源；分叉会话是新的根会话，来源不在 parentID 中。</summary>
+    [JsonPropertyName("fork")]
+    public OpenCodeSessionForkInfo? Fork { get; init; }
 
     /// <summary>项目 id。</summary>
     [JsonPropertyName("projectID")]
@@ -103,6 +107,26 @@ public sealed record OpenCodeSessionInfo
     /// <summary>会话所在目录。</summary>
     [JsonPropertyName("location")]
     public OpenCodeLocationRef? Location { get; init; }
+}
+
+/// <summary>Session.Info.fork：来源会话及可选消息边界。</summary>
+public sealed record OpenCodeSessionForkInfo
+{
+    [JsonPropertyName("sessionID")]
+    public string? SessionId { get; init; }
+
+    [JsonPropertyName("boundary")]
+    public OpenCodeSessionForkBoundary? Boundary { get; init; }
+}
+
+/// <summary>分叉边界，type 为 before 或 through；字段可省略以保持 DTO 兼容。</summary>
+public sealed record OpenCodeSessionForkBoundary
+{
+    [JsonPropertyName("type")]
+    public string? Type { get; init; }
+
+    [JsonPropertyName("messageID")]
+    public string? MessageId { get; init; }
 }
 
 /// <summary>模型引用（Model.Ref）。已核实必填：id、providerID；variant 可选。</summary>

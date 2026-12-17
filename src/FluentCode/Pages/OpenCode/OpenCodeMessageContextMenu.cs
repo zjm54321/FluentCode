@@ -28,10 +28,11 @@ internal static class OpenCodeMessageContextMenu
     internal static Flyout CreateTextOnly() => Create(null);
 
     internal static Flyout Create(Func<string?>? wholeText, Func<OpenCodeRollbackMenuState?>? rollback = null,
-        Action<bool>? rollbackRequested = null, Func<IEnumerable<OpenCodeContextCommand>>? actions = null)
+        Action<bool>? rollbackRequested = null, Func<IEnumerable<OpenCodeContextCommand>>? actions = null,
+        Action? forkAction = null)
         => OpenCodeContextMenu.Create(flyout =>
         {
-            var commands = Commands(flyout.Target, wholeText, rollback, rollbackRequested);
+            var commands = Commands(flyout.Target, wholeText, rollback, rollbackRequested, forkAction);
             if (actions?.Invoke() is { } extra) { commands.Add(null); commands.AddRange(extra); }
             return commands;
         });
@@ -97,7 +98,7 @@ internal static class OpenCodeMessageContextMenu
     }
 
     internal static List<OpenCodeContextCommand?> Commands(FrameworkElement? target, Func<string?>? wholeText,
-        Func<OpenCodeRollbackMenuState?>? rollback, Action<bool>? rollbackRequested)
+        Func<OpenCodeRollbackMenuState?>? rollback, Action<bool>? rollbackRequested, Action? forkAction = null)
     {
         var commands = new List<OpenCodeContextCommand?>();
         // Opened on the bubble/card padding: the row still acts on that message's text, so every message menu
@@ -121,9 +122,15 @@ internal static class OpenCodeMessageContextMenu
             commands.Add(new("复制整段", "\uE8A5", () => Copy(whole!, target)) { Enabled = !string.IsNullOrEmpty(whole) });
         if (target is TextBlock code && CodeSources.TryGetValue(code, out var source))
             commands.Add(new("复制代码", "\uE943", () => Copy(source, target)));
-        if (rollback?.Invoke() is { } state && rollbackRequested is not null)
+        var state = rollback?.Invoke();
+        if (forkAction is not null || state is not null && rollbackRequested is not null)
         {
             commands.Add(null);
+            if (forkAction is not null)
+                commands.Add(new("从此处分叉", "\uE8AD", forkAction) { Tooltip = "创建新会话，并将这条消息的文字放入草稿" });
+        }
+        if (state is not null && rollbackRequested is not null)
+        {
             if (state.UndoVisible)
                 commands.Add(new(state.UndoLabel, "\uE7A7", () => rollbackRequested(true))
                 {

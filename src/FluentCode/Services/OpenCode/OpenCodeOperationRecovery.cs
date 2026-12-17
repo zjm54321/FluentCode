@@ -53,7 +53,7 @@ public static class OpenCodeOperationRecovery
         && (operation.Composer is { Kind: ComposerSubmissionKind.Prompt or ComposerSubmissionKind.Command }
                 && operation.Control is null or { Kind: SessionControlKind.RevertContinuation }
             || operation.Composer is null && operation.Control is { Kind: SessionControlKind.RevertContinuation or SessionControlKind.Background
-                or SessionControlKind.ApplySessionPreset or SessionControlKind.ClearEncryptedContents });
+                or SessionControlKind.ApplySessionPreset or SessionControlKind.ClearEncryptedContents or SessionControlKind.ForkSession });
 
     public static bool IsPrompt(RetainedSessionOperation operation)
         => operation.Prompt is { TextFingerprint: not null }
@@ -62,6 +62,9 @@ public static class OpenCodeOperationRecovery
 
     public static string RootFingerprint(string sessionId, SessionControlKind kind, string? title = null)
         => SessionControlJson.Hash(new { SessionId = sessionId, Kind = kind.ToString(), Title = kind == SessionControlKind.RenameRoot ? title : null });
+
+    public static string ForkFingerprint(string sessionId, string? beforeMessageId)
+        => SessionControlJson.Hash(new { SessionId = sessionId, Kind = SessionControlKind.ForkSession.ToString(), Before = beforeMessageId });
 
     public static async Task<OpenCodeOperationRecoveryResult> ReadAndResolveAsync(OpenCodeInteractionGate.Lease lease,
         OpenCodeClient client, string endpointIdentity, string sessionId, RetainedSessionOperation operation,

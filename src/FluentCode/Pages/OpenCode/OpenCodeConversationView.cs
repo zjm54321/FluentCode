@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Text.Json;
 using FluentCode.Services.OpenCode;
 using FluentCode.Services.NativeUi;
+using FluentCode.Services.Notifications;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -1279,6 +1280,9 @@ public sealed class OpenCodeConversationView : StackPanel
 
     /// <summary>Message menu 撤回 (back to that bubble's message) or 恢复; the page runs the native flow.</summary>
     internal event EventHandler<OpenCodeRollbackRequest>? RollbackRequested;
+
+    /// <summary>A real user-message bubble requested a fork before its message, with its current text as a draft.</summary>
+    internal event Action<string, string?>? ForkMessageRequested;
 
     private void RequestRollback(bool undo, string? messageId) => RollbackRequested?.Invoke(this, new(undo, undo ? messageId : null));
 
@@ -2610,7 +2614,9 @@ public sealed class OpenCodeConversationView : StackPanel
         var text = message.Text;
         // One menu for right-click, menu key and touch press-and-hold: copy, 复制整段, 撤回 / 恢复.
         var messageId = message.Id;
-        var menu = OpenCodeMessageContextMenu.Create(() => text, () => RollbackMenuState(messageId), undo => RequestRollback(undo, messageId));
+        var menu = OpenCodeMessageContextMenu.Create(() => text, () => RollbackMenuState(messageId), undo => RequestRollback(undo, messageId),
+            forkAction: IsForkMessageId(messageId) && ForkMessageRequested is not null
+                ? () => ForkMessageRequested?.Invoke(messageId!, text) : null);
         presenter.TextContextFlyout = menu;
         bubble.Element.ContextFlyout = menu;
 
@@ -2631,6 +2637,10 @@ public sealed class OpenCodeConversationView : StackPanel
             Dispose = () => { _rowExpansion[key] = bubble.IsExpanded; attachments.Dispose(); },
         };
     }
+
+    internal static bool IsForkMessageId(string? id)
+        => id is { Length: > 4 } && id.StartsWith("msg_", StringComparison.Ordinal)
+            && NotificationArgumentCodec.IsValidRequestId(id);
 
     private Entry CreateAssistantEntry(string key, OpenCodeMessage message)
     {

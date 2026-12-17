@@ -28,6 +28,9 @@ foreach ($name in @('OpenCodeInteractionGate.cs', 'OpenCodePageSource.cs', 'Open
 }
 $sources += Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeSessionControlCoordinator.cs'
 $sources += Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeOperationRecoveryCopy.cs'
+$sources += Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeMessageContextMenu.cs'
+$sources += Join-Path $repo 'src/FluentCode/Pages/OpenCode/OpenCodeMessageRollbackPolicy.cs'
+$sources += Join-Path $repo 'src/FluentCode/Pages/OpenCodePage.SessionFork.cs'
 $sources += Join-Path $repo 'src/FluentCode/Services/Notifications/AgentSwitchCoordinator.cs'
 # Source-link the selector's actual state/transport methods; native layout and picker UI are boundaries.
 function Extract([string]$text, [string]$name) {
@@ -46,6 +49,12 @@ $members = @('SelectPendingAgent','SelectUserAgent','SelectPendingModel','ApplyP
 $selectorSource = Join-Path $EvidenceRoot 'ActualSelectorState.cs'
 "using System;using System.Collections.Generic;using System.Net.Http;using System.Threading;using System.Threading.Tasks;using FluentCode.Services.Notifications;using FluentCode.Services.OpenCode;namespace FluentCode.Pages.OpenCode;internal sealed partial class OpenCodeAgentSelector {`n" + ($members -join "`n") + "`n}" | Set-Content -Encoding UTF8 $selectorSource
 $sources += $selectorSource
+$conversation = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCode/OpenCodeConversationView.cs")
+$forkIdSource = Join-Path $EvidenceRoot 'ActualForkMessageId.cs'
+"using System;using FluentCode.Services.Notifications;namespace FluentCode.Pages.OpenCode;internal sealed partial class OpenCodeConversationView {`n" + (Extract $conversation 'IsForkMessageId') + "`n}" | Set-Content -Encoding UTF8 $forkIdSource
+$sources += $forkIdSource
+$sources += Join-Path $PSScriptRoot 'ForkTestHost.cs'
+$sources += Join-Path $PSScriptRoot 'SessionForkTests.cs'
 $sources += Join-Path $PSScriptRoot 'SelectorState.cs'
 $sources += Join-Path $PSScriptRoot 'Program.cs'
 $sources += Join-Path $PSScriptRoot 'RevertFileFlow.cs'

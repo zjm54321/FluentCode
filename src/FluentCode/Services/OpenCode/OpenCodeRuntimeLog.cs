@@ -74,7 +74,7 @@ internal sealed class OpenCodeRuntimeLog
             or "api/model" or "api/model/default" or "api/config" or "api/mcp" or "api/plugin"
             or "api/info" or "api/event" or "api/project" or "api/fs/list" or "api/fs/find" or "api/pair"
             or "api/session/{sessionID}" or "api/session/{sessionID}/prompt" or "api/session/{sessionID}/interrupt"
-            or "api/session/{sessionID}/message" or "api/session/{sessionID}/inbox"
+            or "api/session/{sessionID}/message" or "api/session/{sessionID}/inbox" or "api/session/{sessionID}/fork"
             or "api/session/{sessionID}/permission" or "api/session/{sessionID}/form"
             or "api/session/{sessionID}/agent" or "api/session/{sessionID}/view" or "api/session/{sessionID}/generate"
             or "api/session/{sessionID}/command" or "api/session/{sessionID}/shell"

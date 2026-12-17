@@ -92,12 +92,14 @@ public enum SessionControlErrorKind { Unclassified, InvalidRequest, Unauthorized
 /// <summary>Allowlisted error identity only, never server message/body. Unknown post-start failures retain protection.</summary>
 public sealed class OpenCodeSessionControlException : OpenCodeException
 {
-    internal OpenCodeSessionControlException(int status, SessionControlErrorKind kind, bool verifiedPreEffect)
+    internal OpenCodeSessionControlException(int status, SessionControlErrorKind kind, bool verifiedPreEffect, bool isEmptySession = false)
         : base($"Session control HTTP {status} ({kind}).")
-    { StatusCode = status; Kind = kind; VerifiedPreEffect = verifiedPreEffect; }
+    { StatusCode = status; Kind = kind; VerifiedPreEffect = verifiedPreEffect; IsEmptySession = isEmptySession; }
     public int StatusCode { get; }
     public SessionControlErrorKind Kind { get; }
     public bool VerifiedPreEffect { get; }
+    /// <summary>Only the verified fork InvalidRequestError kind=empty_session; no server text is retained.</summary>
+    public bool IsEmptySession { get; }
 }
 
 /// <summary>Strict bounded-control projections; no model headers/settings or attachment URI material is retained.</summary>

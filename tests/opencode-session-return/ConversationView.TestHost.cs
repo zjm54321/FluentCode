@@ -78,6 +78,7 @@ namespace FluentCode.Pages.OpenCode
         internal Func<string?> WholeText { get; init; } = () => null;
         internal Func<OpenCodeRollbackMenuState?>? Rollback { get; init; }
         internal Action<bool>? RollbackRequested { get; init; }
+        internal Action? ForkAction { get; init; }
         internal Func<IEnumerable<OpenCodeContextCommand>>? Actions { get; init; }
     }
     // Inert copy of the production command record (OpenCodeContextMenu.cs) — data only.
@@ -99,9 +100,9 @@ namespace FluentCode.Pages.OpenCode
     internal static class OpenCodeMessageContextMenu
     {
         internal static OpenCodeMessageMenuProbe Create(Func<string?>? wholeText, Func<OpenCodeRollbackMenuState?>? rollback = null,
-            Action<bool>? rollbackRequested = null, Func<IEnumerable<OpenCodeContextCommand>>? actions = null)
+            Action<bool>? rollbackRequested = null, Func<IEnumerable<OpenCodeContextCommand>>? actions = null, Action? forkAction = null)
         {
-            var menu = new OpenCodeMessageMenuProbe { WholeText = wholeText ?? (() => null), Rollback = rollback, RollbackRequested = rollbackRequested, Actions = actions };
+            var menu = new OpenCodeMessageMenuProbe { WholeText = wholeText ?? (() => null), Rollback = rollback, RollbackRequested = rollbackRequested, Actions = actions, ForkAction = forkAction };
             ConversationViewTestProbe.Record("Construct", menu);
             return menu;
         }

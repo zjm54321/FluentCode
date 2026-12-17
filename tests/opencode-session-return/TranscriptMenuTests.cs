@@ -54,6 +54,8 @@ internal static partial class Program
         view.RollbackContext = () => context;
         OpenCodeRollbackRequest? requested = null;
         view.RollbackRequested += (_, request) => requested = request;
+        (string Id, string? Text)? forkRequested = null;
+        view.ForkMessageRequested += (id, text) => forkRequested = (id, text);
         OpenCodeMessage User(string id, string text, long at) => new() { Id = id, Type = "user", Text = text, Time = new() { Created = at } };
         var first = User("msg_menu_u1", "第一条 **消息**", 1);
         var answer = new OpenCodeMessage
@@ -75,6 +77,10 @@ internal static partial class Program
         var firstMenu = menus.Single(m => m.WholeText() == first.Text);
         var answerMenu = menus.Single(m => m.WholeText() == answer.Content![0].Text);
         var lastMenu = menus.Single(m => m.WholeText() == last.Text);
+        Check(firstMenu.ForkAction is not null && lastMenu.ForkAction is not null && answerMenu.ForkAction is null,
+            "menu.fork-only-on-real-user-bubbles-with-host");
+        firstMenu.ForkAction!();
+        Check(forkRequested == (first.Id!, first.Text), "menu.fork-names-chosen-message-and-seeds-its-text");
         // r29-u (R1): every bubble of a message the user sent is a point to go back to; an answer is not.
         Check(firstMenu.Rollback!() is { UndoVisible: true, UndoEnabled: true, UndoLabel: "撤回这条及之后", UndoHint: null, RedoVisible: false }
             && lastMenu.Rollback!() is { UndoVisible: true, UndoEnabled: true, UndoLabel: "撤回这条及之后" },
@@ -111,6 +117,8 @@ internal static partial class Program
             User("msg_menu_u3", "更新后的最后一条", 5) });
         context = context with { ActionPending = false, RevertStaged = false };
         Check(lastMenu.WholeText() == "最后一条（已更新）", "menu.copy-whole-tracks-updated-text");
+        lastMenu.ForkAction!();
+        Check(forkRequested == (last.Id!, "最后一条（已更新）"), "menu.fork-captures-current-edited-message-text");
         Check(lastMenu.Rollback!() is { UndoVisible: true, UndoEnabled: true }, "menu.undo-stays-on-a-message-that-is-no-longer-the-newest");
 
         // r29-u (R1, orchestrator ruling 2): "a message the user sent himself" is the view's own decision. The view
@@ -152,7 +160,10 @@ internal static partial class Program
                 "menu.predicate-equals-what-the-view-drew: " + reason + " predicate=" + OpenCodeConversationView.IsUserBubble(row) + " bubble=" + Bubble(row));
         foreach (var (reason, row) in fixtures.Where(fixture => fixture.Row.Type != "user" || fixture.Reason.StartsWith("转入后台", StringComparison.Ordinal)
             || fixture.Reason.StartsWith("internal", StringComparison.Ordinal)))
+        {
             Check(!OpenCodeConversationView.IsUserBubble(row) && !Bubble(row), "menu.machine-row-is-not-a-target-and-shows-no-undo: " + reason);
+            Check(!drawn.Any(menu => menu.WholeText() == row.Text && menu.ForkAction is not null), "menu.machine-row-has-no-fork: " + reason);
+        }
         // /undo takes the newest row the view drew as his bubble, skipping every machine row above it.
         var onlyMachineAbove = new List<OpenCodeMessage> { first, answer, newest };
         onlyMachineAbove.AddRange(fixtures.Where(fixture => !OpenCodeConversationView.IsUserBubble(fixture.Row)).Select(fixture => fixture.Row));
@@ -193,6 +204,14 @@ internal static partial class Program
         Check(ReferenceEquals(Constructed<OpenCodeRichTextPresenter>().Single(p => p.Source == asks.Text).RenderedSessions, sessions)
             && ReferenceEquals(Constructed<OpenCodeRichTextPresenter>().Single(p => p.Source == names.Content![0].Text).RenderedSessions, sessions),
             "transcript.user-bubble-and-assistant-text-take-the-session-answers-before-rendering");
+        var local = User("local_user", "local-only user text", 30);
+        view.ApplyMessages(new[] { local });
+        Check(Constructed<OpenCodeMessageMenuProbe>().Single(menu => menu.WholeText() == local.Text).ForkAction is null,
+            "menu.local-only-user-message-has-no-fork");
+        var noHost = new OpenCodeConversationView();
+        noHost.ApplyMessages(new[] { User("msg_no_host", "read-only user text", 31) });
+        Check(Constructed<OpenCodeMessageMenuProbe>().Single(menu => menu.WholeText() == "read-only user text").ForkAction is null,
+            "menu.read-only-view-without-fork-event-host-has-no-fork");
         Console.WriteLine($"PASS transcript message menu: {_assertions - before} assertions; real ConversationView + policy, inert menu shim.");
     }
 }

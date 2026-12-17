@@ -38,6 +38,7 @@ public static class OpenCodeOperationRecoveryCopy
             SessionControlKind.Background => "不能确认有没有转入后台。解除保护后它仍可能继续运行，不代表任务已经完成。",
             SessionControlKind.ApplySessionPreset => "不能确认有没有应用预设，解除保护不代表预设已经应用。",
             SessionControlKind.ClearEncryptedContents => "不能确认有没有清空加密内容，解除保护不代表内容已经清空。",
+            SessionControlKind.ForkSession => "分叉可能已经创建，请先检查会话列表。解除保护不代表分叉失败；再次分叉可能创建重复会话。",
             _ => "不能确认刚才的命令或消息有没有执行，草稿会保留。它仍可能到达，让你之后的撤回变成最终结果。",
         },
     };
@@ -51,6 +52,7 @@ public static class OpenCodeOperationRecoveryCopy
             SessionControlKind.Background => "有没有转入后台仍不知道，不代表任务已经完成。",
             SessionControlKind.ApplySessionPreset => "有没有应用预设仍不知道，不代表预设已经应用。",
             SessionControlKind.ClearEncryptedContents => "有没有清空加密内容仍不知道，不代表内容已经清空。",
+            SessionControlKind.ForkSession => "分叉结果仍未知；请检查会话列表，不会自动重试。",
             _ => "刚才的操作有没有完成仍不知道，草稿已保留，不会自动重发。",
         },
     };
@@ -66,9 +68,14 @@ public static class OpenCodeOperationRecoveryCopy
                 SessionControlKind.Background => "不知道有没有转入后台",
                 SessionControlKind.ApplySessionPreset => "不知道有没有应用预设",
                 SessionControlKind.ClearEncryptedContents => "不知道有没有清空加密内容",
+                SessionControlKind.ForkSession => "分叉结果未知",
                 _ => "不知道操作有没有完成",
             },
         };
+        if (result.Operation.Control?.Kind == SessionControlKind.ForkSession)
+            return (title, result.Status == OpenCodeOperationRecoveryStatus.ReleaseAvailable
+                ? "只能读到原会话现在的状态，不能确认分叉是否已经创建。请先检查会话列表；解除保护后再次分叉可能创建重复会话，不会自动重试。"
+                : "未能读取会话状态，分叉保护已保留。请检查连接与会话列表，不会自动重试。");
         if (result.Status != OpenCodeOperationRecoveryStatus.ReleaseAvailable)
             return (title, "没能读到会话现在的状态，这个会话暂时不能操作。连接恢复后点“重新读取”，不会自动重发。");
         var body = "只能读到会话现在的状态，不能确认刚才的操作。你可以解除保护，不会自动重发。";

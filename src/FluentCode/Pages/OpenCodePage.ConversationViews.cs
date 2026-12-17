@@ -28,6 +28,11 @@ public sealed partial class OpenCodePage
         view.ViewportSettled += () => { if (Current()) OnOlderMessagesViewportSettled(); };
         view.RollbackContext = () => Current() ? TranscriptRollbackContext() : null;
         view.RollbackRequested += (_, request) => { if (Current()) RequestTranscriptRollback(request.Undo, request.MessageId); };
+        view.ForkMessageRequested += (messageId, text) =>
+        {
+            if (Current() && _conversationEventsAttached && view.ContainsRenderedMessage(messageId))
+                _ = ForkCurrentSessionAsync(beforeMessageId: messageId, seedDraftText: text);
+        };
         view.SubagentSessionRequested += (sender, e) => { if (Current() && _conversationEventsAttached) OnSubagentSessionRequested(sender, e); };
         view.TerminalRequested += request => { if (Current() && _conversationEventsAttached) OpenTerminalView(request); };
         view.NativeUiAssistantRequested += (sender, e) => { if (Current() && _conversationEventsAttached) OnNativeUiAssistantRequested(sender, e); };

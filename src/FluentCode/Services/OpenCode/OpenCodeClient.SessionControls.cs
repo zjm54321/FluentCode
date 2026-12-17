@@ -187,7 +187,7 @@ public sealed partial class OpenCodeClient
                 // The documented Basic-auth middleware can reject before the route with a plain-text
                 // 401 challenge rather than an API JSON error. Authentication precedes mutation.
                 if ((agentSelection || mutation is SessionControlKind.SwitchModel or SessionControlKind.Interrupt or SessionControlKind.Background or SessionControlKind.DeleteRoot or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot or SessionControlKind.UnarchiveRoot
-                    or SessionControlKind.StageRevert or SessionControlKind.ClearRevert) && status == 401)
+                    or SessionControlKind.StageRevert or SessionControlKind.ClearRevert or SessionControlKind.ForkSession) && status == 401)
                     foreach (var challenge in response.Headers.WwwAuthenticate)
                         if (string.Equals(challenge.Scheme, "Basic", StringComparison.OrdinalIgnoreCase))
                             throw new OpenCodeSessionControlException(status, SessionControlErrorKind.Unauthorized, true);
@@ -237,6 +237,29 @@ public sealed partial class OpenCodeClient
             foreach (var property in value.EnumerateObject())
                 if (property.Name is not ("_tag" or "message" or "sessionID") && !(messageField && property.Name == "messageID")) return false;
             return true;
+        }
+        if (mutation == SessionControlKind.ForkSession)
+        {
+            // Fork validates source/boundary before creating a new root. Only its documented bounded
+            // identity fields can prove rejection; foreign IDs and arbitrary backend fields stay unknown.
+            bool Keys(params string[] optional)
+            {
+                foreach (var property in value.EnumerateObject())
+                    if (property.Name is not ("_tag" or "message") && !System.Array.Exists(optional, key => key == property.Name)) return false;
+                return true;
+            }
+            bool NullableText(string key) => !value.TryGetProperty(key, out var field) || field.ValueKind is JsonValueKind.String or JsonValueKind.Null;
+            if (status == 400 && tag == "InvalidRequestError" && Keys("kind", "field") && NullableText("kind") && NullableText("field"))
+                return new(status, SessionControlErrorKind.InvalidRequest, true,
+                    value.TryGetProperty("kind", out var requestKind) && requestKind.ValueKind == JsonValueKind.String && requestKind.GetString() == "empty_session");
+            if (status == 401 && tag == "UnauthorizedError" && Keys())
+                return new(status, SessionControlErrorKind.Unauthorized, true);
+            if (status == 404 && tag == "SessionNotFoundError" && Keys("sessionID") && Matches("sessionID", sessionId))
+                return new(status, SessionControlErrorKind.SessionNotFound, true);
+            if (status == 404 && tag == "MessageNotFoundError" && Keys("sessionID", "messageID")
+                && Matches("sessionID", sessionId) && Matches("messageID", messageId))
+                return new(status, SessionControlErrorKind.MessageNotFound, true);
+            return new(status, SessionControlErrorKind.Unclassified, false);
         }
         if (agentSelection || mutation is SessionControlKind.SwitchModel or SessionControlKind.DeleteRoot or SessionControlKind.RenameRoot or SessionControlKind.ArchiveRoot or SessionControlKind.UnarchiveRoot)
         {
