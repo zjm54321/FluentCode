@@ -24,6 +24,9 @@
                           BackgroundColor="transparent" Square44x44Logo="Assets\Square44x44Logo.png"
                           Square150x150Logo="Assets\Square150x150Logo.png" />
       <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="FluentCode.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="FluentCodeStartupTask" Enabled="false" DisplayName="FluentCode" />
+        </desktop:Extension>
         <desktop:Extension Category="windows.toastNotificationActivation">
           <desktop:ToastNotificationActivation ToastActivatorCLSID="77E0A389-0925-45DF-A8D1-7B7552DAB83D" />
         </desktop:Extension>

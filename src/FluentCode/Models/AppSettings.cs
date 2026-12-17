@@ -114,6 +114,9 @@ public sealed record AppSettings
     /// <summary>关闭主窗口时保留托盘、OpenCode 连接与通知；旧设置默认开启。</summary>
     public bool RunInBackground { get; init; } = true;
 
+    /// <summary>开机自启时静默隐藏到通知区域，不弹出主窗口；旧配置默认开启。</summary>
+    public bool StartInTrayOnAutoStart { get; init; } = true;
+
     /// <summary>OpenCode 有任务在运行时阻止 Windows 自动睡眠；旧设置默认开启。</summary>
     public bool PreventSleepWhileOpenCodeWorks { get; init; } = true;
 

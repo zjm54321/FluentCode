@@ -9,9 +9,11 @@ public partial class App
 {
     private readonly BackgroundWindowLifetime _backgroundLifetime = new();
     private TrayIcon? _trayIcon;
+    private bool _previousRunInBackground;
 
     private void InitializeBackgroundMode(MainWindow window)
     {
+        _previousRunInBackground = AppServices.Settings.Current?.RunInBackground ?? true;
         FluentCode.Services.Configuration.AppServices.Settings.Changed += OnBackgroundSettingsChanged;
         try
         {
@@ -45,9 +47,11 @@ public partial class App
 
     private void OnBackgroundSettingsChanged(object? sender, AppSettingsChangedEventArgs args) => PostToApp(() =>
     {
-        if (_window is MainWindow { IsHiddenToTray: true }
-            && FluentCode.Services.Configuration.AppServices.Settings.Current?.RunInBackground == false)
-            RequestApplicationExit();
+        bool runInBackground = AppServices.Settings.Current?.RunInBackground ?? args.Settings.RunInBackground;
+        bool shouldExit = BackgroundWindowLifetime.ShouldExitAfterBackgroundSettingChange(
+            _previousRunInBackground, runInBackground, _window is MainWindow { IsHiddenToTray: true });
+        _previousRunInBackground = runInBackground;
+        if (shouldExit) RequestApplicationExit();
     });
 
     private void ShutdownBackgroundMode()

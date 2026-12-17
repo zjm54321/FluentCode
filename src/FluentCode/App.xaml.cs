@@ -1,7 +1,10 @@
 using System;
 using System.IO;
+using FluentCode.Services.Background;
+using FluentCode.Services.Configuration;
 using FluentCode.Services.OpenCode;
 using Microsoft.UI.Xaml;
+using Microsoft.Windows.AppLifecycle;
 
 namespace FluentCode;
 
@@ -64,9 +67,9 @@ public partial class App : Application
             _appDispatcher = window.DispatcherQueue;
             window.AppWindow.Closing += OnAppWindowClosing;
             window.Closed += OnNotificationWindowClosed;
-            window.Activate();
             if (StartupSmokeRoot is not null)
             {
+                window.Activate();
                 // Shell captures may need a real isolated source; the indicator fixture stays entirely offline.
                 if (Environment.GetEnvironmentVariable("FC_SHELL_CAPTURE_TEST") == "1"
                     && Environment.GetEnvironmentVariable("FC_INDICATOR_CAPTURE_TEST") != "1") StartOpenCodeOwnership();
@@ -76,8 +79,16 @@ public partial class App : Application
             InitializeBackgroundMode(window);
             RecordDiagnostic("taskbar-initialize", taskbar: InitializeTaskbar(WinRT.Interop.WindowNative.GetWindowHandle(window)));
             StartCompletionNotifications(window);
+            // Notification registration must precede reading cold activation arguments.
+            var initialActivation = AppInstance.GetCurrent().GetActivatedEventArgs();
+            bool startHidden = BackgroundWindowLifetime.DecideStartup(
+                initialActivation.Kind == ExtendedActivationKind.StartupTask,
+                AppServices.Settings.Current?.StartInTrayOnAutoStart ?? true,
+                _trayIcon?.IsAvailable == true) == StartupWindowAction.HideToTray;
+            if (startHidden) window.StartHiddenInBackground();
+            else window.Activate();
             StartOpenCodeOwnership();
-            ReadInitialActivationAfterRegistration();
+            ReadInitialActivationAfterRegistration(initialActivation, startHidden);
         }
         catch (Exception ex)
         {

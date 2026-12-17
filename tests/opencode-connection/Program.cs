@@ -50,6 +50,9 @@ internal static class Program
         var service = new SettingsService(dir);
         var baseSettings = await service.LoadAsync();
         Check(baseSettings.PreventSleepWhileOpenCodeWorks, "new settings keep Windows awake by default while OpenCode works");
+        Check(baseSettings.StartInTrayOnAutoStart && AppSettings.Empty.StartInTrayOnAutoStart,
+            "new settings default auto-start launches to the tray");
+        Check(AppSettings.CurrentSchemaVersion == 1, "native startup visibility preserves the settings schema");
         var wsl = OpenCodeConnectionProfile.Replace(baseSettings.OpenCode, OpenCodeConnectionKind.Wsl,
             "http://localhost:50001", OpenCodeAuthenticationMode.Basic, "opencode", "Some-Distro.2");
         await service.SaveAsync(baseSettings with { OpenCode = wsl });
@@ -103,6 +106,17 @@ internal static class Program
         await service.UpdateAsync(settings => settings with { PreventSleepWhileOpenCodeWorks = false });
         Check(changed == false && !(await new SettingsService(dir).LoadAsync()).PreventSleepWhileOpenCodeWorks,
             "turning off sleep prevention publishes and persists false");
+        await service.UpdateAsync(settings => settings with { StartInTrayOnAutoStart = false });
+        string json = File.ReadAllText(Path.Combine(dir, "settings.json"));
+        Check(json.Contains("\"startInTrayOnAutoStart\": false", StringComparison.Ordinal),
+            "auto-start tray opt-out is serialized explicitly");
+        Check(!(await new SettingsService(dir).LoadAsync()).StartInTrayOnAutoStart,
+            "auto-start tray false survives a serialization round trip");
+        await service.UpdateAsync(settings => settings with { StartInTrayOnAutoStart = true });
+        Check((await new SettingsService(dir).LoadAsync()).StartInTrayOnAutoStart,
+            "auto-start tray true survives a serialization round trip");
+        Check(!json.Contains("launchAtStartup", StringComparison.OrdinalIgnoreCase),
+            "Windows startup enablement is not duplicated in settings");
     }
 
     private static async Task LegacyMigration(string dir)
@@ -126,6 +140,7 @@ internal static class Program
         byte[] before = File.ReadAllBytes(path);
         var loaded = await new SettingsService(dir).LoadAsync();
         Check(loaded.PreventSleepWhileOpenCodeWorks, "legacy settings with no sleep field default to on");
+        Check(loaded.StartInTrayOnAutoStart, "legacy settings with no auto-start tray field default to on");
         Check(loaded.OpenCode.Kind is null && loaded.OpenCode.WslDistribution is null, "legacy has no kind");
         Check(loaded.OpenCode.CredentialId == OpenCodeConnectionProfile.CredentialId, "credential reference kept");
         Check(loaded.OpenCode.AuthenticationMode == OpenCodeAuthenticationMode.Basic && loaded.OpenCode.Username == "opencode", "auth kept");

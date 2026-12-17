@@ -15,6 +15,17 @@ New-Item -ItemType Directory -Path $output | Out-Null
 $assembly = Join-Path $output 'ViewAckTests.dll'
 $arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $assembly + '"'))
 $arguments += Get-ChildItem (Join-Path $referencePack.FullName 'ref/net11.0/*.dll') | ForEach-Object { '/reference:"' + $_.FullName + '"' }
+# Compile against the real Windows enum; startup policy tests never request/disable an OS task.
+$arguments += '/nowarn:1701,1702'
+$windows = Join-Path $env:USERPROFILE '.nuget/packages/microsoft.windows.sdk.net.ref/10.0.28000.87/lib/net9.0'
+foreach ($name in @('Microsoft.Windows.SDK.NET.dll', 'WinRT.Runtime.dll')) {
+    $reference = Join-Path $windows $name
+    $arguments += '/reference:"' + $reference + '"'
+    Copy-Item -LiteralPath $reference -Destination $output
+}
+foreach ($name in @('BackgroundWindowLifetime.cs', 'WindowsStartupTaskService.cs')) {
+    $arguments += '"' + (Join-Path $repo "src/FluentCode/Services/Background/$name") + '"'
+}
 # Full production OpenCode transport (all partials) minus the unrelated pairing service; real source/DTOs/reader.
 $arguments += Get-ChildItem (Join-Path $repo 'src/FluentCode/Services/OpenCode/*.cs') | Where-Object Name -NE 'OpenCodePairingService.cs' | ForEach-Object { '"' + $_.FullName + '"' }
 foreach ($name in @('OpenCodeInteractionGate.cs', 'OpenCodePageSource.cs', 'OpenCodeExecutionProjection.cs', 'NotificationInteractions.cs', 'NotificationArgumentCodec.cs', 'NotificationActivationInfo.cs', 'NotificationSource.cs')) {

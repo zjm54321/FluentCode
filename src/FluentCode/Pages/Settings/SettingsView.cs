@@ -207,6 +207,7 @@ public sealed partial class SettingsView : UserControl
         ApplyNativeUiCategoryVisibility();
 
         Subscribe();
+        _ = RefreshStartupTaskStatusAsync();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -289,6 +290,7 @@ public sealed partial class SettingsView : UserControl
         {
             _runInBackgroundToggle.IsOn = _settings.RunInBackground;
             _preventSleepToggle.IsOn = _settings.PreventSleepWhileOpenCodeWorks;
+            _startInTrayOnAutoStartToggle.IsOn = _settings.StartInTrayOnAutoStart;
             ApplyMotionToUi();
             ApplyLinkChipsToUi();
             ApplyThemeToUi();
@@ -303,6 +305,7 @@ public sealed partial class SettingsView : UserControl
             _suppressUiEvents = false;
             _applying = false;
         }
+        _ = RefreshStartupTaskStatusAsync();
     }
 
     // ---- 布局（真正的双栏设置页） ----

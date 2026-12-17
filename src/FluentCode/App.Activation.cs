@@ -82,14 +82,14 @@ public partial class App
         }
     }
 
-    private void ReadInitialActivationAfterRegistration()
+    private void ReadInitialActivationAfterRegistration(AppActivationArguments activation, bool startHidden)
     {
         var registered = _completionNotifications?.Status == NotificationServiceStatus.Initialized;
         if (registered) _activationRegistered = true;
         else RecordDiagnostic("activation-registration-unavailable");
-        var activation = AppInstance.GetCurrent().GetActivatedEventArgs();
         // A link from Windows needs no notification registration; everything else waits for it, as before.
-        if (registered || activation.Kind == ExtendedActivationKind.Protocol) RouteActivation(activation, coldStart: true);
+        if (registered || activation.Kind == ExtendedActivationKind.Protocol)
+            RouteActivation(activation, coldStart: true, startHidden: startHidden);
     }
 
     private void OnRedirectedActivation(object? sender, AppActivationArguments args)
@@ -99,12 +99,13 @@ public partial class App
         RouteActivation(args, coldStart: false);
     }
 
-    private void RouteActivation(AppActivationArguments activation, bool coldStart)
+    private void RouteActivation(AppActivationArguments activation, bool coldStart, bool startHidden = false)
     {
         if (_closing) return;
         try
         {
             if (activation.Kind == ExtendedActivationKind.Protocol) { RouteLinkActivation(activation); return; }
+            if (coldStart && startHidden && activation.Kind == ExtendedActivationKind.StartupTask) return;
             if (activation.Kind != ExtendedActivationKind.AppNotification)
             { PostToApp(ShowMainWindow); return; }
             if (activation.Data is not AppNotificationActivatedEventArgs notification)

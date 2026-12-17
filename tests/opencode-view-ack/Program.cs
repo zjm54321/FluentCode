@@ -4,9 +4,11 @@ using System.Threading.Tasks;
 using FluentCode;
 using FluentCode.Pages;
 using FluentCode.Pages.OpenCode;
+using FluentCode.Services.Background;
 using FluentCode.Services.Notifications;
 using FluentCode.Services.OpenCode;
 using Microsoft.UI.Xaml.Media;
+using Windows.ApplicationModel;
 
 internal static class Program
 {
@@ -27,6 +29,7 @@ internal static class Program
         try
         {
             foreach (var (name, run) in new (string, Func<Task>)[] {
+                ("native startup window policy and Windows task state mapping", StartupPolicy),
                 ("selected idle history/layout acknowledges latest watermark without geometry", Viewport),
                 ("Home/blank/hidden/unknown history and non-UI block ACK", Visibility),
                 ("on-screen rendering stays live while attention alone gates ACK", Attention),
@@ -49,6 +52,42 @@ internal static class Program
             return 0;
         }
         catch (Exception ex) { Console.WriteLine("FAIL: " + ex); return 1; }
+    }
+    private static Task StartupPolicy()
+    {
+        foreach (bool startup in new[] { false, true })
+        foreach (bool hidden in new[] { false, true })
+        foreach (bool trayAvailable in new[] { false, true })
+        {
+            var action = BackgroundWindowLifetime.DecideStartup(startup, hidden, trayAvailable);
+            Check(action == (startup && hidden && trayAvailable ? StartupWindowAction.HideToTray : StartupWindowAction.Show),
+                $"startup={startup}, hidden={hidden}, tray={trayAvailable} uses the native startup-only visibility policy");
+        }
+        foreach (var (state, status) in new[] {
+            (StartupTaskState.Disabled, StartupTaskStatus.Disabled),
+            (StartupTaskState.Enabled, StartupTaskStatus.Enabled),
+            (StartupTaskState.DisabledByUser, StartupTaskStatus.DisabledByUser),
+            (StartupTaskState.DisabledByPolicy, StartupTaskStatus.DisabledByPolicy),
+            (StartupTaskState.EnabledByPolicy, StartupTaskStatus.EnabledByPolicy),
+        })
+            Check(WindowsStartupTaskService.MapState(state) == status, $"native task {state} remains {status}");
+        Check(WindowsStartupTaskService.MapState((StartupTaskState)int.MaxValue) == StartupTaskStatus.Unavailable,
+            "unknown Windows task states cannot imply enablement");
+        Check(WindowsStartupTaskService.TaskId == "FluentCodeStartupTask", "service uses the manifest's stable startup task ID");
+        foreach (bool wasEnabled in new[] { false, true })
+        foreach (bool enabled in new[] { false, true })
+        foreach (bool isHidden in new[] { false, true })
+            Check(BackgroundWindowLifetime.ShouldExitAfterBackgroundSettingChange(wasEnabled, enabled, isHidden)
+                == (wasEnabled && !enabled && isHidden),
+                $"background setting {wasEnabled}->{enabled}, hidden={isHidden} exits only on explicit disable while hidden");
+        var lifetime = new BackgroundWindowLifetime();
+        Check(lifetime.DecideClose(true, true) == WindowCloseAction.Hide, "close-to-tray remains available after silent startup");
+        Check(lifetime.DecideClose(true, false) == WindowCloseAction.Shutdown, "tray failure permits explicit window shutdown");
+        lifetime.RequestExit();
+        Check(lifetime.DecideClose(true, true) == WindowCloseAction.Shutdown, "explicit tray exit cannot be intercepted");
+        Check(lifetime.TryBeginShutdown() && !lifetime.TryBeginShutdown(), "background shutdown runs once");
+        Check(lifetime.DecideClose(true, true) == WindowCloseAction.Ignore, "shutdown ignores later close events");
+        return Task.CompletedTask;
     }
     private static Task ForegroundPublisher()
     {

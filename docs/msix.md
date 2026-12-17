@@ -65,7 +65,7 @@ Add-AppxPackage -Path .\FluentCode_1.2612.22.0_x64.msix
 - WebView2 的用户目录、浏览器下载、Mermaid/预览缓存使用该数据根；Node 的 CWD、临时目录、用户目录和编译缓存位于 LocalState，而非只读 WindowsApps 安装目录。应用资源与 BrowserRuntime 只读使用。
 - 应用以 medium integrity/full trust 运行，不提权；保持已有 AppInstance 单实例和关闭到托盘行为。通知通过固定 COM CLSID `77E0A389-0925-45DF-A8D1-7B7552DAB83D` 和 `----AppNotificationActivated:` 参数进入现有激活处理，包版使用清单身份注册。
 - 清单登记 `opencode:` 链接（`uap:Extension Category="windows.protocol"`，`uap:Protocol Name="opencode"`，显示名“OpenCode 会话链接”），不需要新增能力，也不在包之外写注册表；非打包版本不登记。链接经 `ExtendedActivationKind.Protocol` 进入现有激活处理，只打开 `opencode://session/<sessionID>`（规则见 [opencode-integration.md](opencode-integration.md)）。其他程序也登记了 `opencode:` 时由 Windows 让用户选择默认程序。升级安装会带上这项登记，卸载时随包移除。
-- 未添加登录启动任务、自动启动服务或 `.appinstaller` 更新地址。需要用户先提供真实 HTTPS 更新端点，才能配置自动更新。
+- 清单声明默认关闭的原生登录启动任务（`desktop:Extension Category="windows.startupTask"`，`TaskId="FluentCodeStartupTask"`，`Enabled="false"`），由用户在设置页或 Windows「启动」中显式开启；仍不添加 `.appinstaller` 更新地址，需要用户先提供真实 HTTPS 更新端点，才能配置自动更新。
 - `package-msix.ps1` 记录 Terminal/Node 的原生导入，并带上已安装 Visual Studio 的 x64 CRT 可再分发 DLL，保留现有许可证、第三方通知和 BrowserRuntime 内的许可证。
 
 ## 校验范围

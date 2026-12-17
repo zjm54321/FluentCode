@@ -58,7 +58,9 @@ $protocols = @($manifest.SelectNodes('/f:Package/f:Applications/f:Application/f:
 Assert ($protocols.Count -eq 1 -and $protocols[0].Name -ceq 'opencode' -and $protocols[0].SelectSingleNode('uap:DisplayName', $ns).InnerText -eq 'OpenCode 会话链接') 'The package opens opencode: links, that scheme alone, under its Chinese name.'
 Assert ($manifest.SelectNodes('/f:Package/f:Capabilities/*', $ns).Count -eq 1) 'A link association needs no capability beyond runFullTrust.'
 Assert ($manifest.SelectNodes('//rescap:Capability[@Name="runFullTrust"]', $ns).Count -eq 1) 'Missing runFullTrust capability.'
-Assert ($manifest.OuterXml -notmatch 'startupTask|appinstaller') 'No startup task or update endpoint is authorized.'
+$startupTasks = @($manifest.SelectNodes('/f:Package/f:Applications/f:Application/f:Extensions/desktop:Extension[@Category="windows.startupTask"]/desktop:StartupTask', $ns))
+Assert ($startupTasks.Count -eq 1 -and $startupTasks[0].TaskId -ceq 'FluentCodeStartupTask' -and $startupTasks[0].Enabled -ceq 'false' -and $startupTasks[0].DisplayName -ceq 'FluentCode' -and $startupTasks[0].ParentNode.Executable -ceq 'FluentCode.exe' -and $startupTasks[0].ParentNode.EntryPoint -ceq 'Windows.FullTrustApplication') 'Expected exactly one opt-in FluentCode native startup task.'
+Assert ($manifest.OuterXml -notmatch 'appinstaller') 'No update endpoint is authorized.'
 $checked = 0
 $win2DClasses = @()
 if ($UnpackedDirectory) {

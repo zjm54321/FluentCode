@@ -7,6 +7,14 @@ public sealed partial class MainWindow
     internal bool IsHiddenToTray { get; private set; }
     internal bool IsDarkTheme => RootElement.ActualTheme == Microsoft.UI.Xaml.ElementTheme.Dark;
 
+    internal void StartHiddenInBackground()
+    {
+        if (_shellClosing || IsHiddenToTray) return;
+        IsHiddenToTray = true;
+        PushOpenCodeWindowVisibility(false);
+        AppWindow.Hide();
+    }
+
     internal void HideToBackground()
     {
         if (_shellClosing || IsHiddenToTray) return;
