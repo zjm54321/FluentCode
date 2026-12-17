@@ -47,6 +47,7 @@ internal static class Program
             PageContracts();
             WindowAccessibilityTests.Run();
             TitleBarDragRegionCalculatorTests.Run();
+            CommandPaletteTests.Run();
         }
         finally
         {

@@ -114,7 +114,7 @@ public sealed partial class OpenCodePage
             return;
         }
         if ((tab is null ? !CanRequestHomeSessionAction(revision, session, action)
-            : action is not (OpenCodeHomeSessionAction.Rename or OpenCodeHomeSessionAction.Archive or OpenCodeHomeSessionAction.Unarchive)
+            : action is not (OpenCodeHomeSessionAction.Rename or OpenCodeHomeSessionAction.Archive or OpenCodeHomeSessionAction.Unarchive or OpenCodeHomeSessionAction.Delete)
                 || SessionTabRenameUnavailableReason(tab) is not null)
             || session.Info.Id is not { } id
             || _source is not { } source || _client is not { } client || _homeCancellation is null) return;

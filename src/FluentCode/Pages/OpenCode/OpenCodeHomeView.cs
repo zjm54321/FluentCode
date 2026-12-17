@@ -406,6 +406,18 @@ public sealed class OpenCodeHomeView : UserControl
 
     public void SetSelectedProject(OpenCodeHomeProjectKey? project) => SelectProject(project, notify: false);
 
+    internal void FocusSearch() => _search.Focus(FocusState.Programmatic);
+
+    /// <summary>Locate a loaded session without changing its data or the transcript's search behavior.</summary>
+    internal void LocateSession(string sessionId, bool archived)
+    {
+        if (archived) SelectArchived();
+        else SelectProject(null, notify: true);
+        _search.Text = sessionId;
+        RefreshSessions();
+        FocusSearch();
+    }
+
     private IEnumerable<OpenCodeHomeProject> DistinctProjects()
         => _snapshot.Projects.GroupBy(project => project.Key).Select(group => group.Last());
 

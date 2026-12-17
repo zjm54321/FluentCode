@@ -70,6 +70,20 @@ public sealed partial class MainWindow : Window
         };
         settingsAccelerator.Invoked += (_, args) => { args.Handled = true; OpenSettingsPage(); };
         RootElement.KeyboardAccelerators.Add(settingsAccelerator);
+        var commandPaletteAccelerator = new Microsoft.UI.Xaml.Input.KeyboardAccelerator
+        {
+            Key = Windows.System.VirtualKey.P,
+            Modifiers = Windows.System.VirtualKeyModifiers.Control | Windows.System.VirtualKeyModifiers.Shift,
+        };
+        commandPaletteAccelerator.Invoked += (_, args) => { args.Handled = true; OpenCommandPalette(); };
+        RootElement.KeyboardAccelerators.Add(commandPaletteAccelerator);
+        AddTabAccelerator(Windows.System.VirtualKey.Tab, Windows.System.VirtualKeyModifiers.Control,
+            () => _cachedOpenCodePage?.CycleCommandPaletteTab(1));
+        AddTabAccelerator(Windows.System.VirtualKey.Tab,
+            Windows.System.VirtualKeyModifiers.Control | Windows.System.VirtualKeyModifiers.Shift,
+            () => _cachedOpenCodePage?.CycleCommandPaletteTab(-1));
+        AddTabAccelerator(Windows.System.VirtualKey.W, Windows.System.VirtualKeyModifiers.Control,
+            () => _cachedOpenCodePage?.CloseCommandPaletteTab());
         RootElement.KeyboardAcceleratorPlacementMode = Microsoft.UI.Xaml.Input.KeyboardAcceleratorPlacementMode.Hidden;
 
         if (ContentFrame.CurrentSourcePageType != typeof(Pages.OpenCodePage))
@@ -94,6 +108,15 @@ public sealed partial class MainWindow : Window
                 Services.OpenCode.OpenCodeRuntimeLog.Source.Ui, kind, durationMs: duration, queueDepth: depth));
         AppWindow.Changed += WatchdogAppWindow_Changed;
         UpdateWatchdogVisibility();
+    }
+
+    private void OpenCommandPalette() => _ = _cachedOpenCodePage?.OpenCommandPaletteAsync();
+
+    private void AddTabAccelerator(Windows.System.VirtualKey key, Windows.System.VirtualKeyModifiers modifiers, Action action)
+    {
+        var accelerator = new Microsoft.UI.Xaml.Input.KeyboardAccelerator { Key = key, Modifiers = modifiers };
+        accelerator.Invoked += (_, args) => { args.Handled = true; action(); };
+        RootElement.KeyboardAccelerators.Add(accelerator);
     }
 
     private void WatchdogAppWindow_Changed(AppWindow sender, AppWindowChangedEventArgs args)
@@ -285,7 +308,7 @@ public sealed partial class MainWindow : Window
     // ------------------------------------------------------------------
 
     /// <summary>打开（或切换到）设置标签：Ctrl+, / 首页右下角“设置” / 页面内设置入口。</summary>
-    private void OpenSettingsPage()
+    internal void OpenSettingsPage()
     {
         if (IsWelcomeShown) return; // 欢迎页没有标签栏；连接成功后再打开设置。
         EnsureOpenCodePage();

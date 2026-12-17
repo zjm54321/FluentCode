@@ -12,10 +12,11 @@ $production = @(
     (Join-Path "$repo/src/FluentCode/Services/OpenCode" 'OpenCodeSavedTabs.cs'),
     (Join-Path "$repo/src/FluentCode/Pages/OpenCode" 'OpenCodeSessionCatalogDepth.cs'),
     (Join-Path "$repo/src/FluentCode/Pages/OpenCode" 'OpenCodeAccessibilityText.cs'),
+    (Join-Path "$repo/src/FluentCode/Pages/OpenCode" 'OpenCodeCommandPalette.cs'),
     (Join-Path "$repo/src/FluentCode/Pages" 'OpenCodePage.Accessibility.cs'),
     (Join-Path "$repo/src/FluentCode" 'TitleBarDragRegionCalculator.cs')
 )
-$testSources = @((Join-Path $PSScriptRoot 'Program.cs'), (Join-Path $PSScriptRoot 'TitleBarDragRegionCalculatorTests.cs'), (Join-Path $PSScriptRoot 'WindowAccessibilityTests.cs'))
+$testSources = @((Join-Path $PSScriptRoot 'Program.cs'), (Join-Path $PSScriptRoot 'TitleBarDragRegionCalculatorTests.cs'), (Join-Path $PSScriptRoot 'WindowAccessibilityTests.cs'), (Join-Path $PSScriptRoot 'CommandPaletteTests.cs'))
 Write-Output "Evidence directory: $output"
 
 $assembly = Join-Path $output 'OpenCodeTabsTests.dll'
