@@ -169,6 +169,7 @@ public sealed partial class OpenCodePage
                 && acceptedSession.Id == binding.SessionId ? acceptedSession
                 : await TreeReadAsync(binding, () => binding.Client.GetSessionInfoAsync(binding.SessionId, ct), ct);
             if (!Current()) return;
+            session = ProjectSessionMetadata(session);
             var directory = session.Location?.Directory;
             _treeDirectory = directory;
             _treeParentTarget = CreateVerifiedParentTarget(session, binding.SessionId);
@@ -220,8 +221,8 @@ public sealed partial class OpenCodePage
             if (!Current()) return;
             _treeChildren.Clear();
             foreach (var pair in children)
-                _treeChildren[pair.Key] = _treeObservedSteps.TryGetValue(pair.Key, out var step)
-                    ? pair.Value with { Agent = step.Agent ?? pair.Value.Agent, Model = step.Model } : pair.Value;
+                _treeChildren[pair.Key] = ProjectSessionMetadata(_treeObservedSteps.TryGetValue(pair.Key, out var step)
+                    ? pair.Value with { Agent = step.Agent ?? pair.Value.Agent, Model = step.Model } : pair.Value);
             _treeChildrenAccepted = true;
             _treeBackgroundObservedAt = childrenAt;
             _treeBackgroundCoverage = childrenCoverage;
@@ -429,7 +430,7 @@ public sealed partial class OpenCodePage
             && sessionInfo.Deserialize<OpenCodeSessionInfo>() is { Id: { Length: > 0 } childId } created
             && created.ParentId == binding.SessionId)
         {
-            _treeChildren[childId] = created;
+            _treeChildren[childId] = ProjectSessionMetadata(created);
             RenderAgentTree();
         }
         if (item.Type == "session.deleted" && id is not null && _treeChildren.Remove(id)) RenderAgentTree();

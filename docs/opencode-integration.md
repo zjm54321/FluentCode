@@ -68,6 +68,14 @@ FluentCode 支持灵活的服务连接方式，并采用标准协议与安全认
 
 FluentCode 客户端接入了以下 OpenCode V2 核心端点：
 
+### 实时会话元数据与 UI 响应性
+
+- V2 自动命名及手动重命名均发出 `session.renamed`，数据为 `{ sessionID, title }`；移动会话发出 `session.moved`，数据为 `{ sessionID, location, projectID?, subpath? }`，其中 `location` 是目录字符串。旧 `session.location.selected` 保持兼容。
+- 标题与目录属于来源级元数据，在消息工作流缓冲之前立即投影到活动／非活动标签、主页缓存、归档、子智能体树、右侧概况及窗口上下文；托盘后台保留期间同样同步。移动仅更新目录绑定，不清空消息或草稿。重命名同时排队保存标签标题。
+- 每会话标题／目录有单调版本栅栏；已接纳 SSE 或本地操作结果在当前连接生命周期内优先于 REST 元数据，旧列表、单会话及历史边界响应不能回滚它们。来源替换及 SSE 重连时清除投影与栅栏，使断线期间遗漏的改名／移动可由重连后的 REST 刷新补齐。
+- SSE 每个 UI 调度回合最多排空 64 个事件或 16ms（至少处理一个）；批次投影完成后，以 `DispatcherQueuePriority.Normal` 去重排队续批，让输入、滚动及渲染穿插执行。
+- 可见窗口每 1000ms 从后台投递一个极小 UI 探针，最多一个在途。超过 2000ms 未响应时，`runtime.log` 记录 `source=Ui message=UiFreeze durationMs=<整数> queueDepth=<整数>`；持续停滞最多在 5／15／30 秒升级，恢复时记录一次 `UiRecovered` 及总停滞时长。记录无会话 ID、标题、路径、提示词或凭据。托盘隐藏／窗口不可见时停用计时器，关闭窗口时释放看门狗；窗口可见性仅由 STA 生命周期采样。
+
 | 方法 | 路径 | 主要参数 / 请求体 | 预期响应 | 核心语义与约束 |
 |---|---|---|---|---|
 | `GET` | `api/location` | 可选 `location[directory]` | `Location.PublicInfo` | 查询工作区状态与运行环境信息 |

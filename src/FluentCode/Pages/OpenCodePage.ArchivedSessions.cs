@@ -28,6 +28,7 @@ public sealed partial class OpenCodePage
 
     private void AcceptArchivedSessionInfo(OpenCodeSessionInfo info)
     {
+        info = ProjectSessionMetadata(info);
         if (!IsRootSession(info)) return;
         var id = info.Id!;
         _sessionTitles[id] = string.IsNullOrWhiteSpace(info.Title) ? "未命名会话" : info.Title;

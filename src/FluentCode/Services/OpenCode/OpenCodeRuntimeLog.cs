@@ -15,6 +15,7 @@ internal sealed class OpenCodeRuntimeLog
     {
         Diagnostic, HandledException, Status, Timeout, TransportFailed, InvalidResponse, Disconnected, RefreshFailed, HelloFailed,
         HoldAcquired, HoldReleased, PollFailed, PowerCreateRequestFailed, PowerSetRequestFailed, PowerClearRequestFailed, ResetIdleFailed,
+        UiFreeze, UiRecovered,
     }
     internal enum SleepReleaseReason { Idle, PollFailed, Disabled, Disposed }
 
@@ -36,13 +37,14 @@ internal sealed class OpenCodeRuntimeLog
 
     // Deliberately no message/exception overload: exception strings and server payloads may contain prompts or secrets.
     internal void Write(Source source, Event kind, bool error = false, int? hresult = null, int? status = null, string? diagnostic = null,
-        SleepReleaseReason? reason = null, int? win32 = null, string? endpoint = null)
+        SleepReleaseReason? reason = null, int? win32 = null, string? endpoint = null,
+        int? durationMs = null, int? queueDepth = null)
     {
         lock (_sync)
         {
             if (_resolve is null) return;
             var label = kind == Event.Diagnostic ? SafeDiagnostic(diagnostic) : kind.ToString();
-            var level = error ? "ERROR" : kind is Event.HoldAcquired or Event.HoldReleased ? "INFO" : "WARN";
+            var level = error ? "ERROR" : kind is Event.HoldAcquired or Event.HoldReleased or Event.UiRecovered ? "INFO" : "WARN";
             var line = string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.UtcNow:O} level={level} source={source} message={label}");
             if (hresult is { } hr) line += FormattableString.Invariant($" hresult=0x{hr:X8}");
             if (status is >= 100 and <= 599) line += FormattableString.Invariant($" status={status}");
@@ -56,6 +58,8 @@ internal sealed class OpenCodeRuntimeLog
                 _ => "unknown",
             });
             if (win32 is { } code) line += FormattableString.Invariant($" win32={code}");
+            if (durationMs is >= 0) line += FormattableString.Invariant($" durationMs={durationMs}");
+            if (queueDepth is >= 0) line += FormattableString.Invariant($" queueDepth={queueDepth}");
             if (_pending.Count == 4096) _pending.Dequeue();
             _pending.Enqueue(line);
             _writer ??= Task.Run(Drain);

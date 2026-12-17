@@ -62,7 +62,26 @@ public sealed partial class OpenCodePage : FrameworkElement
     private TaskCompletionSource? _eventReady;
     private bool _eventSnapshotBeforeReady = false, _eventReconciliationPending = false, _eventProjectionDirty;
     private readonly ConcurrentQueue<(CancellationTokenSource Owner, OpenCodeEvent Event)> _eventQueue = new();
-    private readonly Queue<(CancellationTokenSource Owner, OpenCodeEvent Event)> _workflowEventQueue = new();
+    private readonly ConcurrentQueue<(CancellationTokenSource Owner, OpenCodeEvent Event)> _workflowEventQueue = new();
+    private const int MaxEventsPerDrain = 64, MaxDrainElapsedMs = 16;
+    private bool _drainContinuationScheduled;
+    internal int PendingEventQueueCount => _eventQueue.Count + _workflowEventQueue.Count;
+    private void ResetSessionMetadataProjection() { }
+    internal readonly List<(string Id, string Value)> MetadataTitles = new(), MetadataDirectories = new();
+    private void ApplySessionTitleChange(string id, string title, bool fromLocalMutation) => MetadataTitles.Add((id, title));
+    private void ApplySessionDirectoryChange(string id, string directory, string? projectId) => MetadataDirectories.Add((id, directory));
+    internal void HideMetadataFixture() => _hostWindowVisible = false;
+    internal readonly List<int> BurstOrder = new();
+    partial void OnHomeCatalogEvent(OpenCodeEvent item)
+    {
+        if (item.Type == "test.burst") BurstOrder.Add(item.Data.GetProperty("index").GetInt32());
+    }
+    internal void ReceiveBurst(int count)
+    {
+        for (var index = 0; index < count; index++)
+            _eventQueue.Enqueue((_eventCts!, OpenCodeEvent.Parse(System.Text.Json.JsonSerializer.Serialize(new { type = "test.burst", data = new { index } }))));
+        DrainEventQueue();
+    }
     private object? _messageHistoryWorkflowOwner = null;
     private bool _messageHistoryNeedsState = false;
     private readonly object? _messageWindowPreview = null;

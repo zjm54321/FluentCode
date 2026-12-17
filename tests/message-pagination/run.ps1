@@ -136,6 +136,7 @@ $extractions = @(@{ Path = $pagePath; Names = @('CreateOperationToken', 'SwitchT
     @{ Path = "$repo/src/FluentCode/Pages/OpenCodePage.AgentTree.cs"; Names = @('OnAgentTreeEvent', 'RenderAgentTree', 'MergeAgentTreeShell') },
     @{ Path = $eventPath; Names = @('ApplyLiveSessionStatuses', 'CaptureHealthyEventStream', 'HasContinuousEventCoverage', 'PrepareEventSnapshot', 'OnEventStreamConnected', 'OnEventStreamDisconnected', 'OnMessageHistoryWorkflowEnded', 'OnEventMessageHistoryReset', 'StopEventSync', 'RestartSessionEventSync', 'DrainEventQueue', 'UpdateLiveSessionRetry', 'IsSelectedBackgroundChildCompletion', 'RefreshListedSessionStatusesAsync', 'RefreshConversationSessionActivity') })
 $members = @()
+if (!$BaseRegression) { $extractions[-1].Names += 'ScheduleEventDrainContinuation' }
 foreach ($extraction in $extractions) {
     $text = [IO.File]::ReadAllText((Production-Path $extraction.Path))
     foreach ($name in $extraction.Names) {

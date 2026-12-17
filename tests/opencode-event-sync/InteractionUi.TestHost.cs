@@ -64,10 +64,14 @@ namespace Microsoft.UI.Xaml
 }
 namespace Microsoft.UI.Dispatching
 {
+    public enum DispatcherQueuePriority { Low, Normal, High }
     public sealed class DispatcherQueueTimer { }
     public sealed class DispatcherQueue
     {
         public bool HasThreadAccess => true;
+        internal readonly Queue<Action> Turns = new();
+        public bool TryEnqueue(DispatcherQueuePriority priority, Action callback) { Turns.Enqueue(callback); return true; }
+        internal void RunTurn() { if (Turns.TryDequeue(out var callback)) callback(); }
 #if QUESTION_INPUT_TESTS
         internal static readonly Queue<Action> Pending = new();
         public bool TryEnqueue(Action callback) { Pending.Enqueue(callback); return true; }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Models;
 using Microsoft.UI;
@@ -26,6 +27,8 @@ public sealed partial class MainWindow : Window
     private readonly Services.Appearance.AppThemeController _themeController;
 
     private Pages.OpenCodePage? _cachedOpenCodePage;
+    private Services.Background.UiThreadFreezeWatchdog? _uiFreezeWatchdog;
+    private int _watchdogWindowVisible;
 
     // ------------------------------------------------------------------
     // Shell 集成接线（见 MainWindow.ShellIntegration / OpenCode / Taskbar 分部）
@@ -83,6 +86,25 @@ public sealed partial class MainWindow : Window
 
         // OpenCode 页 view ACK 的宿主窗口可见性接线（复用 Window/AppWindow 激活与最小化生命周期）。
         InitializeOpenCodeWindowVisibilityTracking();
+        _uiFreezeWatchdog = new(
+            probe => DispatcherQueue.TryEnqueue(() => probe()),
+            () => Volatile.Read(ref _watchdogWindowVisible) != 0,
+            () => Volatile.Read(ref _cachedOpenCodePage)?.PendingEventQueueCount ?? 0,
+            (kind, duration, depth) => Services.OpenCode.OpenCodeRuntimeLog.Shared.Write(
+                Services.OpenCode.OpenCodeRuntimeLog.Source.Ui, kind, durationMs: duration, queueDepth: depth));
+        AppWindow.Changed += WatchdogAppWindow_Changed;
+        UpdateWatchdogVisibility();
+    }
+
+    private void WatchdogAppWindow_Changed(AppWindow sender, AppWindowChangedEventArgs args)
+        => UpdateWatchdogVisibility();
+
+    private void UpdateWatchdogVisibility()
+    {
+        // HWND/WinUI visibility is sampled on the STA, never by the background timer.
+        var visible = !IsHiddenToTray && AppWindow.IsVisible;
+        Volatile.Write(ref _watchdogWindowVisible, visible ? 1 : 0);
+        _uiFreezeWatchdog?.SetPaused(!visible);
     }
 
     /// <summary>
@@ -123,6 +145,9 @@ public sealed partial class MainWindow : Window
 
     private void MainWindow_Closed(object sender, WindowEventArgs args)
     {
+        AppWindow.Changed -= WatchdogAppWindow_Changed;
+        _uiFreezeWatchdog?.Dispose();
+        _uiFreezeWatchdog = null;
         RootElement.ActualThemeChanged -= RootElement_ActualThemeChanged;
         _themeController.Dispose();
         _micaController?.Dispose();

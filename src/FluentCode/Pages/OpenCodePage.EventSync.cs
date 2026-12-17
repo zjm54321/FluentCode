@@ -11,6 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Services.OpenCode;
 using FluentCode.Services.Notifications;
+using Microsoft.UI.Dispatching;
 
 namespace FluentCode.Pages;
 
@@ -20,7 +21,11 @@ public sealed partial class OpenCodePage
     private TaskCompletionSource? _eventReady;
     private OpenCodeEventReducer? _eventReducer;
     private readonly ConcurrentQueue<(CancellationTokenSource Owner, OpenCodeEvent Event)> _eventQueue = new();
-    private readonly Queue<(CancellationTokenSource Owner, OpenCodeEvent Event)> _workflowEventQueue = new();
+    private readonly ConcurrentQueue<(CancellationTokenSource Owner, OpenCodeEvent Event)> _workflowEventQueue = new();
+    private const int MaxEventsPerDrain = 64;
+    private const int MaxDrainElapsedMs = 16;
+    private bool _drainContinuationScheduled;
+    internal int PendingEventQueueCount => _eventQueue.Count + _workflowEventQueue.Count;
     private readonly Dictionary<string, (bool Working, long Version)> _liveSessionStatuses = new(StringComparer.Ordinal);
     private readonly Dictionary<string, OpenCodeSessionRetryMark> _liveSessionRetries = new(StringComparer.Ordinal);
     private long _liveStatusVersion;
@@ -62,6 +67,8 @@ public sealed partial class OpenCodePage
     {
         ResetChildInteractions();
         _eventProjectionDirty = false;
+        _drainContinuationScheduled = false;
+        ResetSessionMetadataProjection();
         OnBrowserEventSyncStopped();
         OnComputerUseEventStopped();
         OnAgentTreeReset();
@@ -86,6 +93,7 @@ public sealed partial class OpenCodePage
         if (_client is not { } client || _source is not { } source || _pageCts is null || !SourceReady) return;
         while (_eventQueue.TryDequeue(out _)) { }
         _workflowEventQueue.Clear();
+        _drainContinuationScheduled = false;
         var cts = CancellationTokenSource.CreateLinkedTokenSource(_pageCts.Token, source.RevocationToken);
         _eventCts = cts;
         _eventReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -132,6 +140,7 @@ public sealed partial class OpenCodePage
         _eventReady?.TrySetResult();
         OnBrowserEventStreamHealthChanged(true);
         OnComputerUseEventHealth(true);
+        if (reconnect) ResetSessionMetadataProjection();
         OnHomeEventStreamConnected();
         var repair = reconnect || _eventSnapshotBeforeReady;
         _eventSnapshotBeforeReady = false;
@@ -256,12 +265,16 @@ public sealed partial class OpenCodePage
             if (_messageHistoryWorkflowOwner is null && _workflowEventQueue.TryDequeue(out queued)) return true;
             return _eventQueue.TryDequeue(out queued);
         }
-        while (Next(out var queued))
+        while (drainedCount < MaxEventsPerDrain
+            && (drainedCount == 0 || Stopwatch.GetElapsedTime(drainStarted).TotalMilliseconds < MaxDrainElapsedMs)
+            && Next(out var queued))
         {
             drainedCount++;
             if (!ReferenceEquals(queued.Owner, _eventCts) || queued.Owner.IsCancellationRequested) continue;
             var item = queued.Event;
+            var metadata = ApplySessionMetadataEvent(item);
             OnHomeCatalogEvent(item); // Catalog metadata is independent of selected-message workflow ownership.
+            if (metadata) continue; // Identity/location facts never wait behind a transcript workflow.
             OnChildInteractionEvent(item);
             if (item.Type == "rpc.opencode.qol.cua.control")
             {
@@ -409,6 +422,21 @@ public sealed partial class OpenCodePage
         }
         if (refetch || _eventProjectionDirty && KeptRowsNeedRefresh()) _ = RefreshMessagesAsync();
         OpenCodeEventDrainMetrics.Record(drainedCount, Stopwatch.GetElapsedTime(drainStarted).TotalMilliseconds);
+        ScheduleEventDrainContinuation();
+    }
+
+    private void ScheduleEventDrainContinuation()
+    {
+        if (_drainContinuationScheduled || _eventQueue.IsEmpty
+            && (_messageHistoryWorkflowOwner is not null || _workflowEventQueue.IsEmpty)) return;
+        var owner = _eventCts;
+        _drainContinuationScheduled = true;
+        if (!DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Normal, () =>
+        {
+            if (!ReferenceEquals(owner, _eventCts)) return;
+            _drainContinuationScheduled = false;
+            DrainEventQueue();
+        })) _drainContinuationScheduled = false;
     }
 
     private bool IsSelectedBackgroundChildCompletion(OpenCodeEvent item)

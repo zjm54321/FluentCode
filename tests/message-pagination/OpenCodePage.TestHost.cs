@@ -89,12 +89,14 @@ namespace Microsoft.UI.Xaml.Controls
 
 namespace Microsoft.UI.Dispatching
 {
+    public enum DispatcherQueuePriority { Normal }
     public sealed class DispatcherQueueTimer { }
     public sealed class DispatcherQueue
     {
         public bool HasThreadAccess => true;
         internal bool Deferred;
         private readonly Queue<Action> _pending = new();
+        public bool TryEnqueue(DispatcherQueuePriority priority, Action callback) { _pending.Enqueue(callback); return true; }
         internal void Drain() { while (_pending.TryDequeue(out var next)) next(); }
         // 同步执行排队回调：测试中无真实布局，有界复核立即收敛。
         public bool TryEnqueue(Action callback)

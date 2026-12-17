@@ -16,9 +16,11 @@ namespace Microsoft.UI.Xaml
     public class XamlRoot { public object? Content { get; set; } }
     public enum FocusState { Programmatic }
     public enum TextWrapping { Wrap }
+    public enum Visibility { Visible, Collapsed }
     public class FrameworkElement
     {
         public XamlRoot? XamlRoot { get; set; }
+        public Visibility Visibility { get; set; }
         internal string? AutomationName, HelpText, ItemStatus, ToolTip;
     }
 }
@@ -110,6 +112,7 @@ namespace Microsoft.UI.Xaml.Automation.Peers
 namespace FluentCode.Pages.OpenCode
 {
     using Microsoft.UI.Xaml.Controls.Primitives;
+    internal sealed record OpenCodeInsightsBinding(string SessionId);
     internal sealed record OpenCodeDraftSlotKey;
     internal sealed record OpenCodeHomeProjectKey(string SourceId, string Directory);
     internal sealed record OpenCodeHomeSession(OpenCodeHomeProjectKey Project, OpenCodeSessionInfo Info);
@@ -285,11 +288,12 @@ namespace FluentCode.Pages
         private const string SessionReconnectTitle = "正在重新连接 OpenCode";
         private bool _newSessionDraftActive => false;
         private bool _draftRecoveryPending => false;
-        private sealed record TabMessageBinding(string? Directory);
-        private TabMessageBinding? _messageBinding => null;
+        private sealed record TabMessageBinding(string SessionId, string? Directory);
+        private TabMessageBinding? _messageBinding;
         private string? _reconnectActiveTabSessionId;
         private (SessionTabEntry Tab, int Generation)? _tabLookupInFlight;
-        private bool IsSameMessageBinding(string id, string? directory) => false;
+        private bool IsSameMessageBinding(string id, string? directory)
+            => _messageBinding is { } binding && binding.SessionId == id && binding.Directory == directory && directory is not null;
         private void OnSessionContextSelected(string id) { }
         private bool TryPrepareDraftSlotNavigation() => true;
         private bool SuspendPreparedDraftSlot() => true;

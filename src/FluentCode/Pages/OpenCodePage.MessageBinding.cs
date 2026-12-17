@@ -80,8 +80,11 @@ public sealed partial class OpenCodePage
     {
         var directory = TryGetSessionInfo(sessionId, out var info)
             ? info.Location?.Directory : null;
+        ProjectLiveSessionDirectory(sessionId, ref directory);
         return string.IsNullOrWhiteSpace(directory) ? null : directory;
     }
+
+    partial void ProjectLiveSessionDirectory(string sessionId, ref string? directory);
 
     private bool IsSameMessageBinding(string sessionId, string? directory)
         => directory is not null && _messageBinding is { } binding && binding.Directory == directory
@@ -92,6 +95,7 @@ public sealed partial class OpenCodePage
 
     private void BeginSessionMessageBinding(string sessionId, string? directory)
     {
+        ProjectLiveSessionDirectory(sessionId, ref directory);
         if (_messagePrefetchSession == sessionId) _messagePrefetchSession = null; // This switch reads newer rows itself.
         RetainMessageWindow();
         ParkConversationView();

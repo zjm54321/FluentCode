@@ -171,15 +171,9 @@ public sealed partial class OpenCodePage
             }
             QueueHomeProjection();
         }
-        if (kind == SessionControlKind.RenameRoot && title is not null && TryGetSessionInfo(owner.SessionId, out var info))
+        if (kind == SessionControlKind.RenameRoot && title is not null)
         {
-            // Publish the accepted name immediately, even if the subsequent metadata read fails.
-            AcceptArchivedSessionInfo(info with { Title = title });
-            _sessionTitles[owner.SessionId] = title;
-            if (_sessionTabs.TryGetValue(owner.SessionId, out var tab)) ApplySessionTabState(tab);
-            MarkHomeMetadataDirty(owner.SessionId);
-            QueueHomeProjection();
-            OnTabCatalogChanged();
+            ApplySessionTitleChange(owner.SessionId, title, fromLocalMutation: true);
         }
     }
 

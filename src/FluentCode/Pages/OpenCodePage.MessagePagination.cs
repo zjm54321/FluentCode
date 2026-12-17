@@ -116,6 +116,7 @@ public sealed partial class OpenCodePage
         if (pending is null) return null;
         var state = await pending;
         if (!IsCurrentMessageHistoryRead(read)) return null;
+        ProjectSessionControlMetadata(ref state); // Newer SSE identity/location facts fence this REST response.
         if (_messageBinding is { } binding && binding.Directory != state.Directory)
         {
             if (binding.Directory is not null)
@@ -158,6 +159,7 @@ public sealed partial class OpenCodePage
     partial void OnStagedRevertChanged();
     partial void CaptureContextMetadataVersion(ref long version);
     partial void OnRightPanelSessionMetadata(SessionControlState state);
+    partial void ProjectSessionControlMetadata(ref SessionControlState state);
     partial void OnContextSessionMetadata(OpenCodeModelRef? model, string directory, long version);
     partial void OnContextMessagesAccepted(IReadOnlyList<OpenCodeMessage> messages, IReadOnlyList<OpenCodeMessage>? changedMessages = null);
 

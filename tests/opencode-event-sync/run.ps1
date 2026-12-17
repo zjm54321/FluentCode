@@ -78,6 +78,9 @@ $events = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCodePage.EventS
 foreach ($name in @('StopEventSync', 'StartEventSync', 'RestartSessionEventSync', 'OnEventStreamConnected', 'OnEventStreamDisconnected', 'OnMessageHistoryWorkflowEnded', 'DrainEventQueue', 'UpdateLiveSessionRetry')) {
     $members += Extract-Member $events $name
 }
+$members += Extract-Member $events 'ScheduleEventDrainContinuation'
+$metadata = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCodePage.SessionMetadataSync.cs")
+foreach ($name in @('ApplySessionMetadataEvent', 'MetadataString')) { $members += Extract-Member $metadata $name }
 $layout = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCodePage.ComposerLayout.cs")
 foreach ($name in @('HideChildComposer', 'IsChildComposerSession', 'RefreshChildComposerVisibility')) { $members += Extract-Member $layout $name }
 $members += Extract-Member ([IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCodePage.ComposerOverlays.cs")) 'SyncPermissionOverlay'
@@ -108,6 +111,8 @@ foreach ($file in @('OpenCodeInteractionsView.cs', 'OpenCodePermissionCard.cs', 
 }
 foreach ($file in @('OpenCodePage.ChildInteractions.cs', 'OpenCodePage.QuestionOverlay.cs', 'OpenCodePage.SwitchPerformance.cs')) { $childArguments += '"' + "$repo/src/FluentCode/Pages/$file" + '"' }
 foreach ($file in @('InteractionUi.TestHost.cs', 'ChildInteractions.TestHost.cs', 'ChildInteractionsTests.cs')) { $childArguments += '"' + (Join-Path $PSScriptRoot $file) + '"' }
+$childArguments += '"' + "$repo/src/FluentCode/Services/Background/UiThreadFreezeWatchdog.cs" + '"'
+$childArguments += '"' + "$PSScriptRoot/UiThreadFreezeWatchdogTests.cs" + '"'
 $childArguments += '"' + $generated + '"'
 $childRsp = Join-Path $output 'child-permissions.compile.rsp'
 $childArguments | Set-Content -Encoding UTF8 $childRsp

@@ -50,7 +50,13 @@ foreach ($name in @('CreateSessionTabMenu', 'ApplySessionTabState', 'SetTabItemS
     $members += $match[0].Value
 }
 $tabMembers = Join-Path $output 'TabRename.PageMembers.cs'
-"using System; using System.Collections.Generic; using System.Globalization; using FluentCode.Services.OpenCode; using FluentCode.Pages.OpenCode; using Microsoft.UI.Xaml.Automation; using Microsoft.UI.Xaml.Automation.Peers; using Microsoft.UI.Xaml.Controls; namespace FluentCode.Pages; public sealed partial class OpenCodePage {`n" +
+$rightMetadata = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCodePage.RightPanelMetadata.cs")
+foreach ($name in @('RefreshRightPanelMetadata', 'OnRightPanelSessionMetadata')) {
+    $match = [regex]::Matches($rightMetadata, ('(?ms)^    (?:private|partial) [^\r\n]*\b' + [regex]::Escape($name) + '\([^\r\n]*\)\r?\n    \{.*?^    \}'))
+    if ($match.Count -ne 1) { throw "Missing/ambiguous right metadata member: $name" }
+    $members += $match[0].Value
+}
+"using System; using System.Collections.Generic; using System.Globalization; using FluentCode.Services.OpenCode; using FluentCode.Pages.OpenCode; using Microsoft.UI.Xaml; using Microsoft.UI.Xaml.Automation; using Microsoft.UI.Xaml.Automation.Peers; using Microsoft.UI.Xaml.Controls; namespace FluentCode.Pages; public sealed partial class OpenCodePage {`n" +
     ($members -join "`n") + "`n}" | Set-Content -Encoding UTF8 $tabMembers
 $renameSources = @((Get-ChildItem "$repo/src/FluentCode/Services/OpenCode/*.cs" | Where-Object Name -NE 'OpenCodePairingService.cs' | Sort-Object FullName).FullName)
 foreach ($name in @('OpenCodeInteractionGate.cs', 'OpenCodePageSource.cs', 'OpenCodeExecutionProjection.cs', 'NotificationInteractions.cs',
@@ -58,10 +64,12 @@ foreach ($name in @('OpenCodeInteractionGate.cs', 'OpenCodePageSource.cs', 'Open
     $renameSources += Join-Path $repo "src/FluentCode/Services/Notifications/$name"
 }
 foreach ($relative in @('Pages/OpenCode/OpenCodeSessionControlCoordinator.cs', 'Pages/OpenCode/OpenCodeOperationRecoveryCopy.cs',
-    'Pages/OpenCodePage.HomeActions.cs', 'Pages/OpenCodePage.TabRename.cs')) {
+    'Pages/OpenCode/OpenCodeRightPanelPresentation.cs',
+    'Pages/OpenCodePage.HomeActions.cs', 'Pages/OpenCodePage.TabRename.cs', 'Pages/OpenCodePage.SessionMetadataSync.cs')) {
     $renameSources += Join-Path "$repo/src/FluentCode" $relative
 }
 $renameSources += @($tabMembers, (Join-Path $PSScriptRoot 'TabRename.TestHost.cs'), (Join-Path $PSScriptRoot 'TabRenameTests.cs'))
+$renameSources += @((Join-Path $PSScriptRoot 'SessionMetadata.TestHost.cs'), (Join-Path $PSScriptRoot 'SessionMetadataTests.cs'))
 $renameAssembly = Join-Path $output 'OpenCodeTabRenameTests.dll'
 $renameArguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $renameAssembly + '"'))
 $renameArguments += Get-ChildItem (Join-Path $referencePack.FullName 'ref/net11.0/*.dll') | ForEach-Object { '/reference:"' + $_.FullName + '"' }

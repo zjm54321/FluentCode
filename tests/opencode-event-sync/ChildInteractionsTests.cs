@@ -35,11 +35,52 @@ internal static class ChildPermissionTests
     private static async Task Main()
     {
         await GlobalSseSurvivesSessionSwitch();
+        await BoundedBurst();
+        await MetadataBypassesWorkflow();
+        UiThreadFreezeWatchdogTests.Run();
         await LivePermissionAndReply();
         await ExistingReconnectAndNavigation();
         await WorkflowImeBusyAndStaleRead();
         await ChildRejectUnknownRecovery();
         Console.WriteLine($"PASS child permissions: {_checks} assertions; production page routing/card/overlay/gate/client, fake HTTP and inert native controls only.");
+    }
+
+    private static async Task MetadataBypassesWorkflow()
+    {
+        using var fixture = new Fixture();
+        await fixture.Page.Select("ses_root");
+        fixture.Page.BeginWorkflow();
+        fixture.Page.HideMetadataFixture();
+        fixture.Page.Receive(Event("session.renamed", new { sessionID = "ses_root", title = "AI title" }));
+        fixture.Page.Receive(Event("session.moved", new { sessionID = "ses_root", location = "/new", projectID = "project" }));
+        fixture.Page.Receive(Event("session.renamed", new { sessionID = "ses_inactive", title = "background title" }));
+        fixture.Page.Receive(Event("session.moved", new { sessionID = "ses_child", location = "/child" }));
+        Check(fixture.Page.MetadataTitles.SequenceEqual(new[] { ("ses_root", "AI title"), ("ses_inactive", "background title") })
+            && fixture.Page.MetadataDirectories.SequenceEqual(new[] { ("ses_root", "/new"), ("ses_child", "/child") }),
+            "real metadata routing projects selected, inactive and child facts during workflow and hidden-to-tray");
+        Check(fixture.Page.PendingEventQueueCount == 0, "metadata never enters transcript workflow buffer");
+        fixture.Page.EndWorkflow();
+        Check(fixture.Page.MetadataTitles.Count == 2 && fixture.Page.MetadataDirectories.Count == 2, "ending workflow does not replay metadata");
+    }
+
+    private static async Task BoundedBurst()
+    {
+        using var fixture = new Fixture();
+        await fixture.Page.Select("ses_root");
+        fixture.Page.ReceiveBurst(257);
+        Check(fixture.Page.BurstOrder.Count is > 0 and <= 64, "first UI turn is bounded and makes progress");
+        var turns = 1;
+        while (fixture.Page.PendingEventQueueCount > 0)
+        {
+            var before = fixture.Page.BurstOrder.Count;
+            Check(fixture.Page.DispatcherQueue.Turns.Count == 1, "continuation is deduplicated");
+            fixture.Page.DispatcherQueue.RunTurn();
+            Check(fixture.Page.BurstOrder.Count - before is > 0 and <= 64, "each continuation drains a bounded batch");
+            turns++;
+        }
+        Check(turns >= 5 && fixture.Page.BurstOrder.SequenceEqual(Enumerable.Range(0, 257)),
+            "large burst yields between turns without losing or reordering events");
+        Check(fixture.Page.DispatcherQueue.Turns.Count == 0, "last batch schedules no empty continuation");
     }
 
     private static async Task GlobalSseSurvivesSessionSwitch()

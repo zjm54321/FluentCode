@@ -87,6 +87,7 @@ internal static class TabRenameTests
     private static async Task Main()
     {
         ReconnectSelection();
+        SessionMetadataTests.Run();
         await MenusAndKeyboard();
         await AcceptedPublication();
         await OwnershipFences();

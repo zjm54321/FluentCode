@@ -52,8 +52,9 @@ public sealed partial class OpenCodePage
     partial void OnSessionCatalogChanged()
     {
         OnComputerUseTabsChanged();
-        foreach (var (id, info) in _sessionItems)
+        foreach (var id in _sessionItems.Keys.ToArray())
         {
+            var info = _sessionItems[id] = ProjectSessionMetadata(_sessionItems[id]);
             _sessionTitles[id] = string.IsNullOrWhiteSpace(info.Title) ? "未命名会话" : info.Title;
             if (_sessionTabs.TryGetValue(id, out var tab)) ApplySessionTabState(tab);
         }
@@ -65,6 +66,8 @@ public sealed partial class OpenCodePage
     partial void OnArchivedCatalogChanged()
     {
         OnComputerUseTabsChanged();
+        foreach (var id in _archivedSessionItems.Keys.ToArray())
+            _archivedSessionItems[id] = ProjectSessionMetadata(_archivedSessionItems[id]);
         QueueHomeProjection();
         OnTabCatalogChanged();
     }
@@ -235,6 +238,7 @@ public sealed partial class OpenCodePage
                 if (_sessionCatalogEventVersions.GetValueOrDefault(id) > version) continue;
                 if (info is not null && IsRootSession(info))
                 {
+                    info = ProjectSessionMetadata(info);
                     AcceptArchivedSessionInfo(info);
                     if (!info.IsArchived) _homeArchivedSessions.Remove(id);
                 }
@@ -643,7 +647,8 @@ public sealed partial class OpenCodePage
                 // Archived sessions (server time.archived, or an archive the server just accepted) leave Home.
                 if (!IsRootSession(info) || info.Time?.Archived is not null || _homeArchivedSessions.Contains(info.Id!)
                     || info.Location?.Directory is not { Length: > 0 } directory) continue;
-                if (!_homeProjects.ContainsKey(directory)) RememberHomeProject(directory, null, info.ProjectId);
+                if (!_homeProjects.TryGetValue(directory, out var project) || info.ProjectId is { Length: > 0 } && project.ProjectId != info.ProjectId)
+                    RememberHomeProject(directory, project?.DisplayName, info.ProjectId);
                 _sessionTabStates.TryGetValue(info.Id!, out var state);
                 // Empty/inactive status never overwrites an actual terminal DTO outcome.
                 var status = CreateHomeStatus(state, info);
@@ -653,7 +658,8 @@ public sealed partial class OpenCodePage
             foreach (var info in _archivedSessionItems.Values)
             {
                 if (!IsRootSession(info) || !info.IsArchived || info.Location?.Directory is not { Length: > 0 } directory) continue;
-                if (!_homeProjects.ContainsKey(directory)) RememberHomeProject(directory, null, info.ProjectId);
+                if (!_homeProjects.TryGetValue(directory, out var project) || info.ProjectId is { Length: > 0 } && project.ProjectId != info.ProjectId)
+                    RememberHomeProject(directory, project?.DisplayName, info.ProjectId);
                 archivedRows.Add(new(new(_homeRuntimeSource, directory), info));
             }
         _homeView.SetSnapshot(new(++_homeRevision, _homeProjects.Values.ToArray(), rows,

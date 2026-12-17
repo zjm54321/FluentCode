@@ -22,7 +22,20 @@ public sealed partial class OpenCodePage
     private bool _eventSnapshotBeforeReady, _eventReconciliationPending, _statusRefreshRunning;
     private readonly CancellationTokenSource _pageCts = new();
     private readonly ConcurrentQueue<(CancellationTokenSource Owner, OpenCodeEvent Event)> _eventQueue = new();
-    private readonly Queue<(CancellationTokenSource Owner, OpenCodeEvent Event)> _workflowEventQueue = new();
+    private readonly ConcurrentQueue<(CancellationTokenSource Owner, OpenCodeEvent Event)> _workflowEventQueue = new();
+    private const int MaxEventsPerDrain = 64, MaxDrainElapsedMs = 16;
+    private bool _drainContinuationScheduled;
+    private void ResetSessionMetadataProjection() { }
+    private bool ApplySessionMetadataEvent(OpenCodeEvent item) => false; // Metadata projection executes in opencode-tabs.
+    private OpenCodeSessionInfo ProjectSessionMetadata(OpenCodeSessionInfo info) => info;
+    private void ApplySessionTitleChange(string id, string title, bool fromLocalMutation)
+    {
+        if (TryGetSessionInfo(id, out var info)) AcceptArchivedSessionInfo(info with { Title = title });
+        _sessionTitles[id] = title;
+        MarkHomeMetadataDirty(id);
+        QueueHomeProjection();
+        OnTabCatalogChanged();
+    }
     private readonly Dictionary<string, (bool Working, long Version)> _liveSessionStatuses = new();
     private readonly Dictionary<string, OpenCodeSessionRetryMark> _liveSessionRetries = new();
     private long _liveStatusVersion;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using FluentCode.Pages.OpenCode;
 using FluentCode.Services.OpenCode;
 using Microsoft.UI.Dispatching;
@@ -45,7 +46,7 @@ public sealed partial class OpenCodePage
     {
         if (!TryCaptureInsightsBinding(out var owner) || owner!.SessionId != state.SessionId) return;
         _rightPanelMetadataOwner = owner;
-        _rightPanelSessionState = state;
+        _rightPanelSessionState = ProjectSessionControlMetadata(state);
         RefreshRightPanelMetadata();
     }
 
@@ -66,7 +67,8 @@ public sealed partial class OpenCodePage
 
         OpenCodeSessionInfo? known = null;
         if (owner is not null) _sessionItems.TryGetValue(owner.SessionId, out known);
-        var directory = owner is not null && IsSameMessageBinding(owner.SessionId, _messageBinding?.Directory)
+        var directory = owner is not null && _sessionDirectories.TryGetValue(owner.SessionId, out var liveDirectory)
+            ? liveDirectory.Directory : owner is not null && IsSameMessageBinding(owner.SessionId, _messageBinding?.Directory)
             ? _messageBinding!.Directory : known?.Location?.Directory;
         // Attachment ownership must follow the binding immediately, even when a
         // cached transcript gets the first frame before the metadata labels.
@@ -78,7 +80,8 @@ public sealed partial class OpenCodePage
             _rightPanelDisplayedOwner = owner;
         }
         var session = OpenCodeRightPanelPresentation.Create(hasSession, owner?.SessionId,
-            _rightPanelSessionState?.Title ?? known?.Title, directory);
+            owner is not null && _sessionTitleVersions.ContainsKey(owner.SessionId)
+                ? _sessionTitles.GetValueOrDefault(owner.SessionId) : _rightPanelSessionState?.Title ?? known?.Title, directory);
         view.RenderSession(session);
         RightPanelHeaderSlot.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
         // Bottom-right card: read-only current directory above the OpenCode version row.
