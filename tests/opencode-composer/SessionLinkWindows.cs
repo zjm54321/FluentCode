@@ -65,7 +65,7 @@ internal static partial class Program
         var app = Src("App.Activation.cs");
         Check(app.Contains("if (activation.Kind == ExtendedActivationKind.Protocol) { RouteLinkActivation(activation); return; }")
             && app.IndexOf("ExtendedActivationKind.Protocol) { RouteLinkActivation", StringComparison.Ordinal) < app.IndexOf("if (activation.Kind != ExtendedActivationKind.AppNotification)", StringComparison.Ordinal)
-            && app.Contains("if (registered || activation.Kind == ExtendedActivationKind.Protocol) RouteActivation(activation, coldStart: true);"),
+            && Regex.IsMatch(app, @"if \(registered \|\| activation\.Kind == ExtendedActivationKind\.Protocol\)\s+RouteActivation\(activation, coldStart: true, startHidden: startHidden\);"),
             "a link is routed before every other kind, on a cold start also when notifications are unavailable");
         var route = app[app.IndexOf("private void RouteLinkActivation(", StringComparison.Ordinal)..app.IndexOf("private void RouteNotificationActivation(", StringComparison.Ordinal)];
         Check(route.Contains("link = OpenCodeSessionLink.Route((activation.Data as Windows.ApplicationModel.Activation.IProtocolActivatedEventArgs)?.Uri?.OriginalString);")

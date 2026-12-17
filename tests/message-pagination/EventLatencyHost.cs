@@ -30,9 +30,9 @@ public sealed partial class OpenCodePage
     private OpenCodeSessionInfo ProjectSessionMetadata(OpenCodeSessionInfo info) => info;
     private void ApplySessionTitleChange(string id, string title, bool fromLocalMutation)
     {
-        if (TryGetSessionInfo(id, out var info)) AcceptArchivedSessionInfo(info with { Title = title });
+        if (_sessionItems.TryGetValue(id, out var info)) _sessionItems[id] = info with { Title = title };
+        if (_archivedSessionItems.TryGetValue(id, out var archived)) _archivedSessionItems[id] = archived with { Title = title };
         _sessionTitles[id] = title;
-        MarkHomeMetadataDirty(id);
         QueueHomeProjection();
         OnTabCatalogChanged();
     }
