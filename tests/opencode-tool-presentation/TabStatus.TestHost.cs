@@ -238,6 +238,7 @@ namespace FluentCode.Pages
         private readonly Dictionary<string, OpenCodeSessionUiState> _sessionTabStates = new(StringComparer.Ordinal);
         private readonly Dictionary<string, bool> _desktopActivity = new(StringComparer.Ordinal);
         private bool IsDesktopControlActive(string sessionId) => _desktopActivity.GetValueOrDefault(sessionId);
+        private bool IsSessionPinned(string? sessionId) => false;
         private readonly TabView SessionTabs = new();
         private bool _suppressTabSelection = false;
         private string? _activeTabSessionId = null;
