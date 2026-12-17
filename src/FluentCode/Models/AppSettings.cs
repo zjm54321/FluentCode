@@ -155,6 +155,10 @@ public sealed record AppSettings
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public IReadOnlyList<OpenCodeProjectBookmark>? OpenCodeProjectDirectories { get; init; }
 
+    /// <summary>按稳定服务端身份隔离的固定会话；每端最多 200 个，最新固定在前。null 兼容旧设置。</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, List<string>>? PinnedOpenCodeSessions { get; init; }
+
     /// <summary>默认空设置（无任何虚构 provider/模型）。</summary>
     public static AppSettings Empty { get; } = new();
 }

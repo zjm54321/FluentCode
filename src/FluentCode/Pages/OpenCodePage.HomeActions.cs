@@ -25,6 +25,41 @@ public sealed partial class OpenCodePage
     private sealed record HomeActionRoot(string Directory, string? Title, bool IsArchived);
     private volatile ImmutableDictionary<string, HomeActionRoot> _homeActionRoots = ImmutableDictionary<string, HomeActionRoot>.Empty;
 
+    internal bool IsSessionPinned(string? sessionId)
+        => OpenCodePinnedSessions.IsPinned(_homeSettings.Current, _source?.Identity, sessionId);
+
+    /// <summary>Shared Home/tab/palette action. Local atomic settings update only; no server mutation or gate.</summary>
+    internal async Task TogglePinSessionAsync(string sessionId)
+    {
+        if (!_pageActive || !SourceReady || _source is not { } source
+            || !OpenCodePinnedSessions.ValidSessionId(sessionId)
+            || !TryGetSessionInfo(sessionId, out var info) || info.Id != sessionId || info.ParentId is not null) return;
+        var endpoint = source.Identity; // Same stable endpoint key as saved tabs, not the volatile Home runtime.
+        var generation = _pageGeneration;
+        try
+        {
+            await _homeSettings.UpdateAsync(settings => OpenCodePinnedSessions.Toggle(settings, endpoint, sessionId));
+        }
+        catch (FluentCode.Services.Configuration.SettingsChangeNotificationException)
+        {
+            // The settings write succeeded; a failed observer must not turn it into a retry/toggle.
+        }
+        catch (Exception)
+        {
+            if (_pageActive && ReferenceEquals(_source, source) && generation == _pageGeneration)
+            {
+                _homeMessage = "固定状态未能保存，请检查本地设置后重试。";
+                if (!_homeActive) ShowMessage(InfoBarSeverity.Warning, "固定状态未能保存", _homeMessage);
+                QueueHomeProjection();
+            }
+            return;
+        }
+        if (!_pageActive || !ReferenceEquals(_source, source) || generation != _pageGeneration) return;
+        if (_homeMessage == "固定状态未能保存，请检查本地设置后重试。") _homeMessage = null;
+        foreach (var tab in _sessionTabs.Values) ApplySessionTabState(tab);
+        RefreshHomeProjection();
+    }
+
     private void CaptureHomeActionRoots()
     {
         var roots = ImmutableDictionary.CreateBuilder<string, HomeActionRoot>(StringComparer.Ordinal);
@@ -36,7 +71,7 @@ public sealed partial class OpenCodePage
 
     private bool CanRequestHomeSessionAction(long revision, OpenCodeHomeSession session, OpenCodeHomeSessionAction action)
         => HomeSessionActionTargetCurrent(revision, session.Project, session.Info.Id)
-        && (action is OpenCodeHomeSessionAction.CopyId or OpenCodeHomeSessionAction.CopyLink
+        && (action is OpenCodeHomeSessionAction.CopyId or OpenCodeHomeSessionAction.CopyLink or OpenCodeHomeSessionAction.TogglePin
             || action is OpenCodeHomeSessionAction.Delete or OpenCodeHomeSessionAction.Rename or OpenCodeHomeSessionAction.Archive or OpenCodeHomeSessionAction.Unarchive
             && (action != OpenCodeHomeSessionAction.Archive || !session.Info.IsArchived)
             && (action != OpenCodeHomeSessionAction.Unarchive || session.Info.IsArchived)
@@ -67,6 +102,12 @@ public sealed partial class OpenCodePage
 
     private async Task RunHomeSessionActionAsync(long revision, OpenCodeHomeSession session, OpenCodeHomeSessionAction action, SessionTabEntry? tab = null)
     {
+        if (action == OpenCodeHomeSessionAction.TogglePin)
+        {
+            if (CanRequestHomeSessionAction(revision, session, action) && session.Info.Id is { } pinId)
+                await TogglePinSessionAsync(pinId);
+            return;
+        }
         if (action is OpenCodeHomeSessionAction.CopyId or OpenCodeHomeSessionAction.CopyLink)
         {
             CopyHomeSessionId(revision, session.Project, session.Info.Id, action);

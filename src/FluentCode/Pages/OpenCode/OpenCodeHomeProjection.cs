@@ -5,7 +5,7 @@ using FluentCode.Services.OpenCode;
 
 namespace FluentCode.Pages.OpenCode;
 
-public enum OpenCodeHomeSessionAction { Delete, Archive, Rename, CopyId, CopyLink, Unarchive }
+public enum OpenCodeHomeSessionAction { Delete, Archive, Rename, CopyId, CopyLink, Unarchive, TogglePin }
 
 internal static class OpenCodeHomeClick
 {
@@ -67,6 +67,7 @@ public enum OpenCodeHomeDateGroup { Today, Yesterday, ThisWeek, Earlier, Future,
 public sealed record OpenCodeHomeSessionRow(OpenCodeHomeSession Session, string Title, string ProjectName,
     OpenCodeHomeTone Tone, OpenCodeHomeDateGroup DateGroup, DateTimeOffset? Updated)
 {
+    public bool IsPinned { get; init; }
     public bool IsArchived => Session.Info.Time?.Archived is not null;
     public DateTimeOffset? ArchivedAt => Session.Info.Time?.Archived is { } archived
         ? OpenCodeHomeProjection.Updated(new() { Time = new() { Updated = archived } }) : null;
@@ -149,8 +150,13 @@ public static class OpenCodeHomeProjection
     }
 
     public static IReadOnlyList<OpenCodeHomeSessionRow> Rows(OpenCodeHomeSnapshot snapshot,
-        OpenCodeHomeProjectKey? selectedProject, string? search, DateTimeOffset now, TimeZoneInfo zone, bool archivedView = false)
+        OpenCodeHomeProjectKey? selectedProject, string? search, DateTimeOffset now, TimeZoneInfo zone, bool archivedView = false,
+        IReadOnlyList<string>? pinnedSessionIds = null)
     {
+        // Preserve the caller's newest-first pin order. Missing/duplicate IDs never manufacture rows.
+        var pinRanks = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var id in pinnedSessionIds ?? Array.Empty<string>())
+            if (!string.IsNullOrWhiteSpace(id)) pinRanks.TryAdd(id, pinRanks.Count);
         var names = snapshot.Projects.GroupBy(project => project.Key)
             .ToDictionary(group => group.Key, group => group.Last().DisplayName);
         var query = (search ?? string.Empty).Trim();
@@ -167,9 +173,12 @@ public static class OpenCodeHomeProjection
                 var title = string.IsNullOrWhiteSpace(session.Info.Title) ? "未命名会话" : SingleLine(session.Info.Title);
                 var name = names.TryGetValue(session.Project, out var supplied) && !string.IsNullOrWhiteSpace(supplied)
                     && supplied != session.Project.Directory ? supplied : ShortName(session.Project.Directory);
-                return new OpenCodeHomeSessionRow(session, title, name, Classify(session), DateGroup(updated, now, zone), updated);
+                return new OpenCodeHomeSessionRow(session, title, name, Classify(session), DateGroup(updated, now, zone), updated)
+                { IsPinned = session.Info.ParentId is null && pinRanks.ContainsKey(session.Info.Id!) };
             })
-            .OrderBy(row => archivedView || row.NeedsAttention ? 0 : 1).ThenBy(row => archivedView ? OpenCodeHomeDateGroup.Unknown : row.DateGroup).ThenByDescending(row => row.Updated)
+            .OrderBy(row => archivedView ? 0 : row.IsPinned ? 0 : row.NeedsAttention ? 1 : 2)
+            .ThenBy(row => !archivedView && row.IsPinned ? pinRanks[row.Session.Info.Id!] : int.MaxValue)
+            .ThenBy(row => archivedView ? OpenCodeHomeDateGroup.Unknown : row.DateGroup).ThenByDescending(row => row.Updated)
             .ThenBy(row => row.Session.Project.SourceId, StringComparer.Ordinal)
             .ThenBy(row => row.Session.Project.Directory, StringComparer.Ordinal)
             .ThenBy(row => row.Session.Info.Id, StringComparer.Ordinal).ToArray();

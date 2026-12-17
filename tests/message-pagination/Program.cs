@@ -328,6 +328,58 @@ internal static partial class Program
         return Task.CompletedTask;
     }
 
+#if !HOME_BASE_REGRESSION
+    private static Task HomePinProjection()
+    {
+        var now = new DateTimeOffset(2026, 12, 17, 12, 0, 0, TimeSpan.Zero);
+        var a = new OpenCodeHomeProjectKey("runtime", "/work/a");
+        var b = new OpenCodeHomeProjectKey("runtime", "/work/b");
+        OpenCodeHomeSession Session(string id, OpenCodeHomeProjectKey project, int days = 0, double? archived = null, string? parent = null)
+            => new(project, new() { Id = id, Title = "Title " + id, ParentId = parent,
+                Location = new() { Directory = project.Directory },
+                Time = new() { Created = 1, Updated = now.AddDays(days).ToUnixTimeMilliseconds(), Archived = archived } });
+        var today = Session("ses_today", a);
+        var older = Session("ses_older", a, -30);
+        var yesterday = Session("ses_yesterday", b, -1);
+        var archived = Session("ses_archived", b, -90, now.ToUnixTimeMilliseconds());
+        var recentArchive = Session("ses_recent_archive", b, -90, now.AddHours(1).ToUnixTimeMilliseconds());
+        var attention = Session("ses_attention", a) with { Status = new() { QuestionPending = true } };
+        var child = Session("ses_child", a, parent: "ses_today");
+        var snapshot = new OpenCodeHomeSnapshot(1, [new(a, "Project A"), new(b, "Project B")],
+            [today, older, yesterday, attention, archived, child], ArchivedSessions: [archived, recentArchive, today]);
+        var baseline = OpenCodeHomeProjection.Rows(snapshot, null, null, now, TimeZoneInfo.Utc);
+        Check(baseline.SequenceEqual(OpenCodeHomeProjection.Rows(snapshot, null, null, now, TimeZoneInfo.Utc, pinnedSessionIds: [])),
+            "empty pins preserve exact pre-pin row order/metadata");
+        var pins = new[] { "ses_archived", "ses_older", "ses_yesterday", "ses_older", "ses_child", "SES_TODAY", "missing" };
+        var rows = OpenCodeHomeProjection.Rows(snapshot, null, null, now, TimeZoneInfo.Utc, pinnedSessionIds: pins);
+        Check(rows.Take(2).Select(row => row.Session.Info.Id).SequenceEqual(new[] { "ses_older", "ses_yesterday" })
+            && rows.Take(2).All(row => row.IsPinned) && rows[2].NeedsAttention,
+            "pinned active roots precede attention/date groups in pin order, not update order");
+        Check(rows.Count == baseline.Count && rows.Select(row => row.Session.Info.Id).Distinct().Count() == rows.Count
+            && !rows.Single(row => row.Session.Info.Id == "ses_child").IsPinned
+            && !rows.Single(row => row.Session.Info.Id == "ses_today").IsPinned, "pins never duplicate sessions or pin children/case-mismatched IDs");
+        Check(OpenCodeHomeProjection.Rows(snapshot, b, null, now, TimeZoneInfo.Utc, pinnedSessionIds: pins)
+            .Single() is { IsPinned: true, Session.Info.Id: "ses_yesterday" }, "exact project filtering applies to pinned roots");
+        Check(OpenCodeHomeProjection.Rows(snapshot, null, "title SES_OLDER", now, TimeZoneInfo.Utc, pinnedSessionIds: pins)
+            .Single() is { IsPinned: true, Session.Info.Id: "ses_older" }, "search filtering applies to pinned roots");
+        Check(OpenCodeHomeProjection.Rows(snapshot, a, "Project B", now, TimeZoneInfo.Utc, pinnedSessionIds: pins).Count == 0,
+            "combined project/search filter can omit all pins");
+        var archiveRows = OpenCodeHomeProjection.Rows(snapshot, null, null, now, TimeZoneInfo.Utc, archivedView: true, pinnedSessionIds: pins);
+        Check(archiveRows.Select(row => row.Session.Info.Id).SequenceEqual(new[] { "ses_recent_archive", "ses_archived" })
+            && archiveRows[1] is { IsPinned: true, IsArchived: true, Session.Info.Id: "ses_archived" }
+            && rows.All(row => !row.IsArchived), "archive precedence keeps pinned archived sessions exclusively in archive");
+        var unarchived = archived with { Info = archived.Info with { Time = archived.Info.Time! with { Archived = null } } };
+        var restored = snapshot with { Sessions = [today, older, yesterday, attention, unarchived], ArchivedSessions = [] };
+        Check(OpenCodeHomeProjection.Rows(restored, null, null, now, TimeZoneInfo.Utc, pinnedSessionIds: pins)[0]
+            is { IsPinned: true, IsArchived: false, Session.Info.Id: "ses_archived" }, "unarchiving restores original pin rank without changing pins");
+        Check(OpenCodeHomeProjection.Rows(snapshot, null, null, now, TimeZoneInfo.Utc, pinnedSessionIds: ["missing"])
+            .SequenceEqual(baseline), "unloaded pins do not manufacture sessions or reorder ordinary rows");
+        return Task.CompletedTask;
+    }
+#else
+    private static Task HomePinProjection() => Task.CompletedTask;
+#endif
+
     private static async Task<int> Main(string[] args)
     {
         try
@@ -344,6 +396,8 @@ internal static partial class Program
                 ("Home native row/ring/grid identity, viewport/focus, open menu, project ring and calendar", () => { HomeViewRefreshRegressions(); return Task.CompletedTask; }),
                 ("Home timestamps have an exact tooltip and consume taps without navigation", () => { HomeTimestampToggle(); return Task.CompletedTask; }),
                 ("Home dedicated archived navigation, search and native infinite-scroll retry", () => { HomeArchivedNavigation(); return Task.CompletedTask; }),
+                ("Home endpoint pin projection: rank, dedupe, filters and archive precedence", HomePinProjection),
+                ("Home native pinned group, indicator, menu and reconciled rows", () => { HomePinnedRows(); return Task.CompletedTask; }),
                 ("PF2 independent refresh reads share one round-trip; unknown/canceled display snapshots stay fenced", ParallelRefreshReads),
                 ("PF2 workflow events survive handoff; stream identity/gap/boundary checks retain fallback", WorkflowEventCoverage),
                 ("warm direct/Home first real text body applies with state AND messages held", BindingFirstBodyWithoutNetworkWait),

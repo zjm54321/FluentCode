@@ -302,9 +302,10 @@ namespace FluentCode.Pages.OpenCode
     }
     public sealed partial class OpenCodeHomeView : UserControl
     {
-        private const string AttentionKey = "attention", AllProjectsTag = "all-projects", ArchivedViewTag = "archived-view",
+        private const string AttentionKey = "attention", PinnedKey = "pinned", AllProjectsTag = "all-projects", ArchivedViewTag = "archived-view",
             LoadingMoreKey = "load-more:loading", LoadMoreFailedKey = "load-more:failed";
         private OpenCodeHomeSnapshot _snapshot = new(0, [], []);
+        private IReadOnlyList<string> _pinnedSessionIds = Array.Empty<string>();
         private readonly ListView _sessions = new();
         private readonly ListView _projects = new();
         private readonly AutoSuggestBox _search = new();
@@ -348,14 +349,21 @@ namespace FluentCode.Pages.OpenCode
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(this, new object[] { sender, args });
             _allowRowExits = true;
         }
-        internal void TestSnapshot(OpenCodeHomeSnapshot snapshot)
+        internal void TestSnapshot(OpenCodeHomeSnapshot snapshot, IReadOnlyList<string>? pinnedSessionIds = null)
         {
+#if HOME_BASE_REGRESSION
             SetSnapshot(snapshot);
+#else
+            SetSnapshot(snapshot, pinnedSessionIds);
+#endif
             DispatcherQueue.Drain();
             _sessions.UpdateLayout(); // Native layout also occurs for the base implementation, which has no explicit anchor pass.
         }
         internal ListViewItem TestItem(string id) => _sessions.Items.OfType<ListViewItem>().Single(item => item.Tag is OpenCodeHomeSessionRow row && row.Session.Info.Id == id);
         internal int TestItems => _sessions.Items.Count;
+        internal string[] TestHeaders => _sessions.Items.OfType<ListViewItem>()
+            .Where(item => item.Tag is not OpenCodeHomeSessionRow && item.Content is StackPanel)
+            .Select(item => ((StackPanel)item.Content!).Children.OfType<TextBlock>().First().Text).ToArray();
         internal int TestLayouts => _sessions.Layouts;
         internal void TestSearch(string query) { _search.Text = query; RefreshSessions(); }
         internal ListViewItem[] TestNavigation => _projects.Items.OfType<ListViewItem>().ToArray();

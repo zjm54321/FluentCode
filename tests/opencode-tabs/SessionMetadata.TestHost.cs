@@ -54,7 +54,7 @@ public sealed partial class OpenCodePage
     {
         _homeProjected.Clear();
         foreach (var (id, info) in _sessionItems.Concat(_archivedSessionItems)) _homeProjected[id] = info;
-        Projections++;
+        QueueHomeProjection();
     }
     internal void MetadataSetup(string id)
     {

@@ -94,6 +94,7 @@ internal static class TabRenameTests
         await UnknownRecovery();
         await RejectionAndDestructiveDefaults();
         await ArchiveMenusAndActions();
+        await PinMenusAndLocalAction();
         Check(NativeUiAirspace.Active == 0, "all dialog airspace scopes released");
         Console.WriteLine($"PASS tab rename: {_checks} assertions; production page flow/menu/F2/header, coordinator/gate/client; inert WinUI/catalog, fake HTTP only.");
     }
@@ -123,7 +124,7 @@ internal static class TabRenameTests
         using var f = new Fixture();
         var menu = f.Page.AddTab("ses_target");
         var commands = menu.Open().Where(command => command is not null).Select(command => command!).ToArray();
-        Check(commands.Select(command => command.Label).SequenceEqual(new[] { "重命名", "关闭", "在首页查看会话", "归档此会话", "关闭其他标签" }),
+        Check(commands.Select(command => command.Label).SequenceEqual(new[] { "重命名", "关闭", "在首页查看会话", "固定会话", "归档此会话", "关闭其他标签" }),
             "tab menu preserves existing items");
         Check(commands[0] is { Glyph: "\uE8AC", Accelerator: "F2", Row: true, Enabled: true }, "rename row carries the real F2 hint");
         f.Page.EditMetadata("ses_target", parent: "ses_parent");
@@ -152,6 +153,37 @@ internal static class TabRenameTests
         Check(unloaded.Open()[0] is { Enabled: false, Description: "会话元数据尚未加载，暂不可重命名" },
             "unloaded root metadata cleanly disables the tab command");
         await Task.CompletedTask;
+    }
+    private static async Task PinMenusAndLocalAction()
+    {
+        using var f = new Fixture();
+        var menu = f.Page.AddTab("ses_target", active: true);
+        Check(menu.Open().Single(command => command?.Label == "固定会话") is { Glyph: "\uE718", Enabled: true },
+            "root tab exposes pin without server-action prerequisites");
+        f.Page.NativePending = true;
+        f.Page.Sending(true);
+        using var held = await f.Gate.EnterAsync(f.Source.Identity, "ses_target");
+        await f.Page.TogglePinSessionAsync("ses_target");
+        Check(f.Page.IsSessionPinned("ses_target") && f.Http.Gets == 0 && f.Http.Writes == 0,
+            "shared local pin completes even while server interaction gate and native/send actors are busy, without HTTP");
+        Check(menu.Open().Single(command => command?.Label == "取消固定") is { Glyph: "\uE77A", Enabled: true }
+            && f.Page.Item("ses_target").ToolTip!.Contains("已固定")
+            && f.Page.Item("ses_target").ItemStatus!.Contains("已固定"), "tab menu/tooltip/status reflect persisted pin while status slot remains unchanged");
+        await f.Page.TogglePinSessionAsync("ses_target");
+        Check(!f.Page.IsSessionPinned("ses_target") && menu.Open().Any(command => command?.Label == "固定会话"),
+            "same reusable API unpins and refreshes tab state");
+        f.Page.AddArchivedTab("ses_target");
+        await f.Page.TogglePinSessionAsync("ses_target");
+        Check(f.Page.IsSessionPinned("ses_target") && f.Page.HasArchived("ses_target")
+            && f.Page.Menu("ses_target").Open().Any(command => command?.Label == "取消固定"),
+            "archived root can be pinned locally without unarchiving");
+        f.Page.AddTab("ses_child", parent: "ses_target");
+        Check(!f.Page.Menu("ses_child").Open().Any(command => command?.Label is "固定会话" or "取消固定"),
+            "child tab does not offer pin");
+        await f.Page.TogglePinSessionAsync("ses_child");
+        await f.Page.TogglePinSessionAsync("ses_missing");
+        Check(!f.Page.IsSessionPinned("ses_child") && !f.Page.IsSessionPinned("ses_missing")
+            && f.Http.Gets == 0 && f.Http.Writes == 0, "unknown/child IDs cannot cause local pin or transport writes");
     }
 
     private static async Task ArchiveMenusAndActions()

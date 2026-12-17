@@ -5,11 +5,13 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Pages.OpenCode;
 using FluentCode.Services.Notifications;
 using FluentCode.Services.OpenCode;
+using FluentCode.Services.Configuration;
 
 namespace Microsoft.UI.Xaml
 {
@@ -116,7 +118,7 @@ namespace FluentCode.Pages.OpenCode
     internal sealed record OpenCodeDraftSlotKey;
     internal sealed record OpenCodeHomeProjectKey(string SourceId, string Directory);
     internal sealed record OpenCodeHomeSession(OpenCodeHomeProjectKey Project, OpenCodeSessionInfo Info);
-    internal enum OpenCodeHomeSessionAction { CopyId, CopyLink, Rename, Delete, Archive, Unarchive }
+    internal enum OpenCodeHomeSessionAction { CopyId, CopyLink, Rename, Delete, Archive, Unarchive, TogglePin }
     internal sealed record OpenCodeContextCommand(string Label, string Glyph, Action Invoke)
     {
         public bool Row { get; init; }
@@ -176,6 +178,7 @@ namespace FluentCode.Pages
         private readonly HashSet<string> _homeArchivedSessions = new(StringComparer.Ordinal);
         private readonly OpenCodeSessionControlCoordinator _sessionControls;
         private readonly OpenCodePageSource _source;
+        private readonly SettingsService _homeSettings = new(Path.Combine(Path.GetTempPath(), "tab-pins-" + Guid.NewGuid().ToString("N")));
         private readonly OpenCodeClient _client;
         private readonly int _sourceRevision = 7, _sourceGeneration = 1;
         private int _pageGeneration = 1;

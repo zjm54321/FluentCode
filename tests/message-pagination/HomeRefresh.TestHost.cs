@@ -15,6 +15,7 @@ public sealed partial class OpenCodePage
     private bool _testHomeRefreshEnabled;
     private void RefreshHomeChrome() { }
     private Task LoadHomeCatalogAsync() { _homeCatalogPending = false; return Task.CompletedTask; } // Settings/project-directory UI boundary.
+    private Task TogglePinSessionAsync(string sessionId) => Task.CompletedTask; // Local settings action is tested by opencode-tabs/connection.
     partial void OnHostUiVisibilityChanged(bool visible)
     {
         if (_testHomeRefreshEnabled) TestHomeVisibilityBoundary();

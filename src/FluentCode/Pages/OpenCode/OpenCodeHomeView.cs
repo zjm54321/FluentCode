@@ -35,7 +35,7 @@ public sealed class OpenCodeHomeSearchEventArgs(long revision, OpenCodeHomeProje
 
 /// <summary>
 /// The pinned Home tab: a fixed page (never a drawer) on the same three-column grid as the session page.
-/// Left floating card = projects (添加项目 + 全部项目 + 已归档); centre = search + 新建, active date groups or archived sessions;
+/// Left floating card = projects (添加项目 + 全部项目 + 已归档); centre = search + 新建, pins/attention/date groups or archived sessions;
 /// right floating card = OpenCode wordmark/version/connection identity (never directory quick access).
 /// When the side cards do not fit, projects become chips; the tab bar already owns the connection indicator.
 /// No client, settings store or navigation ownership. All methods are UI-thread-only; the page adapter must
@@ -64,12 +64,14 @@ public sealed class OpenCodeHomeView : UserControl
     /// <summary>Same wide threshold as layout D (OpenCodeSidebarLayout.EnterWideWidth = 1444).</summary>
     internal const double WideThreshold = 2 * SideColumnWidth + CenterMaxWidth + CenterPadding;
     private const string AttentionKey = "attention";
+    private const string PinnedKey = "pinned";
     private const string AllProjectsTag = "all-projects";
     private const string ArchivedViewTag = "archived-view";
     private const string LoadingMoreKey = "load-more:loading";
     private const string LoadMoreFailedKey = "load-more:failed";
 
     private OpenCodeHomeSnapshot _snapshot = new(0, Array.Empty<OpenCodeHomeProject>(), Array.Empty<OpenCodeHomeSession>());
+    private IReadOnlyList<string> _pinnedSessionIds = Array.Empty<string>();
     private readonly ListView _projects = new() { SelectionMode = ListViewSelectionMode.Single };
     private readonly ListView _sessions = new() { SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = true };
     private readonly AutoSuggestBox _search = new() { PlaceholderText = "搜索会话、项目或 session ID", QueryIcon = new SymbolIcon(Symbol.Find), HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -231,7 +233,7 @@ public sealed class OpenCodeHomeView : UserControl
         Grid.SetRow(_chipRow, 1);
         _center.Children.Add(_chipRow);
 
-        SetIdentity(_sessions, "OpenCodeHomeSessions", "会话：需要你处理，然后按日期分组");
+        SetIdentity(_sessions, "OpenCodeHomeSessions", "会话：已固定、需要你处理，然后按日期分组");
         ScrollViewer.SetHorizontalScrollMode(_sessions, ScrollMode.Disabled);
         ScrollViewer.SetHorizontalScrollBarVisibility(_sessions, ScrollBarVisibility.Disabled);
         _sessions.ItemClick += (_, args) =>
@@ -321,13 +323,14 @@ public sealed class OpenCodeHomeView : UserControl
         ToolTipService.SetToolTip(_connectionCard, name);
     }
 
-    public void SetSnapshot(OpenCodeHomeSnapshot snapshot)
+    public void SetSnapshot(OpenCodeHomeSnapshot snapshot, IReadOnlyList<string>? pinnedSessionIds = null)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         var projectsChanged = !_snapshot.Projects.SequenceEqual(snapshot.Projects);
         // Own the collections, not the caller's mutable list containers. DTOs/records remain unchanged.
         _snapshot = snapshot with { Projects = snapshot.Projects.ToArray(), Sessions = snapshot.Sessions.ToArray(),
             ArchivedSessions = snapshot.ArchivedSessions?.ToArray() };
+        _pinnedSessionIds = pinnedSessionIds?.ToArray() ?? Array.Empty<string>();
         if (SelectedProject is not null && !_snapshot.Projects.Any(project => project.Key == SelectedProject)) SelectedProject = null;
         if (projectsChanged) RebuildProjects();
         RefreshProjectBadges();
@@ -719,7 +722,7 @@ public sealed class OpenCodeHomeView : UserControl
     {
         _search.PlaceholderText = IsArchivedSelected ? "搜索已归档会话、项目或 session ID" : "搜索会话、项目或 session ID";
         AutomationProperties.SetName(_search, _search.PlaceholderText);
-        AutomationProperties.SetName(_sessions, IsArchivedSelected ? "已归档会话" : "会话：需要你处理，然后按日期分组");
+        AutomationProperties.SetName(_sessions, IsArchivedSelected ? "已归档会话" : "会话：已固定、需要你处理，然后按日期分组");
         if (!_reconcilingSessions) PreserveSessionViewport(RefreshSessionsCore);
     }
 
@@ -769,7 +772,7 @@ public sealed class OpenCodeHomeView : UserControl
     private void RefreshSessionsCore()
     {
         var now = DateTimeOffset.UtcNow;
-        var rows = OpenCodeHomeProjection.Rows(_snapshot, SelectedProject, _search.Text, now, TimeZoneInfo.Local, IsArchivedSelected);
+        var rows = OpenCodeHomeProjection.Rows(_snapshot, SelectedProject, _search.Text, now, TimeZoneInfo.Local, IsArchivedSelected, _pinnedSessionIds);
         if (_openSessionMenus.Count > 0)
         {
             // Keep the popup's native owner in place until it closes. Its target metadata and live
@@ -808,7 +811,7 @@ public sealed class OpenCodeHomeView : UserControl
         object? previous = null;
         foreach (var row in rows)
         {
-            object section = IsArchivedSelected ? ArchivedViewTag : row.NeedsAttention ? AttentionKey : row.DateGroup;
+            object section = IsArchivedSelected ? ArchivedViewTag : row.IsPinned ? PinnedKey : row.NeedsAttention ? AttentionKey : row.DateGroup;
             if (!Equals(section, previous))
             {
                 desired.Add((section, null));
@@ -850,7 +853,7 @@ public sealed class OpenCodeHomeView : UserControl
                 AutomationProperties.SetName(current, GroupLabel(key) + "，" + count.Text + " 个会话");
             }
             // One continuous attention card in the same scrolling/reconciled native list as the date groups.
-            if (Equals(key, AttentionKey) || row?.NeedsAttention == true)
+            if (Equals(key, AttentionKey) || row is { NeedsAttention: true, IsPinned: false })
             {
                 current.Style = ThemeStyle("ListViewItem", ("Background", "CardBackgroundFillColorDefaultBrush"));
                 current.CornerRadius = Equals(key, AttentionKey) ? new CornerRadius(8, 8, 0, 0)
@@ -893,7 +896,8 @@ public sealed class OpenCodeHomeView : UserControl
         _headerCounts[key] = count;
         var item = new ListViewItem { Tag = key, Content = header, IsHitTestVisible = false, IsTabStop = false, Padding = new Thickness(12, 14, 12, 4) };
         AutomationProperties.SetAutomationId(item, attention ? "OpenCodeHomeAttentionHeader"
-            : Equals(key, ArchivedViewTag) ? "OpenCodeHomeArchivedHeader" : "OpenCodeHomeDateHeader");
+            : Equals(key, ArchivedViewTag) ? "OpenCodeHomeArchivedHeader"
+            : Equals(key, PinnedKey) ? "OpenCodeHomePinnedHeader" : "OpenCodeHomeDateHeader");
         return item;
     }
 
@@ -950,6 +954,7 @@ public sealed class OpenCodeHomeView : UserControl
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MaxWidth = 200 });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var working = row.Tone is OpenCodeHomeTone.Working or OpenCodeHomeTone.WorkingNeedsAction;
         FrameworkElement indicator;
@@ -1021,6 +1026,14 @@ public sealed class OpenCodeHomeView : UserControl
         AutomationProperties.SetAutomationId(time, "OpenCodeHomeTime");
         Grid.SetColumn(time, 3);
         grid.Children.Add(time);
+        var pin = new FontIcon { Glyph = "\uE718", FontSize = 12, VerticalAlignment = VerticalAlignment.Center,
+            Visibility = row.IsPinned ? Visibility.Visible : Visibility.Collapsed };
+        OpenCodeToolTheme.Apply(pin, OpenCodeToolTheme.Icon(OpenCodeToolTheme.TextSecondary));
+        AutomationProperties.SetAutomationId(pin, "OpenCodeHomePinned");
+        AutomationProperties.SetName(pin, "已固定");
+        ToolTipService.SetToolTip(pin, "已固定");
+        Grid.SetColumn(pin, 4);
+        grid.Children.Add(pin);
         if (item is null)
         {
             item = new ListViewItem { HorizontalContentAlignment = HorizontalAlignment.Stretch, MinHeight = 36, Padding = new Thickness(12, 4, 12, 4) };
@@ -1039,7 +1052,7 @@ public sealed class OpenCodeHomeView : UserControl
         }
         item.Tag = row;
         item.Content = grid;
-        AutomationProperties.SetName(item, row.Title + "，" + row.ProjectName + "，" + status);
+        AutomationProperties.SetName(item, row.Title + "，" + row.ProjectName + "，" + status + (row.IsPinned ? "，已固定" : ""));
         ToolTipService.SetToolTip(item, row.Session.Project.Directory + Environment.NewLine + row.Session.Info.Id);
         return item;
     }
@@ -1099,9 +1112,10 @@ public sealed class OpenCodeHomeView : UserControl
         ((OpenCodeTimestampView)time.Tag!).Bind(updated, now, updated is null ? OpenCodeHomeProjection.TimeLabel(row, now) : "");
         OpenCodeToolTheme.Apply(time, OpenCodeToolTheme.Text(row.Tone == OpenCodeHomeTone.QuestionBlocked ? OpenCodeToolTheme.Caution
             : working ? OpenCodeToolTheme.Accent : OpenCodeToolTheme.TextTertiary, "CaptionTextBlockStyle"));
+        grid.Children[4].Visibility = row.IsPinned ? Visibility.Visible : Visibility.Collapsed;
         grid.Tag = row;
         item.Tag = row;
-        AutomationProperties.SetName(item, row.Title + "，" + row.ProjectName + "，" + status);
+        AutomationProperties.SetName(item, row.Title + "，" + row.ProjectName + "，" + status + (row.IsPinned ? "，已固定" : ""));
         ToolTipService.SetToolTip(item, row.Session.Project.Directory + Environment.NewLine + row.Session.Info.Id);
     }
 
@@ -1144,6 +1158,9 @@ public sealed class OpenCodeHomeView : UserControl
             return new OpenCodeContextCommand?[]
             {
                 Command(OpenCodeHomeSessionAction.CopyLink, "复制会话链接", "\uE71B"),
+                Command(OpenCodeHomeSessionAction.TogglePin,
+                    (owner.Tag as OpenCodeHomeSessionRow)?.IsPinned == true ? "取消固定" : "固定会话",
+                    (owner.Tag as OpenCodeHomeSessionRow)?.IsPinned == true ? "\uE77A" : "\uE718"),
                 Command(OpenCodeHomeSessionAction.Rename, "重命名", "\uE8AC") with { Row = true, Accelerator = "F2" },
                 Command(OpenCodeHomeSessionAction.CopyId, "复制 ID", "\uE8C8") with { Row = true },
                 Command(OpenCodeHomeSessionAction.Delete, "删除", "\uE74D") with { Row = true, Accelerator = "Del", Critical = true },
@@ -1159,6 +1176,7 @@ public sealed class OpenCodeHomeView : UserControl
     private static string GroupLabel(object key) => key switch
     {
         AttentionKey => "需要你处理",
+        PinnedKey => "已固定",
         ArchivedViewTag => "已归档",
         OpenCodeHomeDateGroup.Today => "今天", OpenCodeHomeDateGroup.Yesterday => "昨天",
         OpenCodeHomeDateGroup.ThisWeek => "本周", OpenCodeHomeDateGroup.Earlier => "更早",

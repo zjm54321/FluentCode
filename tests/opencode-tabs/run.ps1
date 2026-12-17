@@ -59,6 +59,12 @@ foreach ($name in @('RefreshRightPanelMetadata', 'OnRightPanelSessionMetadata'))
 "using System; using System.Collections.Generic; using System.Globalization; using FluentCode.Services.OpenCode; using FluentCode.Pages.OpenCode; using Microsoft.UI.Xaml; using Microsoft.UI.Xaml.Automation; using Microsoft.UI.Xaml.Automation.Peers; using Microsoft.UI.Xaml.Controls; namespace FluentCode.Pages; public sealed partial class OpenCodePage {`n" +
     ($members -join "`n") + "`n}" | Set-Content -Encoding UTF8 $tabMembers
 $renameSources = @((Get-ChildItem "$repo/src/FluentCode/Services/OpenCode/*.cs" | Where-Object Name -NE 'OpenCodePairingService.cs' | Sort-Object FullName).FullName)
+$renameSources += @(Get-ChildItem "$repo/src/FluentCode/Models/*.cs" | ForEach-Object FullName)
+$renameSources += Join-Path "$repo/src/FluentCode/Services/Appearance" 'AppFontSettings.cs'
+foreach ($name in @('SettingsService.cs', 'ConfigurationJson.cs', 'ConfigurationExceptions.cs', 'AtomicFile.cs', 'AppDataPaths.cs', 'OpenCodePinnedSessions.cs')) {
+    $renameSources += Join-Path "$repo/src/FluentCode/Services/Configuration" $name
+}
+$renameSources += Join-Path "$repo/src/FluentCode/Services/OpenCode/Connection" 'SshConnectionTarget.cs'
 foreach ($name in @('OpenCodeInteractionGate.cs', 'OpenCodePageSource.cs', 'OpenCodeExecutionProjection.cs', 'NotificationInteractions.cs',
     'NotificationArgumentCodec.cs', 'NotificationActivationInfo.cs', 'NotificationSource.cs', 'AgentSwitchCoordinator.cs')) {
     $renameSources += Join-Path $repo "src/FluentCode/Services/Notifications/$name"

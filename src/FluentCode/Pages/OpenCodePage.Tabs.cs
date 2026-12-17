@@ -323,6 +323,10 @@ public sealed partial class OpenCodePage
                     { Row = true, Accelerator = "F2", Enabled = reason is null, Description = reason },
                 new("关闭", "\uE711", () => CloseSessionTabActor(entry)) { Row = true },
                 new("在首页查看会话", "\uE8A4", () => { if (Current()) LocateSessionInPane(); }),
+                TryGetSessionInfo(entry.SessionId, out var pinRoot) && pinRoot.ParentId is null
+                    ? new(IsSessionPinned(entry.SessionId) ? "取消固定" : "固定会话",
+                        IsSessionPinned(entry.SessionId) ? "\uE77A" : "\uE718",
+                        () => { if (Current()) { var pending = TogglePinSessionAsync(entry.SessionId); if (pending.IsCompleted) return; } }) : null,
                 TryGetSessionInfo(entry.SessionId, out var root) && root.ParentId is null
                     ? new(entry.IsArchived ? "取消归档" : "归档此会话", "\uE7B8", () => RequestSessionTabArchive(entry))
                         { Enabled = reason is null, Description = reason } : null,
@@ -719,7 +723,9 @@ public sealed partial class OpenCodePage
         };
         if (entry.Status.DesktopControlActive) status = "正在操控桌面" + (state?.PendingAction == true ? "，需要你处理" : "");
         if (entry.IsArchived) status = "已归档，" + status;
-        AutomationProperties.SetName(entry.Item, title + "（" + entry.SessionId + "）" + (entry.IsArchived ? "，已归档" : ""));
+        var pinned = IsSessionPinned(entry.SessionId);
+        if (pinned) status = "已固定，" + status;
+        AutomationProperties.SetName(entry.Item, title + "（" + entry.SessionId + "）" + (entry.IsArchived ? "，已归档" : "") + (pinned ? "，已固定" : ""));
         AutomationProperties.SetHelpText(entry.Item, status);
         SetTabItemStatus(entry.Item, status);
         var detail = tone == SessionIndicatorTone.Retrying && state!.Retry!.Message is { Length: > 0 } why

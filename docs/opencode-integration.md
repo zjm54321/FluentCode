@@ -83,6 +83,7 @@ FluentCode 客户端接入了以下 OpenCode V2 核心端点：
 | `GET` | `api/session` | `limit`, `order`, `search`, `project`, `subpath`, `archived`, `parentID`, `directory`, `cursor` | `{ data: Session.Info[], cursor }` | 省略 archived 返回活动与归档；活动首页明确 `archived=false`，归档区明确 `archived=true`，均 `parentID=null`，独立不透明游标 |
 | `PATCH` | `api/session/{id}` | `{ archived: true }` / `{ archived: false }` | `204 No Content` | 归档 / 取消归档，分别由 `ArchiveRoot` / `UnarchiveRoot` 的 fail-closed 租约保护 |
 | `POST` | `api/session` | `{ parentID?, title?, agent?, model?, location? }` | `{ data: Session.Info }` | 创建新会话 |
+| `POST` | `api/session/{id}/fork` | `{}` 或 `{ before: "<messageID>" }` | `{ data: Session.Info }` | 整会话分叉或从指定用户消息之前分叉；由 `ForkSession` fail-closed 租约保护，超时保持 `OutcomeUnknown` 不盲目重试；`400 empty_session` 与 `404` 为明确拒绝。会话固定（`AppSettings.PinnedOpenCodeSessions`）为客户端按服务端身份本地持久化的有序列表（最多 200 条），不走服务端接口，归档会话保留固定状态 |
 | `POST` | `api/session/{id}/prompt` | `{ text, files?, agents?, skills? }` | `{ data: Session.Inbox.User }` | **仅代表服务端接纳并排程输入，不代表模型执行完毕** |
 | `POST` | `api/session/{id}/interrupt` | 可选 `resume` | `{ interrupted: bool }` | 中断当前正在执行的回合 |
 | `GET` | `api/session/{id}/message` | `limit`, `order`, `cursor` | `{ data: Message.Info[], cursor }` | 拉取会话消息快照；支持从旧到新与从新到旧两种序列。打开会话取 `order=desc&limit=30`，第一帧之后用返回的 `cursor` 再取 `limit=100` 的更早一页；此后的刷新取 `order=desc&limit=100`；后台为标签读取时取 `order=desc&limit=30`（见 [架构文档](architecture.md) 第 5.3 节） |

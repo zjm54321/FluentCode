@@ -18,6 +18,7 @@ public sealed partial class OpenCodePage
 {
     private readonly SettingsService _homeSettings;
     private readonly OpenCodeHomeView _homeView = new();
+    private bool _homePinSettingsSubscribed;
     private readonly Dictionary<string, OpenCodeHomeProject> _homeProjects = new(StringComparer.Ordinal);
     private string _homeRuntimeSource = Guid.NewGuid().ToString("N");
     private long _homeRevision;
@@ -80,8 +81,24 @@ public sealed partial class OpenCodePage
         var wideSettingsButton = CreateWideHomeSettingsButton();
         HomePageHost.Children.Add(wideSettingsButton);
         _homeView.SetSettingsButtons(CreateHomeSettingsButton(), wideSettingsButton);
-        Loaded += (_, _) => { if (_homeActive) ShowHomePage(); };
-        Unloaded += (_, _) => { if (!IsLoaded) ResetHomeSource(); };
+        Loaded += (_, _) =>
+        {
+            if (!_homePinSettingsSubscribed)
+            {
+                _homePinSettingsSubscribed = true;
+                _homeSettings.Changed += OnHomePinSettingsChanged;
+            }
+            if (_homeActive) ShowHomePage();
+        };
+        Unloaded += (_, _) =>
+        {
+            if (_homePinSettingsSubscribed)
+            {
+                _homePinSettingsSubscribed = false;
+                _homeSettings.Changed -= OnHomePinSettingsChanged;
+            }
+            if (!IsLoaded) ResetHomeSource();
+        };
         SessionLayoutRoot.SizeChanged += (_, _) => { UpdateConversationColumns(); if (_blankComposerPlacement) QueueComposerLayout(); };
         MessageScroll.SizeChanged += (_, _) => UpdateConversationColumns();
         OpenCodeThemeAssets.BindWordmark(NewConversationWordmark);
@@ -111,6 +128,15 @@ public sealed partial class OpenCodePage
         _homeChromeTimer.Interval = TimeSpan.FromSeconds(1);
         _homeChromeTimer.Tick += HomeChromeTimer_Tick;
     }
+
+    private void OnHomePinSettingsChanged(object? sender, AppSettingsChangedEventArgs args)
+        => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!_pageActive || !_homePinSettingsSubscribed) return;
+            // Changed is unordered and may run on a worker. Read Current on the window UI thread.
+            foreach (var tab in _sessionTabs.Values) ApplySessionTabState(tab);
+            QueueHomeProjection();
+        });
 
     private readonly Image _homeWordmark = new() { Height = 30, Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
         HorizontalAlignment = HorizontalAlignment.Left };
@@ -665,7 +691,8 @@ public sealed partial class OpenCodePage
         _homeView.SetSnapshot(new(++_homeRevision, _homeProjects.Values.ToArray(), rows,
             _homeCatalogLoading || _isLoadingMoreSessions, _homeSessionsMessage ?? _homeMessage ?? _homeProjectMessage, _sessionNextCursor is not null,
             _isLoadingMoreSessions, HomeLoadMoreFailed(), archivedRows, _archivedLoaded, _archivedLoading,
-            _archivedNextCursor is not null, _archivedMessage, _archivedLoadMoreFailed));
+            _archivedNextCursor is not null, _archivedMessage, _archivedLoadMoreFailed),
+            OpenCodePinnedSessions.GetPinnedOrder(_homeSettings.Current, _source?.Identity));
         RefreshHomeChrome();
     }
 

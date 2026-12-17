@@ -36,6 +36,58 @@ internal static partial class Program
     }
 
 #if !HOME_BASE_REGRESSION
+    private static void HomePinnedRows()
+    {
+        var key = new OpenCodeHomeProjectKey("home-source", "/work/a");
+        var other = new OpenCodeHomeProjectKey("home-source", "/work/b");
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        OpenCodeHomeSession Session(string id, OpenCodeHomeProjectKey project, double updated)
+            => new(project, new() { Id = id, Title = id, Location = new() { Directory = project.Directory },
+                Time = new() { Created = 1, Updated = updated } });
+        var first = Session("ses_first", key, now - 100000);
+        var second = Session("ses_second", other, now);
+        var regular = Session("ses_regular", key, now) with { Status = new() { QuestionPending = true } };
+        var snapshot = new OpenCodeHomeSnapshot(1, [new(key, "Project A"), new(other, "Project B")], [regular, second, first]);
+        var view = new OpenCodeHomeView();
+        view.TestActions((_, _, _) => true, _ => { });
+        view.TestSnapshot(snapshot, ["ses_first", "ses_second"]);
+        Check(view.TestHeaders[0] == "已固定" && view.TestHeaders.Count(header => header == "已固定") == 1
+            && view.TestRowIds.SequenceEqual(new[] { "ses_first", "ses_second", "ses_regular" }),
+            "Home renders one top pinned group before attention with no duplicated date rows");
+        var owner = view.TestItem("ses_first"); var grid = (Grid)owner.Content!;
+        var icon = (FontIcon)grid.Children[4];
+        Check(icon.Glyph == "\uE718" && icon.Visibility == Visibility.Visible && icon.ThemeKey == OpenCodeToolTheme.TextSecondary
+            && owner.AutomationName!.Contains("已固定"), "pin uses subtle theme-aware glyph with accessible row status");
+        var menu = owner.ContextFlyout!; menu.Show();
+        Check(menu.Commands.Single(command => command?.AutomationId == "OpenCodeHomeMenuTogglePin")
+            is { Label: "取消固定", Glyph: "\uE77A", Enabled: true }, "pinned Home menu offers local unpin");
+        menu.Hide();
+        view.TestSnapshot(snapshot with { Revision = 2 }, ["ses_second"]);
+        Check(ReferenceEquals(view.TestItem("ses_first"), owner) && ReferenceEquals(owner.Content, grid)
+            && icon.Visibility == Visibility.Collapsed, "unpin reuses native row/grid/icon while moving it to its normal date group");
+        menu.Show();
+        Check(menu.Commands.Single(command => command?.AutomationId == "OpenCodeHomeMenuTogglePin")
+            is { Label: "固定会话", Glyph: "\uE718" }, "menu re-evaluates latest pin state");
+        menu.Hide();
+        view.TestSelectProject(key);
+        Check(!view.TestHeaders.Contains("已固定") && view.TestRowIds.All(id => id != "ses_second"),
+            "project filter omits unmatched pinned header and rows");
+        view.TestSelectNavigation(0); view.TestSearch("ses_first");
+        Check(!view.TestHeaders.Contains("已固定") && view.TestRowIds.SequenceEqual(new[] { "ses_first" }),
+            "search filter omits unmatched pinned header");
+        view.TestSearch("");
+        var archived = second with { Info = second.Info with { Time = second.Info.Time! with { Archived = now } } };
+        view.TestSnapshot(snapshot with { Revision = 3, Sessions = [regular, first], ArchivedSessions = [archived], ArchivedLoaded = true }, ["ses_second"]);
+        Check(!view.TestHeaders.Contains("已固定"), "archived-only pins do not create active group");
+        view.TestSelectNavigation(1);
+        Check(view.TestHeaders.SequenceEqual(new[] { "已归档" }) && view.TestRowIds.SequenceEqual(new[] { "ses_second" })
+            && view.TestItem("ses_second").Tag is OpenCodeHomeSessionRow { IsPinned: true, IsArchived: true },
+            "pinned archive remains in dedicated archive group and retains pin metadata");
+        view.TestSnapshot(snapshot with { Revision = 4, ArchivedSessions = [], ArchivedLoaded = true }, ["ses_second"]);
+        view.TestSelectNavigation(0);
+        Check(view.TestHeaders[0] == "已固定" && view.TestRowIds[0] == "ses_second", "unarchived pin returns to top pinned group");
+    }
+
     private static void HomeArchivedNavigation()
     {
         var projects = Enumerable.Range(0, 7).Select(i => new OpenCodeHomeProject(new("home-source", "/project/" + i), "Project " + i)).ToArray();
@@ -138,6 +190,7 @@ internal static partial class Program
         Check(moreActive == 1 && moreArchive == 2, "switching back routes native infinite scroll to active pager");
     }
 #else
+    private static void HomePinnedRows() { }
     private static void HomeArchivedNavigation() { } // Archive contracts did not exist in the historical Home-wave counterexample.
 #endif
 

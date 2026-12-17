@@ -28,6 +28,8 @@ internal static class Program
         Console.WriteLine("PASS connection kind persistence: Wsl stays Wsl, Remote stays Remote, validation rejects mixed fields");
         await AtomicUpdates(Path.Combine(evidence, "updates"));
         Console.WriteLine("PASS atomic settings updates: concurrent field transforms retain both fields");
+        await PinPersistence(Path.Combine(evidence, "pins"));
+        Console.WriteLine("PASS local pins: legacy null, normalization, order, endpoint isolation, immutable updates and JSON round trip");
         await LegacyMigration(Path.Combine(evidence, "legacy"));
         Console.WriteLine("PASS legacy migration: read-only Remote interpretation, profile + credential reference preserved, file not rewritten");
         await SingleAccount();
@@ -40,7 +42,7 @@ internal static class Program
         Console.WriteLine("PASS WSL CLI discovery: current service, login environment, URL mapping, password in memory, no configuration-file probes");
         await PooledTransport();
         await WslRecovery();
-        Console.WriteLine($"10 groups passed; {_assertions} assertions; fake CLI, isolated settings/DPAPI + loopback HTTP only.");
+        Console.WriteLine($"11 groups passed; {_assertions} assertions; fake CLI, isolated settings/DPAPI + loopback HTTP only.");
         if (args.Contains("--real-wsl", StringComparer.Ordinal)) await RealWsl();
         return 0;
     }
@@ -119,6 +121,79 @@ internal static class Program
             "Windows startup enablement is not duplicated in settings");
     }
 
+    private static async Task PinPersistence(string dir)
+    {
+        const string endpoint = "remote:https://pins.invalid";
+        const string other = "wsl:Other";
+        Check(AppSettings.Empty.PinnedOpenCodeSessions is null
+            && OpenCodePinnedSessions.GetPinnedOrder(null, endpoint).Count == 0
+            && OpenCodePinnedSessions.GetPinnedSet(AppSettings.Empty, null).Count == 0
+            && !OpenCodePinnedSessions.IsPinned(null, endpoint, "ses_a"), "legacy/null settings read as no pins");
+        Check(!Encoding.UTF8.GetString(ConfigurationJson.SerializeToUtf8Bytes(AppSettings.Empty))
+            .Contains("pinnedOpenCodeSessions", StringComparison.Ordinal), "default settings omit pin property without schema change");
+        Check(ConfigurationJson.Deserialize<AppSettings>(Encoding.UTF8.GetBytes(
+            """{"schemaVersion":1,"pinnedOpenCodeSessions":null}""")).PinnedOpenCodeSessions is null,
+            "explicit JSON null pin settings are accepted");
+        var dirty = AppSettings.Empty with
+        {
+            PinnedOpenCodeSessions = new()
+            {
+                [endpoint] = [null!, "", " ", "bad id", "bad\nid", new string('x', 257), "ses_A", "ses_A", "ses_a", "ses_b"],
+                [other] = ["ses_other"],
+                ["empty"] = null!,
+                [" "] = ["ses_bad_endpoint"],
+            },
+        };
+        Check(OpenCodePinnedSessions.GetPinnedOrder(dirty, endpoint).SequenceEqual(new[] { "ses_A", "ses_a", "ses_b" })
+            && OpenCodePinnedSessions.GetPinnedOrder(dirty, "empty").Count == 0, "normalization drops invalid IDs and null buckets, preserving ordinal distinct order");
+        Check(OpenCodePinnedSessions.GetPinnedSet(dirty, endpoint).Count == 3
+            && !OpenCodePinnedSessions.IsPinned(dirty, endpoint, "SES_A")
+            && !OpenCodePinnedSessions.IsPinned(dirty, endpoint.ToUpperInvariant(), "ses_A"), "session and endpoint matching stay case-sensitive");
+        var pinned = OpenCodePinnedSessions.Toggle(dirty, endpoint, "ses_new");
+        Check(OpenCodePinnedSessions.GetPinnedOrder(pinned, endpoint).SequenceEqual(new[] { "ses_new", "ses_A", "ses_a", "ses_b" }),
+            "new pin precedes existing ordered pins");
+        Check(dirty.PinnedOpenCodeSessions[endpoint].Count == 10
+            && !ReferenceEquals(dirty.PinnedOpenCodeSessions, pinned.PinnedOpenCodeSessions)
+            && !ReferenceEquals(dirty.PinnedOpenCodeSessions[other], pinned.PinnedOpenCodeSessions![other]),
+            "toggle does not mutate caller dictionary or any bucket");
+        Check(OpenCodePinnedSessions.GetPinnedOrder(pinned, other).SequenceEqual(new[] { "ses_other" })
+            && !pinned.PinnedOpenCodeSessions!.ContainsKey("empty") && !pinned.PinnedOpenCodeSessions.ContainsKey(" "),
+            "other endpoint pins are isolated and empty/invalid endpoint buckets are removed");
+        var unpinned = OpenCodePinnedSessions.Toggle(pinned, endpoint, "ses_new");
+        Check(OpenCodePinnedSessions.GetPinnedOrder(unpinned, endpoint).SequenceEqual(new[] { "ses_A", "ses_a", "ses_b" }),
+            "toggle off preserves remaining order");
+        var repinned = OpenCodePinnedSessions.Toggle(OpenCodePinnedSessions.Toggle(unpinned, endpoint, "ses_a"), endpoint, "ses_a");
+        Check(OpenCodePinnedSessions.GetPinnedOrder(repinned, endpoint).SequenceEqual(new[] { "ses_a", "ses_A", "ses_b" }),
+            "repinning makes the session newest");
+        Check(ReferenceEquals(OpenCodePinnedSessions.Toggle(pinned, "", "ses_x"), pinned)
+            && ReferenceEquals(OpenCodePinnedSessions.Toggle(pinned, endpoint, "bad id"), pinned), "invalid toggle has no effect");
+        var crowded = AppSettings.Empty with { PinnedOpenCodeSessions = new() { [endpoint] = Enumerable.Range(0, 220).Select(i => "ses_" + i).ToList() } };
+        Check(OpenCodePinnedSessions.GetPinnedOrder(crowded, endpoint).Count == 200, "reads cap pins per endpoint");
+        var bounded = OpenCodePinnedSessions.Toggle(crowded, endpoint, "ses_new");
+        Check(OpenCodePinnedSessions.GetPinnedOrder(bounded, endpoint).Count == 200
+            && OpenCodePinnedSessions.GetPinnedOrder(bounded, endpoint)[0] == "ses_new"
+            && !OpenCodePinnedSessions.IsPinned(bounded, endpoint, "ses_199"), "new pin evicts oldest beyond bounded capacity");
+        var only = OpenCodePinnedSessions.Toggle(AppSettings.Empty, endpoint, "ses_only");
+        Check(OpenCodePinnedSessions.Toggle(only, endpoint, "ses_only").PinnedOpenCodeSessions is null
+            && OpenCodePinnedSessions.PruneDeleted(only, endpoint, "ses_only").PinnedOpenCodeSessions is null,
+            "unpin or explicit deletion removes final bucket and returns clean null settings");
+        Check(!OpenCodePinnedSessions.IsPinned(OpenCodePinnedSessions.PruneDeleted(pinned, endpoint, "ses_a"), endpoint, "ses_a")
+            && OpenCodePinnedSessions.IsPinned(pinned, endpoint, "ses_a"), "deletion pruning is immutable");
+        var service = new SettingsService(dir);
+        await service.SaveAsync(AppSettings.Empty);
+        await Task.WhenAll(service.UpdateAsync(settings => OpenCodePinnedSessions.Toggle(settings, endpoint, "ses_1")),
+            service.UpdateAsync(settings => OpenCodePinnedSessions.Toggle(settings, other, "ses_2")));
+        var loaded = await new SettingsService(dir).LoadAsync();
+        Check(OpenCodePinnedSessions.IsPinned(loaded, endpoint, "ses_1") && OpenCodePinnedSessions.IsPinned(loaded, other, "ses_2"),
+            "concurrent endpoint updates persist without losing either bucket");
+        await service.SaveAsync(repinned);
+        loaded = await new SettingsService(dir).LoadAsync();
+        Check(OpenCodePinnedSessions.GetPinnedOrder(loaded, endpoint).SequenceEqual(new[] { "ses_a", "ses_A", "ses_b" })
+            && OpenCodePinnedSessions.IsPinned(loaded, other, "ses_other"), "JSON round trip retains order, case and multiple endpoints");
+        await service.SaveAsync(AppSettings.Empty with { PinnedOpenCodeSessions = null });
+        Check((await new SettingsService(dir).LoadAsync()).PinnedOpenCodeSessions is null, "explicit legacy-null configuration remains readable");
+    }
+
     private static async Task LegacyMigration(string dir)
     {
         Directory.CreateDirectory(dir);
@@ -142,6 +217,8 @@ internal static class Program
         Check(loaded.PreventSleepWhileOpenCodeWorks, "legacy settings with no sleep field default to on");
         Check(loaded.StartInTrayOnAutoStart, "legacy settings with no auto-start tray field default to on");
         Check(loaded.OpenCode.Kind is null && loaded.OpenCode.WslDistribution is null, "legacy has no kind");
+        Check(loaded.PinnedOpenCodeSessions is null && OpenCodePinnedSessions.GetPinnedOrder(loaded, "legacy").Count == 0,
+            "old settings default pin list to null without rewriting");
         Check(loaded.OpenCode.CredentialId == OpenCodeConnectionProfile.CredentialId, "credential reference kept");
         Check(loaded.OpenCode.AuthenticationMode == OpenCodeAuthenticationMode.Basic && loaded.OpenCode.Username == "opencode", "auth kept");
         var summary = OpenCodeConnectionProfile.Describe(loaded.OpenCode);

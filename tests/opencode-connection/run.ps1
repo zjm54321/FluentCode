@@ -13,7 +13,7 @@ if (!(Test-Path $dpapi)) { throw 'Prepare tools/browser-runtime/prepare.ps1, the
 $sources = @(Get-ChildItem (Join-Path $repo 'src/FluentCode/Models/*.cs') | ForEach-Object FullName)
 $sources += Get-ChildItem (Join-Path $repo 'src/FluentCode/Services/OpenCode/*.cs') | ForEach-Object FullName
 $sources += Get-ChildItem (Join-Path $repo 'src/FluentCode/Services/OpenCode/Connection/*.cs') | ForEach-Object FullName
-foreach ($name in @('SettingsService.cs', 'ConfigurationJson.cs', 'ConfigurationExceptions.cs', 'AtomicFile.cs', 'AppDataPaths.cs', 'DpapiSecretStore.cs')) {
+foreach ($name in @('SettingsService.cs', 'ConfigurationJson.cs', 'ConfigurationExceptions.cs', 'AtomicFile.cs', 'AppDataPaths.cs', 'DpapiSecretStore.cs', 'OpenCodePinnedSessions.cs')) {
     $sources += Join-Path $repo "src/FluentCode/Services/Configuration/$name"
 }
 foreach ($name in @('OpenCodeInteractionGate.cs', 'OpenCodePageSource.cs', 'OpenCodeExecutionProjection.cs', 'NotificationInteractions.cs', 'NotificationArgumentCodec.cs', 'NotificationActivationInfo.cs', 'NotificationSource.cs')) {
