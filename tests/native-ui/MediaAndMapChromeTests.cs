@@ -292,7 +292,7 @@ internal static class MediaAndMapChromeTests
             "A single-image gallery does not show a pager that carries no information");
         Check(mediaSource.Contains("ZoomMode = ZoomMode.Enabled") && mediaSource.Contains("MinZoomFactor") && mediaSource.Contains("MaxZoomFactor"),
             "The full-size viewer zooms with Ctrl+wheel or pinch, bounded so the image cannot be lost");
-        Check(mediaSource.Contains("Stretch = Stretch.None") && mediaSource.Contains("new ContentDialog")
+        Check(mediaSource.Contains("Stretch = Stretch.None") && mediaSource.Contains("ThemeResources.CreateDialog")
             && mediaSource.Contains("NativeUiAirspace.Begin(panel.XamlRoot?.Content, snapshot: true)")
             && mediaSource.Contains("finally { airspace?.Dispose(); viewer = null; }") && !mediaSource.Contains("SuppressAirspace("),
             "The full-size viewer keeps the original image size and modal dialog, with shared airspace released in finally");
