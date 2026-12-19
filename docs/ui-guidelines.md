@@ -48,6 +48,8 @@ FluentCode 基于 WinUI 3 原生控件体系构建，窗口结构与 Windows 11 
 
 FluentCode 支持运行时深浅主题即时切换，无需重启应用。
 
+`ContentDialog` / `Popup` / `Flyout` / 自定义 `ToolTip` 位于独立的 PopupRoot，不能依赖页面根元素的主题继承，也不能读取仍保留启动主题的 `Application.RequestedTheme`。所有对话框统一通过 `ThemeResources.CreateDialog(owner, anchor)` 创建；自定义弹出层分别使用 `BindPopupTheme`、`BindFlyoutTheme`、`BindToolTipTheme`。首次显示前应用所属窗口或触发元素的 `ActualTheme`，打开期间监听其主题变化，关闭时同步退订；根事件使用弱引用，未显示或显示失败也不会保留弹出内容。对话框正文保持 `RequestedTheme.Default`，内部颜色使用 `{ThemeResource}` 样式，不能在脱离视觉树时缓存画刷。离屏位图按缓存键中的明确主题调用 `ThemeResources.Brush(ElementTheme, key)`；高对比度仍由系统资源与框架主题字典处理。
+
 ### 3.1 监听机制（`AppThemeController`）
 - `AppThemeController` 监听系统原生的 `UISettings.ColorValuesChanged` 事件，并在主 UI 调度器上解析当前系统是 Light 还是 Dark。
 - 支持三种主题模式：`Default`（跟随系统）、`Light`（浅色）、`Dark`（深色）。

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using FluentCode.Pages.OpenCode;
+using FluentCode.Services.Appearance;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -35,6 +36,8 @@ public sealed partial class OpenCodePage
     private void InitializeSidebars()
     {
         _overviewFlyout.FlyoutPresenterStyle = OpenCodeInteractionUi.TryStyle("DockCardFlyoutPresenterStyle");
+        ThemeResources.BindFlyoutTheme(_overviewFlyout, SessionInsightsButton);
+        ThemeResources.BindFlyoutTheme(ConnectionFlyout);
         _overviewFlyout.Closed += (_, _) =>
         {
             if (!_sidebarLayout.IsWide && !_sidebarApplying)

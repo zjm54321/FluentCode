@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Pages.OpenCode;
+using FluentCode.Services.Appearance;
 using FluentCode.Services.Notifications;
 using FluentCode.Services.OpenCode;
 using Microsoft.UI.Xaml;
@@ -279,10 +280,14 @@ public sealed partial class OpenCodePage
         else body.Children.Add(new TextBlock { Text = unarchive ? "取消归档后此会话回到活动会话列表；会话内容保持不变。"
             : archive ? "归档后此会话移到主页的“已归档”中，打开的标签将关闭；会话内容不会被删除。"
             : "这将永久删除此会话及其所有子会话，无法撤销。", TextWrapping = TextWrapping.Wrap });
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = rename ? "修改会话名称" : unarchive ? "取消归档此会话？" : archive ? "归档此会话？" : "删除此会话及子会话？",
-            Content = body, PrimaryButtonText = rename ? "保存名称" : unarchive ? "取消归档" : archive ? "归档" : "永久删除", CloseButtonText = "取消",
-            DefaultButton = rename ? ContentDialogButton.Primary : ContentDialogButton.None, Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
-            IsPrimaryButtonEnabled = !rename || !string.IsNullOrWhiteSpace(input.Text) };
+        var dialog = ThemeResources.CreateDialog(XamlRoot);
+        dialog.Title = rename ? "修改会话名称" : unarchive ? "取消归档此会话？" : archive ? "归档此会话？" : "删除此会话及子会话？";
+        dialog.Content = body;
+        dialog.PrimaryButtonText = rename ? "保存名称" : unarchive ? "取消归档" : archive ? "归档" : "永久删除";
+        dialog.CloseButtonText = "取消";
+        dialog.DefaultButton = rename ? ContentDialogButton.Primary : ContentDialogButton.None;
+        dialog.Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle");
+        dialog.IsPrimaryButtonEnabled = !rename || !string.IsNullOrWhiteSpace(input.Text);
         input.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(input.Text);
         if (rename) dialog.Opened += (_, _) => { input.Focus(FocusState.Programmatic); input.SelectAll(); };
         _homeDialog = dialog;

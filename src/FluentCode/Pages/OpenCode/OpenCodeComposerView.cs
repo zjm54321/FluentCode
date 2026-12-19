@@ -1908,7 +1908,7 @@ internal sealed partial class OpenCodeComposerView : StackPanel
             };
             AutomationProperties.SetAutomationId(tile, "OpenCodeComposerAttachmentImage");
             AutomationProperties.SetName(tile, "查看图片 " + name);
-            ToolTipService.SetToolTip(tile, AttachmentImagePreview(image, name));
+            ToolTipService.SetToolTip(tile, ThemeResources.BindToolTipTheme(AttachmentImagePreview(image, name), tile));
             tile.Click += (_, _) => openImage(tile);
             root.Children.Add(tile);
         }

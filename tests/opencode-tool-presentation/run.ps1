@@ -115,6 +115,20 @@ Write-Output "Headless compilation passed (SDK $($sdk.Name); SDK parser CS1701 u
 & $dotnet $assembly $repo 2>&1 | Tee-Object -FilePath (Join-Path $output 'tests.log')
 if ($LASTEXITCODE -ne 0) { throw "Headless tests failed: $LASTEXITCODE" }
 
+# Execute the shared production theme helper against inert lifecycle events; no native window is created.
+$themeAssembly = Join-Path $output 'ThemeResourcesTests.dll'
+$themeArguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $themeAssembly + '"'))
+$themeArguments += Get-ChildItem (Join-Path $pack.FullName 'ref/net11.0/*.dll') | ForEach-Object { '/reference:"' + $_.FullName + '"' }
+$themeArguments += @("$repo/src/FluentCode/Services/Appearance/ThemeResources.cs",
+    (Join-Path $PSScriptRoot 'ThemeResources.TestHost.cs'), (Join-Path $PSScriptRoot 'ThemeResourcesTests.cs')) | ForEach-Object { '"' + $_ + '"' }
+$themeResponse = Join-Path $output 'theme-resources.compile.rsp'
+$themeArguments | Set-Content -Encoding UTF8 $themeResponse
+& $dotnet exec (Join-Path $sdk.FullName 'Roslyn/bincore/csc.dll') "@$themeResponse" 2>&1 | Tee-Object -FilePath (Join-Path $output 'theme-resources.compile.log')
+if ($LASTEXITCODE -ne 0) { throw "Theme resources compilation failed: $LASTEXITCODE" }
+'{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'ThemeResourcesTests.runtimeconfig.json')
+& $dotnet $themeAssembly 2>&1 | Tee-Object -FilePath (Join-Path $output 'theme-resources.tests.log')
+if ($LASTEXITCODE -ne 0) { throw "Theme resources tests failed: $LASTEXITCODE" }
+
 # Execute the actual tab classifier, header/state methods and status slot with inert WinUI
 # surfaces. This verifies geometry/automation contracts, not native rendering or Narrator audio.
 # Independently compile the actual detail wrapping and inline-chip metric/lifetime bodies.

@@ -31,7 +31,7 @@ internal static class OpenCodeCommandPaletteDialog
             Text = "没有匹配的命令", HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 24, 0, 24),
         };
-        empty.Foreground = ThemeResources.Brush(empty, "TextFillColorSecondaryBrush");
+        OpenCodeToolTheme.Apply(empty, OpenCodeToolTheme.Text("TextFillColorSecondaryBrush"));
         var results = new Grid { Children = { list, empty } };
         var body = new Grid
         {
@@ -40,12 +40,12 @@ internal static class OpenCodeCommandPaletteDialog
             Children = { search, results },
         };
         Grid.SetRow(results, 1);
-        var dialog = new ContentDialog
-        {
-            XamlRoot = owner, Title = title, Content = body, CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.None,
-            Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
-        };
+        var dialog = ThemeResources.CreateDialog(owner);
+        dialog.Title = title;
+        dialog.Content = body;
+        dialog.CloseButtonText = "取消";
+        dialog.DefaultButton = ContentDialogButton.None;
+        dialog.Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle");
         OpenCodeCommandPaletteItem? chosen = null;
         var closing = false;
         void Choose(OpenCodeCommandPaletteItem? item)
@@ -109,7 +109,7 @@ internal static class OpenCodeCommandPaletteDialog
                 new() { Width = GridLength.Auto } },
         };
         var icon = new FontIcon { Glyph = item.Glyph, FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
-        icon.Foreground = ThemeResources.Brush(icon, "TextFillColorSecondaryBrush");
+        OpenCodeToolTheme.Apply(icon, OpenCodeToolTheme.Icon("TextFillColorSecondaryBrush"));
         grid.Children.Add(icon);
         var labels = new StackPanel { Spacing = 2 };
         labels.Children.Add(new TextBlock { Text = item.Title, TextWrapping = TextWrapping.NoWrap,
@@ -117,21 +117,21 @@ internal static class OpenCodeCommandPaletteDialog
         if (!string.IsNullOrEmpty(item.Detail))
         {
             var detail = new TextBlock { Text = item.Detail, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis };
-            detail.Foreground = ThemeResources.Brush(detail, "TextFillColorSecondaryBrush");
+            OpenCodeToolTheme.Apply(detail, OpenCodeToolTheme.Text("TextFillColorSecondaryBrush"));
             labels.Children.Add(detail);
         }
         Grid.SetColumn(labels, 1);
         grid.Children.Add(labels);
         var trailing = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         var category = new TextBlock { Text = item.Category, FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
-        category.Foreground = ThemeResources.Brush(category, "TextFillColorSecondaryBrush");
+        OpenCodeToolTheme.Apply(category, OpenCodeToolTheme.Text("TextFillColorSecondaryBrush"));
         trailing.Children.Add(category);
         if (item.Shortcut is { Length: > 0 } shortcut)
         {
             var text = new TextBlock { Text = shortcut, FontSize = 11 };
-            text.Foreground = ThemeResources.Brush(text, "TextFillColorSecondaryBrush");
+            OpenCodeToolTheme.Apply(text, OpenCodeToolTheme.Text("TextFillColorSecondaryBrush"));
             var pill = new Border { CornerRadius = new CornerRadius(4), Padding = new Thickness(6, 2, 6, 2), Child = text };
-            pill.Background = ThemeResources.Brush(pill, "ControlFillColorSecondaryBrush");
+            OpenCodeToolTheme.Apply(pill, OpenCodeToolTheme.Border("ControlFillColorSecondaryBrush"));
             trailing.Children.Add(pill);
         }
         Grid.SetColumn(trailing, 2);

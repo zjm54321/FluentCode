@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using FluentCode.Services.Appearance;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -52,6 +53,7 @@ internal static class OpenCodePickerFlyout
             presenter.Setters.Add(new Setter(Control.FontFamilyProperty, bodyFont));
         presenter.Setters.Add(new Setter(FrameworkElement.MaxWidthProperty, Math.Max(1, anchor.XamlRoot.Size.Width - 24)));
         flyout.FlyoutPresenterStyle = presenter;
+        ThemeResources.BindFlyoutTheme(flyout, anchor);
         wireChoice(value => { completion.TrySetResult(value); flyout.Hide(); });
         flyout.Closed += (_, _) => completion.TrySetResult(cancelled);
         flyout.Opened += (_, _) => opened?.Invoke();

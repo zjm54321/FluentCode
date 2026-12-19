@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using FluentCode.Services.Appearance;
 using FluentCode.Pages.OpenCode;
 using Microsoft.UI.Xaml.Controls;
 
@@ -91,16 +92,14 @@ public sealed partial class OpenCodePage
             {
                 var available = await canResend();
                 using var lifetime = CreateOperationToken(source);
-                var dialog = new ContentDialog
-                {
-                    XamlRoot = XamlRoot, Title = title,
-                    Content = OpenCodeInteractionUi.StyledText(message + (available ? "" : "\n" + OpenCodeOperationRecoveryCopy.ChangedDraft), OpenCodeInteractionUi.BodyStyleKey),
-                    PrimaryButtonText = available ? OpenCodeOperationRecoveryCopy.ResendButton : "",
-                    SecondaryButtonText = OpenCodeOperationRecoveryCopy.RereadButton,
-                    CloseButtonText = OpenCodeOperationRecoveryCopy.CancelButton,
-                    DefaultButton = ContentDialogButton.Close,
-                    Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
-                };
+                var dialog = ThemeResources.CreateDialog(XamlRoot);
+                dialog.Title = title;
+                dialog.Content = OpenCodeInteractionUi.StyledText(message + (available ? "" : "\n" + OpenCodeOperationRecoveryCopy.ChangedDraft), OpenCodeInteractionUi.BodyStyleKey);
+                dialog.PrimaryButtonText = available ? OpenCodeOperationRecoveryCopy.ResendButton : "";
+                dialog.SecondaryButtonText = OpenCodeOperationRecoveryCopy.RereadButton;
+                dialog.CloseButtonText = OpenCodeOperationRecoveryCopy.CancelButton;
+                dialog.DefaultButton = ContentDialogButton.Close;
+                dialog.Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle");
                 var releaseChosen = false;
                 if (release is not null)
                 {
@@ -142,15 +141,14 @@ public sealed partial class OpenCodePage
             try
             {
                 using var lifetime = CreateOperationToken(source);
-                var dialog = new ContentDialog
-                {
-                    XamlRoot = XamlRoot, Title = title,
-                    Content = OpenCodeInteractionUi.StyledText(message, OpenCodeInteractionUi.BodyStyleKey),
-                    PrimaryButtonText = OpenCodeOperationRecoveryCopy.ReleaseButton,
-                    SecondaryButtonText = OpenCodeOperationRecoveryCopy.RereadButton,
-                    CloseButtonText = OpenCodeOperationRecoveryCopy.CancelButton, DefaultButton = ContentDialogButton.Close,
-                    Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
-                };
+                var dialog = ThemeResources.CreateDialog(XamlRoot);
+                dialog.Title = title;
+                dialog.Content = OpenCodeInteractionUi.StyledText(message, OpenCodeInteractionUi.BodyStyleKey);
+                dialog.PrimaryButtonText = OpenCodeOperationRecoveryCopy.ReleaseButton;
+                dialog.SecondaryButtonText = OpenCodeOperationRecoveryCopy.RereadButton;
+                dialog.CloseButtonText = OpenCodeOperationRecoveryCopy.CancelButton;
+                dialog.DefaultButton = ContentDialogButton.Close;
+                dialog.Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle");
                 _nativeDialogPending = true;
                 using var airspace = NativeUiAirspace.Begin(XamlRoot?.Content);
                 using var cancellation = lifetime.Token.Register(() => DispatcherQueue.TryEnqueue(() => dialog.Hide()));
@@ -169,13 +167,13 @@ public sealed partial class OpenCodePage
     private async partial Task<bool> ConfirmOperationReleaseAsync(string risk, CancellationToken ct)
     {
         if (_nativeDialogPending || ct.IsCancellationRequested) return false;
-        var dialog = new ContentDialog
-        {
-            XamlRoot = XamlRoot, Title = OpenCodeOperationRecoveryCopy.ReleaseButton,
-            Content = OpenCodeInteractionUi.StyledText(risk, OpenCodeInteractionUi.BodyStyleKey),
-            PrimaryButtonText = OpenCodeOperationRecoveryCopy.ReleaseButton, CloseButtonText = OpenCodeOperationRecoveryCopy.CancelButton,
-            DefaultButton = ContentDialogButton.Close, Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
-        };
+        var dialog = ThemeResources.CreateDialog(XamlRoot);
+        dialog.Title = OpenCodeOperationRecoveryCopy.ReleaseButton;
+        dialog.Content = OpenCodeInteractionUi.StyledText(risk, OpenCodeInteractionUi.BodyStyleKey);
+        dialog.PrimaryButtonText = OpenCodeOperationRecoveryCopy.ReleaseButton;
+        dialog.CloseButtonText = OpenCodeOperationRecoveryCopy.CancelButton;
+        dialog.DefaultButton = ContentDialogButton.Close;
+        dialog.Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle");
         _nativeDialogPending = true;
         using var airspace = NativeUiAirspace.Begin(XamlRoot?.Content);
         using var cancellation = ct.Register(() => DispatcherQueue.TryEnqueue(() => dialog.Hide()));

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using FluentCode.Services.Appearance;
 using FluentCode.Services.OpenCode;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml.Controls;
@@ -44,7 +45,7 @@ internal sealed partial class OpenCodeComposerView
             content = OpenCodeLinkChipView.CreateCard(chip);
         else if (token is { Kind: OpenCodeComposerInlineKind.Link } named && OpenCodeSessionLink.SessionId(named.Value) is { } session)
             content = SessionLinks?.Describe(session) ?? session;
-        ToolTipService.SetToolTip(editor, content is null ? null : new ToolTip { Content = content });
+        ToolTipService.SetToolTip(editor, content is null ? null : ThemeResources.BindToolTipTheme(new ToolTip { Content = content }, editor));
     }
     private void OnChipPointerExited(object sender, PointerRoutedEventArgs args) => ClearChipHover();
     private void ClearChipHover()

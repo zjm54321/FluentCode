@@ -318,16 +318,13 @@ internal sealed class OpenCodeDraftEditorDialog
         var body = new StackPanel { Spacing = 8 };
         body.Children.Add(box);
         body.Children.Add(staleText);
-        var dialog = _dialog = new ContentDialog
-        {
-            XamlRoot = owner,
-            Title = "编辑草稿",
-            Content = body,
-            PrimaryButtonText = "应用到输入框",
-            CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.None,
-            Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
-        };
+        var dialog = _dialog = ThemeResources.CreateDialog(owner);
+        dialog.Title = "编辑草稿";
+        dialog.Content = body;
+        dialog.PrimaryButtonText = "应用到输入框";
+        dialog.CloseButtonText = "取消";
+        dialog.DefaultButton = ContentDialogButton.None;
+        dialog.Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle");
         var outcome = OpenCodeDraftEditorOutcome.Cancelled;
         dialog.PrimaryButtonClick += (_, args) =>
         {

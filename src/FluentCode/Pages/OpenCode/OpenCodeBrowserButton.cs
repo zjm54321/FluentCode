@@ -1,4 +1,5 @@
 using System;
+using FluentCode.Services.Appearance;
 using FluentCode.Services.OpenCode.Browser;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -67,6 +68,7 @@ internal sealed class OpenCodeBrowserButton : Grid
         }), true);
         ToolTipService.SetToolTip(_toggle, "浏览器");
         _availabilityFlyout = new Flyout { Content = new StackPanel { Spacing = 8, Children = { _reason, _reclaim } } };
+        ThemeResources.BindFlyoutTheme(_availabilityFlyout, _statusButton);
         _statusButton.Flyout = _availabilityFlyout;
         _reclaim.Click += (_, _) => { _availabilityFlyout.Hide(); ReclaimRequested?.Invoke(this, EventArgs.Empty); };
         ActualThemeChanged += (_, _) => RefreshTheme();

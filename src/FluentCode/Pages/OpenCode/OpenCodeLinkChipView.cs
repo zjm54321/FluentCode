@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using FluentCode.Services.Appearance;
 using FluentCode.Services.Configuration;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
@@ -252,7 +253,7 @@ internal static partial class OpenCodeLinkChipView
         AutomationProperties.SetName(button, chip.AccessibleName);
         AutomationProperties.SetHelpText(button, chip.DisplayUrl);
         AutomationProperties.SetAutomationId(button, "OpenCodeLinkChip");
-        ToolTipService.SetToolTip(button, new ToolTip { Content = CreateCard(chip) });
+        ToolTipService.SetToolTip(button, ThemeResources.BindToolTipTheme(new ToolTip { Content = CreateCard(chip) }, button));
         button.Click += async (_, _) => await OpenAsync(chip.Url);
         var menu = new MenuFlyout();
         menu.Items.Add(Item("打开链接", "\uE8A7", () => _ = OpenAsync(chip.Url)));

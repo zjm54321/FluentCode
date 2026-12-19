@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
+using FluentCode.Services.Appearance;
 using FluentCode.Services.OpenCode;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
@@ -192,7 +193,7 @@ internal static class OpenCodeComposerBitmapCache
         {
             alt = (token.IsSkill ? "技能，" : "智能体，") + token.Label;
             if (!key.HighContrast && OpenCodeAgentIcons.ThemeBrushKey(token.Value) is { } themeKey)
-                foreground = (Brush)Application.Current.Resources[themeKey];
+                foreground = ThemeResources.Brush(key.Theme, themeKey);
             else if (!key.HighContrast)
             {
                 var color = OpenCodeAgentIcons.Color(token.Value, token.Color, dark);

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using FluentCode.Services.Appearance;
 using FluentCode.Services.OpenCode;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
@@ -294,6 +295,7 @@ internal sealed class OpenCodePersistentPtyInventoryView : Grid
             _renameItem.Click += (_, _) => BeginRename();
             _open.KeyDown += (_, args) => { if (args.Key == Windows.System.VirtualKey.F2 && BeginRename()) args.Handled = true; };
             var tip = new ToolTip { Placement = PlacementMode.Bottom };
+            ThemeResources.BindToolTipTheme(tip, _open);
             ToolTipService.SetToolTip(_open, tip);
             var menu = new MenuFlyout();
             var open = new MenuFlyoutItem { Text = "在浮窗中打开", Icon = new FontIcon { Glyph = "\uE8A7" } };
@@ -645,7 +647,9 @@ internal sealed class OpenCodeTerminalRenameBox : TextBox
                 if (succeeded) Cancel();
                 else if (IsEditing)
                 {
-                    ToolTipService.SetToolTip(this, new ToolTip { Content = message, Placement = PlacementMode.Top, IsOpen = true });
+                    var tip = ThemeResources.BindToolTipTheme(new ToolTip { Content = message, Placement = PlacementMode.Top }, this);
+                    ToolTipService.SetToolTip(this, tip);
+                    tip.IsOpen = true;
                     AutomationProperties.SetHelpText(this, message); Focus(FocusState.Programmatic);
                 }
             }

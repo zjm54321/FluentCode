@@ -26,6 +26,15 @@ namespace Microsoft.UI.Xaml
         internal string? AutomationName, HelpText, ItemStatus, ToolTip;
     }
 }
+namespace FluentCode.Services.Appearance
+{
+    // Only dialog creation is inert here; lifecycle/theme behavior executes in the presentation runner.
+    internal static class ThemeResources
+    {
+        internal static Microsoft.UI.Xaml.Controls.ContentDialog CreateDialog(Microsoft.UI.Xaml.XamlRoot? owner)
+            => new() { XamlRoot = owner };
+    }
+}
 namespace Microsoft.UI.Xaml.Input
 {
     public class KeyRoutedEventArgs { public Windows.System.VirtualKey Key; public bool Handled; }

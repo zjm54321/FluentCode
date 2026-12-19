@@ -30,17 +30,14 @@ internal static class OpenCodeSideQuestionDialog
         AutomationProperties.SetName(input, "顺便问的问题");
         var body = new StackPanel { Spacing = 12, Width = Math.Clamp(owner.Size.Width - 112, 232, 456) };
         body.Children.Add(input);
-        var dialog = new ContentDialog
-        {
-            XamlRoot = owner,
-            Title = "By the way",
-            Content = body,
-            PrimaryButtonText = "提问",
-            CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Primary,
-            IsPrimaryButtonEnabled = initial.Trim().Length > 0,
-            Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
-        };
+        var dialog = ThemeResources.CreateDialog(owner);
+        dialog.Title = "By the way";
+        dialog.Content = body;
+        dialog.PrimaryButtonText = "提问";
+        dialog.CloseButtonText = "取消";
+        dialog.DefaultButton = ContentDialogButton.Primary;
+        dialog.IsPrimaryButtonEnabled = initial.Trim().Length > 0;
+        dialog.Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle");
         input.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = input.Text.Trim().Length > 0;
         dialog.Opened += (_, _) => { input.Focus(FocusState.Programmatic); input.SelectAll(); };
         var result = await dialog.ShowAsync();
@@ -107,16 +104,13 @@ internal static class OpenCodeSideQuestionDialog
             scroll.MaxHeight = AnswerMaxHeight(sender);
         }
         owner.Changed += Refit;
-        var dialog = new ContentDialog
-        {
-            XamlRoot = owner,
-            Title = "By the way",
-            Content = body,
-            PrimaryButtonText = answer.Answer.Length == 0 ? string.Empty : "复制回答",
-            CloseButtonText = "关闭",
-            DefaultButton = ContentDialogButton.Close,
-            Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
-        };
+        var dialog = ThemeResources.CreateDialog(owner);
+        dialog.Title = "By the way";
+        dialog.Content = body;
+        dialog.PrimaryButtonText = answer.Answer.Length == 0 ? string.Empty : "复制回答";
+        dialog.CloseButtonText = "关闭";
+        dialog.DefaultButton = ContentDialogButton.Close;
+        dialog.Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle");
         dialog.Resources["ContentDialogMaxWidth"] = 760d; // Room for code blocks/tables; body width still fits the window.
         dialog.PrimaryButtonClick += (_, args) =>
         {

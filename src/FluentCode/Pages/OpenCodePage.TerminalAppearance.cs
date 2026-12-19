@@ -1,4 +1,5 @@
 using System;
+using FluentCode.Services.Appearance;
 using FluentCode.Models;
 using FluentCode.Pages.OpenCode;
 using FluentCode.Pages.Settings;
@@ -45,8 +46,10 @@ public sealed partial class OpenCodePage
                 try { await _homeSettings.UpdateAsync(current => current with { TerminalAppearance = appearance }); error.IsOpen = false; }
                 catch (Exception) { error.Message = "保存失败"; error.IsOpen = true; }
             };
-            var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = "终端外观", CloseButtonText = "关闭",
-                Content = new StackPanel { Spacing = 12, Children = { editor, error } } };
+            var dialog = ThemeResources.CreateDialog(XamlRoot);
+            dialog.Title = "终端外观";
+            dialog.CloseButtonText = "关闭";
+            dialog.Content = new StackPanel { Spacing = 12, Children = { editor, error } };
             RoutedEventHandler unloaded = (_, _) => dialog.Hide();
             view.Unloaded += unloaded;
             try { await dialog.ShowAsync(); }

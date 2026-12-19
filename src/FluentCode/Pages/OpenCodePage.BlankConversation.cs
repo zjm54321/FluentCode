@@ -295,6 +295,7 @@ public sealed partial class OpenCodePage
         add.Click += async (_, _) => { if (!Current()) return; flyout.Hide(); await AddHomeDirectoryAsync(); };
         panel.Children.Add(add);
         flyout.Content = panel;
+        ThemeResources.BindFlyoutTheme(flyout, BlankProjectButton);
         flyout.ShowAt(BlankProjectButton);
     }
 

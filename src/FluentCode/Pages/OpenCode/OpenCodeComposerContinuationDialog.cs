@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using FluentCode.Services.Appearance;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -38,17 +39,14 @@ internal static class OpenCodeComposerContinuationDialog
             body.Children.Add(OpenCodeDialogCaution.Line(caution,
                 caution == state.CommandNote ? "OpenCodeContinuationCommandNote" : "OpenCodeContinuationStageNote"));
 
-        var dialog = new ContentDialog
-        {
-            XamlRoot = owner,
-            Title = state.Title,
-            Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
-            PrimaryButtonText = OpenCodeContinuationConfirmationState.PrimaryText,
-            CloseButtonText = OpenCodeContinuationConfirmationState.CloseText,
-            // Focus/Enter land on 取消: a held or IME-confirm Enter carried over from the composer can only cancel.
-            DefaultButton = state.ConfirmIsDefault ? ContentDialogButton.Primary : ContentDialogButton.Close,
-            Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
-        };
+        var dialog = ThemeResources.CreateDialog(owner);
+        dialog.Title = state.Title;
+        dialog.Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        dialog.PrimaryButtonText = OpenCodeContinuationConfirmationState.PrimaryText;
+        dialog.CloseButtonText = OpenCodeContinuationConfirmationState.CloseText;
+        // Focus/Enter land on 取消: a held or IME-confirm Enter carried over from the composer can only cancel.
+        dialog.DefaultButton = state.ConfirmIsDefault ? ContentDialogButton.Primary : ContentDialogButton.Close;
+        dialog.Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle");
         AutomationProperties.SetAutomationId(dialog, "OpenCodeContinuationDialog");
         bool closingOrFinished = false;
         void FinishClosing()

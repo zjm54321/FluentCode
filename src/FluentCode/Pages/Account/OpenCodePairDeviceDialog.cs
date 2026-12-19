@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using FluentCode.Services.Appearance;
 using FluentCode.Models;
 using FluentCode.Pages.OpenCode;
 using FluentCode.Services.Notifications;
@@ -29,16 +30,12 @@ internal static class OpenCodePairDeviceDialog
             _ => OpenCodePairingConnection.Remote,
         };
         var view = new OpenCodePairDeviceView(source, connection, anchor.XamlRoot.RasterizationScale);
-        var dialog = new ContentDialog
-        {
-            XamlRoot = anchor.XamlRoot,
-            Title = "连接其他设备",
-            Content = new ScrollViewer { Content = view, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled },
-            CloseButtonText = "关闭",
-            DefaultButton = ContentDialogButton.Close,
-            Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
-            RequestedTheme = anchor.ActualTheme,
-        };
+        var dialog = ThemeResources.CreateDialog(anchor.XamlRoot, anchor);
+        dialog.Title = "连接其他设备";
+        dialog.Content = new ScrollViewer { Content = view, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        dialog.CloseButtonText = "关闭";
+        dialog.DefaultButton = ContentDialogButton.Close;
+        dialog.Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle");
         AutomationProperties.SetAutomationId(dialog, "OpenCodePairDeviceDialog");
         var queue = anchor.DispatcherQueue;
         // 连接被替换或断开：配对码属于旧连接，直接关掉。

@@ -102,4 +102,41 @@ internal static partial class Program
             "source guard: a class written in code only derives from a type of src/FluentCode, a core XAML type or a reviewed type, never from a control of the "
             + "WinUI controls library (XAML cannot give such a subclass its style and the app ends; see ControlBaseTypeTests.cs): " + string.Join("; ", unreviewed));
     }
+
+    private static bool CreatesDialog(string text)
+    {
+        var root = CSharpSyntaxTree.ParseText(text).GetRoot();
+        return root.DescendantNodes().OfType<ObjectCreationExpressionSyntax>().Any(node => SimpleName(node.Type) == "ContentDialog")
+            || root.DescendantNodes().OfType<ImplicitObjectCreationExpressionSyntax>().Any(node =>
+                node.Parent is EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax declaration } }
+                && SimpleName(declaration.Type) == "ContentDialog")
+            || Regex.IsMatch(text, @"<(?:\w+:)?ContentDialog\b");
+    }
+
+    private static void PopupThemeContracts(string repo)
+    {
+        Check(CreatesDialog("var dialog = new Microsoft.UI.Xaml.Controls.ContentDialog();")
+            && CreatesDialog("ContentDialog dialog = new();")
+            && CreatesDialog("<ContentDialog Title=\"Test\"/>")
+            && !CreatesDialog("var dialog = ThemeResources.CreateDialog(owner);"),
+            "dialog guard catches explicit, target-typed and XAML construction, but accepts the shared factory");
+        var root = Path.Combine(repo, "src/FluentCode");
+        var bypasses = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+            .Where(path => Path.GetExtension(path) is ".cs" or ".xaml")
+            .Where(path => !path.Replace('\\', '/').Contains("/obj/") && !path.Replace('\\', '/').Contains("/bin/"))
+            .Where(path => Path.GetRelativePath(root, path).Replace('\\', '/') != "Services/Appearance/ThemeResources.cs")
+            .Where(path => CreatesDialog(File.ReadAllText(path)))
+            .Select(path => Path.GetRelativePath(root, path)).ToArray();
+        Check(bypasses.Length == 0, "all dialogs must inherit the live owner theme through ThemeResources.CreateDialog: " + string.Join(", ", bypasses));
+        string Read(string file) => File.ReadAllText(Path.Combine(root, "Pages/OpenCode", file));
+        Check(Read("OpenCodeChildChatWindow.cs").Contains("ThemeResources.BindPopupTheme("),
+            "read-only child chat binds its PopupRoot overlay to the owner theme");
+        Check(!Read("OpenCodeCommandPaletteDialog.cs").Contains("ThemeResources.Brush("),
+            "command palette rows use live ThemeResource styles, never off-tree brush snapshots");
+        Check(!Read("OpenCodeComposerBitmapCache.cs").Contains("Application.Current.Resources[themeKey]")
+            && Read("OpenCodeComposerBitmapCache.cs").Contains("ThemeResources.Brush(key.Theme, themeKey)"),
+            "bitmap renderer resolves the explicit cache theme, not the startup application theme");
+        foreach (var file in new[] { "OpenCodeContextMenu.cs", "OpenCodePickerFlyout.cs", "OpenCodeBrowserButton.cs", "OpenCodeContextRing.cs" })
+            Check(Read(file).Contains("ThemeResources.BindFlyoutTheme("), "flyout theme binding: " + file);
+    }
 }

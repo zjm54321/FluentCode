@@ -1,3 +1,4 @@
+using FluentCode.Services.Appearance;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -19,6 +20,7 @@ public sealed partial class OpenCodePage
     private void InitializeComposerOverview()
     {
         _composerOverviewFlyout = new Flyout { Content = _composerOverviewHost, Placement = FlyoutPlacementMode.TopEdgeAlignedRight };
+        ThemeResources.BindFlyoutTheme(_composerOverviewFlyout, ComposerConnectionButton);
     }
 
     private void MoveRightFooterForLayout(bool wide)

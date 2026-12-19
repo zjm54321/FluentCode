@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using FluentCode.Services.Appearance;
 using FluentCode.Services.NativeUi;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -170,7 +171,11 @@ internal sealed partial class NativeUiRenderer
                         // Ctrl+wheel and pinch zoom, as the stock ScrollViewer supports, so the full picture can be
                         // inspected without leaving the card.
                         var scroller = new ScrollViewer { Content = full, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollMode = ScrollMode.Enabled, VerticalScrollMode = ScrollMode.Enabled, ZoomMode = ZoomMode.Enabled, MinZoomFactor = .5f, MaxZoomFactor = 4f, MaxHeight = 720 };
-                        viewer = new ContentDialog { XamlRoot = panel.XamlRoot, Title = alt, CloseButtonText = "关闭", FullSizeDesired = true, Content = scroller };
+                        viewer = ThemeResources.CreateDialog(panel.XamlRoot, panel);
+                        viewer.Title = alt;
+                        viewer.CloseButtonText = "关闭";
+                        viewer.FullSizeDesired = true;
+                        viewer.Content = scroller;
                         NativeUiAirspace? airspace = null;
                         try
                         {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using FluentCode.Services.Appearance;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -186,7 +187,7 @@ internal sealed class OpenCodePersistentPtyView : Grid
             (_paste, "粘贴（Ctrl+Shift+V）"),
             (_more, "更多"),
             (_back, "关闭终端（Ctrl+`）"),
-        }) ToolTipService.SetToolTip(button, new ToolTip { Content = tooltip, Placement = PlacementMode.Top });
+        }) ToolTipService.SetToolTip(button, ThemeResources.BindToolTipTheme(new ToolTip { Content = tooltip, Placement = PlacementMode.Top }, button));
         // Stock CommandBar: Left/Right move between the commands, and what a narrow card cannot show goes behind the stock "…"
         // (更多 first; × and its divider stay beside it). A command is its 40-DIP plate plus 1 DIP on each side, and the bar keeps 4 DIP of focus room
         // around the plates, which the margins take off again. So the plates and the 1×20 divider sit where the separate
@@ -366,7 +367,7 @@ internal sealed class OpenCodePersistentPtyView : Grid
         _menu.Visibility = _switcher is null ? Visibility.Collapsed : Visibility.Visible;
         var label = expanded ? "隐藏终端列表（Ctrl+Shift+L）" : "显示终端列表（Ctrl+Shift+L）";
         AutomationProperties.SetName(_menu, label);
-        ToolTipService.SetToolTip(_menu, new ToolTip { Content = label, Placement = PlacementMode.Top });
+        ToolTipService.SetToolTip(_menu, ThemeResources.BindToolTipTheme(new ToolTip { Content = label, Placement = PlacementMode.Top }, _menu));
     }
 
     private IDisposable? _listMotionLease;

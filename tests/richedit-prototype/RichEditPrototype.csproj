@@ -30,6 +30,7 @@
     <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeComposerEditor.Pointer.cs" Link="Production/OpenCodeComposerEditor.Pointer.cs" />
     <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeComposerEditor.ChipOverlay.cs" Condition="Exists('../../src/FluentCode/Pages/OpenCode/OpenCodeComposerEditor.ChipOverlay.cs')" Link="Production/OpenCodeComposerEditor.ChipOverlay.cs" />
     <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeComposerBitmapCache.cs" Link="Production/OpenCodeComposerBitmapCache.cs" />
+    <Compile Include="../../src/FluentCode/Services/Appearance/ThemeResources.cs" Link="Production/ThemeResources.cs" />
     <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeComposerLineMetrics.cs" Link="Production/OpenCodeComposerLineMetrics.cs" />
     <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeComposerNativeGeometry.cs" Link="Production/OpenCodeComposerNativeGeometry.cs" />
     <Compile Include="../../src/FluentCode/Pages/OpenCode/OpenCodeComposerActivityPolicy.cs" Link="Production/OpenCodeComposerActivityPolicy.cs" />

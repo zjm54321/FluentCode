@@ -51,6 +51,14 @@ namespace FluentCode.Pages
     }
 }
 #if !NATIVE_UI
+namespace FluentCode.Services.Appearance
+{
+    internal static class ThemeResources
+    {
+        internal static Microsoft.UI.Xaml.Controls.ContentDialog CreateDialog(object? owner)
+            => new() { XamlRoot = owner };
+    }
+}
 namespace Microsoft.UI.Xaml { public enum TextWrapping { Wrap } }
 namespace Microsoft.UI.Xaml.Controls
 {

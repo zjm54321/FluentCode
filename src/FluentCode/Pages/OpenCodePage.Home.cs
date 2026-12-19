@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Models;
 using FluentCode.Pages.OpenCode;
+using FluentCode.Services.Appearance;
 using FluentCode.Services.Configuration;
 using FluentCode.Services.Notifications;
 using FluentCode.Services.OpenCode;
@@ -709,9 +710,13 @@ public sealed partial class OpenCodePage
         var browse = new Button { Content = "读取目录", HorizontalAlignment = HorizontalAlignment.Left };
         var body = new StackPanel { Spacing = 12, MinWidth = 340, MaxWidth = 540 };
         body.Children.Add(path); body.Children.Add(browse); body.Children.Add(directories); body.Children.Add(note);
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = "添加已有项目目录", Content = body,
-            PrimaryButtonText = "记住此目录", CloseButtonText = "取消", IsPrimaryButtonEnabled = false,
-            DefaultButton = ContentDialogButton.None };
+        var dialog = ThemeResources.CreateDialog(XamlRoot);
+        dialog.Title = "添加已有项目目录";
+        dialog.Content = body;
+        dialog.PrimaryButtonText = "记住此目录";
+        dialog.CloseButtonText = "取消";
+        dialog.IsPrimaryButtonEnabled = false;
+        dialog.DefaultButton = ContentDialogButton.None;
         _homeDialog = dialog;
         OpenCodeLocationInfo? validated = null;
         var busy = false;

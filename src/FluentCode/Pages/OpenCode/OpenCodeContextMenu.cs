@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FluentCode.Services.Appearance;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
@@ -61,6 +62,7 @@ internal static class OpenCodeContextMenu
         // popup. Our surface uses the same brushes, so it must also carry the backdrop or it renders see-through.
         flyout.SystemBackdrop = new DesktopAcrylicBackdrop();
         flyout.Opening += (_, _) => flyout.Content = Build(flyout, build(flyout), flyout.InputDevicePrefersPrimaryCommands);
+        ThemeResources.BindFlyoutTheme(flyout);
         flyout.Closed += (_, _) => flyout.Content = null; // Release the per-open commands and their captured targets.
         return flyout;
     }

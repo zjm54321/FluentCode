@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using FluentCode.Services.Appearance;
 using FluentCode.Services.OpenCode;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -42,17 +43,14 @@ internal static class OpenCodeRollbackConfirmationDialog
         }
         if (state.KeepFilesNote is { } note)
             body.Children.Add(OpenCodeDialogCaution.Line(note, "OpenCodeRollbackKeepFilesNote"));
-        var dialog = new ContentDialog
-        {
-            XamlRoot = owner,
-            Title = state.Title,
-            Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
-            PrimaryButtonText = OpenCodeRollbackCopy.ConfirmationRestoreFiles,
-            SecondaryButtonText = state.CanKeepFiles ? OpenCodeRollbackCopy.ConfirmationKeepFiles : string.Empty,
-            CloseButtonText = OpenCodeRollbackCopy.ConfirmationCancel,
-            DefaultButton = state.ConfirmIsDefault ? ContentDialogButton.Primary : ContentDialogButton.None,
-            Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"),
-        };
+        var dialog = ThemeResources.CreateDialog(owner);
+        dialog.Title = state.Title;
+        dialog.Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        dialog.PrimaryButtonText = OpenCodeRollbackCopy.ConfirmationRestoreFiles;
+        dialog.SecondaryButtonText = state.CanKeepFiles ? OpenCodeRollbackCopy.ConfirmationKeepFiles : string.Empty;
+        dialog.CloseButtonText = OpenCodeRollbackCopy.ConfirmationCancel;
+        dialog.DefaultButton = state.ConfirmIsDefault ? ContentDialogButton.Primary : ContentDialogButton.None;
+        dialog.Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle");
         AutomationProperties.SetAutomationId(dialog, "OpenCodeRollbackConfirmationDialog");
         bool closingOrFinished = false;
         void FinishClosing() { closingOrFinished = true; state.Finish(); }

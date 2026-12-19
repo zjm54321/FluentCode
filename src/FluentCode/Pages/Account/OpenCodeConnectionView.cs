@@ -575,9 +575,13 @@ public sealed class OpenCodeConnectionView : UserControl
             try
             {
                 if (_closed || ct.IsCancellationRequested || XamlRoot is null) { answer.TrySetResult(false); return; }
-                var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = "核对主机指纹", Content = HostKeyBody(confirmation),
-                    PrimaryButtonText = "一致，信任并连接", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close,
-                    Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle"), RequestedTheme = ActualTheme };
+                var dialog = ThemeResources.CreateDialog(XamlRoot, this);
+                dialog.Title = "核对主机指纹";
+                dialog.Content = HostKeyBody(confirmation);
+                dialog.PrimaryButtonText = "一致，信任并连接";
+                dialog.CloseButtonText = "取消";
+                dialog.DefaultButton = ContentDialogButton.Close;
+                dialog.Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle");
                 AutomationProperties.SetAutomationId(dialog, "AccountOpenCodeSshHostKeyConfirmation");
                 using var registration = ct.Register(() => DispatcherQueue.TryEnqueue(() => { try { dialog.Hide(); } catch (Exception) { } }));
                 _hostKeyDialog = dialog;

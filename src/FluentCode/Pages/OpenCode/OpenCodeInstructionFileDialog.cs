@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using FluentCode.Services.Appearance;
 using FluentCode.Services.OpenCode;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -24,11 +25,11 @@ internal sealed class OpenCodeInstructionFileDialog : IDisposable
         };
         ScrollViewer.SetVerticalScrollBarVisibility(text, ScrollBarVisibility.Auto);
         AutomationProperties.SetAutomationId(text, "OpenCodeInstructionFile.Content");
-        var dialog = _dialog = new ContentDialog
-        {
-            XamlRoot = owner.XamlRoot, Title = OpenCodeStepRunPresentation.ShortSourceName(path),
-            Content = text, CloseButtonText = "关闭", DefaultButton = ContentDialogButton.Close,
-        };
+        var dialog = _dialog = ThemeResources.CreateDialog(owner.XamlRoot, owner);
+        dialog.Title = OpenCodeStepRunPresentation.ShortSourceName(path);
+        dialog.Content = text;
+        dialog.CloseButtonText = "关闭";
+        dialog.DefaultButton = ContentDialogButton.Close;
         var scope = OpenCodeImageContext.Find(owner);
         void Unloaded(object sender, RoutedEventArgs args)
         {

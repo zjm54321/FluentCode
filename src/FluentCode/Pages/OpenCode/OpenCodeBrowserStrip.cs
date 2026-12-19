@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
+using FluentCode.Services.Appearance;
 using FluentCode.Services.OpenCode.Browser;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
@@ -255,6 +256,7 @@ internal sealed class OpenCodeBrowserStrip : Grid
             Children.Add(_show); Children.Add(_outline); Children.Add(_badge); Children.Add(_close);
             _badge.IsHitTestVisible = false;
             _tooltip = new ToolTip { Placement = Microsoft.UI.Xaml.Controls.Primitives.PlacementMode.Bottom, Content = new StackPanel { Spacing = 6, Children = { _label, _address, _large } } };
+            ThemeResources.BindToolTipTheme(_tooltip, _show);
             ToolTipService.SetToolTip(_show, _tooltip);
             // Set the exact approved 400ms delay rather than relying on the OS tooltip default.
             _hover.Tick += (_, _) => { _hover.Stop(); if (!_disposed) _tooltip.IsOpen = true; };

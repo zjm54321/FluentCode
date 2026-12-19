@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using FluentCode.Services.Appearance;
 using FluentCode.Services.OpenCode;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -113,6 +114,7 @@ internal sealed class OpenCodeUserAttachmentsView : IDisposable
         tipContent.Children.Add(new Border { CornerRadius = new CornerRadius(4), Child = preview, HorizontalAlignment = HorizontalAlignment.Left });
         tipContent.Children.Add(caption);
         var tip = new ToolTip { Content = tipContent };
+        ThemeResources.BindToolTipTheme(tip, tile);
         AutomationProperties.SetAutomationId(tip, "OpenCodeUserImagePreview");
         ToolTipService.SetToolTip(tile, tip);
 

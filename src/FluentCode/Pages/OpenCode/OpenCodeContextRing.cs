@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using FluentCode.Services.Billion;
+using FluentCode.Services.Appearance;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -135,6 +136,7 @@ internal sealed class OpenCodeContextRing
             FlyoutPresenterStyle = OpenCodeInteractionUi.TryStyle("DockCardFlyoutPresenterStyle"),
         };
         _flyout.Opening += (_, _) => DetailsOpening?.Invoke(this, EventArgs.Empty);
+        ThemeResources.BindFlyoutTheme(_flyout);
         _button = new Button
         {
             Content = _ring,

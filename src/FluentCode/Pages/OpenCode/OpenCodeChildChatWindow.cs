@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using FluentCode.Services.Appearance;
 using FluentCode.Services.OpenCode;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -112,6 +113,7 @@ internal sealed class OpenCodeChildChatWindow
         AutomationProperties.SetAutomationId(_surface, "OpenCodeChildChatWindow");
         AutomationProperties.SetName(_surface, "子会话，只读");
         _popup = new Popup { XamlRoot = root, Child = _overlay, IsLightDismissEnabled = false };
+        ThemeResources.BindPopupTheme(_popup, _overlay, root);
         root.Changed += OnRootChanged;
         Layout();
         _popup.IsOpen = true;
