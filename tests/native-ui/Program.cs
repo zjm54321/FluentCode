@@ -216,7 +216,7 @@ internal static class Program
                 && !nativeMediaSource.Contains("element.IsFullWindow") && !nativeMediaSource.Contains("fullWindow")
                 && !nativeMediaSource.Contains("全窗口") && !nativeMediaSource.Contains("WebView2"), "Native media stays in-card with pause/disposal, no disabled full-window control and no embedded browser");
             Require(nativeMediaSource.Contains("element.Unloaded -= OnUnloaded; Stop(); element.SetMediaPlayer(null); player.Dispose();") && nativeMediaSource.Contains("if (!visual.Disposed) player.Pause();"), "Native media detaches the player and unload callback before disposal");
-            Require(nativeMediaSource.Contains("new ContentDialog") && nativeMediaSource.Contains("Stretch = Stretch.None")
+            Require(nativeMediaSource.Contains("ThemeResources.CreateDialog") && nativeMediaSource.Contains("Stretch = Stretch.None")
                 && nativeMediaSource.Contains("NativeUiAirspace.Begin(panel.XamlRoot?.Content, snapshot: true)")
                 && !nativeMediaSource.Contains("SuppressAirspace("), "Full-size gallery viewer uses shared terminal airspace suppression and retains original image size");
             var nativeMapSource = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/NativeUi/NativeUiRenderer.Map.cs"));
