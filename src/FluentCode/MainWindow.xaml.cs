@@ -25,6 +25,7 @@ public sealed partial class MainWindow : Window
     private MicaController? _micaController;
     private SystemBackdropConfiguration? _backdropConfiguration;
     private readonly Services.Appearance.AppThemeController _themeController;
+    private readonly Microsoft.UI.Dispatching.DispatcherQueue _uiDispatcher;
 
     private Pages.OpenCodePage? _cachedOpenCodePage;
     private Services.Background.UiThreadFreezeWatchdog? _uiFreezeWatchdog;
@@ -45,6 +46,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         this.InitializeComponent();
+        _uiDispatcher = DispatcherQueue;
         _themeController = new(RootElement, FluentCode.Services.Configuration.AppServices.Settings.Current?.Theme ?? AppTheme.System);
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon", "app.ico"));
 
@@ -101,7 +103,7 @@ public sealed partial class MainWindow : Window
         // OpenCode 页 view ACK 的宿主窗口可见性接线（复用 Window/AppWindow 激活与最小化生命周期）。
         InitializeOpenCodeWindowVisibilityTracking();
         _uiFreezeWatchdog = new(
-            probe => DispatcherQueue.TryEnqueue(() => probe()),
+            probe => _uiDispatcher.TryEnqueue(() => probe()),
             () => Volatile.Read(ref _watchdogWindowVisible) != 0,
             () => Volatile.Read(ref _cachedOpenCodePage)?.PendingEventQueueCount ?? 0,
             (kind, duration, depth) => Services.OpenCode.OpenCodeRuntimeLog.Shared.Write(

@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Services.Appearance;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -130,14 +131,21 @@ internal static class OpenCodeSideQuestionDialog
                 else FluentCode.Motion.ActionFeedback.Announce(dialog, "复制失败，请选中文字复制");
             }
         };
+        var dispatcher = DispatcherQueue.GetForCurrentThread() ?? dialog.DispatcherQueue;
+        var closed = false;
+        void HideIfOpen()
+        {
+            if (closed) return;
+            try { dialog.Hide(); } catch (Exception) { }
+        }
         dialog.Opened += (_, _) =>
         {
-            if (ct.IsCancellationRequested) dialog.Hide();
+            if (ct.IsCancellationRequested) HideIfOpen();
             else scroll.Focus(FocusState.Programmatic);
         };
-        using var cancellation = ct.Register(() => dialog.DispatcherQueue.TryEnqueue(dialog.Hide));
+        using var cancellation = ct.Register(() => dispatcher?.TryEnqueue(HideIfOpen));
         try { if (!ct.IsCancellationRequested) await dialog.ShowAsync(); }
-        finally { owner.Changed -= Refit; }
+        finally { closed = true; owner.Changed -= Refit; }
     }
 
     private static double AnswerWidth(XamlRoot? owner) => Math.Clamp((owner?.Size.Width ?? 760) - 112, 232, 680);

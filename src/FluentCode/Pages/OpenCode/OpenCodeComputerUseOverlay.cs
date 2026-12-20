@@ -1,8 +1,10 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Services.Appearance;
 using FluentCode.Services.OpenCode.ComputerUse;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -27,8 +29,25 @@ internal static class OpenCodeComputerUseOverlay
         dialog.SecondaryButtonText = "记住并允许";
         dialog.CloseButtonText = "拒绝";
         dialog.DefaultButton = ContentDialogButton.Close;
-        using var cancel = ct.Register(() => root.Content.DispatcherQueue.TryEnqueue(dialog.Hide));
-        var choice = await dialog.ShowAsync();
+        // The consent deadline can cancel on a worker; only the queue crosses that boundary.
+        var dispatcher = DispatcherQueue.GetForCurrentThread() ?? root.Content?.DispatcherQueue;
+        var closed = false;
+        void HideIfOpen()
+        {
+            if (closed) return;
+            try { dialog.Hide(); } catch (Exception) { /* The dialog may no longer be present. */ }
+        }
+        dialog.Closed += (_, _) => closed = true;
+        dialog.Opened += (_, _) => { if (ct.IsCancellationRequested) HideIfOpen(); };
+        using var cancel = ct.Register(() => dispatcher?.TryEnqueue(HideIfOpen));
+        ContentDialogResult choice;
+        try
+        {
+            ct.ThrowIfCancellationRequested();
+            choice = await dialog.ShowAsync();
+        }
+        catch (COMException) { return OpenCodeCuaGrantDecision.Deny; }
+        finally { closed = true; }
         ct.ThrowIfCancellationRequested();
         return choice switch
         {

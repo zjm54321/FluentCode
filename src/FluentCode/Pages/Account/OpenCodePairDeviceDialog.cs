@@ -38,8 +38,13 @@ internal static class OpenCodePairDeviceDialog
         dialog.Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle");
         AutomationProperties.SetAutomationId(dialog, "OpenCodePairDeviceDialog");
         var queue = anchor.DispatcherQueue;
+        var closed = false;
         // 连接被替换或断开：配对码属于旧连接，直接关掉。
-        using var revoked = source.RevocationToken.Register(() => queue.TryEnqueue(() => { try { dialog.Hide(); } catch (Exception) { } }));
+        using var revoked = source.RevocationToken.Register(() => queue.TryEnqueue(() =>
+        {
+            if (closed) return;
+            try { dialog.Hide(); } catch (Exception) { }
+        }));
         s_open = true;
         try
         {
@@ -52,6 +57,7 @@ internal static class OpenCodePairDeviceDialog
         }
         finally
         {
+            closed = true;
             view.Close();
             dialog.Content = null;
             s_open = false;

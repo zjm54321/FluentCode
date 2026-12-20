@@ -19,6 +19,7 @@ public sealed partial class OpenCodePage
 {
     private readonly OpenCodeCuaEventFeed _cuaEventFeed = new();
     private readonly SemaphoreSlim _cuaConsentGate = new(1, 1);
+    private Microsoft.UI.Dispatching.DispatcherQueue? _cuaDispatcher;
     private OpenCodeCuaPeerManager? _cuaPeerManager;
     private OpenCodeClient? _cuaPeerClient;
     private Task _cuaRetiring = Task.CompletedTask;
@@ -26,6 +27,7 @@ public sealed partial class OpenCodePage
 
     private void InitializeComputerUse()
     {
+        _cuaDispatcher = DispatcherQueue;
         Loaded += (_, _) =>
         {
             if (_cuaSubscribed) return;
@@ -46,10 +48,10 @@ public sealed partial class OpenCodePage
     }
 
     private void OnComputerUseSettingsChanged(object? sender, AppSettingsChangedEventArgs args)
-        => DispatcherQueue.TryEnqueue(EnsureComputerUsePeers);
+        => _cuaDispatcher?.TryEnqueue(EnsureComputerUsePeers);
 
     private void OnComputerUseGrantRevoked(object? sender, OpenCodeCuaAppIdentity? app)
-        => DispatcherQueue.TryEnqueue(() =>
+        => _cuaDispatcher?.TryEnqueue(() =>
         {
             _cuaPeerManager?.RecallGrants();
             EnsureComputerUsePeers();
@@ -81,7 +83,7 @@ public sealed partial class OpenCodePage
     }
 
     private void OnComputerUseStatusChanged(object? sender, EventArgs args)
-        => DispatcherQueue.TryEnqueue(RefreshComputerUseStatus);
+        => _cuaDispatcher?.TryEnqueue(RefreshComputerUseStatus);
 
     private void RefreshComputerUseStatus()
     {
@@ -101,7 +103,7 @@ public sealed partial class OpenCodePage
         OpenCodeCuaAppIdentity app, CancellationToken ct)
     {
         var completion = new TaskCompletionSource<OpenCodeCuaGrantDecision>(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (!DispatcherQueue.TryEnqueue(async () =>
+        if (_cuaDispatcher?.TryEnqueue(async () =>
         {
             try
             {
@@ -118,7 +120,7 @@ public sealed partial class OpenCodePage
             }
             catch (OperationCanceledException) { completion.TrySetCanceled(ct); }
             catch (Exception) { completion.TrySetResult(OpenCodeCuaGrantDecision.Deny); }
-        })) return OpenCodeCuaGrantDecision.Deny;
+        }) != true) return OpenCodeCuaGrantDecision.Deny;
         return await completion.Task.WaitAsync(ct).ConfigureAwait(false);
     }
 

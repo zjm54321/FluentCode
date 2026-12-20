@@ -58,8 +58,9 @@ internal sealed partial class NativeUiRenderer
             // so the card does not grow when the file arrives.
             element.Visibility = automatic && !visual.Disposed ? Visibility.Visible : Visibility.Collapsed;
         }
-        player.MediaOpened += (_, _) => panel.DispatcherQueue.TryEnqueue(() => { if (!visual.Disposed) status.Text = "已加载 · 使用原生播放控件。"; });
-        player.MediaFailed += (_, _) => panel.DispatcherQueue.TryEnqueue(() => { if (!visual.Disposed) { status.Text = "媒体无法播放；请检查格式、编码或地址后重试。"; load.IsEnabled = true; } });
+        var dispatcher = panel.DispatcherQueue;
+        player.MediaOpened += (_, _) => dispatcher.TryEnqueue(() => { if (!visual.Disposed) status.Text = "已加载 · 使用原生播放控件。"; });
+        player.MediaFailed += (_, _) => dispatcher.TryEnqueue(() => { if (!visual.Disposed) { status.Text = "媒体无法播放；请检查格式、编码或地址后重试。"; load.IsEnabled = true; } });
         void OnUnloaded(object sender, RoutedEventArgs args) { if (!visual.Disposed) player.Pause(); }
         element.Unloaded += OnUnloaded;
         // One routine for both ways in. byItself: the card started it, so it takes one of the shared download

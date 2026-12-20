@@ -1,5 +1,6 @@
 using System;
 using FluentCode.Models;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Windows.UI.ViewManagement;
 
@@ -9,6 +10,7 @@ namespace FluentCode.Services.Appearance;
 internal sealed class AppThemeController : IDisposable
 {
     private readonly FrameworkElement _root;
+    private readonly DispatcherQueue _dispatcher;
     private readonly UISettings _settings = new();
     private AppTheme _theme;
     private bool _disposed;
@@ -16,6 +18,7 @@ internal sealed class AppThemeController : IDisposable
     internal AppThemeController(FrameworkElement root, AppTheme theme)
     {
         _root = root;
+        _dispatcher = root.DispatcherQueue;
         _root.ActualThemeChanged += RootThemeChanged;
         _settings.ColorValuesChanged += ColorValuesChanged;
         Apply(theme);
@@ -28,7 +31,7 @@ internal sealed class AppThemeController : IDisposable
     }
 
     private void ColorValuesChanged(UISettings sender, object args)
-        => _root.DispatcherQueue.TryEnqueue(() => { if (!_disposed) Refresh(); });
+        => _dispatcher.TryEnqueue(() => { if (!_disposed) Refresh(); });
 
     private void RootThemeChanged(FrameworkElement sender, object args) => ThemeResources.RefreshRoot(_root);
 

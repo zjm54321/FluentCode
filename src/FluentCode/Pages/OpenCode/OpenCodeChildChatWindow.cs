@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Services.Appearance;
 using FluentCode.Services.OpenCode;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -118,7 +119,8 @@ internal sealed class OpenCodeChildChatWindow
         Layout();
         _popup.IsOpen = true;
         close.Focus(FocusState.Programmatic);
-        _cancellation = bindingToken.Register(() => _overlay.DispatcherQueue.TryEnqueue(Close));
+        var dispatcher = DispatcherQueue.GetForCurrentThread() ?? _overlay.DispatcherQueue;
+        _cancellation = bindingToken.Register(() => dispatcher?.TryEnqueue(Close));
     }
 
     internal CancellationToken Token => _token;

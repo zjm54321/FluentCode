@@ -29,6 +29,7 @@ namespace FluentCode.Pages.Account;
 public sealed class OpenCodeConnectionView : UserControl
 {
     private readonly SettingsService _settings;
+    private readonly Microsoft.UI.Dispatching.DispatcherQueue _dispatcher;
     private readonly OpenCodeConnectionCommitter _committer;
     private readonly WslOpenCodeServiceLocator _locator = new(new WslOpenCodeCommandRunner());
     private readonly RadioButtons _flow = new() { Header = "连接方式", HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -82,6 +83,7 @@ public sealed class OpenCodeConnectionView : UserControl
     public OpenCodeConnectionView(SettingsService settings, DpapiSecretStore secrets, bool showCurrentConnection = true)
     {
         _settings = settings;
+        _dispatcher = DispatcherQueue;
         _committer = new(OpenCodeConnectionCommitter.VerifyWithOpenCodeAsync, secrets.SetAsync,
             settings.UpdateAsync, async (id, ct) => { await secrets.RemoveAsync(id, ct); });
         AutomationProperties.SetAutomationId(this, "AccountOpenCodeConnection");
@@ -536,7 +538,7 @@ public sealed class OpenCodeConnectionView : UserControl
         try
         {
             opened = await new SshOpenCodeConnector().ConnectAsync(settings, ConfirmSshHostKeyAsync,
-                text => DispatcherQueue.TryEnqueue(() => { if (!_closed && !ct.IsCancellationRequested) SetStatus(text); }), ct);
+                text => _dispatcher.TryEnqueue(() => { if (!_closed && !ct.IsCancellationRequested) SetStatus(text); }), ct);
         }
         catch (OperationCanceledException) when (_hostKeyDeclined && !_closed && !ct.IsCancellationRequested)
         { SetStatus("未信任此主机，已取消连接。"); return; }
@@ -570,7 +572,7 @@ public sealed class OpenCodeConnectionView : UserControl
     private Task<bool> ConfirmSshHostKeyAsync(SshHostKeyConfirmation confirmation, CancellationToken ct)
     {
         var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (!DispatcherQueue.TryEnqueue(async () =>
+        if (!_dispatcher.TryEnqueue(async () =>
         {
             try
             {
@@ -583,11 +585,21 @@ public sealed class OpenCodeConnectionView : UserControl
                 dialog.DefaultButton = ContentDialogButton.Close;
                 dialog.Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle");
                 AutomationProperties.SetAutomationId(dialog, "AccountOpenCodeSshHostKeyConfirmation");
-                using var registration = ct.Register(() => DispatcherQueue.TryEnqueue(() => { try { dialog.Hide(); } catch (Exception) { } }));
+                var dispatcher = DispatcherQueue;
+                var closed = false;
+                using var registration = ct.Register(() => dispatcher.TryEnqueue(() =>
+                {
+                    if (closed) return;
+                    try { dialog.Hide(); } catch (Exception) { }
+                }));
                 _hostKeyDialog = dialog;
                 ContentDialogResult result;
-                try { result = await dialog.ShowAsync(); }
-                finally { _hostKeyDialog = null; }
+                try
+                {
+                    if (ct.IsCancellationRequested) { answer.TrySetResult(false); return; }
+                    result = await dialog.ShowAsync();
+                }
+                finally { closed = true; _hostKeyDialog = null; }
                 bool accepted = result == ContentDialogResult.Primary && !_closed && !ct.IsCancellationRequested;
                 // 仅用户主动拒绝时给出专门文案；“取消操作”/关闭窗口仍走通用取消。
                 if (!accepted && !ct.IsCancellationRequested) _hostKeyDeclined = true;

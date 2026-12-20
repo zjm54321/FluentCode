@@ -32,6 +32,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
     private OpenCodeComposerSelection _imeSelection;
     private OpenCodeComposerDocumentObservation? _observation;
     private IReadOnlyDictionary<Guid, byte[]> _thumbnails = new Dictionary<Guid, byte[]>();
+    private readonly Microsoft.UI.Dispatching.DispatcherQueue _dispatcher;
     private readonly UISettings _settings = new();
     private readonly AccessibilitySettings _accessibility = new();
     private long _revision;
@@ -86,6 +87,7 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
 
     public OpenCodeComposerEditor()
     {
+        _dispatcher = DispatcherQueue;
         DefaultStyleKey = typeof(RichEditBox);
         // A subclass does not receive WinUI's implicit RichEditBox style. Select the SAME modern
         // TextControl resources as the old stock TextBox, rather than the legacy fallback template.
@@ -613,8 +615,8 @@ public sealed partial class OpenCodeComposerEditor : RichEditBox
     internal double TextScale => _settings.TextScaleFactor;
     internal double EffectiveTextScale => IsTextScaleFactorEnabled ? TextScale : 1;
     private string StyleKey => $"{ActualTheme}|{_accessibility.HighContrast}|{FontFamily.Source}|{FontSize}|{EffectiveTextScale}|{XamlRoot?.RasterizationScale ?? 1}|{_colorsVersion}|{OpenCodeComposerBitmapCache.OnlineEnabled()}|{OpenCodeComposerBitmapCache.IconOptions()}|{(LiveChips ? "live" : "pictures")}";
-    private void OnTextScaleChanged(UISettings sender, object args) => DispatcherQueue.TryEnqueue(QueueNativeRender);
-    private void OnColorsChanged(UISettings sender, object args) => DispatcherQueue.TryEnqueue(() =>
+    private void OnTextScaleChanged(UISettings sender, object args) => _dispatcher.TryEnqueue(QueueNativeRender);
+    private void OnColorsChanged(UISettings sender, object args) => _dispatcher.TryEnqueue(() =>
     {
         _colorsVersion++;
         OpenCodeComposerBitmapCache.InvalidateColors();

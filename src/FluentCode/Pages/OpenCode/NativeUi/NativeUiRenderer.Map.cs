@@ -173,7 +173,8 @@ internal sealed partial class NativeUiRenderer
             {
                 context = await GetMapContextAsync();
                 if (visual.Disposed || version != generation) return;
-                void TileFailed() => panel.DispatcherQueue.TryEnqueue(() => { if (!visual.Disposed && version == generation) { failed = true; StopMap(); status.Text = "地图瓦片不可用，已保留地点列表；可重试或更换提供方。"; load.Content = "重试加载地图"; } });
+                var dispatcher = panel.DispatcherQueue;
+                void TileFailed() => dispatcher.TryEnqueue(() => { if (!visual.Disposed && version == generation) { failed = true; StopMap(); status.Text = "地图瓦片不可用，已保留地点列表；可重试或更换提供方。"; load.Content = "重试加载地图"; } });
                 IHttpTileSource source;
                 if (context.Settings.Provider == NativeUiMapProvider.Baidu)
                 { baiduTiles = new(context); baiduTiles.Failed += TileFailed; source = baiduTiles; }

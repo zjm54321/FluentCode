@@ -112,10 +112,20 @@ public sealed partial class OpenCodePage
                 }
                 _nativeDialogPending = true;
                 using var airspace = NativeUiAirspace.Begin(XamlRoot?.Content);
-                using var cancellation = lifetime.Token.Register(() => DispatcherQueue.TryEnqueue(() => dialog.Hide()));
+                var dispatcher = DispatcherQueue;
+                var closed = false;
+                using var cancellation = lifetime.Token.Register(() => dispatcher.TryEnqueue(() =>
+                {
+                    if (closed) return;
+                    try { dialog.Hide(); } catch (Exception) { }
+                }));
                 ContentDialogResult choice;
-                try { choice = await dialog.ShowAsync(); }
-                finally { _nativeDialogPending = false; }
+                try
+                {
+                    if (lifetime.IsCancellationRequested) return;
+                    choice = await dialog.ShowAsync();
+                }
+                finally { closed = true; _nativeDialogPending = false; }
                 if (lifetime.IsCancellationRequested) return;
                 if (releaseChosen && release is not null) await release();
                 else if (choice == ContentDialogResult.Primary && available) await resend();
@@ -151,9 +161,20 @@ public sealed partial class OpenCodePage
                 dialog.Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle");
                 _nativeDialogPending = true;
                 using var airspace = NativeUiAirspace.Begin(XamlRoot?.Content);
-                using var cancellation = lifetime.Token.Register(() => DispatcherQueue.TryEnqueue(() => dialog.Hide()));
+                var dispatcher = DispatcherQueue;
+                var closed = false;
+                using var cancellation = lifetime.Token.Register(() => dispatcher.TryEnqueue(() =>
+                {
+                    if (closed) return;
+                    try { dialog.Hide(); } catch (Exception) { }
+                }));
                 ContentDialogResult choice;
-                try { choice = await dialog.ShowAsync(); } finally { _nativeDialogPending = false; }
+                try
+                {
+                    if (lifetime.IsCancellationRequested) return;
+                    choice = await dialog.ShowAsync();
+                }
+                finally { closed = true; _nativeDialogPending = false; }
                 if (lifetime.IsCancellationRequested) return;
                 if (choice == ContentDialogResult.Primary) await release();
                 else if (choice == ContentDialogResult.Secondary) await reread();
@@ -176,9 +197,15 @@ public sealed partial class OpenCodePage
         dialog.Style = OpenCodeInteractionUi.TryStyle("DefaultContentDialogStyle");
         _nativeDialogPending = true;
         using var airspace = NativeUiAirspace.Begin(XamlRoot?.Content);
-        using var cancellation = ct.Register(() => DispatcherQueue.TryEnqueue(() => dialog.Hide()));
-        try { return await dialog.ShowAsync() == ContentDialogResult.Primary && !ct.IsCancellationRequested; }
-        finally { _nativeDialogPending = false; }
+        var dispatcher = DispatcherQueue;
+        var closed = false;
+        using var cancellation = ct.Register(() => dispatcher.TryEnqueue(() =>
+        {
+            if (closed) return;
+            try { dialog.Hide(); } catch (Exception) { }
+        }));
+        try { return !ct.IsCancellationRequested && await dialog.ShowAsync() == ContentDialogResult.Primary && !ct.IsCancellationRequested; }
+        finally { closed = true; _nativeDialogPending = false; }
     }
 
     partial void DismissOperationRecoveryNotice()

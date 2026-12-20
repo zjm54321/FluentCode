@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Threading;
 using FluentCode.Services.OpenCode;
 
@@ -10,6 +11,7 @@ internal sealed class UiThreadFreezeWatchdog : IDisposable
 {
     internal const int CheckIntervalMs = 1000;
     internal const int FreezeThresholdMs = 2000;
+    internal const int SuspendJumpThresholdMs = 10_000;
     private readonly object _sync = new();
     private readonly Func<long> _clock;
     private readonly Func<Action, bool> _post;
@@ -18,7 +20,7 @@ internal sealed class UiThreadFreezeWatchdog : IDisposable
     private readonly Action<OpenCodeRuntimeLog.Event, int, int> _log;
     private readonly Timer? _timer;
     private bool _disposed, _paused = true, _inFlight, _logged;
-    private long _started, _probe;
+    private long _started, _lastCheck, _probe;
     private int _nextEscalationMs = 5000;
 
     internal UiThreadFreezeWatchdog(Func<Action, bool> post, Func<bool> isWindowVisible,
@@ -29,7 +31,7 @@ internal sealed class UiThreadFreezeWatchdog : IDisposable
         _isWindowVisible = isWindowVisible;
         _queueDepth = queueDepth;
         _log = log;
-        _clock = clock ?? (() => (long)Stopwatch.GetElapsedTime(0).TotalMilliseconds);
+        _clock = clock ?? GetDefaultClockMilliseconds;
         if (useTimer) _timer = new(_ => Check(), null, Timeout.Infinite, Timeout.Infinite);
     }
 
@@ -51,15 +53,24 @@ internal sealed class UiThreadFreezeWatchdog : IDisposable
         lock (_sync)
         {
             if (_disposed || _paused || !_isWindowVisible()) return;
+            var now = _clock();
+            var timerGap = now - _lastCheck;
+            _lastCheck = now;
+            if (_inFlight && timerGap >= SuspendJumpThresholdMs)
+            {
+                // The background timer stalled too; this was not an isolated UI stall.
+                ResetProbe();
+                return;
+            }
             if (!_inFlight)
             {
                 _inFlight = true;
-                _started = _clock();
+                _started = now;
                 var probe = ++_probe;
                 if (!_post(() => MarkResponded(probe))) ResetProbe();
                 return;
             }
-            var duration = Duration();
+            var duration = Duration(now);
             if (!_logged && duration >= FreezeThresholdMs || _logged && duration >= _nextEscalationMs)
             {
                 _logged = true;
@@ -75,12 +86,34 @@ internal sealed class UiThreadFreezeWatchdog : IDisposable
         lock (_sync)
         {
             if (_disposed || _paused || !_inFlight || probe != _probe) return;
-            if (_logged) _log(OpenCodeRuntimeLog.Event.UiRecovered, Duration(), Math.Max(0, _queueDepth()));
+            var now = _clock();
+            // A queued UI callback can win the race with the first background tick after waking.
+            if (_logged && now - _lastCheck < SuspendJumpThresholdMs)
+                _log(OpenCodeRuntimeLog.Event.UiRecovered, Duration(now), Math.Max(0, _queueDepth()));
             ResetProbe();
         }
     }
 
-    private int Duration() => (int)Math.Clamp(_clock() - _started, 0, int.MaxValue);
+    private int Duration(long now) => (int)Math.Clamp(now - _started, 0, int.MaxValue);
+
+    private static long GetDefaultClockMilliseconds()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            try
+            {
+                // Unlike the elapsed Stopwatch clock, this excludes sleep and hibernation.
+                if (QueryUnbiasedInterruptTime(out var unbiasedTime)) return (long)(unbiasedTime / 10_000);
+            }
+            catch (EntryPointNotFoundException) { }
+            catch (DllNotFoundException) { }
+        }
+        return (long)Stopwatch.GetElapsedTime(0).TotalMilliseconds;
+    }
+
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool QueryUnbiasedInterruptTime(out ulong unbiasedTime);
 
     private void ResetProbe()
     {

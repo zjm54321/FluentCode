@@ -307,6 +307,7 @@ internal static class NativeUiCommunityEffects
         // The proportions of the bars this replaces.
         private static readonly double[] Fractions = { 0.4, 1, 0.72 };
         private readonly Grid[] _rows;
+        private readonly DispatcherQueue _dispatcher;
         private AccessibilitySettings? _contrast;
         // Tri-state: null until the bars are built for the first time, so the first refresh always populates them and
         // every later one is a no-op unless the motion policy or the contrast setting actually changed.
@@ -325,6 +326,7 @@ internal static class NativeUiCommunityEffects
                 _rows[index] = row; bars.Children.Add(row);
             }
             Bars = bars;
+            _dispatcher = bars.DispatcherQueue;
             bars.Loaded += OnLoaded; bars.Unloaded += OnUnloaded;
             // Bound once per host, never per render. The binding applies the current policy immediately and then on every
             // change, so the bars follow a motion change while they are alive and are populated on construction.
@@ -408,6 +410,6 @@ internal static class NativeUiCommunityEffects
         }
 
         private void OnContrastChanged(AccessibilitySettings sender, object args)
-            => Bars.DispatcherQueue?.TryEnqueue(() => { if (_contrast is not null) Refresh(); });
+            => _dispatcher.TryEnqueue(() => { if (_contrast is not null) Refresh(); });
     }
 }

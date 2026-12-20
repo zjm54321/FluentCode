@@ -71,11 +71,12 @@ public sealed partial class OpenCodePage
         _browserInitialized = true;
         // The peer owns attachments only. Its factory must resolve this source's stable engine objects.
         BrowserBackendFactory = CreateBrowserPeerBackend;
-        BrowserPeerAvailabilityChanged += (_, peer) =>
+        var dispatcher = DispatcherQueue;
+        BrowserPeerAvailabilityChanged += (_, peer) => dispatcher.TryEnqueue(() =>
         {
             if (ReferenceEquals(BrowserPeerManager?.GetPeer(peer.SessionId), peer)
                 && _browserWorkspaces.TryGetValue(peer.SessionId, out var workspace)) workspace.NotifyAvailabilityChanged();
-        };
+        });
         _browserOverlay = new OpenCodeBrowserOverlay(_browserShownHost);
         _browserOverlay.SettingsRequested += (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty);
         InitializeBrowserSelection(_browserOverlay);
@@ -137,8 +138,9 @@ public sealed partial class OpenCodePage
         if (ReferenceEquals(_browserSource, source)) return;
         DisposeBrowserEngineResources();
         _browserSource = source;
+        var dispatcher = DispatcherQueue;
         if (source is not null) _browserSourceRevocation = source.RevocationToken.Register(() =>
-            DispatcherQueue.TryEnqueue(() =>
+            dispatcher.TryEnqueue(() =>
             {
                 // Revocation may race a replacement source with the same session IDs.
                 if (ReferenceEquals(_browserSource, source)) DisposeBrowserEngineResources();

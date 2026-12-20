@@ -211,7 +211,7 @@ public sealed partial class OpenCodePage
                             readyInConnection = true;
                             backoff = 1;
                             var reconnect = connectedOnce;
-                            DispatcherQueue.TryEnqueue(() => OnEventStreamConnected(owner, reconnect));
+                            _uiDispatcher.TryEnqueue(() => OnEventStreamConnected(owner, reconnect));
                             connectedOnce = true;
                             continue;
                         }
@@ -223,7 +223,7 @@ public sealed partial class OpenCodePage
                                 try
                                 {
                                     await Task.Delay(100, ct).ConfigureAwait(false);
-                                    DispatcherQueue.TryEnqueue(() =>
+                                    _uiDispatcher.TryEnqueue(() =>
                                     {
                                         Interlocked.Exchange(ref applyScheduled, 0);
                                         if (!ct.IsCancellationRequested && ReferenceEquals(owner, _eventCts)) DrainEventQueue();
@@ -239,7 +239,7 @@ public sealed partial class OpenCodePage
                 {
                     Debug.WriteLine($"OpenCode.SSE reconnect delay_s={backoff} error={ex.GetType().Name}");
                 }
-                DispatcherQueue.TryEnqueue(() => OnEventStreamDisconnected(owner));
+                _uiDispatcher.TryEnqueue(() => OnEventStreamDisconnected(owner));
                 await Task.Delay(TimeSpan.FromSeconds(backoff), ct).ConfigureAwait(false);
                 backoff = Math.Min(backoff * 2, 15);
             }

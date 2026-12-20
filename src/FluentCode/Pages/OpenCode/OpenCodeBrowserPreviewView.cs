@@ -199,7 +199,8 @@ internal sealed class OpenCodeBrowserPreviewView : Grid
                 if (version != _presentationVersion) { mediaStream.Dispose(); return; }
                 _mediaStream = mediaStream;
                 _player = new MediaPlayer { AutoPlay = false, Source = MediaSource.CreateFromStream(mediaStream, MediaMime(page.PreviewPath!, content.Mime)) };
-                _player.MediaFailed += (_, e) => DispatcherQueue.TryEnqueue(() => { if (version == _presentationVersion) Status("无法读取此文件", "系统播放器无法解码：" + e.ErrorMessage); });
+                var dispatcher = DispatcherQueue;
+                _player.MediaFailed += (_, e) => dispatcher.TryEnqueue(() => { if (version == _presentationVersion) Status("无法读取此文件", "系统播放器无法解码：" + e.ErrorMessage); });
                 var player = new MediaPlayerElement { AreTransportControlsEnabled = true, Stretch = Stretch.Uniform }; player.SetMediaPlayer(_player); _native.Child = player; break;
             case OpenCodeBrowserPreviewKind.Html:
                 var resourceReader = _workspace?.ReadPreviewResourceAsync;

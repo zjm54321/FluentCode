@@ -32,13 +32,13 @@ internal static class OpenCodeCodePalette
     private static void Subscribe(FrameworkElement element, Action repaint)
     {
         var service = FluentCode.Services.Configuration.AppServices.Settings;
+        var dispatcher = element.DispatcherQueue;
         var subscribed = false;
         var applied = Current;
         void Apply() { applied = Current; repaint(); }
         void Changed(object? sender, FluentCode.Services.Configuration.AppSettingsChangedEventArgs args)
         {
-            if ((service.Current?.CodeTheme ?? AppCodeTheme.Fluent) == applied) return;
-            element.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+            dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () =>
             {
                 if (subscribed && element.IsLoaded && Current != applied) Apply();
             });

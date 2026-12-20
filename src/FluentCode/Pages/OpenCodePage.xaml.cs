@@ -115,6 +115,7 @@ public sealed partial class OpenCodePage : Page
     private SessionRecoveryOrigin? _recoveryOrigin;
 
     private DispatcherQueueTimer? _pollTimer;
+    private readonly Microsoft.UI.Dispatching.DispatcherQueue _uiDispatcher;
     private CancellationTokenSource? _pageCts;
     private CancellationTokenSource? _sessionCts;
 
@@ -161,6 +162,7 @@ public sealed partial class OpenCodePage : Page
         _homeSettings = settingsService;
 
         this.InitializeComponent();
+        _uiDispatcher = DispatcherQueue;
         // Header-only offline capture must not instantiate/measure the unrelated native composer template.
         if (IndicatorCaptureEnabled)
         {

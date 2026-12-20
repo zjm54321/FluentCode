@@ -101,6 +101,71 @@ internal static partial class Program
         Check(unreviewed.Count == 0,
             "source guard: a class written in code only derives from a type of src/FluentCode, a core XAML type or a reviewed type, never from a control of the "
             + "WinUI controls library (XAML cannot give such a subclass its style and the app ends; see ControlBaseTypeTests.cs): " + string.Join("; ", unreviewed));
+        CancellationDispatcherContracts(sources);
+    }
+
+    private static bool IsRegistration(InvocationExpressionSyntax invocation) => invocation.Expression switch
+    {
+        MemberAccessExpressionSyntax member => member.Name.Identifier.ValueText is "Register" or "UnsafeRegister",
+        MemberBindingExpressionSyntax member => member.Name.Identifier.ValueText is "Register" or "UnsafeRegister",
+        _ => false,
+    };
+
+    private static bool IsRootReceiver(ExpressionSyntax receiver)
+    {
+        var name = receiver switch
+        {
+            IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
+            MemberAccessExpressionSyntax member => member.Name.Identifier.ValueText,
+            _ => "",
+        };
+        return name.EndsWith("root", StringComparison.OrdinalIgnoreCase) || name == "owner";
+    }
+
+    private static IEnumerable<int> UncapturedDispatchers(string source)
+    {
+        var syntax = CSharpSyntaxTree.ParseText(source).GetRoot();
+        foreach (var invocation in syntax.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(IsRegistration))
+        {
+            // Syntax-only check: examine registration arguments, including nested lambdas, not nearby UI-thread code.
+            var unsafeAccess = invocation.ArgumentList.DescendantNodes().Any(node => node switch
+            {
+                IdentifierNameSyntax { Identifier.ValueText: "DispatcherQueue" } => true,
+                MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Content" } access => IsRootReceiver(access.Expression),
+                ConditionalAccessExpressionSyntax conditional => IsRootReceiver(conditional.Expression)
+                    && conditional.WhenNotNull.DescendantNodesAndSelf().OfType<MemberBindingExpressionSyntax>()
+                        .Any(binding => binding.Name.Identifier.ValueText == "Content"),
+                _ => false,
+            });
+            if (unsafeAccess) yield return invocation.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+        }
+    }
+
+    private static void CancellationDispatcherContracts(IReadOnlyList<(string File, string Text)> sources)
+    {
+        Check(UncapturedDispatchers("""
+            ct.Register(() => root.Content.Hide());
+            ct.Register(() => dialog.DispatcherQueue.TryEnqueue(Close));
+            ct.Register(() => _overlay?.DispatcherQueue.TryEnqueue(Close));
+            ct.Register(() => DispatcherQueue.TryEnqueue(Close));
+            ct.Register(() => root?.Content.Hide());
+            var dispatcher = owner.DispatcherQueue;
+            ct.Register(() => dispatcher.TryEnqueue(() => dialog.Hide()));
+            """).SequenceEqual(new[] { 1, 2, 3, 4, 5 }),
+            "cancellation dispatcher guard catches direct and conditional WinUI lookups but accepts a pre-captured queue");
+        var violations = sources.SelectMany(source => UncapturedDispatchers(source.Text)
+            .Select(line => $"{source.File}:{line}")).ToArray();
+        Check(violations.Length == 0, "cancellation callbacks must use the UI thread's pre-captured queue: " + string.Join(", ", violations));
+
+        var overlay = sources.Single(source => source.File == "Pages/OpenCode/OpenCodeComputerUseOverlay.cs").Text;
+        var capture = overlay.IndexOf("var dispatcher = DispatcherQueue.GetForCurrentThread()", StringComparison.Ordinal);
+        var register = overlay.IndexOf("ct.Register(", StringComparison.Ordinal);
+        Check(capture >= 0 && register > capture, "CUA consent captures its queue before registering the deadline");
+        var syntax = CSharpSyntaxTree.ParseText(overlay).GetRoot();
+        Check(syntax.DescendantNodes().OfType<TryStatementSyntax>().Any(node =>
+            node.Block.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(call => call.Expression.ToString() == "dialog.Hide")
+            && node.Catches.Any(handler => handler.Declaration?.Type.ToString() == "Exception")),
+            "CUA cancellation tolerates Hide racing the dialog's presentation or dismissal");
     }
 
     private static bool CreatesDialog(string text)

@@ -39,6 +39,7 @@ public sealed partial class SettingsView : UserControl
 {
     private readonly SettingsService _settingsService;
     private readonly DpapiSecretStore _secretStore;
+    private readonly DispatcherQueue _dispatcher;
     private CancellationTokenSource _lifetimeCts = new();
     private AppSettings _settings = AppSettings.Empty;
     private bool _unloaded;
@@ -88,6 +89,7 @@ public sealed partial class SettingsView : UserControl
     {
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
         _secretStore = secretStore ?? throw new ArgumentNullException(nameof(secretStore));
+        _dispatcher = DispatcherQueue;
         HorizontalAlignment = HorizontalAlignment.Stretch;
         VerticalAlignment = VerticalAlignment.Stretch;
         AutomationProperties.SetAutomationId(this, "SettingsView");
@@ -652,14 +654,13 @@ public sealed partial class SettingsView : UserControl
 
     private void RunOnUi(Action action)
     {
-        DispatcherQueue? queue = DispatcherQueue;
-        if (queue is null || queue.HasThreadAccess)
+        if (_dispatcher.HasThreadAccess)
         {
             action();
             return;
         }
 
-        queue.TryEnqueue(() => action());
+        _dispatcher.TryEnqueue(() => action());
     }
 
     /// <summary>

@@ -192,8 +192,8 @@ public sealed partial class OpenCodePage
             RefreshComposerView(); // Pull current state after dispatch, never the queued event payload.
             CheckNativeEditorOwnership();
         }
-        if (DispatcherQueue.HasThreadAccess) Refresh();
-        else DispatcherQueue.TryEnqueue(Refresh);
+        if (_uiDispatcher.HasThreadAccess) Refresh();
+        else _uiDispatcher.TryEnqueue(Refresh);
     }
 
     private void RefreshComposerView()
@@ -292,9 +292,9 @@ public sealed partial class OpenCodePage
 
     private void OnComposerSubmitRequested(object? sender, OpenCodeComposerSubmitRequestedEventArgs e)
     {
-        var delivery = e.Delivery ?? RequestedComposerDelivery;
-        if (DispatcherQueue.HasThreadAccess) _ = RouteComposerSubmissionAsync(e.Token, delivery);
-        else DispatcherQueue.TryEnqueue(() => _ = RouteComposerSubmissionAsync(e.Token, delivery));
+        void Submit() => _ = RouteComposerSubmissionAsync(e.Token, e.Delivery ?? RequestedComposerDelivery);
+        if (_uiDispatcher.HasThreadAccess) Submit();
+        else _uiDispatcher.TryEnqueue(Submit);
     }
 
     private async Task RouteComposerSubmissionAsync(OpenCodeComposerToken token, string? delivery)

@@ -59,7 +59,7 @@ public sealed partial class OpenCodePage
     }
 
     private void WslQuickAccessSettingsChanged(object? sender, AppSettingsChangedEventArgs e)
-        => DispatcherQueue.TryEnqueue(DetectWslEditors);
+        => _uiDispatcher.TryEnqueue(DetectWslEditors);
 
     private void DetectWslEditors()
     {

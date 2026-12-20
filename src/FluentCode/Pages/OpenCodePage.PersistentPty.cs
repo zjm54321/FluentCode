@@ -18,6 +18,8 @@ public sealed partial class OpenCodePage
     private readonly Guid _persistentPtyPageId = Guid.NewGuid();
     private long _persistentPtyGeneration;
     private bool _persistentPtyInitialized;
+    private Func<Action, bool> _postPersistentPtyUi = null!;
+    private Func<bool> _hasPersistentPtyUiAccess = null!;
     private DispatcherTimer? _persistentInventoryTimer;
     private sealed record PersistentInventoryOwner(OpenCodeInsightsBinding Binding, PersistentPtyOrigin Origin,
         OpenCodePersistentPtyInventoryContext Context, OpenCodePersistentPtyInventory Inventory);
@@ -49,6 +51,9 @@ public sealed partial class OpenCodePage
 
     private void InitializePersistentPty()
     {
+        var dispatcher = DispatcherQueue;
+        _postPersistentPtyUi = action => dispatcher.TryEnqueue(() => action());
+        _hasPersistentPtyUiAccess = () => dispatcher.HasThreadAccess;
         _persistentPtyInitialized = true;
         _persistentPtyInventoryView.RefreshRequested += context =>
         {
@@ -134,7 +139,7 @@ public sealed partial class OpenCodePage
         var inventory = new OpenCodePersistentPtyInventory(origin, binding.Client, IsPersistentInventoryCurrent);
         var owner = new PersistentInventoryOwner(binding, origin, new(_persistentPtyPageId, generation, binding.SessionId), inventory);
         Volatile.Write(ref _persistentInventoryOwner, owner);
-        inventory.Changed += _ => DispatcherQueue.TryEnqueue(() => PaintPersistentInventory(owner));
+        inventory.Changed += _ => _postPersistentPtyUi(() => PaintPersistentInventory(owner));
         _persistentPtyInventoryView.Render(owner.Context, inventory.State);
         _ = inventory.RefreshAsync();
     }
@@ -259,7 +264,7 @@ public sealed partial class OpenCodePage
         // Worker callback: revoke the logical UI input boundary immediately; never touch XAML here.
         if (!state.InputArmed || state.Phase != PersistentPtyPhase.Ready)
         { Volatile.Write(ref owner.UiInputAllowed, 0); Interlocked.Increment(ref owner.DisarmVersion); }
-        DispatcherQueue.TryEnqueue(() =>
+        _postPersistentPtyUi(() =>
         {
             if (IsPersistentAttachmentCurrent(owner.Origin) && state is { Phase: PersistentPtyPhase.Closed, Info.Status: "exited" }
                 && _persistentInventoryOwner is { } inventory)
@@ -476,9 +481,9 @@ public sealed partial class OpenCodePage
 
     private Task InvokePersistentPtyUiAsync(Func<Task> action)
     {
-        if (DispatcherQueue.HasThreadAccess) return action();
+        if (_hasPersistentPtyUiAccess()) return action();
         var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (!DispatcherQueue.TryEnqueue(async () =>
+        if (!_postPersistentPtyUi(async () =>
         {
             try { await action(); completion.TrySetResult(true); }
             catch (Exception error) { completion.TrySetException(error); }

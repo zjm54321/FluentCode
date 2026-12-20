@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using FluentCode.Services.Background;
 using FluentCode.Services.OpenCode;
 
@@ -21,23 +22,34 @@ internal static class UiThreadFreezeWatchdogTests
         watchdog.SetPaused(false);
         for (var i = 0; i < 10; i++) { now += 1000; watchdog.Check(); probes.Dequeue()(); }
         Check(entries.Count == 0, "responsive UI logs no freeze");
-        watchdog.Check();
-        now += 1999; watchdog.Check();
+        now += 1000; watchdog.Check();
+        now += 10_000; watchdog.Check();
+        Check(entries.Count == 0 && probes.Count == 1, "a timer gap at the suspend threshold drops the in-flight probe without a freeze");
+        now += 1000; watchdog.Check();
+        Check(probes.Count == 2, "after a timer gap the next check posts a fresh probe");
+        probes.Dequeue()();
+        Check(entries.Count == 0, "late acknowledgement of the pre-suspend probe logs no recovery");
+        now += 1000; watchdog.Check();
         Check(entries.Count == 0 && probes.Count == 1, "one in-flight probe and exact threshold");
-        now++; watchdog.Check(); watchdog.Check();
+        now += 1000; watchdog.Check(); watchdog.Check();
         Check(entries.Count == 1 && entries[0] == (OpenCodeRuntimeLog.Event.UiFreeze, 2000, 257), "one numeric freeze record at threshold");
         now += 999; probes.Dequeue()();
-        Check(entries.Count == 2 && entries[1] == (OpenCodeRuntimeLog.Event.UiRecovered, 2999, 257), "one recovery with total stall");
-        watchdog.Check(); now += 30000; watchdog.Check(); watchdog.Check();
-        Check(entries.Count == 3, "long stalls have bounded escalation, not per-tick spam");
+        Check(entries.Count == 2 && entries[1] == (OpenCodeRuntimeLog.Event.UiRecovered, 2999, 257), "fresh probe still logs a real UI freeze and recovery while background checks run");
+        now += 1000; watchdog.Check();
+        for (var i = 0; i < 31; i++) { now += 1000; watchdog.Check(); }
+        Check(entries.Count == 6 && entries.Skip(2).Select(entry => entry.Duration).SequenceEqual(new[] { 2000, 5000, 15000, 30000 }),
+            "long UI-only stalls have bounded escalation, not per-tick spam");
+        now += 10_001; probes.Dequeue()();
+        Check(entries.Count == 6, "an acknowledgement arriving before the first post-gap timer tick does not log a false recovery");
+        watchdog.Check();
         visible = false; watchdog.SetPaused(true);
         var oldProbe = probes.Dequeue();
         now += 100000; watchdog.Check(); oldProbe();
-        Check(probes.Count == 0 && entries.Count == 3, "hidden window sends no probes or false recovery");
+        Check(probes.Count == 0 && entries.Count == 6, "hidden window sends no probes or false recovery");
         visible = true; watchdog.SetPaused(false); watchdog.Check();
         oldProbe = probes.Dequeue(); watchdog.Dispose();
         now += 100000; watchdog.Check(); oldProbe();
-        Check(probes.Count == 0 && entries.Count == 3, "dispose retires timer and late acknowledgements");
+        Check(probes.Count == 0 && entries.Count == 6, "dispose retires timer and late acknowledgements");
 
         // Exercise the actual disk formatter: the API has no text/identity payload for freeze records.
         var path = Path.Combine(Path.GetTempPath(), "freeze-log-" + Guid.NewGuid().ToString("N"), "runtime.log");

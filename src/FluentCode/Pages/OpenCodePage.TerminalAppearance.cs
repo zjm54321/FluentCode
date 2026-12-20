@@ -19,7 +19,7 @@ public sealed partial class OpenCodePage
     }
 
     private void TerminalAppearanceChanged(object? sender, AppSettingsChangedEventArgs args)
-        => DispatcherQueue.TryEnqueue(ApplyTerminalAppearance);
+        => _uiDispatcher.TryEnqueue(ApplyTerminalAppearance);
 
     private void ApplyTerminalAppearance()
     {

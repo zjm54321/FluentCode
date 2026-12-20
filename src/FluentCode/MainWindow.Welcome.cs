@@ -32,7 +32,7 @@ public sealed partial class MainWindow
     private void Settings_ChangedForWelcome(object? sender, AppSettingsChangedEventArgs e)
     {
         bool configured = IsConfigured(e.Settings.OpenCode);
-        DispatcherQueue.TryEnqueue(() =>
+        _uiDispatcher.TryEnqueue(() =>
         {
             if (_titleBarClosed) return;
             // 以最新快照为准（多次变更可能乱序到达）。

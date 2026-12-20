@@ -131,7 +131,7 @@ public sealed partial class OpenCodePage
     }
 
     private void OnHomePinSettingsChanged(object? sender, AppSettingsChangedEventArgs args)
-        => DispatcherQueue.TryEnqueue(() =>
+        => _uiDispatcher.TryEnqueue(() =>
         {
             if (!_pageActive || !_homePinSettingsSubscribed) return;
             // Changed is unordered and may run on a worker. Read Current on the window UI thread.
