@@ -1054,6 +1054,7 @@ namespace FluentCode.Pages
         internal readonly ProgressRing SendProgress = new();
         internal readonly Panel ComposerCompanionHost = new(), AgentSelectorHost = new();
         internal readonly Dispatcher DispatcherQueue = new();
+        private Dispatcher _uiDispatcher => DispatcherQueue;
         internal readonly List<string> Messages = new();
         internal readonly TaskCompletionSource<bool> Refreshed = Program.Signal<bool>();
         internal Task RefreshPending = Task.CompletedTask;
