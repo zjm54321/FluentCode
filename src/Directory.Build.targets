@@ -1,0 +1,8 @@
+<Project>
+  <!-- Fallback when Windows Kits Installed Roots\KitsRoot10 is absent from the registry
+       even though the Windows SDK UnionMetadata Windows.winmd is installed on disk. -->
+  <PropertyGroup Condition="'$(TargetPlatformVersion)' != '' and ('$(CsWinRTWindowsMetadata)' == '' or '$(CsWinRTWindowsMetadata)' == '$(TargetPlatformVersion)')">
+    <_FluentCodeFallbackWindowsWinmd>$(MSBuildProgramFiles32)\Windows Kits\10\UnionMetadata\$(TargetPlatformVersion)\Windows.winmd</_FluentCodeFallbackWindowsWinmd>
+    <CsWinRTWindowsMetadata Condition="Exists('$(_FluentCodeFallbackWindowsWinmd)')">&quot;$(_FluentCodeFallbackWindowsWinmd)&quot;</CsWinRTWindowsMetadata>
+  </PropertyGroup>
+</Project>
