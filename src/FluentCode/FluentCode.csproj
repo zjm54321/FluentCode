@@ -44,10 +44,10 @@
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools.MSIX" Version="1.7.261201100" PrivateAssets="all" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
-    <PackageReference Include="Markdig" Version="1.6.0" />
-    <PackageReference Include="HtmlSanitizer" Version="11.0.88" />
-    <PackageReference Include="AngleSharp" Version="1.11.1" />
-    <PackageReference Include="AngleSharp.Css" Version="1.6.0" />
+    <PackageReference Include="Markdig" Version="1.8.0" />
+    <PackageReference Include="HtmlSanitizer" Version="11.0.103" />
+    <PackageReference Include="AngleSharp" Version="1.11.3" />
+    <PackageReference Include="AngleSharp.Css" Version="1.6.1" />
     <PackageReference Include="ExCSS" Version="4.3.2" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <!-- Raise otherwise minimum-version-only transitive dependencies to current stable releases. -->
@@ -60,7 +60,7 @@
     <PackageReference Include="CommunityToolkit.WinUI.Animations" Version="8.3.261208" />
     <PackageReference Include="CommunityToolkit.WinUI.Controls.Segmented" Version="8.3.261208" />
     <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.3.261208" />
-    <PackageReference Include="DevWinUI" Version="11.2.0" />
+    <PackageReference Include="DevWinUI" Version="12.0.1" />
     <PackageReference Include="Uno.Toolkit.WinUI" Version="11.0.1" />
     <!-- Not called by the app. Raise Uno's out-of-support Microsoft.Extensions.* 5.0.0 minimums to current stable packages compatible with .NET 11 (docs/dependencies.md). -->
     <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />

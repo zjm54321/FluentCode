@@ -37,7 +37,7 @@ try {
     }
     $package = Join-Path $source $versions.packagePath
     $packageJson = Get-Content -Raw -LiteralPath (Join-Path $package 'package.json') | ConvertFrom-Json
-    if ($packageJson.version -cne '0.3.0-rc.2') { throw 'Pinned CUA package version mismatch.' }
+    if ($packageJson.version -cne '0.3.0-rc.4') { throw 'Pinned CUA package version mismatch.' }
     $project = Join-Path $package 'native\entry\CuaWindows.csproj'
     [xml]$projectXml = Get-Content -Raw -LiteralPath $project
     if ($projectXml.Project.PropertyGroup.AssemblyName + '.exe' -cne $versions.helperExe `

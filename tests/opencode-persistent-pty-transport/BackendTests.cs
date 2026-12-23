@@ -37,6 +37,7 @@ internal static class BackendTests
     {
         if (args.Length == 3 && args[0] == "--real") { await RealPty(args[1], args[2]); return; }
         await HttpContract();
+        await KeepaliveCompatibility();
         await AutomaticOwnership();
         await ResizeAcknowledgementBarrier();
         if (args.Length == 1) await RecordedNushellReplay(args[0]);
@@ -274,6 +275,58 @@ internal static class BackendTests
 
     private static PersistentPtyController Controller(Server server, IPersistentPtyRenderer renderer, out OpenCodePageSource source)
     { source = server.Source(); return new(new(source, 7, "ses_captured", "/captured-directory", 1), Info.Id, renderer, _ => true); }
+
+    private static async Task KeepaliveCompatibility()
+    {
+        await using var server = new Server { OnSocket = async (_, ws, id, _) =>
+        {
+            await Server.Text(ws, new { type = "keepalive" });
+            await Server.Attach(ws, id, replay: false);
+        }};
+        using var client = server.Client();
+        await using var attachment = await client.ConnectPersistentPtyAsync("ses_captured", Info.Id, 4);
+        var connection = (PersistentPtyConnection)attachment;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        await using var events = attachment.ReadEventsAsync(timeout.Token).GetAsyncEnumerator();
+        Check(await events.MoveNextAsync() && events.Current is PersistentPtyAttached,
+            "keepalive before attached is ignored without an event or missing-attached failure");
+        Check(await events.MoveNextAsync() && events.Current is PersistentPtyReplayComplete,
+            "keepalive does not disturb the ordered attachment/replay boundary");
+        var authority = connection.Authority;
+        var size = connection.CanonicalSize;
+        var revision = connection.GeometryRevision;
+        var authorityChanges = 0;
+        connection.AuthorityChanged += () => Interlocked.Increment(ref authorityChanges);
+        var ws = server.Sockets.Single();
+        var payload = new byte[] { 0xe4, 0xb8, 0xad, 10, 13, 0, 27, 91, 54, 110, 0xff };
+        var received = new List<byte>();
+        await Server.Text(ws, new { type = "keepalive" });
+        await ws.SendAsync(payload.AsMemory(0, 2), WebSocketMessageType.Binary, true, timeout.Token);
+        await Server.Text(ws, new { type = "keepalive" });
+        await ws.SendAsync(payload.AsMemory(2), WebSocketMessageType.Binary, true, timeout.Token);
+        await Server.Text(ws, new { type = "keepalive" });
+        await Server.Text(ws, new { type = "title_changed", title = "after keepalive" });
+        while (await events.MoveNextAsync())
+        {
+            if (events.Current is PersistentPtyBytes bytes) received.AddRange(bytes.Bytes);
+            else
+            {
+                Check(events.Current is PersistentPtyTitleChanged { Title: "after keepalive" },
+                    "keepalives before/during live output emit no terminal or synthetic events");
+                break;
+            }
+        }
+        Check(received.SequenceEqual(payload), "live PTY output remains byte-exact across keepalives and split UTF-8");
+        Check(connection.Authority == authority && !connection.Authority.Dead && connection.CanonicalSize == size
+            && connection.GeometryRevision == revision && authorityChanges == 0 && connection.FailureCode is null,
+            "keepalives leave the same attachment connected with unchanged authority and geometry");
+        Check(server.Attempts == 1 && server.Tickets == 1 && server.Frames.IsEmpty && ws.State == WebSocketState.Open,
+            "keepalives require no reconnect, write or control acquisition");
+        await Server.Text(ws, new { type = "truly_unknown" });
+        await Fails(async () => { await events.MoveNextAsync(); }, "unknown-event");
+        Check(connection.Authority.Dead && connection.FailureCode == "unknown-event",
+            "truly unknown text frame types still fail closed");
+    }
 
     private static async Task AutomaticOwnership()
     {

@@ -32,6 +32,7 @@ FluentCode 内嵌了 Windows Terminal 的核心渲染控件（由 `src/ThirdPart
 - **重命名**：选中终端后按 <kbd>F2</kbd> 或在菜单中点击“重命名…”，可为终端指定自定义名称。
 - **关闭视图 vs 结束进程**：
   - 点击终端卡片右上角的 ✕ 仅销毁前端 HWND 并取消数据读取，**不会终止服务端的 Shell 或 PTY 进程**。
+  - OpenCode 2.6.7 每 20 秒发送文本帧 `{"type":"keepalive"}`；原生接收循环忽略该帧，不生成终端输出、不改变控制权或网格，也不触发重连。真正未知的文本帧类型仍以 `unknown-event` 关闭附件，保持 fail-closed。
   - 需要终止进程时，必须点击明确的“结束”操作。
 
 ### 3.3 窗口自适应（Window Fit）

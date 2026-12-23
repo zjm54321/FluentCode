@@ -6,9 +6,9 @@
   "description": "Workspace-local dependencies for the FluentCode browser sidecar.",
   "license": "GPL-3.0-or-later",
   "engines": {
-    "node": "26.15.0"
+    "node": "26.15.1"
   },
   "dependencies": {
-    "lighthouse": "13.8.0"
+    "lighthouse": "13.9.1"
   }
 }

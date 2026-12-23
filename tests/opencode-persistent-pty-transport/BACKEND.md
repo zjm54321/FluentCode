@@ -19,6 +19,7 @@ The runner links production sources from `src/FluentCode/Services/OpenCode/Persi
 ## Tested Capabilities & Invariants
 
 - **Binary WebSocket Streaming**: Validates streaming of VT100 control sequences, fragmented WebSocket frames, split UTF-8 multi-byte sequences, and bounded output queuing.
+- **OpenCode 2.6.7 Keepalive Compatibility**: Text `{"type":"keepalive"}` frames are ignored before attachment and between live byte messages, without output, state mutation or reconnection. Unknown text frame types still close the attachment with `unknown-event`.
 - **Server-Authoritative Grid Geometry**: Tests that terminal window resizing follows server confirmation. Valid boundaries (e.g. 2×1 to 1000×1000) are accepted, while unsupported grid sizes transition to terminal `Unavailable` without infinite retry loops.
 - **Controller Consent & Takeover**:
   - Connection starts in passive observer mode; keyboard input is rejected until explicit user takeover.

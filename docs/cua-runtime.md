@@ -1,8 +1,8 @@
 # Pinned Windows CUA helper payload
 
-Step 1 prepares the unmodified DeepSeek helper from `deepseek-ai/deepseek-harness`
-tag `dsh-v0.3.0-rc.2`, commit
-`5cbf6b8d614020bb10f4c1343b0f26c61a40767f` (MIT).
+Preparation pins the unmodified DeepSeek helper from `deepseek-ai/deepseek-harness`
+tag `dsh-v0.3.0-rc.4`, commit
+`22a53e17f6b4c38096bfa655da76c46f2f9887b3` (MIT), upgraded on 2026-12-23.
 Upstream `CuaWindows.csproj` sets `AssemblyName=dsh-cua-windows`: the output is
 **`dsh-cua-windows.exe`**, targeting **.NET Framework 4.8 / win-x64**, not .NET 11.
 Windows 10 21H2 and later include .NET Framework 4.8; the helper remains a separate

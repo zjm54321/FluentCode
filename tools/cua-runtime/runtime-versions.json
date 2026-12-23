@@ -1,8 +1,8 @@
 {
   "upstreamRepo": "deepseek-ai/deepseek-harness",
-  "upstreamCommit": "5cbf6b8d614020bb10f4c1343b0f26c61a40767f",
-  "upstreamTag": "dsh-v0.3.0-rc.2",
-  "upstreamArchiveSha256": "bd3e13deecc111435e88bfd9db450020539b0e923156381f93db7abc05d3ab48",
+  "upstreamCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
+  "upstreamTag": "dsh-v0.3.0-rc.4",
+  "upstreamArchiveSha256": "b4a3400e62d8b38111eb38ad40e02ca63d2f6802422ac725dac0e406ff4b3564",
   "packagePath": "packages/computer-use/cua-windows",
   "helperExe": "dsh-cua-windows.exe",
   "license": "MIT",

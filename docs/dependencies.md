@@ -4,13 +4,13 @@ Use maintained community packages and stable releases. Dependency upgrades do no
 
 - Toolchain (2026-12-15): .NET SDK **11.0.101** (`global.json`, `latestPatch`), runtime **11.0.1**; Windows SDK BuildTools 10.0.28000.3231 and MSIX tools 1.7.261201100.
 - Keep `net11.0-windows10.0.26100.0`, the application's 19044 minimum, x64 RID and self-contained Windows App SDK deployment.
-- CuaRuntime: unmodified `deepseek-ai/deepseek-harness` `dsh-v0.3.0-rc.2`, commit `5cbf6b8d614020bb10f4c1343b0f26c61a40767f` (MIT), prepared explicitly as a separate `net48` / `win-x64` helper using the installed .NET SDK. Actual executable: `dsh-cua-windows.exe`. The complete publish payload and binding redirects are integrity-manifested and copied offline, never loaded into the app's .NET 11 assembly graph. See [cua-runtime.md](cua-runtime.md) and shipped `ThirdPartyNotices/CuaWindows.txt`.
-- BrowserRuntime: integrity-pinned Node 26.15.0 LTS, its archive-local npm 11.21.3 and Lighthouse 13.8.0. The clean production lock resolves 73 packages, including `ws` 8.23.2; `glob`, `minimatch` and `oxc-parser` are no longer dependencies of this upstream graph. Thus the old parser's optional platform bindings disappear with the parser, not through platform-specific lockfile pruning. If an upstream package introduces optional bindings again, retain all platforms in the lock, ship only applicable ones, and require applicable Windows x64 bindings.
-- Node provenance (2026-12-15): the official `node-v26.15.0-win-x64.zip` SHA-256 is `879421a4c4fc4c77a55c8e12ac1e1dadb3c4d4a52292d89d86a853468ba97f53`. Its extracted executable is pinned as `nodeExeSha256 = 0f5adbd4ce3862a1e2105a32f0eeef8343ce57292547ca2e41b2f82ffb86dc73`. The independently published `win-x64/node.exe` is a different payload, recorded as `nodeStandaloneExeSha256 = 833569f1bb586ea2e7547383f02b5f1fc3fb70fd9204399c40625603c3794588`. Preparation verifies both official archive/standalone entries against `SHASUMS256.txt`, then verifies the ZIP and its extracted executable before using the archive-local Node/npm. The runtime manifest and focused tests retain all three hashes; no standalone substitution or verification bypass is used.
-- Mermaid **12.4.1** is the unmodified npm browser bundle, refreshed on 2026-12-15 after verifying the tarball integrity. Bundle SHA-256: `9b5293fd4b93ee841010d1089147c585d2a29a7f9605070d2a0d8d3c32f90820`; distribution SHA-256: `451500a73f3f24f6c973ba489dd12cdefa393511d14c3425037b5ba022a34dd6`. The [asset notice](../src/FluentCode/Assets/OpenCode/Mermaid/NOTICE.md) records the npm integrity and retained licences. The adapter still uses root `htmlLabels: false`; headless application tests do not render diagrams.
+- CuaRuntime (2026-12-23): unmodified `deepseek-ai/deepseek-harness` `dsh-v0.3.0-rc.4`, commit `22a53e17f6b4c38096bfa655da76c46f2f9887b3` (MIT). The commit archive SHA-256 is `b4a3400e62d8b38111eb38ad40e02ca63d2f6802422ac725dac0e406ff4b3564`. Prepared explicitly as a separate `net48` / `win-x64` helper using the installed .NET SDK. Actual executable: `dsh-cua-windows.exe`. The complete publish payload and binding redirects are integrity-manifested and copied offline, never loaded into the app's .NET 11 assembly graph. See [cua-runtime.md](cua-runtime.md) and shipped `ThirdPartyNotices/CuaWindows.txt`.
+- BrowserRuntime (2026-12-23): integrity-pinned Node 26.15.1 LTS, its archive-local npm 11.21.3 and Lighthouse 13.9.1. The clean production lock resolves 73 packages, including `ws` 8.23.2; `glob`, `minimatch` and `oxc-parser` are no longer dependencies of this upstream graph. Thus the old parser's optional platform bindings disappear with the parser, not through platform-specific lockfile pruning. If an upstream package introduces optional bindings again, retain all platforms in the lock, ship only applicable ones, and require applicable Windows x64 bindings.
+- Node provenance (2026-12-23): the official `node-v26.15.1-win-x64.zip` SHA-256 is `d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e`. Its extracted executable is pinned as `nodeExeSha256 = b1ace379282a421fdd144e7b4b6870bec23daba268f8919e3405b307d7c5500e`. The independently published `win-x64/node.exe` has the same bytes in this release, recorded independently as `nodeStandaloneExeSha256 = b1ace379282a421fdd144e7b4b6870bec23daba268f8919e3405b307d7c5500e`. Preparation verifies both official archive/standalone entries against `SHASUMS256.txt`, then verifies the ZIP and its extracted executable before using the archive-local Node/npm. The runtime manifest and focused tests retain all three hashes; no standalone substitution or verification bypass is used.
+- Mermaid **13.0.0** is the unmodified npm full browser bundle, refreshed on 2026-12-23 after verifying the tarball integrity. Bundle SHA-256: `bf855332d909c8a5ec994c173e012110dea009ff1fc5d562cd736a76d4971bc5`; distribution SHA-256: `b53f1c4cf2da9c6c17fc1f09c47e5468a53df95b946bf971de53fcd675e0400f`. The [asset notice](../src/FluentCode/Assets/OpenCode/Mermaid/NOTICE.md) records the npm integrity and retained licences. The full bundle still exposes the browser global without ESM imports or workers. The unchanged adapter uses root `htmlLabels: false`; `tests/browser-runtime/mermaid.test.mjs` renders flowchart, sequence and class diagrams in light/dark through the actual adapter and CSP in isolated headless Chromium, checks PNG output, and rejects external requests or CSP violations.
 - LaTeX uses the unmodified MathJax **3.2.2** `es5/tex-svg-full.js` (Apache-2.0; [asset notice](../src/FluentCode/Assets/OpenCode/Math/NOTICE.md)). npm tarball SHA-256: `1b9c0a1c44df864e915690558e72adb9cc5203360daefd385084ced3b6c64c09`; bundle SHA-256: `a4354ff94fd868aea0cc6eaaa79a57fda0588646fc46ee3700a349ee0a11cbe6`. In the strict-offline Chromium comparison, 3.2.2 rendered all 14 formulas without attempting a dynamic load. MathJax 4.1.3 `tex-svg.js` attempted a blob-backed worker during startup, which the renderer CSP denies. The isolated WebView2 worker serves only the three local runtime files. Existing Svg.Skia 3.2.1 and SkiaSharp 3.119.4 rasterize the SVG to native transcript images; no NuGet package was added.
 
-## Direct stable package baseline (2026-12-15)
+## Direct stable package baseline (2026-12-23)
 
 | Package | Version |
 | --- | --- |
@@ -20,10 +20,10 @@ Use maintained community packages and stable releases. Dependency upgrades do no
 | System.Security.Cryptography.ProtectedData | 11.0.1 |
 | System.Numerics.Tensors | 11.0.1 |
 | Microsoft.Extensions.Logging | 11.0.1 |
-| Markdig | 1.6.0 |
-| HtmlSanitizer | 11.0.88 |
-| AngleSharp | 1.11.1 |
-| AngleSharp.Css | 1.6.0 |
+| Markdig | 1.8.0 |
+| HtmlSanitizer | 11.0.103 |
+| AngleSharp | 1.11.3 |
+| AngleSharp.Css | 1.6.1 |
 | ExCSS | 4.3.2 |
 | Microsoft.Web.WebView2 | 1.0.4402.50 |
 | CommunityToolkit.Common | 8.4.2 |
@@ -32,7 +32,7 @@ Use maintained community packages and stable releases. Dependency upgrades do no
 | LiveChartsCore.SkiaSharpView.WinUI | 2.2.0 |
 | Mapsui.WinUI | 5.3.0 |
 | WinUI.TableView | 1.5.2 |
-| DevWinUI | 11.2.0 |
+| DevWinUI | 12.0.1 |
 | Uno.Toolkit.WinUI | 11.0.1 |
 | Net.Codecrete.QrCodeGenerator | 3.2.1 |
 | Microsoft.Windows.CsWinRT (terminal library) | 2.3.1 |
@@ -45,7 +45,7 @@ The source-linked tool-presentation runner uses SDK 11's shipped Roslyn parser a
 
 The upgraded direct pins use the verified stable releases for this date; compatibility holds are recorded below. Restore all three tracked lockfiles with SDK **11.0.101** and `dotnet restore --force-evaluate` after changing package pins. The app, both terminal projects, CardProbe, RichEditPrototype and all headless runner SDK/reference-pack filters now target .NET 11.
 
-`tests/opencode-event-sync/run.ps1` intentionally uses upstream `lib/net10.0` assets from Markdig 1.6.0, AngleSharp 1.11.1, AngleSharp.Css 1.6.0 and SkiaSharp 3.119.4: these releases do not ship `lib/net11.0` folders. Their compatible assembly assets are consumed by the .NET 11 test host, just as NuGet selects compatible assets for the app; they are not stale runtime/TFM pins.
+`tests/opencode-event-sync/run.ps1` uses compatible upstream assets from the upgraded Markdig, HtmlSanitizer, AngleSharp and AngleSharp.Css pins, with SkiaSharp 3.119.4. These assets are consumed by the .NET 11 test host; they are not stale runtime/TFM pins.
 
 ## Windows App SDK 2.7.2
 
@@ -53,9 +53,9 @@ The app and patched terminal library use the 2.7.2 umbrella package. A split-onl
 
 App notifications, AppInstance and windowing compile against the new packages. Child-HWND terminal hosting is unchanged. Packaged publish and manifest checks are headless; installed activation, notification delivery, theme changes and window interaction require a user-approved desktop session.
 
-## DevWinUI 11.2.0
+## DevWinUI 12.0.1
 
-`DevWinUI` brings `DevWinUI.Base` 11.1.0 and `Microsoft.Graphics.Win2D` 1.4.0. Its compatible Windows assets remain usable by the .NET 11 application. Three controls are in use, each behind an adapter file, and a headless check keeps the vendor namespace out of every other C# file:
+`DevWinUI` brings `DevWinUI.Base` 12.0.1, build-only `DevWinUI.SourceGenerator` 11.3.0, and unchanged `Microsoft.Graphics.Win2D` 1.4.0. It now ships .NET 11 Windows assets. The 2026-12-22 release adds controls/localization and updates Generic.xaml; the used IssueLabel title/template/severity contract and ConfettiCannon/Shimmer APIs remain supported. No application controls or merge order are changed. Three controls are in use, each behind an adapter file, and a headless check keeps the vendor namespace out of every other C# file:
 
 - `IssueLabel`, through `Controls/CommunityTextBadge.cs`: every badge in Native UI cards, with or without an icon. The label takes its text as a string and its look from a title template; an icon is part of that template, never an element assigned to the label.
 - `ConfettiCannon`, through `Pages/OpenCode/NativeUi/NativeUiCommunityEffects.cs`: the Celebration burst.
@@ -69,7 +69,7 @@ Application dictionaries are merged in this order:
 3. `ms-appx:///CommunityToolkit.WinUI.Controls.SettingsControls/Themes/Generic.xaml`.
 4. App tokens and existing application resources.
 
-Later merged dictionaries win duplicate-key lookups. The Toolkit Generic dictionary merges the SettingsCard and SettingsExpander dictionaries. The original DevWinUI 10.9.1 PRI comparison found 48 shared identifiers, including the three standard theme dictionary names; that count is historical, not a remeasurement of 11.2.0. Loading the entire Toolkit dictionary after DevWinUI preserves the Toolkit definitions instead of copying selected values or relying on generic-theme fallback.
+Later merged dictionaries win duplicate-key lookups. The Toolkit Generic dictionary merges the SettingsCard and SettingsExpander dictionaries. The original DevWinUI 10.9.1 PRI comparison found 48 shared identifiers, including the three standard theme dictionary names; that count is historical, not a remeasurement of 12.0.1. Loading the entire Toolkit dictionary after DevWinUI preserves the Toolkit definitions instead of copying selected values or relying on generic-theme fallback.
 
 The MSIX check asserts this merge order, verifies both Generic XBFs in the primary PRI, and verifies the Win2D DLLs and harvested activation classes. These checks establish source/resource provenance and package completeness. Settings cards in Light, Dark and HighContrast, and application startup/resource initialization, still need visual/runtime verification on the desktop.
 
@@ -118,5 +118,5 @@ Only `QrCode.EncodeText` and `QrCode.ToOutlines` are used. The application draws
 - `CI.Microsoft.Terminal.WinUI3.Unofficial` remains 1.0.20-beta.1: no stable exists, and the vendored ABI/hosting patches depend on that exact renderer build.
 - `Microsoft.Windows.CsWinRT` **2.3.1** is retained because 3.0 is preview; `WinUI.TableView` **1.5.2** because 2.0 is preview; `Uno.Toolkit.WinUI` **11.0.1** because 11.1 is preview.
 - MathJax **3.2.2** is retained because 4.1.3 attempts a blob-backed worker denied by the offline renderer CSP (see the comparison above).
-- CommunityToolkit **8.3.261208**, Mapsui **5.3.0**, Mermaid **12.4.1** and Windows App SDK **2.7.2** are stable upgraded pins. Do not replace them with preview/alpha packages. The app targets SDK **11.0.101** and .NET 11.
+- CommunityToolkit **8.3.261208**, Mapsui **5.3.0**, Mermaid **13.0.0** and Windows App SDK **2.7.2** are stable upgraded pins. Do not replace them with preview/alpha packages. The app targets SDK **11.0.101** and .NET 11.
 - Read-only `.slim` source pins and historical gallery provenance are not shipped runtime packages. Changing them would modify protected reference inputs or invalidate the fixture baseline.

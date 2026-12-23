@@ -704,7 +704,7 @@ internal static class Program
         // ---- the package addition is the only package change (PLAN-v2 §3(1), §3 risk boundary) ----
         var csproj = Read("FluentCode.csproj");
         Check(csproj.Contains("CommunityToolkit.WinUI.Animations\" Version=\"8.3.261208\""), "STATIC Toolkit Animations is pinned at the agreed 8.3.261208");
-        Check(csproj.Contains("Microsoft.WindowsAppSDK\" Version=\"2.7.2\"") && csproj.Contains("DevWinUI\" Version=\"11.2.0\""), "STATIC SDK and DevWinUI pins match the stable dependency baseline");
+        Check(csproj.Contains("Microsoft.WindowsAppSDK\" Version=\"2.7.2\"") && csproj.Contains("DevWinUI\" Version=\"12.0.1\""), "STATIC SDK and DevWinUI pins match the stable dependency baseline");
         var lock_ = Read("packages.lock.json");
         Check(lock_.Contains("\"CommunityToolkit.WinUI.Animations\"") && lock_.Contains("\"resolved\": \"8.3.261208\""),
             "STATIC the lock file records the added package");

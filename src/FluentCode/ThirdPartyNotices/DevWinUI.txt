@@ -1,4 +1,4 @@
-DevWinUI 11.2.0 / DevWinUI.Base 11.1.0
+DevWinUI 12.0.1 / DevWinUI.Base 12.0.1 / DevWinUI.SourceGenerator 11.3.0 (build-only)
 https://github.com/ghost1372/DevWinUI
 
 MIT License

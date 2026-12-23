@@ -91,6 +91,9 @@ internal sealed class PersistentPtyConnection : IPersistentPtyConnection
                 var item = kind == WebSocketMessageType.Binary
                     ? new PersistentPtyBytes(ImmutableArray.CreateRange(message.ToArray()))
                     : ParseEvent(message.GetBuffer().AsMemory(0, (int)message.Length));
+                // OpenCode 2.6.7 sends text keepalives independently of PTY events.
+                // They carry no output or authority, including before attached arrives.
+                if (item is null) continue;
                 if (!_attached && item is not PersistentPtyAttached) throw new PersistentPtyException("missing-attached");
                 if (item is PersistentPtyAttached attached)
                 {
@@ -258,7 +261,7 @@ internal sealed class PersistentPtyConnection : IPersistentPtyConnection
     private static int Weight(PersistentPtyEvent value) => value switch
     { PersistentPtyBytes bytes => bytes.Bytes.Length, PersistentPtyResized resize => resize.Checkpoint.Length, _ => 256 };
 
-    private static PersistentPtyEvent ParseEvent(ReadOnlyMemory<byte> bytes)
+    private static PersistentPtyEvent? ParseEvent(ReadOnlyMemory<byte> bytes)
     {
         try
         {
@@ -268,6 +271,7 @@ internal sealed class PersistentPtyConnection : IPersistentPtyConnection
             string Text(string name) => e.GetProperty(name).GetString() ?? throw new PersistentPtyException("invalid-event");
             switch (Text("type"))
             {
+                case "keepalive": return null;
                 case "attached":
                     var replay = e.GetProperty("replay");
                     var role = Text("role") switch { "observer" => PersistentPtyRole.Observer, "controller" => PersistentPtyRole.Controller, _ => throw new PersistentPtyException("invalid-role") };

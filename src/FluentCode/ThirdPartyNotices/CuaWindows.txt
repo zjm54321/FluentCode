@@ -1,8 +1,8 @@
 DeepSeek Windows computer-use helper
 Repository: https://github.com/deepseek-ai/deepseek-harness
-Tag: dsh-v0.3.0-rc.2
-Commit: 5cbf6b8d614020bb10f4c1343b0f26c61a40767f
-Package: packages/computer-use/cua-windows (0.3.0-rc.2)
+Tag: dsh-v0.3.0-rc.4
+Commit: 22a53e17f6b4c38096bfa655da76c46f2f9887b3
+Package: packages/computer-use/cua-windows (0.3.0-rc.4)
 Executable: dsh-cua-windows.exe (.NET Framework 4.8, Windows x64)
 The upstream helper and protocol are built without source modifications.
 

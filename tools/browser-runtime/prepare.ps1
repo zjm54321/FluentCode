@@ -37,8 +37,8 @@ try {
     $shasums = Join-Path $work 'SHASUMS256.txt'
     Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/SHASUMS256.txt" -OutFile $shasums
     $officialLine = $versions.nodeArchiveSha256 + '  ' + $versions.nodeArchive
-    # The official standalone executable and the archive's executable are distinct
-    # payloads. Authenticate the archive first; pin its extracted executable separately.
+    # The standalone executable and archive executable are independent publications.
+    # Authenticate the archive first; pin its extracted executable separately.
     $officialExeLine = $versions.nodeStandaloneExeSha256 + '  win-x64/node.exe'
     $officialSums = Get-Content -LiteralPath $shasums
     if ($officialSums -notcontains $officialLine -or $officialSums -notcontains $officialExeLine) {
