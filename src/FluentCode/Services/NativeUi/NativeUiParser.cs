@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Parser/stream entry rules ported from @openuidev/lang-core 1.1.0 parser.ts (MIT).
+// Parser/stream entry rules ported from @openuidev/lang-core 1.4.1 parser.ts (MIT).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -54,6 +54,16 @@ internal sealed class NativeUiParser(NativeUiCatalog catalog)
     internal NativeUiParseResult Build(Dictionary<string, NativeUiStatement> map, string source, bool incomplete, int count,
         string? partialRef = null, IReadOnlySet<string>? pendingIds = null)
     {
+        foreach (var id in map.Keys.ToArray())
+        {
+            var statement = map[id]; var expression = statement.Expression!; var index = 0;
+            NativeUiAst Stamp(NativeUiAst node)
+            {
+                var stamped = ComponentCall(node) ? node with { ComponentId = ReferenceEquals(node, expression) ? id : $"{id}.{index++}" } : node;
+                return stamped.Map(Stamp);
+            }
+            map[id] = statement with { Expression = Stamp(expression) };
+        }
         var result = new NativeUiParseResult { Incomplete = incomplete, StatementCount = count, Source = source };
         var entry = map.ContainsKey("root") ? "root" : map.Values.FirstOrDefault(s => s.Kind == "value" && ComponentCall(s.Expression) && s.Expression!.N == catalog.Root)?.Id;
         var materializer = new NativeUiMaterializer(catalog, map, result) { CurrentId = entry };

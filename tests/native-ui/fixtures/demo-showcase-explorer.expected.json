@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "f36a57614446cc0767b758e812c713144f8236ceca0342ff6708fe659d237883",
   "parse": {
     "root": {
@@ -30,7 +30,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.3"
                             },
                             {
                               "type": "element",
@@ -39,13 +40,15 @@
                                 "text": "标签页、可展开问答和横向轮播的组合示例"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.4"
                             }
                           ],
                           "gap": 1
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.2"
                       },
                       {
                         "type": "element",
@@ -67,7 +70,8 @@
                           "icon": "heart"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.5"
                       }
                     ],
                     "gap": 3,
@@ -75,7 +79,8 @@
                     "justify": "between"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.1"
                 },
                 {
                   "type": "element",
@@ -92,7 +97,8 @@
                     "block": true
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.6"
                 },
                 {
                   "k": "Ternary",
@@ -128,6 +134,7 @@
                                 "v": "md"
                               }
                             ],
+                            "componentId": "overview.1",
                             "mappedProps": {
                               "text": {
                                 "k": "Str",
@@ -148,6 +155,7 @@
                                 "v": "不用把每一分钟排满。先选一个目的地，再按自己的节奏安排。"
                               }
                             ],
+                            "componentId": "overview.2",
                             "mappedProps": {
                               "text": {
                                 "k": "Str",
@@ -302,6 +310,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "gallery.1",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -338,6 +347,7 @@
                                                     "v": "lg"
                                                   }
                                                 ],
+                                                "componentId": "gallery.2",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -374,6 +384,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "gallery.3",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -414,6 +425,7 @@
                                                     "v": "muted"
                                                   }
                                                 ],
+                                                "componentId": "gallery.4",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -475,6 +487,7 @@
                                                     "v": "plus"
                                                   }
                                                 ],
+                                                "componentId": "gallery.5",
                                                 "mappedProps": {
                                                   "label": {
                                                     "k": "Str",
@@ -530,6 +543,7 @@
                                             "v": 3
                                           }
                                         ],
+                                        "componentId": "gallery.0",
                                         "mappedProps": {
                                           "children": {
                                             "k": "Arr",
@@ -555,6 +569,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "gallery.1",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -591,6 +606,7 @@
                                                     "v": "lg"
                                                   }
                                                 ],
+                                                "componentId": "gallery.2",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -627,6 +643,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "gallery.3",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -667,6 +684,7 @@
                                                     "v": "muted"
                                                   }
                                                 ],
+                                                "componentId": "gallery.4",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -728,6 +746,7 @@
                                                     "v": "plus"
                                                   }
                                                 ],
+                                                "componentId": "gallery.5",
                                                 "mappedProps": {
                                                   "label": {
                                                     "k": "Str",
@@ -797,6 +816,7 @@
                                 "v": 3
                               }
                             ],
+                            "componentId": "gallery",
                             "mappedProps": {
                               "children": {
                                 "k": "Arr",
@@ -941,6 +961,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "gallery.1",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -977,6 +998,7 @@
                                                     "v": "lg"
                                                   }
                                                 ],
+                                                "componentId": "gallery.2",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -1013,6 +1035,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "gallery.3",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -1053,6 +1076,7 @@
                                                     "v": "muted"
                                                   }
                                                 ],
+                                                "componentId": "gallery.4",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -1114,6 +1138,7 @@
                                                     "v": "plus"
                                                   }
                                                 ],
+                                                "componentId": "gallery.5",
                                                 "mappedProps": {
                                                   "label": {
                                                     "k": "Str",
@@ -1169,6 +1194,7 @@
                                             "v": 3
                                           }
                                         ],
+                                        "componentId": "gallery.0",
                                         "mappedProps": {
                                           "children": {
                                             "k": "Arr",
@@ -1194,6 +1220,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "gallery.1",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -1230,6 +1257,7 @@
                                                     "v": "lg"
                                                   }
                                                 ],
+                                                "componentId": "gallery.2",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -1266,6 +1294,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "gallery.3",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -1306,6 +1335,7 @@
                                                     "v": "muted"
                                                   }
                                                 ],
+                                                "componentId": "gallery.4",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -1367,6 +1397,7 @@
                                                     "v": "plus"
                                                   }
                                                 ],
+                                                "componentId": "gallery.5",
                                                 "mappedProps": {
                                                   "label": {
                                                     "k": "Str",
@@ -1444,6 +1475,7 @@
                         "v": 3
                       }
                     ],
+                    "componentId": "overview.0",
                     "mappedProps": {
                       "children": {
                         "k": "Arr",
@@ -1461,6 +1493,7 @@
                                 "v": "md"
                               }
                             ],
+                            "componentId": "overview.1",
                             "mappedProps": {
                               "text": {
                                 "k": "Str",
@@ -1481,6 +1514,7 @@
                                 "v": "不用把每一分钟排满。先选一个目的地，再按自己的节奏安排。"
                               }
                             ],
+                            "componentId": "overview.2",
                             "mappedProps": {
                               "text": {
                                 "k": "Str",
@@ -1635,6 +1669,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "gallery.1",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -1671,6 +1706,7 @@
                                                     "v": "lg"
                                                   }
                                                 ],
+                                                "componentId": "gallery.2",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -1707,6 +1743,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "gallery.3",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -1747,6 +1784,7 @@
                                                     "v": "muted"
                                                   }
                                                 ],
+                                                "componentId": "gallery.4",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -1808,6 +1846,7 @@
                                                     "v": "plus"
                                                   }
                                                 ],
+                                                "componentId": "gallery.5",
                                                 "mappedProps": {
                                                   "label": {
                                                     "k": "Str",
@@ -1863,6 +1902,7 @@
                                             "v": 3
                                           }
                                         ],
+                                        "componentId": "gallery.0",
                                         "mappedProps": {
                                           "children": {
                                             "k": "Arr",
@@ -1888,6 +1928,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "gallery.1",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -1924,6 +1965,7 @@
                                                     "v": "lg"
                                                   }
                                                 ],
+                                                "componentId": "gallery.2",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -1960,6 +2002,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "gallery.3",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -2000,6 +2043,7 @@
                                                     "v": "muted"
                                                   }
                                                 ],
+                                                "componentId": "gallery.4",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -2061,6 +2105,7 @@
                                                     "v": "plus"
                                                   }
                                                 ],
+                                                "componentId": "gallery.5",
                                                 "mappedProps": {
                                                   "label": {
                                                     "k": "Str",
@@ -2130,6 +2175,7 @@
                                 "v": 3
                               }
                             ],
+                            "componentId": "gallery",
                             "mappedProps": {
                               "children": {
                                 "k": "Arr",
@@ -2274,6 +2320,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "gallery.1",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -2310,6 +2357,7 @@
                                                     "v": "lg"
                                                   }
                                                 ],
+                                                "componentId": "gallery.2",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -2346,6 +2394,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "gallery.3",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -2386,6 +2435,7 @@
                                                     "v": "muted"
                                                   }
                                                 ],
+                                                "componentId": "gallery.4",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -2447,6 +2497,7 @@
                                                     "v": "plus"
                                                   }
                                                 ],
+                                                "componentId": "gallery.5",
                                                 "mappedProps": {
                                                   "label": {
                                                     "k": "Str",
@@ -2502,6 +2553,7 @@
                                             "v": 3
                                           }
                                         ],
+                                        "componentId": "gallery.0",
                                         "mappedProps": {
                                           "children": {
                                             "k": "Arr",
@@ -2527,6 +2579,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "gallery.1",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -2563,6 +2616,7 @@
                                                     "v": "lg"
                                                   }
                                                 ],
+                                                "componentId": "gallery.2",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -2599,6 +2653,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "gallery.3",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -2639,6 +2694,7 @@
                                                     "v": "muted"
                                                   }
                                                 ],
+                                                "componentId": "gallery.4",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -2700,6 +2756,7 @@
                                                     "v": "plus"
                                                   }
                                                 ],
+                                                "componentId": "gallery.5",
                                                 "mappedProps": {
                                                   "label": {
                                                     "k": "Str",
@@ -2806,6 +2863,7 @@
                                 "v": "md"
                               }
                             ],
+                            "componentId": "overview.4",
                             "mappedProps": {
                               "text": {
                                 "k": "BinOp",
@@ -2849,6 +2907,7 @@
                                         "v": "09:00"
                                       }
                                     ],
+                                    "componentId": "overview.6",
                                     "mappedProps": {
                                       "title": {
                                         "k": "Str",
@@ -2881,6 +2940,7 @@
                                         "v": "13:30"
                                       }
                                     ],
+                                    "componentId": "overview.7",
                                     "mappedProps": {
                                       "title": {
                                         "k": "Str",
@@ -2913,6 +2973,7 @@
                                         "v": "17:00"
                                       }
                                     ],
+                                    "componentId": "overview.8",
                                     "mappedProps": {
                                       "title": {
                                         "k": "Str",
@@ -2939,6 +3000,7 @@
                                 "v": true
                               }
                             ],
+                            "componentId": "overview.5",
                             "mappedProps": {
                               "items": {
                                 "k": "Arr",
@@ -2960,6 +3022,7 @@
                                         "v": "09:00"
                                       }
                                     ],
+                                    "componentId": "overview.6",
                                     "mappedProps": {
                                       "title": {
                                         "k": "Str",
@@ -2992,6 +3055,7 @@
                                         "v": "13:30"
                                       }
                                     ],
+                                    "componentId": "overview.7",
                                     "mappedProps": {
                                       "title": {
                                         "k": "Str",
@@ -3024,6 +3088,7 @@
                                         "v": "17:00"
                                       }
                                     ],
+                                    "componentId": "overview.8",
                                     "mappedProps": {
                                       "title": {
                                         "k": "Str",
@@ -3123,6 +3188,7 @@
                                 "v": "sparkles"
                               }
                             ],
+                            "componentId": "overview.9",
                             "mappedProps": {
                               "label": {
                                 "k": "Str",
@@ -3208,6 +3274,7 @@
                         "v": 3
                       }
                     ],
+                    "componentId": "overview.3",
                     "mappedProps": {
                       "children": {
                         "k": "Arr",
@@ -3233,6 +3300,7 @@
                                 "v": "md"
                               }
                             ],
+                            "componentId": "overview.4",
                             "mappedProps": {
                               "text": {
                                 "k": "BinOp",
@@ -3276,6 +3344,7 @@
                                         "v": "09:00"
                                       }
                                     ],
+                                    "componentId": "overview.6",
                                     "mappedProps": {
                                       "title": {
                                         "k": "Str",
@@ -3308,6 +3377,7 @@
                                         "v": "13:30"
                                       }
                                     ],
+                                    "componentId": "overview.7",
                                     "mappedProps": {
                                       "title": {
                                         "k": "Str",
@@ -3340,6 +3410,7 @@
                                         "v": "17:00"
                                       }
                                     ],
+                                    "componentId": "overview.8",
                                     "mappedProps": {
                                       "title": {
                                         "k": "Str",
@@ -3366,6 +3437,7 @@
                                 "v": true
                               }
                             ],
+                            "componentId": "overview.5",
                             "mappedProps": {
                               "items": {
                                 "k": "Arr",
@@ -3387,6 +3459,7 @@
                                         "v": "09:00"
                                       }
                                     ],
+                                    "componentId": "overview.6",
                                     "mappedProps": {
                                       "title": {
                                         "k": "Str",
@@ -3419,6 +3492,7 @@
                                         "v": "13:30"
                                       }
                                     ],
+                                    "componentId": "overview.7",
                                     "mappedProps": {
                                       "title": {
                                         "k": "Str",
@@ -3451,6 +3525,7 @@
                                         "v": "17:00"
                                       }
                                     ],
+                                    "componentId": "overview.8",
                                     "mappedProps": {
                                       "title": {
                                         "k": "Str",
@@ -3550,6 +3625,7 @@
                                 "v": "sparkles"
                               }
                             ],
+                            "componentId": "overview.9",
                             "mappedProps": {
                               "label": {
                                 "k": "Str",
@@ -3642,7 +3718,8 @@
                   "typeName": "Divider",
                   "props": {},
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.7"
                 },
                 {
                   "type": "element",
@@ -3663,7 +3740,8 @@
                                 "color": "info"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.10"
                             },
                             {
                               "type": "element",
@@ -3675,14 +3753,16 @@
                                 "weight": "semibold"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.11"
                             },
                             {
                               "type": "element",
                               "typeName": "Spacer",
                               "props": {},
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.12"
                             },
                             {
                               "type": "element",
@@ -3705,13 +3785,15 @@
                                 }
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "root.13"
                             }
                           ],
                           "gap": 2
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.9"
                       }
                     ],
                     "action": {
@@ -3741,7 +3823,8 @@
                     "radius": "md"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.8"
                 },
                 {
                   "k": "Ternary",
@@ -3765,6 +3848,7 @@
                                 "v": "先确认住宿城市，再把相邻城市安排成一日往返；不要在同一天安排太多跨城移动。"
                               }
                             ],
+                            "componentId": "root.15",
                             "mappedProps": {
                               "text": {
                                 "k": "Str",
@@ -3781,6 +3865,7 @@
                                 "v": "建议 · 每次移动预留 30–45 分钟缓冲"
                               }
                             ],
+                            "componentId": "root.16",
                             "mappedProps": {
                               "text": {
                                 "k": "Str",
@@ -3801,6 +3886,7 @@
                                 "v": "https://www.japan.travel/en/plan/getting-around/"
                               }
                             ],
+                            "componentId": "root.17",
                             "mappedProps": {
                               "text": {
                                 "k": "Str",
@@ -3827,6 +3913,7 @@
                         "v": 2
                       }
                     ],
+                    "componentId": "root.14",
                     "mappedProps": {
                       "children": {
                         "k": "Arr",
@@ -3840,6 +3927,7 @@
                                 "v": "先确认住宿城市，再把相邻城市安排成一日往返；不要在同一天安排太多跨城移动。"
                               }
                             ],
+                            "componentId": "root.15",
                             "mappedProps": {
                               "text": {
                                 "k": "Str",
@@ -3856,6 +3944,7 @@
                                 "v": "建议 · 每次移动预留 30–45 分钟缓冲"
                               }
                             ],
+                            "componentId": "root.16",
                             "mappedProps": {
                               "text": {
                                 "k": "Str",
@@ -3876,6 +3965,7 @@
                                 "v": "https://www.japan.travel/en/plan/getting-around/"
                               }
                             ],
+                            "componentId": "root.17",
                             "mappedProps": {
                               "text": {
                                 "k": "Str",
@@ -3914,7 +4004,8 @@
                     "text": "标签页使用响应式 SegmentedControl；问答使用 Pressable + 条件内容。无浏览器嵌入。"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.18"
                 }
               ],
               "variant": "outline",
@@ -3922,12 +4013,14 @@
               "gap": 3
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.0"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -3973,7 +4066,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.3"
                           },
                           {
                             "type": "element",
@@ -3982,13 +4076,15 @@
                               "text": "标签页、可展开问答和横向轮播的组合示例"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.4"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -3999,7 +4095,8 @@
                         "icon": "heart"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.5"
                     }
                   ],
                   "gap": 3,
@@ -4007,7 +4104,8 @@
                   "justify": "between"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -4028,7 +4126,8 @@
                   "block": true
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.6"
               },
               {
                 "type": "element",
@@ -4043,7 +4142,8 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "overview.1"
                     },
                     {
                       "type": "element",
@@ -4052,7 +4152,8 @@
                         "text": "不用把每一分钟排满。先选一个目的地，再按自己的节奏安排。"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "overview.2"
                     },
                     {
                       "type": "element",
@@ -4074,7 +4175,8 @@
                                       "color": "purple"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "gallery.1"
                                   },
                                   {
                                     "type": "element",
@@ -4084,7 +4186,8 @@
                                       "size": "lg"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "gallery.2"
                                   },
                                   {
                                     "type": "element",
@@ -4094,7 +4197,8 @@
                                       "color": "purple"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "gallery.3"
                                   },
                                   {
                                     "type": "element",
@@ -4105,7 +4209,8 @@
                                       "color": "muted"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "gallery.4"
                                   },
                                   {
                                     "type": "element",
@@ -4130,7 +4235,8 @@
                                       "icon": "plus"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "gallery.5"
                                   }
                                 ],
                                 "variant": "soft",
@@ -4138,7 +4244,8 @@
                                 "gap": 3
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "gallery.0"
                             },
                             {
                               "type": "element",
@@ -4154,7 +4261,8 @@
                                       "color": "info"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "gallery.1"
                                   },
                                   {
                                     "type": "element",
@@ -4164,7 +4272,8 @@
                                       "size": "lg"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "gallery.2"
                                   },
                                   {
                                     "type": "element",
@@ -4174,7 +4283,8 @@
                                       "color": "info"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "gallery.3"
                                   },
                                   {
                                     "type": "element",
@@ -4185,7 +4295,8 @@
                                       "color": "muted"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "gallery.4"
                                   },
                                   {
                                     "type": "element",
@@ -4210,7 +4321,8 @@
                                       "icon": "plus"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "gallery.5"
                                   }
                                 ],
                                 "variant": "soft",
@@ -4218,7 +4330,8 @@
                                 "gap": 3
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "gallery.0"
                             },
                             {
                               "type": "element",
@@ -4234,7 +4347,8 @@
                                       "color": "success"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "gallery.1"
                                   },
                                   {
                                     "type": "element",
@@ -4244,7 +4358,8 @@
                                       "size": "lg"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "gallery.2"
                                   },
                                   {
                                     "type": "element",
@@ -4254,7 +4369,8 @@
                                       "color": "success"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "gallery.3"
                                   },
                                   {
                                     "type": "element",
@@ -4265,7 +4381,8 @@
                                       "color": "muted"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "gallery.4"
                                   },
                                   {
                                     "type": "element",
@@ -4290,7 +4407,8 @@
                                       "icon": "plus"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "gallery.5"
                                   }
                                 ],
                                 "variant": "soft",
@@ -4298,7 +4416,8 @@
                                 "gap": 3
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "gallery.0"
                             }
                           ]
                         ],
@@ -4306,20 +4425,23 @@
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "gallery"
                     }
                   ],
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "overview.0"
               },
               {
                 "type": "element",
                 "typeName": "Divider",
                 "props": {},
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.7"
               },
               {
                 "type": "element",
@@ -4340,7 +4462,8 @@
                               "color": "info"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.10"
                           },
                           {
                             "type": "element",
@@ -4352,14 +4475,16 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.11"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.12"
                           },
                           {
                             "type": "element",
@@ -4368,13 +4493,15 @@
                               "name": "chevron-down"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.13"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.9"
                     }
                   ],
                   "action": {
@@ -4399,7 +4526,8 @@
                   "radius": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.8"
               },
               null,
               {
@@ -4409,7 +4537,8 @@
                   "text": "标签页使用响应式 SegmentedControl；问答使用 Pressable + 条件内容。无浏览器嵌入。"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.18"
               }
             ],
             "variant": "outline",
@@ -4417,12 +4546,14 @@
             "gap": 3
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.0"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -4516,7 +4647,8 @@
                                     "size": "lg"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.3"
                                 },
                                 {
                                   "type": "element",
@@ -4525,13 +4657,15 @@
                                     "text": "标签页、可展开问答和横向轮播的组合示例"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -4553,7 +4687,8 @@
                               "icon": "heart"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.5"
                           }
                         ],
                         "gap": 3,
@@ -4561,17 +4696,20 @@
                         "justify": "between"
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.1"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -4627,7 +4765,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.3"
                                 },
                                 {
                                   "type": "element",
@@ -4636,13 +4775,15 @@
                                     "text": "标签页、可展开问答和横向轮播的组合示例"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -4664,7 +4805,8 @@
                               "icon": "heart"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.5"
                           }
                         ],
                         "gap": 3,
@@ -4672,7 +4814,8 @@
                         "justify": "between"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -4689,7 +4832,8 @@
                         "block": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.6"
                     },
                     {
                       "k": "Ternary",
@@ -4725,6 +4869,7 @@
                                     "v": "md"
                                   }
                                 ],
+                                "componentId": "overview.1",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Str",
@@ -4745,6 +4890,7 @@
                                     "v": "不用把每一分钟排满。先选一个目的地，再按自己的节奏安排。"
                                   }
                                 ],
+                                "componentId": "overview.2",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Str",
@@ -4899,6 +5045,7 @@
                                                         "field": "tone"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.1",
                                                     "mappedProps": {
                                                       "name": {
                                                         "k": "Str",
@@ -4935,6 +5082,7 @@
                                                         "v": "lg"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.2",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -4971,6 +5119,7 @@
                                                         "field": "tone"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.3",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -5011,6 +5160,7 @@
                                                         "v": "muted"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.4",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -5072,6 +5222,7 @@
                                                         "v": "plus"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.5",
                                                     "mappedProps": {
                                                       "label": {
                                                         "k": "Str",
@@ -5127,6 +5278,7 @@
                                                 "v": 3
                                               }
                                             ],
+                                            "componentId": "gallery.0",
                                             "mappedProps": {
                                               "children": {
                                                 "k": "Arr",
@@ -5152,6 +5304,7 @@
                                                         "field": "tone"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.1",
                                                     "mappedProps": {
                                                       "name": {
                                                         "k": "Str",
@@ -5188,6 +5341,7 @@
                                                         "v": "lg"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.2",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -5224,6 +5378,7 @@
                                                         "field": "tone"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.3",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -5264,6 +5419,7 @@
                                                         "v": "muted"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.4",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -5325,6 +5481,7 @@
                                                         "v": "plus"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.5",
                                                     "mappedProps": {
                                                       "label": {
                                                         "k": "Str",
@@ -5394,6 +5551,7 @@
                                     "v": 3
                                   }
                                 ],
+                                "componentId": "gallery",
                                 "mappedProps": {
                                   "children": {
                                     "k": "Arr",
@@ -5538,6 +5696,7 @@
                                                         "field": "tone"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.1",
                                                     "mappedProps": {
                                                       "name": {
                                                         "k": "Str",
@@ -5574,6 +5733,7 @@
                                                         "v": "lg"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.2",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -5610,6 +5770,7 @@
                                                         "field": "tone"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.3",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -5650,6 +5811,7 @@
                                                         "v": "muted"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.4",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -5711,6 +5873,7 @@
                                                         "v": "plus"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.5",
                                                     "mappedProps": {
                                                       "label": {
                                                         "k": "Str",
@@ -5766,6 +5929,7 @@
                                                 "v": 3
                                               }
                                             ],
+                                            "componentId": "gallery.0",
                                             "mappedProps": {
                                               "children": {
                                                 "k": "Arr",
@@ -5791,6 +5955,7 @@
                                                         "field": "tone"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.1",
                                                     "mappedProps": {
                                                       "name": {
                                                         "k": "Str",
@@ -5827,6 +5992,7 @@
                                                         "v": "lg"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.2",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -5863,6 +6029,7 @@
                                                         "field": "tone"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.3",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -5903,6 +6070,7 @@
                                                         "v": "muted"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.4",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -5964,6 +6132,7 @@
                                                         "v": "plus"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.5",
                                                     "mappedProps": {
                                                       "label": {
                                                         "k": "Str",
@@ -6041,6 +6210,7 @@
                             "v": 3
                           }
                         ],
+                        "componentId": "overview.0",
                         "mappedProps": {
                           "children": {
                             "k": "Arr",
@@ -6058,6 +6228,7 @@
                                     "v": "md"
                                   }
                                 ],
+                                "componentId": "overview.1",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Str",
@@ -6078,6 +6249,7 @@
                                     "v": "不用把每一分钟排满。先选一个目的地，再按自己的节奏安排。"
                                   }
                                 ],
+                                "componentId": "overview.2",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Str",
@@ -6232,6 +6404,7 @@
                                                         "field": "tone"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.1",
                                                     "mappedProps": {
                                                       "name": {
                                                         "k": "Str",
@@ -6268,6 +6441,7 @@
                                                         "v": "lg"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.2",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -6304,6 +6478,7 @@
                                                         "field": "tone"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.3",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -6344,6 +6519,7 @@
                                                         "v": "muted"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.4",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -6405,6 +6581,7 @@
                                                         "v": "plus"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.5",
                                                     "mappedProps": {
                                                       "label": {
                                                         "k": "Str",
@@ -6460,6 +6637,7 @@
                                                 "v": 3
                                               }
                                             ],
+                                            "componentId": "gallery.0",
                                             "mappedProps": {
                                               "children": {
                                                 "k": "Arr",
@@ -6485,6 +6663,7 @@
                                                         "field": "tone"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.1",
                                                     "mappedProps": {
                                                       "name": {
                                                         "k": "Str",
@@ -6521,6 +6700,7 @@
                                                         "v": "lg"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.2",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -6557,6 +6737,7 @@
                                                         "field": "tone"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.3",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -6597,6 +6778,7 @@
                                                         "v": "muted"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.4",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -6658,6 +6840,7 @@
                                                         "v": "plus"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.5",
                                                     "mappedProps": {
                                                       "label": {
                                                         "k": "Str",
@@ -6727,6 +6910,7 @@
                                     "v": 3
                                   }
                                 ],
+                                "componentId": "gallery",
                                 "mappedProps": {
                                   "children": {
                                     "k": "Arr",
@@ -6871,6 +7055,7 @@
                                                         "field": "tone"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.1",
                                                     "mappedProps": {
                                                       "name": {
                                                         "k": "Str",
@@ -6907,6 +7092,7 @@
                                                         "v": "lg"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.2",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -6943,6 +7129,7 @@
                                                         "field": "tone"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.3",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -6983,6 +7170,7 @@
                                                         "v": "muted"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.4",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -7044,6 +7232,7 @@
                                                         "v": "plus"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.5",
                                                     "mappedProps": {
                                                       "label": {
                                                         "k": "Str",
@@ -7099,6 +7288,7 @@
                                                 "v": 3
                                               }
                                             ],
+                                            "componentId": "gallery.0",
                                             "mappedProps": {
                                               "children": {
                                                 "k": "Arr",
@@ -7124,6 +7314,7 @@
                                                         "field": "tone"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.1",
                                                     "mappedProps": {
                                                       "name": {
                                                         "k": "Str",
@@ -7160,6 +7351,7 @@
                                                         "v": "lg"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.2",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -7196,6 +7388,7 @@
                                                         "field": "tone"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.3",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -7236,6 +7429,7 @@
                                                         "v": "muted"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.4",
                                                     "mappedProps": {
                                                       "text": {
                                                         "k": "Member",
@@ -7297,6 +7491,7 @@
                                                         "v": "plus"
                                                       }
                                                     ],
+                                                    "componentId": "gallery.5",
                                                     "mappedProps": {
                                                       "label": {
                                                         "k": "Str",
@@ -7403,6 +7598,7 @@
                                     "v": "md"
                                   }
                                 ],
+                                "componentId": "overview.4",
                                 "mappedProps": {
                                   "text": {
                                     "k": "BinOp",
@@ -7446,6 +7642,7 @@
                                             "v": "09:00"
                                           }
                                         ],
+                                        "componentId": "overview.6",
                                         "mappedProps": {
                                           "title": {
                                             "k": "Str",
@@ -7478,6 +7675,7 @@
                                             "v": "13:30"
                                           }
                                         ],
+                                        "componentId": "overview.7",
                                         "mappedProps": {
                                           "title": {
                                             "k": "Str",
@@ -7510,6 +7708,7 @@
                                             "v": "17:00"
                                           }
                                         ],
+                                        "componentId": "overview.8",
                                         "mappedProps": {
                                           "title": {
                                             "k": "Str",
@@ -7536,6 +7735,7 @@
                                     "v": true
                                   }
                                 ],
+                                "componentId": "overview.5",
                                 "mappedProps": {
                                   "items": {
                                     "k": "Arr",
@@ -7557,6 +7757,7 @@
                                             "v": "09:00"
                                           }
                                         ],
+                                        "componentId": "overview.6",
                                         "mappedProps": {
                                           "title": {
                                             "k": "Str",
@@ -7589,6 +7790,7 @@
                                             "v": "13:30"
                                           }
                                         ],
+                                        "componentId": "overview.7",
                                         "mappedProps": {
                                           "title": {
                                             "k": "Str",
@@ -7621,6 +7823,7 @@
                                             "v": "17:00"
                                           }
                                         ],
+                                        "componentId": "overview.8",
                                         "mappedProps": {
                                           "title": {
                                             "k": "Str",
@@ -7720,6 +7923,7 @@
                                     "v": "sparkles"
                                   }
                                 ],
+                                "componentId": "overview.9",
                                 "mappedProps": {
                                   "label": {
                                     "k": "Str",
@@ -7805,6 +8009,7 @@
                             "v": 3
                           }
                         ],
+                        "componentId": "overview.3",
                         "mappedProps": {
                           "children": {
                             "k": "Arr",
@@ -7830,6 +8035,7 @@
                                     "v": "md"
                                   }
                                 ],
+                                "componentId": "overview.4",
                                 "mappedProps": {
                                   "text": {
                                     "k": "BinOp",
@@ -7873,6 +8079,7 @@
                                             "v": "09:00"
                                           }
                                         ],
+                                        "componentId": "overview.6",
                                         "mappedProps": {
                                           "title": {
                                             "k": "Str",
@@ -7905,6 +8112,7 @@
                                             "v": "13:30"
                                           }
                                         ],
+                                        "componentId": "overview.7",
                                         "mappedProps": {
                                           "title": {
                                             "k": "Str",
@@ -7937,6 +8145,7 @@
                                             "v": "17:00"
                                           }
                                         ],
+                                        "componentId": "overview.8",
                                         "mappedProps": {
                                           "title": {
                                             "k": "Str",
@@ -7963,6 +8172,7 @@
                                     "v": true
                                   }
                                 ],
+                                "componentId": "overview.5",
                                 "mappedProps": {
                                   "items": {
                                     "k": "Arr",
@@ -7984,6 +8194,7 @@
                                             "v": "09:00"
                                           }
                                         ],
+                                        "componentId": "overview.6",
                                         "mappedProps": {
                                           "title": {
                                             "k": "Str",
@@ -8016,6 +8227,7 @@
                                             "v": "13:30"
                                           }
                                         ],
+                                        "componentId": "overview.7",
                                         "mappedProps": {
                                           "title": {
                                             "k": "Str",
@@ -8048,6 +8260,7 @@
                                             "v": "17:00"
                                           }
                                         ],
+                                        "componentId": "overview.8",
                                         "mappedProps": {
                                           "title": {
                                             "k": "Str",
@@ -8147,6 +8360,7 @@
                                     "v": "sparkles"
                                   }
                                 ],
+                                "componentId": "overview.9",
                                 "mappedProps": {
                                   "label": {
                                     "k": "Str",
@@ -8239,7 +8453,8 @@
                       "typeName": "Divider",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.7"
                     },
                     {
                       "type": "element",
@@ -8260,7 +8475,8 @@
                                     "color": "info"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.10"
                                 },
                                 {
                                   "type": "element",
@@ -8272,14 +8488,16 @@
                                     "weight": "semibold"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.11"
                                 },
                                 {
                                   "type": "element",
                                   "typeName": "Spacer",
                                   "props": {},
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.12"
                                 },
                                 {
                                   "type": "element",
@@ -8302,13 +8520,15 @@
                                     }
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.13"
                                 }
                               ],
                               "gap": 2
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.9"
                           }
                         ],
                         "action": {
@@ -8338,7 +8558,8 @@
                         "radius": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.8"
                     },
                     {
                       "k": "Ternary",
@@ -8362,6 +8583,7 @@
                                     "v": "先确认住宿城市，再把相邻城市安排成一日往返；不要在同一天安排太多跨城移动。"
                                   }
                                 ],
+                                "componentId": "root.15",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Str",
@@ -8378,6 +8600,7 @@
                                     "v": "建议 · 每次移动预留 30–45 分钟缓冲"
                                   }
                                 ],
+                                "componentId": "root.16",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Str",
@@ -8398,6 +8621,7 @@
                                     "v": "https://www.japan.travel/en/plan/getting-around/"
                                   }
                                 ],
+                                "componentId": "root.17",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Str",
@@ -8424,6 +8648,7 @@
                             "v": 2
                           }
                         ],
+                        "componentId": "root.14",
                         "mappedProps": {
                           "children": {
                             "k": "Arr",
@@ -8437,6 +8662,7 @@
                                     "v": "先确认住宿城市，再把相邻城市安排成一日往返；不要在同一天安排太多跨城移动。"
                                   }
                                 ],
+                                "componentId": "root.15",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Str",
@@ -8453,6 +8679,7 @@
                                     "v": "建议 · 每次移动预留 30–45 分钟缓冲"
                                   }
                                 ],
+                                "componentId": "root.16",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Str",
@@ -8473,6 +8700,7 @@
                                     "v": "https://www.japan.travel/en/plan/getting-around/"
                                   }
                                 ],
+                                "componentId": "root.17",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Str",
@@ -8511,7 +8739,8 @@
                         "text": "标签页使用响应式 SegmentedControl；问答使用 Pressable + 条件内容。无浏览器嵌入。"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.18"
                     }
                   ],
                   "variant": "outline",
@@ -8519,12 +8748,14 @@
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

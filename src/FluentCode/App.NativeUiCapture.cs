@@ -271,7 +271,7 @@ public partial class App
                 records.Add(new { program = name, theme = theme.ToString(), png = file, surfaceWidth = surface.ActualWidth, cardWidth = ((Panel)view.Element).Children[0].ActualSize.X, state = view.Runtime!.State, assetRequests, tileRequests });
             }
         }
-        File.WriteAllText(Path.Combine(root, "demos.json"), JsonSerializer.Serialize(new { parser = "lang-core 1.1.0 C# port", offline = true, captures = records, assistantIntents = sent }, new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(Path.Combine(root, "demos.json"), JsonSerializer.Serialize(new { parser = "lang-core 1.4.1 C# port", offline = true, captures = records, assistantIntents = sent }, new JsonSerializerOptions { WriteIndented = true }));
         File.WriteAllText(Path.Combine(root, "ready.txt"), records.Count + " native light/dark PNGs captured; " + demos.Length + " demos, 808px wide cards, error and streaming states; sizing/keypad, calculator, charts/table, form controls and same-part state replay exercised; offline only.");
     }
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)

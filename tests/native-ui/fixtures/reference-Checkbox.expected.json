@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "52903341a6dd643affdc83bfe9abf2a2f5e4f13643670568750d6adad67c117e",
   "parse": {
     "root": {
@@ -18,7 +18,8 @@
               "label": "Done"
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -41,12 +42,14 @@
               }
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.1"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -82,7 +85,8 @@
             "label": "Done"
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -91,12 +95,14 @@
             "text": "Pending"
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.1"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -143,6 +149,7 @@
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -180,7 +187,8 @@
                   "label": "Done"
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -192,12 +200,14 @@
                   }
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -233,7 +243,8 @@
                   "label": "Done"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -256,12 +267,14 @@
                   }
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

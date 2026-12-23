@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "f269fec99b53f0be798a61234b7eebf08b5485159ecd6d4b7169275247281591",
   "parse": {
     "root": {
@@ -22,7 +22,8 @@
                 "color": "success"
               },
               "partial": false,
-              "hasDynamicProps": false
+              "hasDynamicProps": false,
+              "componentId": "root.0"
             },
             12
           ],
@@ -35,7 +36,8 @@
                 "text": "Trial"
               },
               "partial": false,
-              "hasDynamicProps": false
+              "hasDynamicProps": false,
+              "componentId": "root.1"
             },
             24
           ]
@@ -43,6 +45,7 @@
       },
       "partial": false,
       "hasDynamicProps": false,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -76,7 +79,8 @@
               "color": "success"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           12
         ],
@@ -89,7 +93,8 @@
               "text": "Trial"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.1"
           },
           24
         ]
@@ -97,6 +102,7 @@
     },
     "partial": false,
     "hasDynamicProps": false,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -179,13 +185,15 @@
                     "color": "success"
                   },
                   "partial": true,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.0"
                 }
               ]
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -223,7 +231,8 @@
                     "color": "success"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.0"
                 },
                 12
               ],
@@ -236,7 +245,8 @@
                     "text": "Trial"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.1"
                 },
                 24
               ]
@@ -244,6 +254,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

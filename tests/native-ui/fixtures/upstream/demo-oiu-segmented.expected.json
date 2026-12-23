@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "efda45ed65ebeaf6990fc54775798168a380378aa0553fa0a244be0a185ac4e8",
   "parse": {
     "root": {
@@ -20,14 +20,16 @@
                     "size": "md"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.0"
                 },
                 {
                   "type": "element",
                   "typeName": "Spacer",
                   "props": {},
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.1"
                 },
                 {
                   "type": "element",
@@ -49,7 +51,8 @@
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "head.2"
                 }
               ],
               "gap": 3,
@@ -59,6 +62,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "head",
             "statementId": "head"
           },
           {
@@ -98,6 +102,7 @@
                                   "v": "Burrata & sourdough"
                                 }
                               ],
+                              "componentId": "items.1",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -109,6 +114,7 @@
                               "k": "Comp",
                               "name": "Spacer",
                               "args": [],
+                              "componentId": "items.2",
                               "mappedProps": {}
                             },
                             {
@@ -140,6 +146,7 @@
                                   "v": true
                                 }
                               ],
+                              "componentId": "items.3",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -170,6 +177,7 @@
                           ]
                         }
                       ],
+                      "componentId": "items.0",
                       "mappedProps": {
                         "children": {
                           "k": "Arr",
@@ -183,6 +191,7 @@
                                   "v": "Burrata & sourdough"
                                 }
                               ],
+                              "componentId": "items.1",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -194,6 +203,7 @@
                               "k": "Comp",
                               "name": "Spacer",
                               "args": [],
+                              "componentId": "items.2",
                               "mappedProps": {}
                             },
                             {
@@ -225,6 +235,7 @@
                                   "v": true
                                 }
                               ],
+                              "componentId": "items.3",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -272,6 +283,7 @@
                                   "v": "Mains"
                                 }
                               ],
+                              "componentId": "items.5",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -283,6 +295,7 @@
                               "k": "Comp",
                               "name": "Spacer",
                               "args": [],
+                              "componentId": "items.6",
                               "mappedProps": {}
                             },
                             {
@@ -314,6 +327,7 @@
                                   "v": true
                                 }
                               ],
+                              "componentId": "items.7",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -344,6 +358,7 @@
                           ]
                         }
                       ],
+                      "componentId": "items.4",
                       "mappedProps": {
                         "children": {
                           "k": "Arr",
@@ -357,6 +372,7 @@
                                   "v": "Mains"
                                 }
                               ],
+                              "componentId": "items.5",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -368,6 +384,7 @@
                               "k": "Comp",
                               "name": "Spacer",
                               "args": [],
+                              "componentId": "items.6",
                               "mappedProps": {}
                             },
                             {
@@ -399,6 +416,7 @@
                                   "v": true
                                 }
                               ],
+                              "componentId": "items.7",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -446,6 +464,7 @@
                                   "v": "A bottle of red"
                                 }
                               ],
+                              "componentId": "items.9",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -457,6 +476,7 @@
                               "k": "Comp",
                               "name": "Spacer",
                               "args": [],
+                              "componentId": "items.10",
                               "mappedProps": {}
                             },
                             {
@@ -488,6 +508,7 @@
                                   "v": true
                                 }
                               ],
+                              "componentId": "items.11",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -518,6 +539,7 @@
                           ]
                         }
                       ],
+                      "componentId": "items.8",
                       "mappedProps": {
                         "children": {
                           "k": "Arr",
@@ -531,6 +553,7 @@
                                   "v": "A bottle of red"
                                 }
                               ],
+                              "componentId": "items.9",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -542,6 +565,7 @@
                               "k": "Comp",
                               "name": "Spacer",
                               "args": [],
+                              "componentId": "items.10",
                               "mappedProps": {}
                             },
                             {
@@ -573,6 +597,7 @@
                                   "v": true
                                 }
                               ],
+                              "componentId": "items.11",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -611,6 +636,7 @@
                   "v": 3
                 }
               ],
+              "componentId": "items",
               "mappedProps": {
                 "children": {
                   "k": "Arr",
@@ -631,6 +657,7 @@
                                   "v": "Burrata & sourdough"
                                 }
                               ],
+                              "componentId": "items.1",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -642,6 +669,7 @@
                               "k": "Comp",
                               "name": "Spacer",
                               "args": [],
+                              "componentId": "items.2",
                               "mappedProps": {}
                             },
                             {
@@ -673,6 +701,7 @@
                                   "v": true
                                 }
                               ],
+                              "componentId": "items.3",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -703,6 +732,7 @@
                           ]
                         }
                       ],
+                      "componentId": "items.0",
                       "mappedProps": {
                         "children": {
                           "k": "Arr",
@@ -716,6 +746,7 @@
                                   "v": "Burrata & sourdough"
                                 }
                               ],
+                              "componentId": "items.1",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -727,6 +758,7 @@
                               "k": "Comp",
                               "name": "Spacer",
                               "args": [],
+                              "componentId": "items.2",
                               "mappedProps": {}
                             },
                             {
@@ -758,6 +790,7 @@
                                   "v": true
                                 }
                               ],
+                              "componentId": "items.3",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -805,6 +838,7 @@
                                   "v": "Mains"
                                 }
                               ],
+                              "componentId": "items.5",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -816,6 +850,7 @@
                               "k": "Comp",
                               "name": "Spacer",
                               "args": [],
+                              "componentId": "items.6",
                               "mappedProps": {}
                             },
                             {
@@ -847,6 +882,7 @@
                                   "v": true
                                 }
                               ],
+                              "componentId": "items.7",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -877,6 +913,7 @@
                           ]
                         }
                       ],
+                      "componentId": "items.4",
                       "mappedProps": {
                         "children": {
                           "k": "Arr",
@@ -890,6 +927,7 @@
                                   "v": "Mains"
                                 }
                               ],
+                              "componentId": "items.5",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -901,6 +939,7 @@
                               "k": "Comp",
                               "name": "Spacer",
                               "args": [],
+                              "componentId": "items.6",
                               "mappedProps": {}
                             },
                             {
@@ -932,6 +971,7 @@
                                   "v": true
                                 }
                               ],
+                              "componentId": "items.7",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -979,6 +1019,7 @@
                                   "v": "A bottle of red"
                                 }
                               ],
+                              "componentId": "items.9",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -990,6 +1031,7 @@
                               "k": "Comp",
                               "name": "Spacer",
                               "args": [],
+                              "componentId": "items.10",
                               "mappedProps": {}
                             },
                             {
@@ -1021,6 +1063,7 @@
                                   "v": true
                                 }
                               ],
+                              "componentId": "items.11",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -1051,6 +1094,7 @@
                           ]
                         }
                       ],
+                      "componentId": "items.8",
                       "mappedProps": {
                         "children": {
                           "k": "Arr",
@@ -1064,6 +1108,7 @@
                                   "v": "A bottle of red"
                                 }
                               ],
+                              "componentId": "items.9",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -1075,6 +1120,7 @@
                               "k": "Comp",
                               "name": "Spacer",
                               "args": [],
+                              "componentId": "items.10",
                               "mappedProps": {}
                             },
                             {
@@ -1106,6 +1152,7 @@
                                   "v": true
                                 }
                               ],
+                              "componentId": "items.11",
                               "mappedProps": {
                                 "text": {
                                   "k": "Str",
@@ -1169,6 +1216,7 @@
                           "v": "number"
                         }
                       ],
+                      "componentId": "equal.0",
                       "mappedProps": {
                         "value": {
                           "k": "StateRef",
@@ -1275,6 +1323,7 @@
                           ]
                         }
                       ],
+                      "componentId": "equal.1",
                       "mappedProps": {
                         "value": {
                           "k": "StateRef",
@@ -1379,6 +1428,7 @@
                   "v": 6
                 }
               ],
+              "componentId": "equal",
               "mappedProps": {
                 "children": {
                   "k": "Arr",
@@ -1400,6 +1450,7 @@
                           "v": "number"
                         }
                       ],
+                      "componentId": "equal.0",
                       "mappedProps": {
                         "value": {
                           "k": "StateRef",
@@ -1506,6 +1557,7 @@
                           ]
                         }
                       ],
+                      "componentId": "equal.1",
                       "mappedProps": {
                         "value": {
                           "k": "StateRef",
@@ -1629,14 +1681,16 @@
                           "text": "Total with tip"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "summary.1"
                       },
                       {
                         "type": "element",
                         "typeName": "Spacer",
                         "props": {},
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "summary.2"
                       },
                       {
                         "type": "element",
@@ -1725,12 +1779,14 @@
                           "size": "lg"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "summary.3"
                       }
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "summary.0"
                 },
                 {
                   "type": "element",
@@ -1757,14 +1813,16 @@
                           "color": "muted"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "summary.5"
                       },
                       {
                         "type": "element",
                         "typeName": "Spacer",
                         "props": {},
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "summary.6"
                       },
                       {
                         "type": "element",
@@ -1912,12 +1970,14 @@
                           "tabularNums": true
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "summary.7"
                       }
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "summary.4"
                 }
               ],
               "variant": "soft",
@@ -1926,12 +1986,14 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "summary",
             "statementId": "summary"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -1967,14 +2029,16 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.0"
               },
               {
                 "type": "element",
                 "typeName": "Spacer",
                 "props": {},
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.1"
               },
               {
                 "type": "element",
@@ -2000,7 +2064,8 @@
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "head.2"
               }
             ],
             "gap": 3,
@@ -2010,6 +2075,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "head",
           "statementId": "head"
         },
         {
@@ -2029,14 +2095,16 @@
                         "text": "Burrata & sourdough"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "items.1"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "items.2"
                     },
                     {
                       "type": "element",
@@ -2051,12 +2119,14 @@
                         "tabularNums": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "items.3"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "items.0"
               },
               {
                 "type": "element",
@@ -2070,14 +2140,16 @@
                         "text": "Mains"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "items.5"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "items.6"
                     },
                     {
                       "type": "element",
@@ -2092,12 +2164,14 @@
                         "tabularNums": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "items.7"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "items.4"
               },
               {
                 "type": "element",
@@ -2111,14 +2185,16 @@
                         "text": "A bottle of red"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "items.9"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "items.10"
                     },
                     {
                       "type": "element",
@@ -2133,18 +2209,21 @@
                         "tabularNums": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "items.11"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "items.8"
               }
             ],
             "gap": 3
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "items"
         },
         {
           "type": "element",
@@ -2163,14 +2242,16 @@
                         "text": "Total with tip"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "summary.1"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "summary.2"
                     },
                     {
                       "type": "element",
@@ -2180,12 +2261,14 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "summary.3"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "summary.0"
               },
               {
                 "type": "element",
@@ -2201,14 +2284,16 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "summary.5"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "summary.6"
                     },
                     {
                       "type": "element",
@@ -2223,12 +2308,14 @@
                         "tabularNums": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "summary.7"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "summary.4"
               }
             ],
             "variant": "soft",
@@ -2237,12 +2324,14 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "summary",
           "statementId": "summary"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -2299,14 +2388,16 @@
                         "size": "md"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     },
                     {
                       "type": "element",
@@ -2328,7 +2419,8 @@
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "head.2"
                     }
                   ],
                   "gap": 3,
@@ -2338,6 +2430,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -2377,6 +2470,7 @@
                                       "v": "Burrata & sourdough"
                                     }
                                   ],
+                                  "componentId": "items.1",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2388,6 +2482,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.2",
                                   "mappedProps": {}
                                 },
                                 {
@@ -2403,6 +2498,7 @@
                                       "n": "n"
                                     }
                                   ],
+                                  "componentId": "items.3",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2417,6 +2513,7 @@
                               ]
                             }
                           ],
+                          "componentId": "items.0",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -2430,6 +2527,7 @@
                                       "v": "Burrata & sourdough"
                                     }
                                   ],
+                                  "componentId": "items.1",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2441,6 +2539,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.2",
                                   "mappedProps": {}
                                 },
                                 {
@@ -2456,6 +2555,7 @@
                                       "n": "n"
                                     }
                                   ],
+                                  "componentId": "items.3",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2474,6 +2574,7 @@
                       ]
                     }
                   ],
+                  "componentId": "items",
                   "mappedProps": {
                     "children": {
                       "k": "Arr",
@@ -2494,6 +2595,7 @@
                                       "v": "Burrata & sourdough"
                                     }
                                   ],
+                                  "componentId": "items.1",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2505,6 +2607,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.2",
                                   "mappedProps": {}
                                 },
                                 {
@@ -2520,6 +2623,7 @@
                                       "n": "n"
                                     }
                                   ],
+                                  "componentId": "items.3",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2534,6 +2638,7 @@
                               ]
                             }
                           ],
+                          "componentId": "items.0",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -2547,6 +2652,7 @@
                                       "v": "Burrata & sourdough"
                                     }
                                   ],
+                                  "componentId": "items.1",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2558,6 +2664,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.2",
                                   "mappedProps": {}
                                 },
                                 {
@@ -2573,6 +2680,7 @@
                                       "n": "n"
                                     }
                                   ],
+                                  "componentId": "items.3",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2601,6 +2709,7 @@
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -2644,14 +2753,16 @@
                         "size": "md"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     },
                     {
                       "type": "element",
@@ -2673,7 +2784,8 @@
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "head.2"
                     }
                   ],
                   "gap": 3,
@@ -2683,6 +2795,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -2722,6 +2835,7 @@
                                       "v": "Burrata & sourdough"
                                     }
                                   ],
+                                  "componentId": "items.1",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2733,6 +2847,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.2",
                                   "mappedProps": {}
                                 },
                                 {
@@ -2764,6 +2879,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.3",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2794,6 +2910,7 @@
                               ]
                             }
                           ],
+                          "componentId": "items.0",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -2807,6 +2924,7 @@
                                       "v": "Burrata & sourdough"
                                     }
                                   ],
+                                  "componentId": "items.1",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2818,6 +2936,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.2",
                                   "mappedProps": {}
                                 },
                                 {
@@ -2849,6 +2968,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.3",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2896,6 +3016,7 @@
                                       "v": "Mains"
                                     }
                                   ],
+                                  "componentId": "items.5",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2907,6 +3028,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.6",
                                   "mappedProps": {}
                                 },
                                 {
@@ -2938,6 +3060,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.7",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2968,6 +3091,7 @@
                               ]
                             }
                           ],
+                          "componentId": "items.4",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -2981,6 +3105,7 @@
                                       "v": "Mains"
                                     }
                                   ],
+                                  "componentId": "items.5",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2992,6 +3117,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.6",
                                   "mappedProps": {}
                                 },
                                 {
@@ -3023,6 +3149,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.7",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3070,6 +3197,7 @@
                                       "v": "A bottle of red"
                                     }
                                   ],
+                                  "componentId": "items.9",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3081,6 +3209,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.10",
                                   "mappedProps": {}
                                 },
                                 {
@@ -3112,6 +3241,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.11",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3142,6 +3272,7 @@
                               ]
                             }
                           ],
+                          "componentId": "items.8",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -3155,6 +3286,7 @@
                                       "v": "A bottle of red"
                                     }
                                   ],
+                                  "componentId": "items.9",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3166,6 +3298,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.10",
                                   "mappedProps": {}
                                 },
                                 {
@@ -3197,6 +3330,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.11",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3235,6 +3369,7 @@
                       "v": 3
                     }
                   ],
+                  "componentId": "items",
                   "mappedProps": {
                     "children": {
                       "k": "Arr",
@@ -3255,6 +3390,7 @@
                                       "v": "Burrata & sourdough"
                                     }
                                   ],
+                                  "componentId": "items.1",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3266,6 +3402,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.2",
                                   "mappedProps": {}
                                 },
                                 {
@@ -3297,6 +3434,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.3",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3327,6 +3465,7 @@
                               ]
                             }
                           ],
+                          "componentId": "items.0",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -3340,6 +3479,7 @@
                                       "v": "Burrata & sourdough"
                                     }
                                   ],
+                                  "componentId": "items.1",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3351,6 +3491,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.2",
                                   "mappedProps": {}
                                 },
                                 {
@@ -3382,6 +3523,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.3",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3429,6 +3571,7 @@
                                       "v": "Mains"
                                     }
                                   ],
+                                  "componentId": "items.5",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3440,6 +3583,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.6",
                                   "mappedProps": {}
                                 },
                                 {
@@ -3471,6 +3615,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.7",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3501,6 +3646,7 @@
                               ]
                             }
                           ],
+                          "componentId": "items.4",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -3514,6 +3660,7 @@
                                       "v": "Mains"
                                     }
                                   ],
+                                  "componentId": "items.5",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3525,6 +3672,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.6",
                                   "mappedProps": {}
                                 },
                                 {
@@ -3556,6 +3704,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.7",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3603,6 +3752,7 @@
                                       "v": "A bottle of red"
                                     }
                                   ],
+                                  "componentId": "items.9",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3614,6 +3764,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.10",
                                   "mappedProps": {}
                                 },
                                 {
@@ -3645,6 +3796,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.11",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3675,6 +3827,7 @@
                               ]
                             }
                           ],
+                          "componentId": "items.8",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -3688,6 +3841,7 @@
                                       "v": "A bottle of red"
                                     }
                                   ],
+                                  "componentId": "items.9",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3699,6 +3853,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.10",
                                   "mappedProps": {}
                                 },
                                 {
@@ -3730,6 +3885,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.11",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -3793,6 +3949,7 @@
                               "v": "number"
                             }
                           ],
+                          "componentId": "equal.0",
                           "mappedProps": {
                             "value": {
                               "k": "StateRef",
@@ -3873,6 +4030,7 @@
                               ]
                             }
                           ],
+                          "componentId": "equal.1",
                           "mappedProps": {
                             "value": {
                               "k": "StateRef",
@@ -3939,6 +4097,7 @@
                       ]
                     }
                   ],
+                  "componentId": "equal",
                   "mappedProps": {
                     "children": {
                       "k": "Arr",
@@ -3960,6 +4119,7 @@
                               "v": "number"
                             }
                           ],
+                          "componentId": "equal.0",
                           "mappedProps": {
                             "value": {
                               "k": "StateRef",
@@ -4040,6 +4200,7 @@
                               ]
                             }
                           ],
+                          "componentId": "equal.1",
                           "mappedProps": {
                             "value": {
                               "k": "StateRef",
@@ -4112,6 +4273,7 @@
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -4153,14 +4315,16 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     },
                     {
                       "type": "element",
@@ -4182,7 +4346,8 @@
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "head.2"
                     }
                   ],
                   "gap": 3,
@@ -4192,6 +4357,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -4231,6 +4397,7 @@
                                       "v": "Burrata & sourdough"
                                     }
                                   ],
+                                  "componentId": "items.1",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4242,6 +4409,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.2",
                                   "mappedProps": {}
                                 },
                                 {
@@ -4273,6 +4441,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.3",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4303,6 +4472,7 @@
                               ]
                             }
                           ],
+                          "componentId": "items.0",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -4316,6 +4486,7 @@
                                       "v": "Burrata & sourdough"
                                     }
                                   ],
+                                  "componentId": "items.1",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4327,6 +4498,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.2",
                                   "mappedProps": {}
                                 },
                                 {
@@ -4358,6 +4530,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.3",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4405,6 +4578,7 @@
                                       "v": "Mains"
                                     }
                                   ],
+                                  "componentId": "items.5",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4416,6 +4590,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.6",
                                   "mappedProps": {}
                                 },
                                 {
@@ -4447,6 +4622,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.7",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4477,6 +4653,7 @@
                               ]
                             }
                           ],
+                          "componentId": "items.4",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -4490,6 +4667,7 @@
                                       "v": "Mains"
                                     }
                                   ],
+                                  "componentId": "items.5",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4501,6 +4679,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.6",
                                   "mappedProps": {}
                                 },
                                 {
@@ -4532,6 +4711,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.7",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4579,6 +4759,7 @@
                                       "v": "A bottle of red"
                                     }
                                   ],
+                                  "componentId": "items.9",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4590,6 +4771,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.10",
                                   "mappedProps": {}
                                 },
                                 {
@@ -4621,6 +4803,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.11",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4651,6 +4834,7 @@
                               ]
                             }
                           ],
+                          "componentId": "items.8",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -4664,6 +4848,7 @@
                                       "v": "A bottle of red"
                                     }
                                   ],
+                                  "componentId": "items.9",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4675,6 +4860,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.10",
                                   "mappedProps": {}
                                 },
                                 {
@@ -4706,6 +4892,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.11",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4744,6 +4931,7 @@
                       "v": 3
                     }
                   ],
+                  "componentId": "items",
                   "mappedProps": {
                     "children": {
                       "k": "Arr",
@@ -4764,6 +4952,7 @@
                                       "v": "Burrata & sourdough"
                                     }
                                   ],
+                                  "componentId": "items.1",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4775,6 +4964,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.2",
                                   "mappedProps": {}
                                 },
                                 {
@@ -4806,6 +4996,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.3",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4836,6 +5027,7 @@
                               ]
                             }
                           ],
+                          "componentId": "items.0",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -4849,6 +5041,7 @@
                                       "v": "Burrata & sourdough"
                                     }
                                   ],
+                                  "componentId": "items.1",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4860,6 +5053,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.2",
                                   "mappedProps": {}
                                 },
                                 {
@@ -4891,6 +5085,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.3",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4938,6 +5133,7 @@
                                       "v": "Mains"
                                     }
                                   ],
+                                  "componentId": "items.5",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -4949,6 +5145,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.6",
                                   "mappedProps": {}
                                 },
                                 {
@@ -4980,6 +5177,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.7",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -5010,6 +5208,7 @@
                               ]
                             }
                           ],
+                          "componentId": "items.4",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -5023,6 +5222,7 @@
                                       "v": "Mains"
                                     }
                                   ],
+                                  "componentId": "items.5",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -5034,6 +5234,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.6",
                                   "mappedProps": {}
                                 },
                                 {
@@ -5065,6 +5266,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.7",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -5112,6 +5314,7 @@
                                       "v": "A bottle of red"
                                     }
                                   ],
+                                  "componentId": "items.9",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -5123,6 +5326,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.10",
                                   "mappedProps": {}
                                 },
                                 {
@@ -5154,6 +5358,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.11",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -5184,6 +5389,7 @@
                               ]
                             }
                           ],
+                          "componentId": "items.8",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -5197,6 +5403,7 @@
                                       "v": "A bottle of red"
                                     }
                                   ],
+                                  "componentId": "items.9",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -5208,6 +5415,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "items.10",
                                   "mappedProps": {}
                                 },
                                 {
@@ -5239,6 +5447,7 @@
                                       "v": true
                                     }
                                   ],
+                                  "componentId": "items.11",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -5302,6 +5511,7 @@
                               "v": "number"
                             }
                           ],
+                          "componentId": "equal.0",
                           "mappedProps": {
                             "value": {
                               "k": "StateRef",
@@ -5408,6 +5618,7 @@
                               ]
                             }
                           ],
+                          "componentId": "equal.1",
                           "mappedProps": {
                             "value": {
                               "k": "StateRef",
@@ -5512,6 +5723,7 @@
                       "v": 6
                     }
                   ],
+                  "componentId": "equal",
                   "mappedProps": {
                     "children": {
                       "k": "Arr",
@@ -5533,6 +5745,7 @@
                               "v": "number"
                             }
                           ],
+                          "componentId": "equal.0",
                           "mappedProps": {
                             "value": {
                               "k": "StateRef",
@@ -5639,6 +5852,7 @@
                               ]
                             }
                           ],
+                          "componentId": "equal.1",
                           "mappedProps": {
                             "value": {
                               "k": "StateRef",
@@ -5762,14 +5976,16 @@
                               "text": "Total with tip"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "summary.1"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "summary.2"
                           },
                           {
                             "type": "element",
@@ -5858,12 +6074,14 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "summary.3"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "summary.0"
                     },
                     {
                       "type": "element",
@@ -5890,14 +6108,16 @@
                               "color": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "summary.5"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "summary.6"
                           },
                           {
                             "type": "element",
@@ -6045,12 +6265,14 @@
                               "tabularNums": true
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "summary.7"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "summary.4"
                     }
                   ],
                   "variant": "soft",
@@ -6059,12 +6281,14 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "summary",
                 "statementId": "summary"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

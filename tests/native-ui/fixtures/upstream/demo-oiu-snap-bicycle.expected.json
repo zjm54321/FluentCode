@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "04b4e3545ab1017fb985919c5df34f45585184d58445f8dc7595960a9fc59582",
   "parse": {
     "root": {
@@ -20,7 +20,8 @@
                     "size": "xl"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.0"
                 },
                 {
                   "type": "element",
@@ -31,13 +32,15 @@
                     "color": "muted"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.1"
                 }
               ],
               "gap": 2
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "head",
             "statementId": "head"
           },
           {
@@ -54,7 +57,8 @@
                     "radius": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "photos.0"
                 },
                 {
                   "type": "element",
@@ -65,7 +69,8 @@
                     "radius": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "photos.1"
                 },
                 {
                   "type": "element",
@@ -76,7 +81,8 @@
                     "radius": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "photos.2"
                 }
               ],
               "columns": 3,
@@ -85,6 +91,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "photos",
             "statementId": "photos"
           },
           {
@@ -95,7 +102,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -142,6 +150,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "parts",
             "statementId": "parts"
           },
           {
@@ -152,7 +161,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.1"
           },
           {
             "type": "element",
@@ -184,7 +194,8 @@
                                       "weight": "medium"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "flow.3"
                                   }
                                 ],
                                 "direction": null,
@@ -194,7 +205,8 @@
                                 "radius": "md"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "flow.2"
                             },
                             {
                               "type": "element",
@@ -205,13 +217,15 @@
                                 "color": "faint"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "flow.4"
                             }
                           ],
                           "gap": 1
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "flow.1"
                       },
                       {
                         "type": "element",
@@ -233,7 +247,8 @@
                                       "weight": "medium"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "flow.7"
                                   }
                                 ],
                                 "direction": null,
@@ -243,7 +258,8 @@
                                 "radius": "md"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "flow.6"
                             },
                             {
                               "type": "element",
@@ -254,13 +270,15 @@
                                 "color": "faint"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "flow.8"
                             }
                           ],
                           "gap": 1
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "flow.5"
                       },
                       {
                         "type": "element",
@@ -282,7 +300,8 @@
                                       "weight": "medium"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "flow.11"
                                   }
                                 ],
                                 "direction": null,
@@ -292,7 +311,8 @@
                                 "radius": "md"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "flow.10"
                             },
                             {
                               "type": "element",
@@ -303,13 +323,15 @@
                                 "color": "faint"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "flow.12"
                             }
                           ],
                           "gap": 1
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "flow.9"
                       },
                       {
                         "type": "element",
@@ -331,7 +353,8 @@
                                       "weight": "medium"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "flow.15"
                                   }
                                 ],
                                 "direction": null,
@@ -341,7 +364,8 @@
                                 "radius": "md"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "flow.14"
                             },
                             {
                               "type": "element",
@@ -352,13 +376,15 @@
                                 "color": "faint"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "flow.16"
                             }
                           ],
                           "gap": 1
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "flow.13"
                       },
                       {
                         "type": "element",
@@ -380,7 +406,8 @@
                                       "weight": "medium"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "flow.19"
                                   }
                                 ],
                                 "direction": null,
@@ -390,14 +417,16 @@
                                 "radius": "md"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "flow.18"
                             },
                             null
                           ],
                           "gap": 1
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "flow.17"
                       }
                     ],
                     "gap": 1,
@@ -406,7 +435,8 @@
                     "wrap": true
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "flow.0"
                 },
                 {
                   "type": "element",
@@ -415,7 +445,8 @@
                     "text": "The shifter pulls a cable; the derailleur guides the chain onto the sprocket you choose."
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "flow.20"
                 }
               ],
               "variant": "soft",
@@ -424,6 +455,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "flow",
             "statementId": "flow"
           },
           {
@@ -448,7 +480,8 @@
                                 "text": "Explore the seven gears"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "exHead.1"
                             },
                             {
                               "type": "element",
@@ -458,20 +491,23 @@
                                 "size": "xl"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "exHead.2"
                             }
                           ],
                           "gap": 1
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "exHead.0"
                       },
                       {
                         "type": "element",
                         "typeName": "Spacer",
                         "props": {},
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "exHead.3"
                       },
                       {
                         "type": "element",
@@ -481,7 +517,8 @@
                           "color": "info"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "exHead.4"
                       }
                     ],
                     "gap": 3,
@@ -491,6 +528,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "exHead",
                   "statementId": "exHead"
                 },
                 {
@@ -516,7 +554,8 @@
                                 "opacity": 1
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.1"
                             },
                             {
                               "type": "element",
@@ -528,7 +567,8 @@
                                 "fill": "muted"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.2"
                             },
                             {
                               "type": "element",
@@ -543,12 +583,14 @@
                                 "weight": "normal"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.3"
                             }
                           ]
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "cogs.0"
                       },
                       {
                         "type": "element",
@@ -568,7 +610,8 @@
                                 "opacity": 1
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.5"
                             },
                             {
                               "type": "element",
@@ -580,7 +623,8 @@
                                 "fill": "muted"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.6"
                             },
                             {
                               "type": "element",
@@ -595,12 +639,14 @@
                                 "weight": "normal"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.7"
                             }
                           ]
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "cogs.4"
                       },
                       {
                         "type": "element",
@@ -620,7 +666,8 @@
                                 "opacity": 0.85
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.9"
                             },
                             {
                               "type": "element",
@@ -632,7 +679,8 @@
                                 "fill": "muted"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.10"
                             },
                             {
                               "type": "element",
@@ -647,12 +695,14 @@
                                 "weight": "semibold"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.11"
                             }
                           ]
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "cogs.8"
                       },
                       {
                         "type": "element",
@@ -672,7 +722,8 @@
                                 "opacity": 1
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.13"
                             },
                             {
                               "type": "element",
@@ -684,7 +735,8 @@
                                 "fill": "muted"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.14"
                             },
                             {
                               "type": "element",
@@ -699,12 +751,14 @@
                                 "weight": "normal"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.15"
                             }
                           ]
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "cogs.12"
                       },
                       {
                         "type": "element",
@@ -724,7 +778,8 @@
                                 "opacity": 1
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.17"
                             },
                             {
                               "type": "element",
@@ -736,7 +791,8 @@
                                 "fill": "muted"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.18"
                             },
                             {
                               "type": "element",
@@ -751,12 +807,14 @@
                                 "weight": "normal"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.19"
                             }
                           ]
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "cogs.16"
                       },
                       {
                         "type": "element",
@@ -776,7 +834,8 @@
                                 "opacity": 1
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.21"
                             },
                             {
                               "type": "element",
@@ -788,7 +847,8 @@
                                 "fill": "muted"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.22"
                             },
                             {
                               "type": "element",
@@ -803,12 +863,14 @@
                                 "weight": "normal"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.23"
                             }
                           ]
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "cogs.20"
                       },
                       {
                         "type": "element",
@@ -828,7 +890,8 @@
                                 "opacity": 1
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.25"
                             },
                             {
                               "type": "element",
@@ -840,7 +903,8 @@
                                 "fill": "muted"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.26"
                             },
                             {
                               "type": "element",
@@ -855,18 +919,21 @@
                                 "weight": "normal"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "cogs.27"
                             }
                           ]
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "cogs.24"
                       }
                     ],
                     "viewBox": "0 0 320 112"
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "cogs",
                   "statementId": "cogs"
                 },
                 {
@@ -898,7 +965,8 @@
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "explorer.0"
                 },
                 {
                   "type": "element",
@@ -917,7 +985,8 @@
                                 "text": "Rear sprocket"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "s1.0"
                             },
                             {
                               "type": "element",
@@ -927,7 +996,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "s1.1"
                             }
                           ],
                           "variant": "soft",
@@ -936,6 +1006,7 @@
                         },
                         "partial": false,
                         "hasDynamicProps": false,
+                        "componentId": "s1",
                         "statementId": "s1"
                       },
                       {
@@ -950,7 +1021,8 @@
                                 "text": "Gear ratio"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "s2.0"
                             },
                             {
                               "type": "element",
@@ -960,7 +1032,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "s2.1"
                             }
                           ],
                           "variant": "soft",
@@ -969,6 +1042,7 @@
                         },
                         "partial": false,
                         "hasDynamicProps": false,
+                        "componentId": "s2",
                         "statementId": "s2"
                       },
                       {
@@ -983,7 +1057,8 @@
                                 "text": "Speed at 80 rpm"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "s3.0"
                             },
                             {
                               "type": "element",
@@ -993,7 +1068,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "s3.1"
                             }
                           ],
                           "variant": "soft",
@@ -1002,6 +1078,7 @@
                         },
                         "partial": false,
                         "hasDynamicProps": false,
+                        "componentId": "s3",
                         "statementId": "s3"
                       }
                     ],
@@ -1011,6 +1088,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "stats",
                   "statementId": "stats"
                 },
                 {
@@ -1028,7 +1106,8 @@
                     "unit": " rpm"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "explorer.1"
                 },
                 {
                   "type": "element",
@@ -1038,7 +1117,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "explorer.2"
                 },
                 {
                   "type": "element",
@@ -1047,7 +1127,8 @@
                     "text": "Assumes a 40-tooth chainring, a 12-28 freewheel and a 700c wheel (2.1 m around). Real bikes vary."
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "explorer.3"
                 }
               ],
               "variant": null,
@@ -1056,6 +1137,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "explorer",
             "statementId": "explorer"
           },
           {
@@ -1066,7 +1148,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.2"
           },
           {
             "type": "element",
@@ -1082,7 +1165,8 @@
                     "radius": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "hubs.0"
                 },
                 {
                   "type": "element",
@@ -1104,7 +1188,8 @@
                                 "weight": "semibold"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "h1.0"
                             },
                             {
                               "type": "element",
@@ -1113,7 +1198,8 @@
                                 "text": "The ratchet sits inside the sprocket cluster, which screws onto the hub. Common on budget and youth bikes."
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "h1.1"
                             }
                           ],
                           "variant": "soft",
@@ -1122,6 +1208,7 @@
                         },
                         "partial": false,
                         "hasDynamicProps": false,
+                        "componentId": "h1",
                         "statementId": "h1"
                       },
                       {
@@ -1139,7 +1226,8 @@
                                 "weight": "semibold"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "h2.0"
                             },
                             {
                               "type": "element",
@@ -1148,7 +1236,8 @@
                                 "text": "The sprockets slide onto a freehub that holds the ratchet. Better axle support and easy gear swaps."
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "h2.1"
                             }
                           ],
                           "variant": "soft",
@@ -1157,6 +1246,7 @@
                         },
                         "partial": false,
                         "hasDynamicProps": false,
+                        "componentId": "h2",
                         "statementId": "h2"
                       }
                     ],
@@ -1165,13 +1255,15 @@
                     "gap": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "hubs.1"
                 }
               ],
               "gap": 3
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "hubs",
             "statementId": "hubs"
           },
           {
@@ -1184,12 +1276,14 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "closing",
             "statementId": "closing"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -1224,7 +1318,8 @@
                   "size": "xl"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.0"
               },
               {
                 "type": "element",
@@ -1235,13 +1330,15 @@
                   "color": "muted"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.1"
               }
             ],
             "gap": 2
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "head",
           "statementId": "head"
         },
         {
@@ -1258,7 +1355,8 @@
                   "radius": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "photos.0"
               },
               {
                 "type": "element",
@@ -1269,7 +1367,8 @@
                   "radius": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "photos.1"
               },
               {
                 "type": "element",
@@ -1280,7 +1379,8 @@
                   "radius": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "photos.2"
               }
             ],
             "columns": 3,
@@ -1289,6 +1389,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "photos",
           "statementId": "photos"
         },
         {
@@ -1299,7 +1400,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -1346,6 +1448,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "parts",
           "statementId": "parts"
         },
         {
@@ -1356,7 +1459,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.1"
         },
         {
           "type": "element",
@@ -1388,7 +1492,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.3"
                                 }
                               ],
                               "direction": null,
@@ -1398,7 +1503,8 @@
                               "radius": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.2"
                           },
                           {
                             "type": "element",
@@ -1409,13 +1515,15 @@
                               "color": "faint"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.4"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "flow.1"
                     },
                     {
                       "type": "element",
@@ -1437,7 +1545,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.7"
                                 }
                               ],
                               "direction": null,
@@ -1447,7 +1556,8 @@
                               "radius": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.6"
                           },
                           {
                             "type": "element",
@@ -1458,13 +1568,15 @@
                               "color": "faint"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.8"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "flow.5"
                     },
                     {
                       "type": "element",
@@ -1486,7 +1598,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.11"
                                 }
                               ],
                               "direction": null,
@@ -1496,7 +1609,8 @@
                               "radius": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.10"
                           },
                           {
                             "type": "element",
@@ -1507,13 +1621,15 @@
                               "color": "faint"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.12"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "flow.9"
                     },
                     {
                       "type": "element",
@@ -1535,7 +1651,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.15"
                                 }
                               ],
                               "direction": null,
@@ -1545,7 +1662,8 @@
                               "radius": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.14"
                           },
                           {
                             "type": "element",
@@ -1556,13 +1674,15 @@
                               "color": "faint"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.16"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "flow.13"
                     },
                     {
                       "type": "element",
@@ -1584,7 +1704,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.19"
                                 }
                               ],
                               "direction": null,
@@ -1594,14 +1715,16 @@
                               "radius": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.18"
                           },
                           null
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "flow.17"
                     }
                   ],
                   "gap": 1,
@@ -1610,7 +1733,8 @@
                   "wrap": true
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "flow.0"
               },
               {
                 "type": "element",
@@ -1619,7 +1743,8 @@
                   "text": "The shifter pulls a cable; the derailleur guides the chain onto the sprocket you choose."
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "flow.20"
               }
             ],
             "variant": "soft",
@@ -1628,6 +1753,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "flow",
           "statementId": "flow"
         },
         {
@@ -1652,7 +1778,8 @@
                               "text": "Explore the seven gears"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "exHead.1"
                           },
                           {
                             "type": "element",
@@ -1662,20 +1789,23 @@
                               "size": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "exHead.2"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "exHead.0"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "exHead.3"
                     },
                     {
                       "type": "element",
@@ -1685,7 +1815,8 @@
                         "color": "info"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "exHead.4"
                     }
                   ],
                   "gap": 3,
@@ -1695,6 +1826,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "exHead",
                 "statementId": "exHead"
               },
               {
@@ -1720,7 +1852,8 @@
                               "opacity": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.1"
                           },
                           {
                             "type": "element",
@@ -1732,7 +1865,8 @@
                               "fill": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.2"
                           },
                           {
                             "type": "element",
@@ -1747,12 +1881,14 @@
                               "weight": "normal"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.3"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "cogs.0"
                     },
                     {
                       "type": "element",
@@ -1772,7 +1908,8 @@
                               "opacity": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.5"
                           },
                           {
                             "type": "element",
@@ -1784,7 +1921,8 @@
                               "fill": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.6"
                           },
                           {
                             "type": "element",
@@ -1799,12 +1937,14 @@
                               "weight": "normal"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.7"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "cogs.4"
                     },
                     {
                       "type": "element",
@@ -1824,7 +1964,8 @@
                               "opacity": 0.85
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.9"
                           },
                           {
                             "type": "element",
@@ -1836,7 +1977,8 @@
                               "fill": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.10"
                           },
                           {
                             "type": "element",
@@ -1851,12 +1993,14 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.11"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "cogs.8"
                     },
                     {
                       "type": "element",
@@ -1876,7 +2020,8 @@
                               "opacity": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.13"
                           },
                           {
                             "type": "element",
@@ -1888,7 +2033,8 @@
                               "fill": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.14"
                           },
                           {
                             "type": "element",
@@ -1903,12 +2049,14 @@
                               "weight": "normal"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.15"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "cogs.12"
                     },
                     {
                       "type": "element",
@@ -1928,7 +2076,8 @@
                               "opacity": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.17"
                           },
                           {
                             "type": "element",
@@ -1940,7 +2089,8 @@
                               "fill": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.18"
                           },
                           {
                             "type": "element",
@@ -1955,12 +2105,14 @@
                               "weight": "normal"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.19"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "cogs.16"
                     },
                     {
                       "type": "element",
@@ -1980,7 +2132,8 @@
                               "opacity": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.21"
                           },
                           {
                             "type": "element",
@@ -1992,7 +2145,8 @@
                               "fill": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.22"
                           },
                           {
                             "type": "element",
@@ -2007,12 +2161,14 @@
                               "weight": "normal"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.23"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "cogs.20"
                     },
                     {
                       "type": "element",
@@ -2032,7 +2188,8 @@
                               "opacity": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.25"
                           },
                           {
                             "type": "element",
@@ -2044,7 +2201,8 @@
                               "fill": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.26"
                           },
                           {
                             "type": "element",
@@ -2059,18 +2217,21 @@
                               "weight": "normal"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.27"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "cogs.24"
                     }
                   ],
                   "viewBox": "0 0 320 112"
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "cogs",
                 "statementId": "cogs"
               },
               {
@@ -2106,7 +2267,8 @@
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "explorer.0"
               },
               {
                 "type": "element",
@@ -2125,7 +2287,8 @@
                               "text": "Rear sprocket"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s1.0"
                           },
                           {
                             "type": "element",
@@ -2135,7 +2298,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s1.1"
                           }
                         ],
                         "variant": "soft",
@@ -2144,6 +2308,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "s1",
                       "statementId": "s1"
                     },
                     {
@@ -2158,7 +2323,8 @@
                               "text": "Gear ratio"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s2.0"
                           },
                           {
                             "type": "element",
@@ -2168,7 +2334,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s2.1"
                           }
                         ],
                         "variant": "soft",
@@ -2177,6 +2344,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "s2",
                       "statementId": "s2"
                     },
                     {
@@ -2191,7 +2359,8 @@
                               "text": "Speed at 80 rpm"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s3.0"
                           },
                           {
                             "type": "element",
@@ -2201,7 +2370,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s3.1"
                           }
                         ],
                         "variant": "soft",
@@ -2210,6 +2380,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "s3",
                       "statementId": "s3"
                     }
                   ],
@@ -2219,6 +2390,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "stats",
                 "statementId": "stats"
               },
               {
@@ -2240,7 +2412,8 @@
                   "unit": " rpm"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "explorer.1"
               },
               {
                 "type": "element",
@@ -2250,7 +2423,8 @@
                   "size": "sm"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "explorer.2"
               },
               {
                 "type": "element",
@@ -2259,7 +2433,8 @@
                   "text": "Assumes a 40-tooth chainring, a 12-28 freewheel and a 700c wheel (2.1 m around). Real bikes vary."
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "explorer.3"
               }
             ],
             "variant": null,
@@ -2268,6 +2443,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "explorer",
           "statementId": "explorer"
         },
         {
@@ -2278,7 +2454,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.2"
         },
         {
           "type": "element",
@@ -2294,7 +2471,8 @@
                   "radius": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "hubs.0"
               },
               {
                 "type": "element",
@@ -2316,7 +2494,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "h1.0"
                           },
                           {
                             "type": "element",
@@ -2325,7 +2504,8 @@
                               "text": "The ratchet sits inside the sprocket cluster, which screws onto the hub. Common on budget and youth bikes."
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "h1.1"
                           }
                         ],
                         "variant": "soft",
@@ -2334,6 +2514,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "h1",
                       "statementId": "h1"
                     },
                     {
@@ -2351,7 +2532,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "h2.0"
                           },
                           {
                             "type": "element",
@@ -2360,7 +2542,8 @@
                               "text": "The sprockets slide onto a freehub that holds the ratchet. Better axle support and easy gear swaps."
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "h2.1"
                           }
                         ],
                         "variant": "soft",
@@ -2369,6 +2552,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "h2",
                       "statementId": "h2"
                     }
                   ],
@@ -2377,13 +2561,15 @@
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "hubs.1"
               }
             ],
             "gap": 3
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "hubs",
           "statementId": "hubs"
         },
         {
@@ -2396,12 +2582,14 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "closing",
           "statementId": "closing"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -2458,7 +2646,8 @@
                         "size": "xl"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -2469,13 +2658,15 @@
                         "color": "muted"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -2492,7 +2683,8 @@
                         "radius": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.0"
                     },
                     {
                       "type": "element",
@@ -2503,7 +2695,8 @@
                         "radius": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.1"
                     },
                     {
                       "type": "element",
@@ -2514,7 +2707,8 @@
                         "radius": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.2"
                     }
                   ],
                   "columns": 3,
@@ -2523,6 +2717,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "photos",
                 "statementId": "photos"
               },
               {
@@ -2533,7 +2728,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -2580,6 +2776,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "parts",
                 "statementId": "parts"
               },
               {
@@ -2590,7 +2787,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -2622,7 +2820,8 @@
                                           "weight": "medium"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "flow.3"
                                       }
                                     ],
                                     "direction": null,
@@ -2632,7 +2831,8 @@
                                     "radius": "md"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.2"
                                 },
                                 {
                                   "type": "element",
@@ -2643,13 +2843,15 @@
                                     "color": "faint"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.1"
                           },
                           {
                             "type": "element",
@@ -2671,7 +2873,8 @@
                                           "weight": "medium"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "flow.7"
                                       }
                                     ],
                                     "direction": null,
@@ -2681,7 +2884,8 @@
                                     "radius": "md"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.6"
                                 },
                                 {
                                   "type": "element",
@@ -2692,13 +2896,15 @@
                                     "color": "faint"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.8"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.5"
                           },
                           {
                             "type": "element",
@@ -2720,7 +2926,8 @@
                                           "weight": "medium"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "flow.11"
                                       }
                                     ],
                                     "direction": null,
@@ -2730,7 +2937,8 @@
                                     "radius": "md"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.10"
                                 },
                                 {
                                   "type": "element",
@@ -2740,22 +2948,26 @@
                                     "size": "s"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.12"
                                 }
                               ]
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.9"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "flow.0"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "flow",
                 "statementId": "flow"
               },
               {
@@ -2766,12 +2978,14 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -2811,7 +3025,8 @@
                         "size": "xl"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -2822,13 +3037,15 @@
                         "color": "muted"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -2845,7 +3062,8 @@
                         "radius": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.0"
                     },
                     {
                       "type": "element",
@@ -2856,7 +3074,8 @@
                         "radius": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.1"
                     },
                     {
                       "type": "element",
@@ -2867,7 +3086,8 @@
                         "radius": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.2"
                     }
                   ],
                   "columns": 3,
@@ -2876,6 +3096,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "photos",
                 "statementId": "photos"
               },
               {
@@ -2886,7 +3107,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -2933,6 +3155,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "parts",
                 "statementId": "parts"
               },
               {
@@ -2943,7 +3166,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -2975,7 +3199,8 @@
                                           "weight": "medium"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "flow.3"
                                       }
                                     ],
                                     "direction": null,
@@ -2985,7 +3210,8 @@
                                     "radius": "md"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.2"
                                 },
                                 {
                                   "type": "element",
@@ -2996,13 +3222,15 @@
                                     "color": "faint"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.1"
                           },
                           {
                             "type": "element",
@@ -3024,7 +3252,8 @@
                                           "weight": "medium"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "flow.7"
                                       }
                                     ],
                                     "direction": null,
@@ -3034,7 +3263,8 @@
                                     "radius": "md"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.6"
                                 },
                                 {
                                   "type": "element",
@@ -3045,13 +3275,15 @@
                                     "color": "faint"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.8"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.5"
                           },
                           {
                             "type": "element",
@@ -3073,7 +3305,8 @@
                                           "weight": "medium"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "flow.11"
                                       }
                                     ],
                                     "direction": null,
@@ -3083,7 +3316,8 @@
                                     "radius": "md"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.10"
                                 },
                                 {
                                   "type": "element",
@@ -3094,13 +3328,15 @@
                                     "color": "faint"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.12"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.9"
                           },
                           {
                             "type": "element",
@@ -3122,7 +3358,8 @@
                                           "weight": "medium"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "flow.15"
                                       }
                                     ],
                                     "direction": null,
@@ -3132,7 +3369,8 @@
                                     "radius": "md"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.14"
                                 },
                                 {
                                   "type": "element",
@@ -3143,13 +3381,15 @@
                                     "color": "faint"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.16"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.13"
                           },
                           {
                             "type": "element",
@@ -3171,7 +3411,8 @@
                                           "weight": "medium"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "flow.19"
                                       }
                                     ],
                                     "direction": null,
@@ -3181,14 +3422,16 @@
                                     "radius": "md"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.18"
                                 },
                                 null
                               ],
                               "gap": 1
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.17"
                           }
                         ],
                         "gap": 1,
@@ -3197,7 +3440,8 @@
                         "wrap": true
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "flow.0"
                     },
                     {
                       "type": "element",
@@ -3206,7 +3450,8 @@
                         "text": "The shifter pulls a cable; the derailleur guides the chain onto the sprocket you choose."
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "flow.20"
                     }
                   ],
                   "variant": "soft",
@@ -3215,6 +3460,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "flow",
                 "statementId": "flow"
               },
               {
@@ -3225,12 +3471,14 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -3273,7 +3521,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -3284,13 +3533,15 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -3307,7 +3558,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.0"
                     },
                     {
                       "type": "element",
@@ -3318,7 +3570,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.1"
                     },
                     {
                       "type": "element",
@@ -3329,7 +3582,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.2"
                     }
                   ],
                   "columns": 3,
@@ -3338,6 +3592,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "photos",
                 "statementId": "photos"
               },
               {
@@ -3348,7 +3603,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -3395,6 +3651,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "parts",
                 "statementId": "parts"
               },
               {
@@ -3405,7 +3662,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -3437,7 +3695,8 @@
                                           "weight": "medium"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "flow.3"
                                       }
                                     ],
                                     "direction": null,
@@ -3447,7 +3706,8 @@
                                     "radius": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.2"
                                 },
                                 {
                                   "type": "element",
@@ -3458,13 +3718,15 @@
                                     "color": "faint"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.1"
                           },
                           {
                             "type": "element",
@@ -3486,7 +3748,8 @@
                                           "weight": "medium"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "flow.7"
                                       }
                                     ],
                                     "direction": null,
@@ -3496,7 +3759,8 @@
                                     "radius": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.6"
                                 },
                                 {
                                   "type": "element",
@@ -3507,13 +3771,15 @@
                                     "color": "faint"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.8"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.5"
                           },
                           {
                             "type": "element",
@@ -3535,7 +3801,8 @@
                                           "weight": "medium"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "flow.11"
                                       }
                                     ],
                                     "direction": null,
@@ -3545,7 +3812,8 @@
                                     "radius": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.10"
                                 },
                                 {
                                   "type": "element",
@@ -3556,13 +3824,15 @@
                                     "color": "faint"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.12"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.9"
                           },
                           {
                             "type": "element",
@@ -3584,7 +3854,8 @@
                                           "weight": "medium"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "flow.15"
                                       }
                                     ],
                                     "direction": null,
@@ -3594,7 +3865,8 @@
                                     "radius": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.14"
                                 },
                                 {
                                   "type": "element",
@@ -3605,13 +3877,15 @@
                                     "color": "faint"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.16"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.13"
                           },
                           {
                             "type": "element",
@@ -3633,7 +3907,8 @@
                                           "weight": "medium"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "flow.19"
                                       }
                                     ],
                                     "direction": null,
@@ -3643,14 +3918,16 @@
                                     "radius": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "flow.18"
                                 },
                                 null
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "flow.17"
                           }
                         ],
                         "gap": 1,
@@ -3659,7 +3936,8 @@
                         "wrap": true
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "flow.0"
                     },
                     {
                       "type": "element",
@@ -3668,7 +3946,8 @@
                         "text": "The shifter pulls a cable; the derailleur guides the chain onto the sprocket you choose."
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "flow.20"
                     }
                   ],
                   "variant": "soft",
@@ -3677,6 +3956,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "flow",
                 "statementId": "flow"
               },
               {
@@ -3701,7 +3981,8 @@
                                     "text": "Explore the seven gears"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "exHead.1"
                                 },
                                 {
                                   "type": "element",
@@ -3711,20 +3992,23 @@
                                     "size": "xl"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "exHead.2"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "exHead.0"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "exHead.3"
                           },
                           {
                             "type": "element",
@@ -3734,7 +4018,8 @@
                               "color": "info"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "exHead.4"
                           }
                         ],
                         "gap": 3,
@@ -3744,6 +4029,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "exHead",
                       "statementId": "exHead"
                     },
                     {
@@ -3769,7 +4055,8 @@
                                     "opacity": 1
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.1"
                                 },
                                 {
                                   "type": "element",
@@ -3781,7 +4068,8 @@
                                     "fill": "muted"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.2"
                                 },
                                 {
                                   "type": "element",
@@ -3796,12 +4084,14 @@
                                     "weight": "normal"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.3"
                                 }
                               ]
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.0"
                           },
                           {
                             "type": "element",
@@ -3821,7 +4111,8 @@
                                     "opacity": 1
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.5"
                                 },
                                 {
                                   "type": "element",
@@ -3833,7 +4124,8 @@
                                     "fill": "muted"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.6"
                                 },
                                 {
                                   "type": "element",
@@ -3848,12 +4140,14 @@
                                     "weight": "normal"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.7"
                                 }
                               ]
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.4"
                           },
                           {
                             "type": "element",
@@ -3873,7 +4167,8 @@
                                     "opacity": 0.85
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.9"
                                 },
                                 {
                                   "type": "element",
@@ -3885,7 +4180,8 @@
                                     "fill": "muted"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.10"
                                 },
                                 {
                                   "type": "element",
@@ -3900,12 +4196,14 @@
                                     "weight": "semibold"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.11"
                                 }
                               ]
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.8"
                           },
                           {
                             "type": "element",
@@ -3925,7 +4223,8 @@
                                     "opacity": 1
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.13"
                                 },
                                 {
                                   "type": "element",
@@ -3937,7 +4236,8 @@
                                     "fill": "muted"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.14"
                                 },
                                 {
                                   "type": "element",
@@ -3952,12 +4252,14 @@
                                     "weight": "normal"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.15"
                                 }
                               ]
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.12"
                           },
                           {
                             "type": "element",
@@ -3977,7 +4279,8 @@
                                     "opacity": 1
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.17"
                                 },
                                 {
                                   "type": "element",
@@ -3989,7 +4292,8 @@
                                     "fill": "muted"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.18"
                                 },
                                 {
                                   "type": "element",
@@ -4004,12 +4308,14 @@
                                     "weight": "normal"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.19"
                                 }
                               ]
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.16"
                           },
                           {
                             "type": "element",
@@ -4029,7 +4335,8 @@
                                     "opacity": 1
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.21"
                                 },
                                 {
                                   "type": "element",
@@ -4041,7 +4348,8 @@
                                     "fill": "muted"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.22"
                                 },
                                 {
                                   "type": "element",
@@ -4056,12 +4364,14 @@
                                     "weight": "normal"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.23"
                                 }
                               ]
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.20"
                           },
                           {
                             "type": "element",
@@ -4081,7 +4391,8 @@
                                     "opacity": 1
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.25"
                                 },
                                 {
                                   "type": "element",
@@ -4093,7 +4404,8 @@
                                     "fill": "muted"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.26"
                                 },
                                 {
                                   "type": "element",
@@ -4108,18 +4420,21 @@
                                     "weight": "normal"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "cogs.27"
                                 }
                               ]
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "cogs.24"
                           }
                         ],
                         "viewBox": "0 0 320 112"
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "cogs",
                       "statementId": "cogs"
                     },
                     {
@@ -4151,7 +4466,8 @@
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "explorer.0"
                     },
                     {
                       "type": "element",
@@ -4170,7 +4486,8 @@
                                     "text": "Rear sprocket"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "s1.0"
                                 },
                                 {
                                   "type": "element",
@@ -4180,7 +4497,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "s1.1"
                                 }
                               ],
                               "variant": "soft",
@@ -4189,6 +4507,7 @@
                             },
                             "partial": false,
                             "hasDynamicProps": false,
+                            "componentId": "s1",
                             "statementId": "s1"
                           },
                           {
@@ -4203,7 +4522,8 @@
                                     "text": "Gear ratio"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "s2.0"
                                 },
                                 {
                                   "type": "element",
@@ -4213,7 +4533,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "s2.1"
                                 }
                               ],
                               "variant": "soft",
@@ -4222,6 +4543,7 @@
                             },
                             "partial": false,
                             "hasDynamicProps": false,
+                            "componentId": "s2",
                             "statementId": "s2"
                           },
                           {
@@ -4236,7 +4558,8 @@
                                     "text": "Speed at 80 rpm"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "s3.0"
                                 },
                                 {
                                   "type": "element",
@@ -4246,7 +4569,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "s3.1"
                                 }
                               ],
                               "variant": "soft",
@@ -4255,6 +4579,7 @@
                             },
                             "partial": false,
                             "hasDynamicProps": false,
+                            "componentId": "s3",
                             "statementId": "s3"
                           }
                         ],
@@ -4264,6 +4589,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "stats",
                       "statementId": "stats"
                     },
                     {
@@ -4281,7 +4607,8 @@
                         "unit": " rpm"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "explorer.1"
                     },
                     {
                       "type": "element",
@@ -4291,7 +4618,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "explorer.2"
                     },
                     {
                       "type": "element",
@@ -4300,7 +4628,8 @@
                         "text": "Assumes a 40-tooth chainring, a 12-28 freewheel and a 700c wheel (2.1 m around). Real bikes vary."
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "explorer.3"
                     }
                   ],
                   "variant": null,
@@ -4309,6 +4638,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "explorer",
                 "statementId": "explorer"
               },
               {
@@ -4319,7 +4649,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -4335,7 +4666,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "hubs.0"
                     },
                     {
                       "type": "element",
@@ -4357,7 +4689,8 @@
                                     "weight": "semibold"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "h1.0"
                                 },
                                 {
                                   "type": "element",
@@ -4366,7 +4699,8 @@
                                     "text": "The ratchet sits inside the sprocket cluster, which screws onto the hub. Common on budget and youth bikes."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "h1.1"
                                 }
                               ],
                               "variant": "soft",
@@ -4375,6 +4709,7 @@
                             },
                             "partial": false,
                             "hasDynamicProps": false,
+                            "componentId": "h1",
                             "statementId": "h1"
                           },
                           {
@@ -4392,7 +4727,8 @@
                                     "weight": "semibold"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "h2.0"
                                 },
                                 {
                                   "type": "element",
@@ -4401,7 +4737,8 @@
                                     "text": "The sprockets slide onto a freehub that holds the ratchet. Better axle support and easy gear swaps."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "h2.1"
                                 }
                               ],
                               "variant": "soft",
@@ -4410,6 +4747,7 @@
                             },
                             "partial": false,
                             "hasDynamicProps": false,
+                            "componentId": "h2",
                             "statementId": "h2"
                           }
                         ],
@@ -4418,13 +4756,15 @@
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "hubs.1"
                     }
                   ],
                   "gap": 3
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "hubs",
                 "statementId": "hubs"
               },
               {
@@ -4437,12 +4777,14 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "closing",
                 "statementId": "closing"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "8ebab489bfe783fa5c992afd388c0d1855e8365c7e70268559603a8e635e4406",
   "parse": {
     "root": {
@@ -16,6 +16,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "title",
             "statementId": "title"
           },
           {
@@ -26,6 +27,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "intro",
             "statementId": "intro"
           },
           {
@@ -40,7 +42,8 @@
                     "query": "Belém Tower Lisbon"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "photos.0"
                 },
                 {
                   "type": "element",
@@ -49,7 +52,8 @@
                     "query": "Alfama Lisbon"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "photos.1"
                 },
                 {
                   "type": "element",
@@ -58,7 +62,8 @@
                     "query": "Miradouro da Senhora do Monte"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "photos.2"
                 }
               ],
               "columns": 3,
@@ -67,6 +72,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "photos",
             "statementId": "photos"
           },
           {
@@ -78,6 +84,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "h2",
             "statementId": "h2"
           },
           {
@@ -88,6 +95,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "md",
             "statementId": "md"
           },
           {
@@ -107,7 +115,8 @@
                           "text": "Walking"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "s1.0"
                       },
                       {
                         "type": "element",
@@ -117,7 +126,8 @@
                           "size": "xl"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "s1.1"
                       }
                     ],
                     "variant": null,
@@ -126,6 +136,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "s1",
                   "statementId": "s1"
                 },
                 {
@@ -140,7 +151,8 @@
                           "text": "Day pass"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "s2.0"
                       },
                       {
                         "type": "element",
@@ -150,7 +162,8 @@
                           "size": "xl"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "s2.1"
                       }
                     ],
                     "variant": null,
@@ -159,6 +172,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "s2",
                   "statementId": "s2"
                 },
                 {
@@ -173,7 +187,8 @@
                           "text": "Sunset"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "s3.0"
                       },
                       {
                         "type": "element",
@@ -183,7 +198,8 @@
                           "size": "xl"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "s3.1"
                       }
                     ],
                     "variant": null,
@@ -192,6 +208,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "s3",
                   "statementId": "s3"
                 }
               ],
@@ -201,6 +218,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "stats",
             "statementId": "stats"
           },
           {
@@ -213,12 +231,14 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "closing",
             "statementId": "closing"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": false,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -246,6 +266,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "title",
           "statementId": "title"
         },
         {
@@ -256,6 +277,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "intro",
           "statementId": "intro"
         },
         {
@@ -270,7 +292,8 @@
                   "query": "Belém Tower Lisbon"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "photos.0"
               },
               {
                 "type": "element",
@@ -279,7 +302,8 @@
                   "query": "Alfama Lisbon"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "photos.1"
               },
               {
                 "type": "element",
@@ -288,7 +312,8 @@
                   "query": "Miradouro da Senhora do Monte"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "photos.2"
               }
             ],
             "columns": 3,
@@ -297,6 +322,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "photos",
           "statementId": "photos"
         },
         {
@@ -308,6 +334,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "h2",
           "statementId": "h2"
         },
         {
@@ -318,6 +345,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "md",
           "statementId": "md"
         },
         {
@@ -337,7 +365,8 @@
                         "text": "Walking"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "s1.0"
                     },
                     {
                       "type": "element",
@@ -347,7 +376,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "s1.1"
                     }
                   ],
                   "variant": null,
@@ -356,6 +386,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "s1",
                 "statementId": "s1"
               },
               {
@@ -370,7 +401,8 @@
                         "text": "Day pass"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "s2.0"
                     },
                     {
                       "type": "element",
@@ -380,7 +412,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "s2.1"
                     }
                   ],
                   "variant": null,
@@ -389,6 +422,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "s2",
                 "statementId": "s2"
               },
               {
@@ -403,7 +437,8 @@
                         "text": "Sunset"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "s3.0"
                     },
                     {
                       "type": "element",
@@ -413,7 +448,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "s3.1"
                     }
                   ],
                   "variant": null,
@@ -422,6 +458,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "s3",
                 "statementId": "s3"
               }
             ],
@@ -431,6 +468,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "stats",
           "statementId": "stats"
         },
         {
@@ -443,12 +481,14 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "closing",
           "statementId": "closing"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": false,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -501,6 +541,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "title",
                 "statementId": "title"
               },
               {
@@ -511,6 +552,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "intro",
                 "statementId": "intro"
               },
               {
@@ -525,18 +567,21 @@
                         "query": "Belém Tower Lisbon"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.0"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "photos",
                 "statementId": "photos"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -574,6 +619,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "title",
                 "statementId": "title"
               },
               {
@@ -584,6 +630,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "intro",
                 "statementId": "intro"
               },
               {
@@ -598,7 +645,8 @@
                         "query": "Belém Tower Lisbon"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.0"
                     },
                     {
                       "type": "element",
@@ -607,7 +655,8 @@
                         "query": "Alfama Lisbon"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.1"
                     },
                     {
                       "type": "element",
@@ -616,7 +665,8 @@
                         "query": "Miradouro da Senhora do Monte"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.2"
                     }
                   ],
                   "columns": 3,
@@ -625,6 +675,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "photos",
                 "statementId": "photos"
               },
               {
@@ -636,6 +687,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "h2",
                 "statementId": "h2"
               },
               {
@@ -646,6 +698,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "md",
                 "statementId": "md"
               },
               {
@@ -656,12 +709,14 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "stats",
                 "statementId": "stats"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -696,6 +751,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "title",
                 "statementId": "title"
               },
               {
@@ -706,6 +762,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "intro",
                 "statementId": "intro"
               },
               {
@@ -720,7 +777,8 @@
                         "query": "Belém Tower Lisbon"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.0"
                     },
                     {
                       "type": "element",
@@ -729,7 +787,8 @@
                         "query": "Alfama Lisbon"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.1"
                     },
                     {
                       "type": "element",
@@ -738,7 +797,8 @@
                         "query": "Miradouro da Senhora do Monte"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.2"
                     }
                   ],
                   "columns": 3,
@@ -747,6 +807,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "photos",
                 "statementId": "photos"
               },
               {
@@ -758,6 +819,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "h2",
                 "statementId": "h2"
               },
               {
@@ -768,6 +830,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "md",
                 "statementId": "md"
               },
               {
@@ -787,7 +850,8 @@
                               "text": "Walking"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s1.0"
                           },
                           {
                             "type": "element",
@@ -797,7 +861,8 @@
                               "size": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s1.1"
                           }
                         ],
                         "variant": null,
@@ -806,6 +871,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "s1",
                       "statementId": "s1"
                     },
                     {
@@ -820,7 +886,8 @@
                               "text": "Day pass"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s2.0"
                           },
                           {
                             "type": "element",
@@ -830,7 +897,8 @@
                               "size": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s2.1"
                           }
                         ],
                         "variant": null,
@@ -839,6 +907,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "s2",
                       "statementId": "s2"
                     },
                     {
@@ -853,7 +922,8 @@
                               "text": "Sunset"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s3.0"
                           },
                           {
                             "type": "element",
@@ -863,7 +933,8 @@
                               "size": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s3.1"
                           }
                         ],
                         "variant": null,
@@ -872,6 +943,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "s3",
                       "statementId": "s3"
                     }
                   ],
@@ -881,6 +953,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "stats",
                 "statementId": "stats"
               },
               {
@@ -893,12 +966,14 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "closing",
                 "statementId": "closing"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

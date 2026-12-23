@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "b25d4b12fe0535c3e63b055d68428a84a53f84dcc97cc9353c37466d31e08f13",
   "parse": {
     "root": {
@@ -14,7 +14,8 @@
               "text": 42
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.1"
           },
           {
             "type": "element",
@@ -23,7 +24,8 @@
               "text": "ok"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.2"
           },
           {
             "type": "element",
@@ -39,7 +41,8 @@
               "block": null
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.4"
           },
           {
             "type": "element",
@@ -54,12 +57,14 @@
               "marks": []
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.5"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": false,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -121,7 +126,8 @@
             "text": 42
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.1"
         },
         {
           "type": "element",
@@ -130,7 +136,8 @@
             "text": "ok"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.2"
         },
         {
           "type": "element",
@@ -146,7 +153,8 @@
             "block": null
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.4"
         },
         {
           "type": "element",
@@ -161,12 +169,14 @@
             "marks": []
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.5"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": false,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -217,7 +227,8 @@
                   "text": 42
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -227,12 +238,14 @@
                   "size": "wrong"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -277,7 +290,8 @@
                   "text": 42
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -287,7 +301,8 @@
                   "size": "wrong"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -303,12 +318,14 @@
                   "block": null
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.4"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -353,7 +370,8 @@
                   "text": 42
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -362,7 +380,8 @@
                   "text": "ok"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -378,7 +397,8 @@
                   "block": null
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.4"
               },
               {
                 "type": "element",
@@ -393,12 +413,14 @@
                   "marks": []
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.5"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "0af650b6432f614746087a325d2b4dbaa34f886026dead86fc7946a584bb953d",
   "parse": {
     "root": {
@@ -140,6 +140,7 @@
                     ]
                   }
                 ],
+                "componentId": "root.0",
                 "mappedProps": {
                   "label": {
                     "k": "Member",
@@ -240,12 +241,14 @@
               }
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.1"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -290,7 +293,8 @@
               }
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -315,7 +319,8 @@
               }
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.0"
           }
         ],
         {
@@ -325,12 +330,14 @@
             "text": "Picked "
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.1"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -497,6 +504,7 @@
                         ]
                       }
                     ],
+                    "componentId": "root.0",
                     "mappedProps": {
                       "label": {
                         "k": "Member",
@@ -543,6 +551,7 @@
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -700,6 +709,7 @@
                         ]
                       }
                     ],
+                    "componentId": "root.0",
                     "mappedProps": {
                       "label": {
                         "k": "Member",
@@ -800,12 +810,14 @@
                   }
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "a96e818d06d3ceb6badd17674ebebd6860d7c3816807e2b6ec66e15f07a596bf",
   "parse": {
     "root": {
@@ -14,7 +14,8 @@
               "text": "Revenue"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -24,13 +25,15 @@
               "size": "2xl"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.1"
           }
         ],
         "variant": "soft"
       },
       "partial": false,
       "hasDynamicProps": false,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -56,7 +59,8 @@
             "text": "Revenue"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -66,13 +70,15 @@
             "size": "2xl"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.1"
         }
       ],
       "variant": "soft"
     },
     "partial": false,
     "hasDynamicProps": false,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -123,12 +129,14 @@
                   "text": ""
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -158,7 +166,8 @@
                   "text": "Revenue"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -167,12 +176,14 @@
                   "text": "¥12,"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -202,7 +213,8 @@
                   "text": "Revenue"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -212,13 +224,15 @@
                   "size": "2xl"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               }
             ],
             "variant": "soft"
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

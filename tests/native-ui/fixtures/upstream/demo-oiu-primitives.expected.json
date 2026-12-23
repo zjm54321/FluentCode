@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "500bb41183a3c376fff1bc4706ee94746058cf622332222f5c20d3ed779bc390",
   "parse": {
     "root": {
@@ -15,7 +15,8 @@
               "size": "lg"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -31,7 +32,8 @@
                     "color": "purple"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.2"
                 },
                 " components, ",
                 {
@@ -42,7 +44,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.3"
                 },
                 " icons and ",
                 {
@@ -53,13 +56,15 @@
                     "inline": true
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.4"
                 },
                 " math."
               ]
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.1"
           },
           {
             "type": "element",
@@ -74,7 +79,8 @@
                     "aspectRatio": 1.4
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.6"
                 },
                 {
                   "type": "element",
@@ -84,7 +90,8 @@
                     "aspectRatio": 1.4
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.7"
                 },
                 {
                   "type": "element",
@@ -94,7 +101,8 @@
                     "aspectRatio": 1.4
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.8"
                 },
                 {
                   "type": "element",
@@ -104,13 +112,15 @@
                     "aspectRatio": 1.4
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.9"
                 }
               ],
               "itemWidth": 220
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.5"
           },
           {
             "type": "element",
@@ -124,7 +134,8 @@
                     "text": "Inflation adjusts nominal GDP"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.11"
                 },
                 {
                   "type": "element",
@@ -139,7 +150,8 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.13"
                     },
                     "content": [
                       {
@@ -150,7 +162,8 @@
                           "size": "sm"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.14"
                       },
                       {
                         "type": "element",
@@ -160,18 +173,21 @@
                           "url": "https://www.bea.gov"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.15"
                       }
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.12"
                 }
               ],
               "gap": 2
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.10"
           },
           {
             "type": "element",
@@ -181,7 +197,8 @@
               "cite": "Leonardo da Vinci"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.16"
           },
           {
             "type": "element",
@@ -190,7 +207,8 @@
               "tex": "\\bar{x} \\sim \\mathcal{N}\\left(\\mu, \\frac{\\sigma^2}{n}\\right)"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.17"
           },
           {
             "type": "element",
@@ -200,7 +218,8 @@
               "language": "javascript"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.18"
           },
           {
             "type": "element",
@@ -220,7 +239,8 @@
               "variant": "pills"
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.19"
           },
           {
             "type": "element",
@@ -260,7 +280,8 @@
               ]
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.20"
           },
           {
             "type": "element",
@@ -275,7 +296,8 @@
                     "back": "Hello"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.22"
                 },
                 {
                   "type": "element",
@@ -285,7 +307,8 @@
                     "back": "Thank you"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.23"
                 }
               ],
               "columns": 2,
@@ -293,7 +316,8 @@
               "gap": 3
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.21"
           },
           {
             "type": "element",
@@ -303,12 +327,14 @@
               "title": "A music video"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.24"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -337,7 +363,8 @@
             "size": "lg"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -353,7 +380,8 @@
                   "color": "purple"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               " components, ",
               {
@@ -364,7 +392,8 @@
                   "size": "sm"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.3"
               },
               " icons and ",
               {
@@ -375,13 +404,15 @@
                   "inline": true
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.4"
               },
               " math."
             ]
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.1"
         },
         {
           "type": "element",
@@ -396,7 +427,8 @@
                   "aspectRatio": 1.4
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.6"
               },
               {
                 "type": "element",
@@ -406,7 +438,8 @@
                   "aspectRatio": 1.4
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.7"
               },
               {
                 "type": "element",
@@ -416,7 +449,8 @@
                   "aspectRatio": 1.4
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.8"
               },
               {
                 "type": "element",
@@ -426,13 +460,15 @@
                   "aspectRatio": 1.4
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.9"
               }
             ],
             "itemWidth": 220
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.5"
         },
         {
           "type": "element",
@@ -446,7 +482,8 @@
                   "text": "Inflation adjusts nominal GDP"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.11"
               },
               {
                 "type": "element",
@@ -461,7 +498,8 @@
                       "color": "muted"
                     },
                     "partial": false,
-                    "hasDynamicProps": false
+                    "hasDynamicProps": false,
+                    "componentId": "root.13"
                   },
                   "content": [
                     {
@@ -472,7 +510,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.14"
                     },
                     {
                       "type": "element",
@@ -482,18 +521,21 @@
                         "url": "https://www.bea.gov"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.15"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.12"
               }
             ],
             "gap": 2
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.10"
         },
         {
           "type": "element",
@@ -503,7 +545,8 @@
             "cite": "Leonardo da Vinci"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.16"
         },
         {
           "type": "element",
@@ -512,7 +555,8 @@
             "tex": "\\bar{x} \\sim \\mathcal{N}\\left(\\mu, \\frac{\\sigma^2}{n}\\right)"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.17"
         },
         {
           "type": "element",
@@ -522,7 +566,8 @@
             "language": "javascript"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.18"
         },
         {
           "type": "element",
@@ -546,7 +591,8 @@
             "variant": "pills"
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.19"
         },
         {
           "type": "element",
@@ -586,7 +632,8 @@
             ]
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.20"
         },
         {
           "type": "element",
@@ -601,7 +648,8 @@
                   "back": "Hello"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.22"
               },
               {
                 "type": "element",
@@ -611,7 +659,8 @@
                   "back": "Thank you"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.23"
               }
             ],
             "columns": 2,
@@ -619,7 +668,8 @@
             "gap": 3
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.21"
         },
         {
           "type": "element",
@@ -629,12 +679,14 @@
             "title": "A music video"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.24"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -686,7 +738,8 @@
                   "size": "lg"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -702,7 +755,8 @@
                         "color": "purple"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     " components, ",
                     {
@@ -713,7 +767,8 @@
                         "size": "sm"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.3"
                     },
                     " icons and ",
                     {
@@ -724,13 +779,15 @@
                         "inline": true
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.4"
                     },
                     " math."
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -745,7 +802,8 @@
                         "aspectRatio": 1.4
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -755,7 +813,8 @@
                         "aspectRatio": 1.4
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.7"
                     },
                     {
                       "type": "element",
@@ -765,7 +824,8 @@
                         "aspectRatio": 1.4
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.8"
                     },
                     {
                       "type": "element",
@@ -775,13 +835,15 @@
                         "aspectRatio": 1.4
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.9"
                     }
                   ],
                   "itemWidth": 220
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.5"
               },
               {
                 "type": "element",
@@ -795,17 +857,20 @@
                         "text": "Inflation adjusts nominal GDP"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.11"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.10"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -838,7 +903,8 @@
                   "size": "lg"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -854,7 +920,8 @@
                         "color": "purple"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     " components, ",
                     {
@@ -865,7 +932,8 @@
                         "size": "sm"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.3"
                     },
                     " icons and ",
                     {
@@ -876,13 +944,15 @@
                         "inline": true
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.4"
                     },
                     " math."
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -897,7 +967,8 @@
                         "aspectRatio": 1.4
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -907,7 +978,8 @@
                         "aspectRatio": 1.4
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.7"
                     },
                     {
                       "type": "element",
@@ -917,7 +989,8 @@
                         "aspectRatio": 1.4
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.8"
                     },
                     {
                       "type": "element",
@@ -927,13 +1000,15 @@
                         "aspectRatio": 1.4
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.9"
                     }
                   ],
                   "itemWidth": 220
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.5"
               },
               {
                 "type": "element",
@@ -947,7 +1022,8 @@
                         "text": "Inflation adjusts nominal GDP"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.11"
                     },
                     {
                       "type": "element",
@@ -962,7 +1038,8 @@
                             "color": "muted"
                           },
                           "partial": true,
-                          "hasDynamicProps": false
+                          "hasDynamicProps": false,
+                          "componentId": "root.13"
                         },
                         "content": [
                           {
@@ -973,7 +1050,8 @@
                               "size": "sm"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.14"
                           },
                           {
                             "type": "element",
@@ -983,18 +1061,21 @@
                               "url": "https://www.bea.gov"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.15"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.12"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.10"
               },
               {
                 "type": "element",
@@ -1004,7 +1085,8 @@
                   "cite": "Leonardo da Vinci"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.16"
               },
               {
                 "type": "element",
@@ -1013,7 +1095,8 @@
                   "tex": "\\bar{x} \\sim \\mathcal{N}\\left(\\mu, \\frac{\\sigma^2}{n}\\right)"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.17"
               },
               {
                 "type": "element",
@@ -1023,12 +1106,14 @@
                   "language": "javascript"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.18"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1061,7 +1146,8 @@
                   "size": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -1077,7 +1163,8 @@
                         "color": "purple"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     " components, ",
                     {
@@ -1088,7 +1175,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.3"
                     },
                     " icons and ",
                     {
@@ -1099,13 +1187,15 @@
                         "inline": true
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.4"
                     },
                     " math."
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -1120,7 +1210,8 @@
                         "aspectRatio": 1.4
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -1130,7 +1221,8 @@
                         "aspectRatio": 1.4
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.7"
                     },
                     {
                       "type": "element",
@@ -1140,7 +1232,8 @@
                         "aspectRatio": 1.4
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.8"
                     },
                     {
                       "type": "element",
@@ -1150,13 +1243,15 @@
                         "aspectRatio": 1.4
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.9"
                     }
                   ],
                   "itemWidth": 220
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.5"
               },
               {
                 "type": "element",
@@ -1170,7 +1265,8 @@
                         "text": "Inflation adjusts nominal GDP"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.11"
                     },
                     {
                       "type": "element",
@@ -1185,7 +1281,8 @@
                             "color": "muted"
                           },
                           "partial": false,
-                          "hasDynamicProps": false
+                          "hasDynamicProps": false,
+                          "componentId": "root.13"
                         },
                         "content": [
                           {
@@ -1196,7 +1293,8 @@
                               "size": "sm"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.14"
                           },
                           {
                             "type": "element",
@@ -1206,18 +1304,21 @@
                               "url": "https://www.bea.gov"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.15"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.12"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.10"
               },
               {
                 "type": "element",
@@ -1227,7 +1328,8 @@
                   "cite": "Leonardo da Vinci"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.16"
               },
               {
                 "type": "element",
@@ -1236,7 +1338,8 @@
                   "tex": "\\bar{x} \\sim \\mathcal{N}\\left(\\mu, \\frac{\\sigma^2}{n}\\right)"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.17"
               },
               {
                 "type": "element",
@@ -1246,7 +1349,8 @@
                   "language": "javascript"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.18"
               },
               {
                 "type": "element",
@@ -1266,7 +1370,8 @@
                   "variant": "pills"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.19"
               },
               {
                 "type": "element",
@@ -1306,7 +1411,8 @@
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.20"
               },
               {
                 "type": "element",
@@ -1321,7 +1427,8 @@
                         "back": "Hello"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.22"
                     },
                     {
                       "type": "element",
@@ -1331,7 +1438,8 @@
                         "back": "Thank you"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.23"
                     }
                   ],
                   "columns": 2,
@@ -1339,7 +1447,8 @@
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.21"
               },
               {
                 "type": "element",
@@ -1349,12 +1458,14 @@
                   "title": "A music video"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.24"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

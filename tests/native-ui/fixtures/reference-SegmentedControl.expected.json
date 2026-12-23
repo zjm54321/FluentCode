@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "ddbf1e0ad7cda7a5f6db4c1bc1d00192f033eabac6180975eea9c00f09283694",
   "parse": {
     "root": {
@@ -23,7 +23,8 @@
               "block": true
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -35,12 +36,14 @@
               }
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.1"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -81,7 +84,8 @@
             "block": true
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -90,12 +94,14 @@
             "text": "Day"
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.1"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -142,6 +148,7 @@
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -182,12 +189,14 @@
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -228,7 +237,8 @@
                   "block": true
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -240,12 +250,14 @@
                   }
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

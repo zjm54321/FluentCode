@@ -1,4 +1,4 @@
-OpenUI Lang core 1.1.0 — parser/runtime C# port and generated conformance data.
+OpenUI Lang core 1.4.1 — parser/runtime C# port and generated conformance data.
 https://github.com/thesysdev/openui/tree/main/packages/lang-core/src
 
 OpenIntelligentUI — component names, positional prop schemas and catalog conventions.

@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "928efe1e86bf5dea56b5c98795665f239cba668def02a0509a9e40095c51ced7",
   "parse": {
     "root": {
@@ -30,7 +30,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.3"
                             },
                             {
                               "type": "element",
@@ -39,13 +40,15 @@
                                 "text": "从客户问题到可用原生体验，每一步都有负责人和产出"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.4"
                             }
                           ],
                           "gap": 1
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.2"
                       },
                       {
                         "type": "element",
@@ -84,7 +87,8 @@
                           "icon": "git-branch"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.5"
                       }
                     ],
                     "gap": 3,
@@ -92,7 +96,8 @@
                     "justify": "between"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.1"
                 },
                 {
                   "type": "element",
@@ -113,7 +118,8 @@
                                 "color": "success"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.8"
                             },
                             {
                               "type": "element",
@@ -137,7 +143,8 @@
                                 "size": "xl"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "root.9"
                             },
                             {
                               "type": "element",
@@ -146,7 +153,8 @@
                                 "text": "已完成的里程碑"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.10"
                             }
                           ],
                           "variant": "soft",
@@ -154,7 +162,8 @@
                           "gap": 2
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.7"
                       },
                       {
                         "type": "element",
@@ -170,7 +179,8 @@
                                 "color": "info"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.12"
                             },
                             {
                               "type": "element",
@@ -180,7 +190,8 @@
                                 "size": "xl"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.13"
                             },
                             {
                               "type": "element",
@@ -189,7 +200,8 @@
                                 "text": "跨职能负责人"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.14"
                             }
                           ],
                           "variant": "soft",
@@ -197,7 +209,8 @@
                           "gap": 2
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.11"
                       },
                       {
                         "type": "element",
@@ -213,7 +226,8 @@
                                 "color": "purple"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.16"
                             },
                             {
                               "type": "element",
@@ -223,7 +237,8 @@
                                 "size": "xl"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.17"
                             },
                             {
                               "type": "element",
@@ -232,7 +247,8 @@
                                 "text": "目标发布时间"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.18"
                             }
                           ],
                           "variant": "soft",
@@ -240,7 +256,8 @@
                           "gap": 2
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.15"
                       }
                     ],
                     "columns": 3,
@@ -248,7 +265,8 @@
                     "gap": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.6"
                 },
                 {
                   "type": "element",
@@ -272,7 +290,8 @@
                                 "icon": "check"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "milestones.1"
                             },
                             {
                               "type": "element",
@@ -281,12 +300,14 @@
                                 "text": "负责人：Maya · 交付物：问题清单与机会地图"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "milestones.2"
                             }
                           ]
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "milestones.0"
                       },
                       {
                         "type": "element",
@@ -305,7 +326,8 @@
                                 "icon": "check"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "milestones.4"
                             },
                             {
                               "type": "element",
@@ -314,12 +336,14 @@
                                 "text": "负责人：林青 · 交付物：可点击原型"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "milestones.5"
                             }
                           ]
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "milestones.3"
                       },
                       {
                         "type": "element",
@@ -338,7 +362,8 @@
                                 "icon": "clock"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "milestones.7"
                             },
                             {
                               "type": "element",
@@ -347,12 +372,14 @@
                                 "text": "负责人：Alex · 关注：低对比状态和窄屏布局"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "milestones.8"
                             }
                           ]
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "milestones.6"
                       },
                       {
                         "type": "element",
@@ -413,7 +440,8 @@
                                 "icon": "calendar"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "milestones.10"
                             },
                             {
                               "type": "element",
@@ -422,26 +450,30 @@
                                 "text": "交付物：操作指南、已知限制与后续计划"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "milestones.11"
                             }
                           ]
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "milestones.9"
                       }
                     ],
                     "marker": "none",
                     "timeline": true
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.19"
                 },
                 {
                   "type": "element",
                   "typeName": "Divider",
                   "props": {},
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.20"
                 },
                 {
                   "type": "element",
@@ -454,7 +486,8 @@
                     "label": "我已确认发布清单和负责人"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.21"
                 },
                 {
                   "type": "element",
@@ -512,7 +545,8 @@
                           "icon": "file-text"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.23"
                       },
                       {
                         "type": "element",
@@ -535,13 +569,15 @@
                           "icon": "rotate-ccw"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.24"
                       }
                     ],
                     "gap": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.22"
                 },
                 {
                   "type": "element",
@@ -550,7 +586,8 @@
                     "text": "时间线标记、描述、状态标签和次要说明均保留；确认状态只影响当前卡片。"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.25"
                 }
               ],
               "variant": "outline",
@@ -558,12 +595,14 @@
               "gap": 3
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.0"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -607,7 +646,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.3"
                           },
                           {
                             "type": "element",
@@ -616,13 +656,15 @@
                               "text": "从客户问题到可用原生体验，每一步都有负责人和产出"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.4"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -633,7 +675,8 @@
                         "icon": "git-branch"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.5"
                     }
                   ],
                   "gap": 3,
@@ -641,7 +684,8 @@
                   "justify": "between"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -662,7 +706,8 @@
                               "color": "success"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.8"
                           },
                           {
                             "type": "element",
@@ -672,7 +717,8 @@
                               "size": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.9"
                           },
                           {
                             "type": "element",
@@ -681,7 +727,8 @@
                               "text": "已完成的里程碑"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.10"
                           }
                         ],
                         "variant": "soft",
@@ -689,7 +736,8 @@
                         "gap": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.7"
                     },
                     {
                       "type": "element",
@@ -705,7 +753,8 @@
                               "color": "info"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.12"
                           },
                           {
                             "type": "element",
@@ -715,7 +764,8 @@
                               "size": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.13"
                           },
                           {
                             "type": "element",
@@ -724,7 +774,8 @@
                               "text": "跨职能负责人"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.14"
                           }
                         ],
                         "variant": "soft",
@@ -732,7 +783,8 @@
                         "gap": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.11"
                     },
                     {
                       "type": "element",
@@ -748,7 +800,8 @@
                               "color": "purple"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.16"
                           },
                           {
                             "type": "element",
@@ -758,7 +811,8 @@
                               "size": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.17"
                           },
                           {
                             "type": "element",
@@ -767,7 +821,8 @@
                               "text": "目标发布时间"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.18"
                           }
                         ],
                         "variant": "soft",
@@ -775,7 +830,8 @@
                         "gap": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.15"
                     }
                   ],
                   "columns": 3,
@@ -783,7 +839,8 @@
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.6"
               },
               {
                 "type": "element",
@@ -807,7 +864,8 @@
                               "icon": "check"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "milestones.1"
                           },
                           {
                             "type": "element",
@@ -816,12 +874,14 @@
                               "text": "负责人：Maya · 交付物：问题清单与机会地图"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "milestones.2"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "milestones.0"
                     },
                     {
                       "type": "element",
@@ -840,7 +900,8 @@
                               "icon": "check"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "milestones.4"
                           },
                           {
                             "type": "element",
@@ -849,12 +910,14 @@
                               "text": "负责人：林青 · 交付物：可点击原型"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "milestones.5"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "milestones.3"
                     },
                     {
                       "type": "element",
@@ -873,7 +936,8 @@
                               "icon": "clock"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "milestones.7"
                           },
                           {
                             "type": "element",
@@ -882,12 +946,14 @@
                               "text": "负责人：Alex · 关注：低对比状态和窄屏布局"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "milestones.8"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "milestones.6"
                     },
                     {
                       "type": "element",
@@ -906,7 +972,8 @@
                               "icon": "calendar"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "milestones.10"
                           },
                           {
                             "type": "element",
@@ -915,26 +982,30 @@
                               "text": "交付物：操作指南、已知限制与后续计划"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "milestones.11"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "milestones.9"
                     }
                   ],
                   "marker": "none",
                   "timeline": true
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.19"
               },
               {
                 "type": "element",
                 "typeName": "Divider",
                 "props": {},
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.20"
               },
               {
                 "type": "element",
@@ -951,7 +1022,8 @@
                   "label": "我已确认发布清单和负责人"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.21"
               },
               {
                 "type": "element",
@@ -980,7 +1052,8 @@
                         "icon": "file-text"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.23"
                     },
                     {
                       "type": "element",
@@ -1003,13 +1076,15 @@
                         "icon": "rotate-ccw"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.24"
                     }
                   ],
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.22"
               },
               {
                 "type": "element",
@@ -1018,7 +1093,8 @@
                   "text": "时间线标记、描述、状态标签和次要说明均保留；确认状态只影响当前卡片。"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.25"
               }
             ],
             "variant": "outline",
@@ -1026,12 +1102,14 @@
             "gap": 3
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.0"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -1123,7 +1201,8 @@
                                     "size": "lg"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.3"
                                 },
                                 {
                                   "type": "element",
@@ -1132,13 +1211,15 @@
                                     "text": "从客户问题到可用原生体验，每一步都有负责人和产出"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -1177,7 +1258,8 @@
                               "icon": "git-branch"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.5"
                           }
                         ],
                         "gap": 3,
@@ -1185,7 +1267,8 @@
                         "justify": "between"
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -1206,7 +1289,8 @@
                                     "color": "success"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.8"
                                 },
                                 {
                                   "type": "element",
@@ -1230,7 +1314,8 @@
                                     "size": "xl"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.9"
                                 },
                                 {
                                   "type": "element",
@@ -1239,7 +1324,8 @@
                                     "text": "已完成的里程碑"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.10"
                                 }
                               ],
                               "variant": "soft",
@@ -1247,7 +1333,8 @@
                               "gap": 2
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.7"
                           },
                           {
                             "type": "element",
@@ -1263,7 +1350,8 @@
                                     "color": "info"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.12"
                                 },
                                 {
                                   "type": "element",
@@ -1273,27 +1361,32 @@
                                     "size": "x"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.13"
                                 }
                               ]
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.11"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.6"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1343,7 +1436,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.3"
                                 },
                                 {
                                   "type": "element",
@@ -1352,13 +1446,15 @@
                                     "text": "从客户问题到可用原生体验，每一步都有负责人和产出"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -1397,7 +1493,8 @@
                               "icon": "git-branch"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.5"
                           }
                         ],
                         "gap": 3,
@@ -1405,7 +1502,8 @@
                         "justify": "between"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -1426,7 +1524,8 @@
                                     "color": "success"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.8"
                                 },
                                 {
                                   "type": "element",
@@ -1450,7 +1549,8 @@
                                     "size": "xl"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.9"
                                 },
                                 {
                                   "type": "element",
@@ -1459,7 +1559,8 @@
                                     "text": "已完成的里程碑"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.10"
                                 }
                               ],
                               "variant": "soft",
@@ -1467,7 +1568,8 @@
                               "gap": 2
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.7"
                           },
                           {
                             "type": "element",
@@ -1483,7 +1585,8 @@
                                     "color": "info"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.12"
                                 },
                                 {
                                   "type": "element",
@@ -1493,7 +1596,8 @@
                                     "size": "xl"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.13"
                                 },
                                 {
                                   "type": "element",
@@ -1502,7 +1606,8 @@
                                     "text": "跨职能负责人"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.14"
                                 }
                               ],
                               "variant": "soft",
@@ -1510,7 +1615,8 @@
                               "gap": 2
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.11"
                           },
                           {
                             "type": "element",
@@ -1526,7 +1632,8 @@
                                     "color": "purple"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.16"
                                 },
                                 {
                                   "type": "element",
@@ -1536,7 +1643,8 @@
                                     "size": "xl"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.17"
                                 },
                                 {
                                   "type": "element",
@@ -1545,7 +1653,8 @@
                                     "text": "目标发布时间"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.18"
                                 }
                               ],
                               "variant": "soft",
@@ -1553,7 +1662,8 @@
                               "gap": 2
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.15"
                           }
                         ],
                         "columns": 3,
@@ -1561,7 +1671,8 @@
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -1585,7 +1696,8 @@
                                     "icon": "check"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "milestones.1"
                                 },
                                 {
                                   "type": "element",
@@ -1594,12 +1706,14 @@
                                     "text": "负责人：Maya · 交付物：问题清单与机会地图"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "milestones.2"
                                 }
                               ]
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "milestones.0"
                           },
                           {
                             "type": "element",
@@ -1618,7 +1732,8 @@
                                     "icon": "check"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "milestones.4"
                                 },
                                 {
                                   "type": "element",
@@ -1627,12 +1742,14 @@
                                     "text": "负责人：林青 · 交付物：可点击原型"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "milestones.5"
                                 }
                               ]
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "milestones.3"
                           },
                           {
                             "type": "element",
@@ -1651,7 +1768,8 @@
                                     "icon": "clock"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "milestones.7"
                                 },
                                 {
                                   "type": "element",
@@ -1660,12 +1778,14 @@
                                     "text": "负责人：Alex · 关注：低对比状态和窄屏布局"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "milestones.8"
                                 }
                               ]
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "milestones.6"
                           },
                           {
                             "type": "element",
@@ -1726,7 +1846,8 @@
                                     "icon": "calendar"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "milestones.10"
                                 },
                                 {
                                   "type": "element",
@@ -1735,26 +1856,30 @@
                                     "text": "交付物：操作指南、已知限制与后续计划"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "milestones.11"
                                 }
                               ]
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "milestones.9"
                           }
                         ],
                         "marker": "none",
                         "timeline": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.19"
                     },
                     {
                       "type": "element",
                       "typeName": "Divider",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.20"
                     },
                     {
                       "type": "element",
@@ -1767,7 +1892,8 @@
                         "label": "我已确认发布清单和负责人"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.21"
                     },
                     {
                       "type": "element",
@@ -1825,7 +1951,8 @@
                               "icon": "file-text"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.23"
                           },
                           {
                             "type": "element",
@@ -1848,13 +1975,15 @@
                               "icon": "rotate-ccw"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.24"
                           }
                         ],
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.22"
                     },
                     {
                       "type": "element",
@@ -1863,7 +1992,8 @@
                         "text": "时间线标记、描述、状态标签和次要说明均保留；确认状态只影响当前卡片。"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.25"
                     }
                   ],
                   "variant": "outline",
@@ -1871,12 +2001,14 @@
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "8ff5583a2844275effabec718ccba3276f0f8adaf0d6213a2915703fc71fd4c2",
   "parse": {
     "root": {
@@ -20,7 +20,8 @@
                     "size": "xl"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.0"
                 },
                 {
                   "type": "element",
@@ -31,13 +32,15 @@
                     "color": "muted"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.1"
                 }
               ],
               "gap": 2
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "head",
             "statementId": "head"
           },
           {
@@ -54,7 +57,8 @@
                     "radius": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "photos.0"
                 },
                 {
                   "type": "element",
@@ -65,7 +69,8 @@
                     "radius": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "photos.1"
                 },
                 {
                   "type": "element",
@@ -76,7 +81,8 @@
                     "radius": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "photos.2"
                 }
               ],
               "columns": 3,
@@ -85,6 +91,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "photos",
             "statementId": "photos"
           },
           {
@@ -100,7 +107,8 @@
                     "color": "info"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "badges.0"
                 },
                 {
                   "type": "element",
@@ -110,7 +118,8 @@
                     "color": "neutral"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "badges.1"
                 },
                 {
                   "type": "element",
@@ -120,7 +129,8 @@
                     "color": "purple"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "badges.2"
                 }
               ],
               "gap": 2,
@@ -130,6 +140,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "badges",
             "statementId": "badges"
           },
           {
@@ -147,7 +158,8 @@
                     "category": "Food"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "map.0"
                 },
                 {
                   "type": "element",
@@ -159,7 +171,8 @@
                     "category": "Views"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "map.1"
                 },
                 {
                   "type": "element",
@@ -171,7 +184,8 @@
                     "category": "Landmarks"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "map.2"
                 },
                 {
                   "type": "element",
@@ -183,7 +197,8 @@
                     "category": "Food"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "map.3"
                 },
                 {
                   "type": "element",
@@ -195,7 +210,8 @@
                     "category": "Landmarks"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "map.4"
                 },
                 {
                   "type": "element",
@@ -207,7 +223,8 @@
                     "category": "Views"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "map.5"
                 },
                 {
                   "type": "element",
@@ -219,7 +236,8 @@
                     "category": "Parks"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "map.6"
                 },
                 {
                   "type": "element",
@@ -231,7 +249,8 @@
                     "category": "Views"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "map.7"
                 }
               ],
               "route": true,
@@ -243,6 +262,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "map",
             "statementId": "map"
           },
           {
@@ -264,7 +284,8 @@
                           "color": "info"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.2"
                       },
                       {
                         "type": "element",
@@ -281,7 +302,8 @@
                                 "weight": "semibold"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.4"
                             },
                             {
                               "type": "element",
@@ -290,20 +312,23 @@
                                 "text": "9:00 AM · 45 min · Food"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.5"
                             }
                           ],
                           "gap": 0
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.3"
                       },
                       {
                         "type": "element",
                         "typeName": "Spacer",
                         "props": {},
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.6"
                       },
                       {
                         "type": "element",
@@ -317,7 +342,8 @@
                           "icon": "navigation"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.7"
                       }
                     ],
                     "gap": 3,
@@ -326,7 +352,8 @@
                     "wrap": true
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.1"
                 },
                 {
                   "type": "element",
@@ -336,7 +363,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.8"
                 }
               ],
               "variant": "soft",
@@ -344,7 +372,8 @@
               "gap": 2
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -359,14 +388,16 @@
                     "size": "md"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.10"
                 },
                 {
                   "type": "element",
                   "typeName": "Spacer",
                   "props": {},
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.11"
                 },
                 {
                   "type": "element",
@@ -383,7 +414,8 @@
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.12"
                 }
               ],
               "gap": 3,
@@ -392,7 +424,8 @@
               "wrap": true
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.9"
           },
           {
             "type": "element",
@@ -423,7 +456,8 @@
                                       "radius": "md"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.3"
                                   }
                                 ],
                                 "direction": null,
@@ -436,7 +470,8 @@
                                 "height": 64
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "itinerary.2"
                             },
                             {
                               "type": "element",
@@ -461,7 +496,8 @@
                                             "tabularNums": true
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "itinerary.6"
                                         },
                                         {
                                           "type": "element",
@@ -470,13 +506,15 @@
                                             "text": "45 min"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "itinerary.7"
                                         }
                                       ],
                                       "gap": 2
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.5"
                                   },
                                   {
                                     "type": "element",
@@ -488,7 +526,8 @@
                                       "weight": "semibold"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.8"
                                   },
                                   {
                                     "type": "element",
@@ -497,19 +536,22 @@
                                       "text": "Coffee and pastries in the 1898 market hall on the bay."
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.9"
                                   }
                                 ],
                                 "gap": 0
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "itinerary.4"
                             }
                           ],
                           "gap": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "itinerary.1"
                       }
                     ],
                     "action": null,
@@ -517,7 +559,8 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "itinerary.0"
                 },
                 {
                   "type": "element",
@@ -543,7 +586,8 @@
                                       "radius": "md"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.13"
                                   }
                                 ],
                                 "direction": null,
@@ -556,7 +600,8 @@
                                 "height": 64
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "itinerary.12"
                             },
                             {
                               "type": "element",
@@ -581,7 +626,8 @@
                                             "tabularNums": true
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "itinerary.16"
                                         },
                                         {
                                           "type": "element",
@@ -590,13 +636,15 @@
                                             "text": "45 min"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "itinerary.17"
                                         }
                                       ],
                                       "gap": 2
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.15"
                                   },
                                   {
                                     "type": "element",
@@ -608,7 +656,8 @@
                                       "weight": "semibold"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.18"
                                   },
                                   {
                                     "type": "element",
@@ -617,19 +666,22 @@
                                       "text": "Climb Telegraph Hill for Depression-era murals and a 360° view."
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.19"
                                   }
                                 ],
                                 "gap": 0
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "itinerary.14"
                             }
                           ],
                           "gap": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "itinerary.11"
                       }
                     ],
                     "action": null,
@@ -637,7 +689,8 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "itinerary.10"
                 },
                 {
                   "type": "element",
@@ -663,7 +716,8 @@
                                       "radius": "md"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.23"
                                   }
                                 ],
                                 "direction": null,
@@ -676,7 +730,8 @@
                                 "height": 64
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "itinerary.22"
                             },
                             {
                               "type": "element",
@@ -701,7 +756,8 @@
                                             "tabularNums": true
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "itinerary.26"
                                         },
                                         {
                                           "type": "element",
@@ -710,13 +766,15 @@
                                             "text": "30 min"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "itinerary.27"
                                         }
                                       ],
                                       "gap": 2
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.25"
                                   },
                                   {
                                     "type": "element",
@@ -728,7 +786,8 @@
                                       "weight": "semibold"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.28"
                                   },
                                   {
                                     "type": "element",
@@ -737,19 +796,22 @@
                                       "text": "Walk down the crooked block of brick switchbacks and hydrangeas."
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.29"
                                   }
                                 ],
                                 "gap": 0
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "itinerary.24"
                             }
                           ],
                           "gap": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "itinerary.21"
                       }
                     ],
                     "action": null,
@@ -757,7 +819,8 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "itinerary.20"
                 },
                 {
                   "type": "element",
@@ -783,7 +846,8 @@
                                       "radius": "md"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.33"
                                   }
                                 ],
                                 "direction": null,
@@ -796,7 +860,8 @@
                                 "height": 64
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "itinerary.32"
                             },
                             {
                               "type": "element",
@@ -821,7 +886,8 @@
                                             "tabularNums": true
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "itinerary.36"
                                         },
                                         {
                                           "type": "element",
@@ -830,13 +896,15 @@
                                             "text": "60 min"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "itinerary.37"
                                         }
                                       ],
                                       "gap": 2
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.35"
                                   },
                                   {
                                     "type": "element",
@@ -848,7 +916,8 @@
                                       "weight": "semibold"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.38"
                                   },
                                   {
                                     "type": "element",
@@ -857,19 +926,22 @@
                                       "text": "Sea lions at Pier 39 and clam chowder in a sourdough bowl."
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.39"
                                   }
                                 ],
                                 "gap": 0
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "itinerary.34"
                             }
                           ],
                           "gap": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "itinerary.31"
                       }
                     ],
                     "action": null,
@@ -877,7 +949,8 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "itinerary.30"
                 },
                 {
                   "type": "element",
@@ -903,7 +976,8 @@
                                       "radius": "md"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.43"
                                   }
                                 ],
                                 "direction": null,
@@ -916,7 +990,8 @@
                                 "height": 64
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "itinerary.42"
                             },
                             {
                               "type": "element",
@@ -941,7 +1016,8 @@
                                             "tabularNums": true
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "itinerary.46"
                                         },
                                         {
                                           "type": "element",
@@ -950,13 +1026,15 @@
                                             "text": "40 min"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "itinerary.47"
                                         }
                                       ],
                                       "gap": 2
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.45"
                                   },
                                   {
                                     "type": "element",
@@ -968,7 +1046,8 @@
                                       "weight": "semibold"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.48"
                                   },
                                   {
                                     "type": "element",
@@ -977,19 +1056,22 @@
                                       "text": "A Roman-style rotunda reflected in a quiet lagoon."
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.49"
                                   }
                                 ],
                                 "gap": 0
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "itinerary.44"
                             }
                           ],
                           "gap": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "itinerary.41"
                       }
                     ],
                     "action": null,
@@ -997,7 +1079,8 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "itinerary.40"
                 },
                 {
                   "type": "element",
@@ -1023,7 +1106,8 @@
                                       "radius": "md"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.53"
                                   }
                                 ],
                                 "direction": null,
@@ -1036,7 +1120,8 @@
                                 "height": 64
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "itinerary.52"
                             },
                             {
                               "type": "element",
@@ -1061,7 +1146,8 @@
                                             "tabularNums": true
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "itinerary.56"
                                         },
                                         {
                                           "type": "element",
@@ -1070,13 +1156,15 @@
                                             "text": "75 min"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "itinerary.57"
                                         }
                                       ],
                                       "gap": 2
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.55"
                                   },
                                   {
                                     "type": "element",
@@ -1088,7 +1176,8 @@
                                       "weight": "semibold"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.58"
                                   },
                                   {
                                     "type": "element",
@@ -1097,19 +1186,22 @@
                                       "text": "Walk out to the first tower for the classic view back at the city."
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.59"
                                   }
                                 ],
                                 "gap": 0
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "itinerary.54"
                             }
                           ],
                           "gap": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "itinerary.51"
                       }
                     ],
                     "action": null,
@@ -1117,7 +1209,8 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "itinerary.50"
                 },
                 {
                   "type": "element",
@@ -1143,7 +1236,8 @@
                                       "radius": "md"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.63"
                                   }
                                 ],
                                 "direction": null,
@@ -1156,7 +1250,8 @@
                                 "height": 64
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "itinerary.62"
                             },
                             {
                               "type": "element",
@@ -1181,7 +1276,8 @@
                                             "tabularNums": true
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "itinerary.66"
                                         },
                                         {
                                           "type": "element",
@@ -1190,13 +1286,15 @@
                                             "text": "60 min"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "itinerary.67"
                                         }
                                       ],
                                       "gap": 2
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.65"
                                   },
                                   {
                                     "type": "element",
@@ -1208,7 +1306,8 @@
                                       "weight": "semibold"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.68"
                                   },
                                   {
                                     "type": "element",
@@ -1217,19 +1316,22 @@
                                       "text": "The Japanese Tea Garden and the Conservatory of Flowers."
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.69"
                                   }
                                 ],
                                 "gap": 0
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "itinerary.64"
                             }
                           ],
                           "gap": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "itinerary.61"
                       }
                     ],
                     "action": null,
@@ -1237,7 +1339,8 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "itinerary.60"
                 },
                 {
                   "type": "element",
@@ -1263,7 +1366,8 @@
                                       "radius": "md"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.73"
                                   }
                                 ],
                                 "direction": null,
@@ -1276,7 +1380,8 @@
                                 "height": 64
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "itinerary.72"
                             },
                             {
                               "type": "element",
@@ -1301,7 +1406,8 @@
                                             "tabularNums": true
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "itinerary.76"
                                         },
                                         {
                                           "type": "element",
@@ -1310,13 +1416,15 @@
                                             "text": "30 min"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "itinerary.77"
                                         }
                                       ],
                                       "gap": 2
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.75"
                                   },
                                   {
                                     "type": "element",
@@ -1328,7 +1436,8 @@
                                       "weight": "semibold"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.78"
                                   },
                                   {
                                     "type": "element",
@@ -1337,19 +1446,22 @@
                                       "text": "End with the Painted Ladies and the skyline at sunset."
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "itinerary.79"
                                   }
                                 ],
                                 "gap": 0
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "itinerary.74"
                             }
                           ],
                           "gap": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "itinerary.71"
                       }
                     ],
                     "action": null,
@@ -1357,13 +1469,15 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "itinerary.70"
                 }
               ],
               "gap": 1
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "itinerary",
             "statementId": "itinerary"
           },
           {
@@ -1380,7 +1494,8 @@
                     "color": "muted"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "closing.0"
                 },
                 {
                   "type": "element",
@@ -1399,24 +1514,28 @@
                           "icon": "calendar-plus"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "closing.2"
                       }
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "closing.1"
                 }
               ],
               "gap": 2
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "closing",
             "statementId": "closing"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -1451,7 +1570,8 @@
                   "size": "xl"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.0"
               },
               {
                 "type": "element",
@@ -1462,13 +1582,15 @@
                   "color": "muted"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.1"
               }
             ],
             "gap": 2
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "head",
           "statementId": "head"
         },
         {
@@ -1485,7 +1607,8 @@
                   "radius": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "photos.0"
               },
               {
                 "type": "element",
@@ -1496,7 +1619,8 @@
                   "radius": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "photos.1"
               },
               {
                 "type": "element",
@@ -1507,7 +1631,8 @@
                   "radius": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "photos.2"
               }
             ],
             "columns": 3,
@@ -1516,6 +1641,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "photos",
           "statementId": "photos"
         },
         {
@@ -1531,7 +1657,8 @@
                   "color": "info"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "badges.0"
               },
               {
                 "type": "element",
@@ -1541,7 +1668,8 @@
                   "color": "neutral"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "badges.1"
               },
               {
                 "type": "element",
@@ -1551,7 +1679,8 @@
                   "color": "purple"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "badges.2"
               }
             ],
             "gap": 2,
@@ -1561,6 +1690,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "badges",
           "statementId": "badges"
         },
         {
@@ -1578,7 +1708,8 @@
                   "category": "Food"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "map.0"
               },
               {
                 "type": "element",
@@ -1590,7 +1721,8 @@
                   "category": "Views"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "map.1"
               },
               {
                 "type": "element",
@@ -1602,7 +1734,8 @@
                   "category": "Landmarks"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "map.2"
               },
               {
                 "type": "element",
@@ -1614,7 +1747,8 @@
                   "category": "Food"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "map.3"
               },
               {
                 "type": "element",
@@ -1626,7 +1760,8 @@
                   "category": "Landmarks"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "map.4"
               },
               {
                 "type": "element",
@@ -1638,7 +1773,8 @@
                   "category": "Views"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "map.5"
               },
               {
                 "type": "element",
@@ -1650,7 +1786,8 @@
                   "category": "Parks"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "map.6"
               },
               {
                 "type": "element",
@@ -1662,7 +1799,8 @@
                   "category": "Views"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "map.7"
               }
             ],
             "route": true,
@@ -1678,6 +1816,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "map",
           "statementId": "map"
         },
         {
@@ -1699,7 +1838,8 @@
                         "color": "info"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -1716,7 +1856,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.4"
                           },
                           {
                             "type": "element",
@@ -1725,20 +1866,23 @@
                               "text": "9:00 AM · 45 min · Food"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.5"
                           }
                         ],
                         "gap": 0
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.3"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -1752,7 +1896,8 @@
                         "icon": "navigation"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.7"
                     }
                   ],
                   "gap": 3,
@@ -1761,7 +1906,8 @@
                   "wrap": true
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -1771,7 +1917,8 @@
                   "size": "sm"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.8"
               }
             ],
             "variant": "soft",
@@ -1779,7 +1926,8 @@
             "gap": 2
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -1794,14 +1942,16 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.10"
               },
               {
                 "type": "element",
                 "typeName": "Spacer",
                 "props": {},
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.11"
               },
               {
                 "type": "element",
@@ -1822,7 +1972,8 @@
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.12"
               }
             ],
             "gap": 3,
@@ -1831,7 +1982,8 @@
             "wrap": true
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.9"
         },
         {
           "type": "element",
@@ -1862,7 +2014,8 @@
                                     "radius": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.3"
                                 }
                               ],
                               "direction": null,
@@ -1875,7 +2028,8 @@
                               "height": 64
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.2"
                           },
                           {
                             "type": "element",
@@ -1900,7 +2054,8 @@
                                           "tabularNums": true
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.6"
                                       },
                                       {
                                         "type": "element",
@@ -1909,13 +2064,15 @@
                                           "text": "45 min"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.7"
                                       }
                                     ],
                                     "gap": 2
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.5"
                                 },
                                 {
                                   "type": "element",
@@ -1927,7 +2084,8 @@
                                     "weight": "semibold"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.8"
                                 },
                                 {
                                   "type": "element",
@@ -1936,19 +2094,22 @@
                                     "text": "Coffee and pastries in the 1898 market hall on the bay."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.9"
                                 }
                               ],
                               "gap": 0
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.4"
                           }
                         ],
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.1"
                     }
                   ],
                   "action": null,
@@ -1956,7 +2117,8 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "itinerary.0"
               },
               {
                 "type": "element",
@@ -1982,7 +2144,8 @@
                                     "radius": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.13"
                                 }
                               ],
                               "direction": null,
@@ -1995,7 +2158,8 @@
                               "height": 64
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.12"
                           },
                           {
                             "type": "element",
@@ -2020,7 +2184,8 @@
                                           "tabularNums": true
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.16"
                                       },
                                       {
                                         "type": "element",
@@ -2029,13 +2194,15 @@
                                           "text": "45 min"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.17"
                                       }
                                     ],
                                     "gap": 2
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.15"
                                 },
                                 {
                                   "type": "element",
@@ -2047,7 +2214,8 @@
                                     "weight": "semibold"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.18"
                                 },
                                 {
                                   "type": "element",
@@ -2056,19 +2224,22 @@
                                     "text": "Climb Telegraph Hill for Depression-era murals and a 360° view."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.19"
                                 }
                               ],
                               "gap": 0
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.14"
                           }
                         ],
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.11"
                     }
                   ],
                   "action": null,
@@ -2076,7 +2247,8 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "itinerary.10"
               },
               {
                 "type": "element",
@@ -2102,7 +2274,8 @@
                                     "radius": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.23"
                                 }
                               ],
                               "direction": null,
@@ -2115,7 +2288,8 @@
                               "height": 64
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.22"
                           },
                           {
                             "type": "element",
@@ -2140,7 +2314,8 @@
                                           "tabularNums": true
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.26"
                                       },
                                       {
                                         "type": "element",
@@ -2149,13 +2324,15 @@
                                           "text": "30 min"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.27"
                                       }
                                     ],
                                     "gap": 2
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.25"
                                 },
                                 {
                                   "type": "element",
@@ -2167,7 +2344,8 @@
                                     "weight": "semibold"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.28"
                                 },
                                 {
                                   "type": "element",
@@ -2176,19 +2354,22 @@
                                     "text": "Walk down the crooked block of brick switchbacks and hydrangeas."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.29"
                                 }
                               ],
                               "gap": 0
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.24"
                           }
                         ],
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.21"
                     }
                   ],
                   "action": null,
@@ -2196,7 +2377,8 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "itinerary.20"
               },
               {
                 "type": "element",
@@ -2222,7 +2404,8 @@
                                     "radius": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.33"
                                 }
                               ],
                               "direction": null,
@@ -2235,7 +2418,8 @@
                               "height": 64
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.32"
                           },
                           {
                             "type": "element",
@@ -2260,7 +2444,8 @@
                                           "tabularNums": true
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.36"
                                       },
                                       {
                                         "type": "element",
@@ -2269,13 +2454,15 @@
                                           "text": "60 min"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.37"
                                       }
                                     ],
                                     "gap": 2
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.35"
                                 },
                                 {
                                   "type": "element",
@@ -2287,7 +2474,8 @@
                                     "weight": "semibold"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.38"
                                 },
                                 {
                                   "type": "element",
@@ -2296,19 +2484,22 @@
                                     "text": "Sea lions at Pier 39 and clam chowder in a sourdough bowl."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.39"
                                 }
                               ],
                               "gap": 0
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.34"
                           }
                         ],
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.31"
                     }
                   ],
                   "action": null,
@@ -2316,7 +2507,8 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "itinerary.30"
               },
               {
                 "type": "element",
@@ -2342,7 +2534,8 @@
                                     "radius": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.43"
                                 }
                               ],
                               "direction": null,
@@ -2355,7 +2548,8 @@
                               "height": 64
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.42"
                           },
                           {
                             "type": "element",
@@ -2380,7 +2574,8 @@
                                           "tabularNums": true
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.46"
                                       },
                                       {
                                         "type": "element",
@@ -2389,13 +2584,15 @@
                                           "text": "40 min"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.47"
                                       }
                                     ],
                                     "gap": 2
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.45"
                                 },
                                 {
                                   "type": "element",
@@ -2407,7 +2604,8 @@
                                     "weight": "semibold"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.48"
                                 },
                                 {
                                   "type": "element",
@@ -2416,19 +2614,22 @@
                                     "text": "A Roman-style rotunda reflected in a quiet lagoon."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.49"
                                 }
                               ],
                               "gap": 0
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.44"
                           }
                         ],
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.41"
                     }
                   ],
                   "action": null,
@@ -2436,7 +2637,8 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "itinerary.40"
               },
               {
                 "type": "element",
@@ -2462,7 +2664,8 @@
                                     "radius": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.53"
                                 }
                               ],
                               "direction": null,
@@ -2475,7 +2678,8 @@
                               "height": 64
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.52"
                           },
                           {
                             "type": "element",
@@ -2500,7 +2704,8 @@
                                           "tabularNums": true
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.56"
                                       },
                                       {
                                         "type": "element",
@@ -2509,13 +2714,15 @@
                                           "text": "75 min"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.57"
                                       }
                                     ],
                                     "gap": 2
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.55"
                                 },
                                 {
                                   "type": "element",
@@ -2527,7 +2734,8 @@
                                     "weight": "semibold"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.58"
                                 },
                                 {
                                   "type": "element",
@@ -2536,19 +2744,22 @@
                                     "text": "Walk out to the first tower for the classic view back at the city."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.59"
                                 }
                               ],
                               "gap": 0
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.54"
                           }
                         ],
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.51"
                     }
                   ],
                   "action": null,
@@ -2556,7 +2767,8 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "itinerary.50"
               },
               {
                 "type": "element",
@@ -2582,7 +2794,8 @@
                                     "radius": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.63"
                                 }
                               ],
                               "direction": null,
@@ -2595,7 +2808,8 @@
                               "height": 64
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.62"
                           },
                           {
                             "type": "element",
@@ -2620,7 +2834,8 @@
                                           "tabularNums": true
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.66"
                                       },
                                       {
                                         "type": "element",
@@ -2629,13 +2844,15 @@
                                           "text": "60 min"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.67"
                                       }
                                     ],
                                     "gap": 2
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.65"
                                 },
                                 {
                                   "type": "element",
@@ -2647,7 +2864,8 @@
                                     "weight": "semibold"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.68"
                                 },
                                 {
                                   "type": "element",
@@ -2656,19 +2874,22 @@
                                     "text": "The Japanese Tea Garden and the Conservatory of Flowers."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.69"
                                 }
                               ],
                               "gap": 0
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.64"
                           }
                         ],
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.61"
                     }
                   ],
                   "action": null,
@@ -2676,7 +2897,8 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "itinerary.60"
               },
               {
                 "type": "element",
@@ -2702,7 +2924,8 @@
                                     "radius": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.73"
                                 }
                               ],
                               "direction": null,
@@ -2715,7 +2938,8 @@
                               "height": 64
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.72"
                           },
                           {
                             "type": "element",
@@ -2740,7 +2964,8 @@
                                           "tabularNums": true
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.76"
                                       },
                                       {
                                         "type": "element",
@@ -2749,13 +2974,15 @@
                                           "text": "30 min"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.77"
                                       }
                                     ],
                                     "gap": 2
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.75"
                                 },
                                 {
                                   "type": "element",
@@ -2767,7 +2994,8 @@
                                     "weight": "semibold"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.78"
                                 },
                                 {
                                   "type": "element",
@@ -2776,19 +3004,22 @@
                                     "text": "End with the Painted Ladies and the skyline at sunset."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.79"
                                 }
                               ],
                               "gap": 0
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.74"
                           }
                         ],
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.71"
                     }
                   ],
                   "action": null,
@@ -2796,13 +3027,15 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "itinerary.70"
               }
             ],
             "gap": 1
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "itinerary",
           "statementId": "itinerary"
         },
         {
@@ -2819,7 +3052,8 @@
                   "color": "muted"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "closing.0"
               },
               {
                 "type": "element",
@@ -2838,24 +3072,28 @@
                         "icon": "calendar-plus"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "closing.2"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "closing.1"
               }
             ],
             "gap": 2
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "closing",
           "statementId": "closing"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -2912,7 +3150,8 @@
                         "size": "xl"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -2923,13 +3162,15 @@
                         "color": "muted"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -2946,7 +3187,8 @@
                         "radius": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.0"
                     },
                     {
                       "type": "element",
@@ -2957,7 +3199,8 @@
                         "radius": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.1"
                     },
                     {
                       "type": "element",
@@ -2968,7 +3211,8 @@
                         "radius": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.2"
                     }
                   ],
                   "columns": 3,
@@ -2977,6 +3221,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "photos",
                 "statementId": "photos"
               },
               {
@@ -2992,7 +3237,8 @@
                         "color": "info"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "badges.0"
                     },
                     {
                       "type": "element",
@@ -3002,7 +3248,8 @@
                         "color": "neutral"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "badges.1"
                     },
                     {
                       "type": "element",
@@ -3012,7 +3259,8 @@
                         "color": "purple"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "badges.2"
                     }
                   ],
                   "gap": 2,
@@ -3022,6 +3270,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "badges",
                 "statementId": "badges"
               },
               {
@@ -3039,7 +3288,8 @@
                         "category": "Food"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.0"
                     },
                     {
                       "type": "element",
@@ -3051,7 +3301,8 @@
                         "category": "Views"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.1"
                     },
                     {
                       "type": "element",
@@ -3063,7 +3314,8 @@
                         "category": "Landmarks"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.2"
                     },
                     {
                       "type": "element",
@@ -3075,7 +3327,8 @@
                         "category": "Food"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.3"
                     },
                     {
                       "type": "element",
@@ -3087,7 +3340,8 @@
                         "category": "Landmarks"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.4"
                     },
                     {
                       "type": "element",
@@ -3099,7 +3353,8 @@
                         "category": "Views"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.5"
                     },
                     {
                       "type": "element",
@@ -3111,7 +3366,8 @@
                         "category": "Parks"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.6"
                     },
                     {
                       "type": "element",
@@ -3123,7 +3379,8 @@
                         "category": "Views"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.7"
                     }
                   ],
                   "route": true,
@@ -3135,6 +3392,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "map",
                 "statementId": "map"
               },
               {
@@ -3156,7 +3414,8 @@
                               "color": "info"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -3173,7 +3432,8 @@
                                     "weight": "semibold"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 },
                                 {
                                   "type": "element",
@@ -3182,20 +3442,23 @@
                                     "text": "9:00 AM · 45 min · Food"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.5"
                                 }
                               ],
                               "gap": 0
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.3"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.6"
                           },
                           {
                             "type": "element",
@@ -3209,7 +3472,8 @@
                               "icon": "navigation"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.7"
                           }
                         ],
                         "gap": 3,
@@ -3218,7 +3482,8 @@
                         "wrap": true
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -3228,7 +3493,8 @@
                         "size": "sm"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.8"
                     }
                   ],
                   "variant": "soft",
@@ -3236,7 +3502,8 @@
                   "gap": 2
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -3251,14 +3518,16 @@
                         "size": "md"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.10"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.11"
                     },
                     {
                       "type": "element",
@@ -3275,7 +3544,8 @@
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.12"
                     }
                   ],
                   "gap": 3,
@@ -3284,7 +3554,8 @@
                   "wrap": true
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.9"
               },
               {
                 "type": "element",
@@ -3313,33 +3584,39 @@
                                           "query": "Ferry Building"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.3"
                                       }
                                     ]
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.2"
                                 }
                               ]
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.1"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.0"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "itinerary",
                 "statementId": "itinerary"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -3380,7 +3657,8 @@
                         "size": "xl"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -3391,13 +3669,15 @@
                         "color": "muted"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -3414,7 +3694,8 @@
                         "radius": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.0"
                     },
                     {
                       "type": "element",
@@ -3425,7 +3706,8 @@
                         "radius": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.1"
                     },
                     {
                       "type": "element",
@@ -3436,7 +3718,8 @@
                         "radius": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.2"
                     }
                   ],
                   "columns": 3,
@@ -3445,6 +3728,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "photos",
                 "statementId": "photos"
               },
               {
@@ -3460,7 +3744,8 @@
                         "color": "info"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "badges.0"
                     },
                     {
                       "type": "element",
@@ -3470,7 +3755,8 @@
                         "color": "neutral"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "badges.1"
                     },
                     {
                       "type": "element",
@@ -3480,7 +3766,8 @@
                         "color": "purple"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "badges.2"
                     }
                   ],
                   "gap": 2,
@@ -3490,6 +3777,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "badges",
                 "statementId": "badges"
               },
               {
@@ -3507,7 +3795,8 @@
                         "category": "Food"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.0"
                     },
                     {
                       "type": "element",
@@ -3519,7 +3808,8 @@
                         "category": "Views"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.1"
                     },
                     {
                       "type": "element",
@@ -3531,7 +3821,8 @@
                         "category": "Landmarks"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.2"
                     },
                     {
                       "type": "element",
@@ -3543,7 +3834,8 @@
                         "category": "Food"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.3"
                     },
                     {
                       "type": "element",
@@ -3555,7 +3847,8 @@
                         "category": "Landmarks"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.4"
                     },
                     {
                       "type": "element",
@@ -3567,7 +3860,8 @@
                         "category": "Views"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.5"
                     },
                     {
                       "type": "element",
@@ -3579,7 +3873,8 @@
                         "category": "Parks"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.6"
                     },
                     {
                       "type": "element",
@@ -3591,7 +3886,8 @@
                         "category": "Views"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.7"
                     }
                   ],
                   "route": true,
@@ -3603,6 +3899,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "map",
                 "statementId": "map"
               },
               {
@@ -3624,7 +3921,8 @@
                               "color": "info"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -3641,7 +3939,8 @@
                                     "weight": "semibold"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 },
                                 {
                                   "type": "element",
@@ -3650,20 +3949,23 @@
                                     "text": "9:00 AM · 45 min · Food"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.5"
                                 }
                               ],
                               "gap": 0
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.3"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.6"
                           },
                           {
                             "type": "element",
@@ -3677,7 +3979,8 @@
                               "icon": "navigation"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.7"
                           }
                         ],
                         "gap": 3,
@@ -3686,7 +3989,8 @@
                         "wrap": true
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -3696,7 +4000,8 @@
                         "size": "sm"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.8"
                     }
                   ],
                   "variant": "soft",
@@ -3704,7 +4009,8 @@
                   "gap": 2
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -3719,14 +4025,16 @@
                         "size": "md"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.10"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.11"
                     },
                     {
                       "type": "element",
@@ -3743,7 +4051,8 @@
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.12"
                     }
                   ],
                   "gap": 3,
@@ -3752,7 +4061,8 @@
                   "wrap": true
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.9"
               },
               {
                 "type": "element",
@@ -3783,7 +4093,8 @@
                                           "radius": "md"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.3"
                                       }
                                     ],
                                     "direction": null,
@@ -3796,7 +4107,8 @@
                                     "height": 64
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.2"
                                 },
                                 {
                                   "type": "element",
@@ -3821,7 +4133,8 @@
                                                 "tabularNums": true
                                               },
                                               "partial": true,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.6"
                                             },
                                             {
                                               "type": "element",
@@ -3830,13 +4143,15 @@
                                                 "text": "45 min"
                                               },
                                               "partial": true,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.7"
                                             }
                                           ],
                                           "gap": 2
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.5"
                                       },
                                       {
                                         "type": "element",
@@ -3848,7 +4163,8 @@
                                           "weight": "semibold"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.8"
                                       },
                                       {
                                         "type": "element",
@@ -3857,19 +4173,22 @@
                                           "text": "Coffee and pastries in the 1898 market hall on the bay."
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.9"
                                       }
                                     ],
                                     "gap": 0
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.4"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.1"
                           }
                         ],
                         "action": null,
@@ -3877,7 +4196,8 @@
                         "padding": 2
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.0"
                     },
                     {
                       "type": "element",
@@ -3903,7 +4223,8 @@
                                           "radius": "md"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.13"
                                       }
                                     ],
                                     "direction": null,
@@ -3916,7 +4237,8 @@
                                     "height": 64
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.12"
                                 },
                                 {
                                   "type": "element",
@@ -3941,7 +4263,8 @@
                                                 "tabularNums": true
                                               },
                                               "partial": true,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.16"
                                             },
                                             {
                                               "type": "element",
@@ -3950,13 +4273,15 @@
                                                 "text": "45 min"
                                               },
                                               "partial": true,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.17"
                                             }
                                           ],
                                           "gap": 2
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.15"
                                       },
                                       {
                                         "type": "element",
@@ -3968,7 +4293,8 @@
                                           "weight": "semibold"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.18"
                                       },
                                       {
                                         "type": "element",
@@ -3977,19 +4303,22 @@
                                           "text": "Climb Telegraph Hill for Depression-era murals and a 360° view."
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.19"
                                       }
                                     ],
                                     "gap": 0
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.14"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.11"
                           }
                         ],
                         "action": null,
@@ -3997,7 +4326,8 @@
                         "padding": 2
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.10"
                     },
                     {
                       "type": "element",
@@ -4023,7 +4353,8 @@
                                           "radius": "md"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.23"
                                       }
                                     ],
                                     "direction": null,
@@ -4036,7 +4367,8 @@
                                     "height": 64
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.22"
                                 },
                                 {
                                   "type": "element",
@@ -4061,7 +4393,8 @@
                                                 "tabularNums": true
                                               },
                                               "partial": true,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.26"
                                             },
                                             {
                                               "type": "element",
@@ -4070,13 +4403,15 @@
                                                 "text": "30 min"
                                               },
                                               "partial": true,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.27"
                                             }
                                           ],
                                           "gap": 2
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.25"
                                       },
                                       {
                                         "type": "element",
@@ -4088,7 +4423,8 @@
                                           "weight": "semibold"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.28"
                                       },
                                       {
                                         "type": "element",
@@ -4097,19 +4433,22 @@
                                           "text": "Walk down the crooked block of brick switchbacks and hydrangeas."
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.29"
                                       }
                                     ],
                                     "gap": 0
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.24"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.21"
                           }
                         ],
                         "action": null,
@@ -4117,7 +4456,8 @@
                         "padding": 2
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.20"
                     },
                     {
                       "type": "element",
@@ -4143,7 +4483,8 @@
                                           "radius": "md"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.33"
                                       }
                                     ],
                                     "direction": null,
@@ -4156,7 +4497,8 @@
                                     "height": 64
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.32"
                                 },
                                 {
                                   "type": "element",
@@ -4181,7 +4523,8 @@
                                                 "tabularNums": true
                                               },
                                               "partial": true,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.36"
                                             },
                                             {
                                               "type": "element",
@@ -4190,13 +4533,15 @@
                                                 "text": "60 min"
                                               },
                                               "partial": true,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.37"
                                             }
                                           ],
                                           "gap": 2
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.35"
                                       },
                                       {
                                         "type": "element",
@@ -4208,7 +4553,8 @@
                                           "weight": "semibold"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.38"
                                       },
                                       {
                                         "type": "element",
@@ -4217,19 +4563,22 @@
                                           "text": "Sea lions at Pier 39 and clam chowder in a sourdough bowl."
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.39"
                                       }
                                     ],
                                     "gap": 0
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.34"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.31"
                           }
                         ],
                         "action": null,
@@ -4237,7 +4586,8 @@
                         "padding": 2
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.30"
                     },
                     {
                       "type": "element",
@@ -4263,7 +4613,8 @@
                                           "radius": "md"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.43"
                                       }
                                     ],
                                     "direction": null,
@@ -4276,7 +4627,8 @@
                                     "height": 64
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.42"
                                 },
                                 {
                                   "type": "element",
@@ -4300,38 +4652,45 @@
                                                 "lineThrough": false
                                               },
                                               "partial": true,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.46"
                                             }
                                           ]
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.45"
                                       }
                                     ]
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.44"
                                 }
                               ]
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.41"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.40"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "itinerary",
                 "statementId": "itinerary"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -4372,7 +4731,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -4383,13 +4743,15 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -4406,7 +4768,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.0"
                     },
                     {
                       "type": "element",
@@ -4417,7 +4780,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.1"
                     },
                     {
                       "type": "element",
@@ -4428,7 +4792,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.2"
                     }
                   ],
                   "columns": 3,
@@ -4437,6 +4802,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "photos",
                 "statementId": "photos"
               },
               {
@@ -4452,7 +4818,8 @@
                         "color": "info"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "badges.0"
                     },
                     {
                       "type": "element",
@@ -4462,7 +4829,8 @@
                         "color": "neutral"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "badges.1"
                     },
                     {
                       "type": "element",
@@ -4472,7 +4840,8 @@
                         "color": "purple"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "badges.2"
                     }
                   ],
                   "gap": 2,
@@ -4482,6 +4851,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "badges",
                 "statementId": "badges"
               },
               {
@@ -4499,7 +4869,8 @@
                         "category": "Food"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.0"
                     },
                     {
                       "type": "element",
@@ -4511,7 +4882,8 @@
                         "category": "Views"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.1"
                     },
                     {
                       "type": "element",
@@ -4523,7 +4895,8 @@
                         "category": "Landmarks"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.2"
                     },
                     {
                       "type": "element",
@@ -4535,7 +4908,8 @@
                         "category": "Food"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.3"
                     },
                     {
                       "type": "element",
@@ -4547,7 +4921,8 @@
                         "category": "Landmarks"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.4"
                     },
                     {
                       "type": "element",
@@ -4559,7 +4934,8 @@
                         "category": "Views"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.5"
                     },
                     {
                       "type": "element",
@@ -4571,7 +4947,8 @@
                         "category": "Parks"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.6"
                     },
                     {
                       "type": "element",
@@ -4583,7 +4960,8 @@
                         "category": "Views"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "map.7"
                     }
                   ],
                   "route": true,
@@ -4595,6 +4973,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "map",
                 "statementId": "map"
               },
               {
@@ -4616,7 +4995,8 @@
                               "color": "info"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -4633,7 +5013,8 @@
                                     "weight": "semibold"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 },
                                 {
                                   "type": "element",
@@ -4642,20 +5023,23 @@
                                     "text": "9:00 AM · 45 min · Food"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.5"
                                 }
                               ],
                               "gap": 0
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.3"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.6"
                           },
                           {
                             "type": "element",
@@ -4669,7 +5053,8 @@
                               "icon": "navigation"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.7"
                           }
                         ],
                         "gap": 3,
@@ -4678,7 +5063,8 @@
                         "wrap": true
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -4688,7 +5074,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.8"
                     }
                   ],
                   "variant": "soft",
@@ -4696,7 +5083,8 @@
                   "gap": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -4711,14 +5099,16 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.10"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.11"
                     },
                     {
                       "type": "element",
@@ -4735,7 +5125,8 @@
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.12"
                     }
                   ],
                   "gap": 3,
@@ -4744,7 +5135,8 @@
                   "wrap": true
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.9"
               },
               {
                 "type": "element",
@@ -4775,7 +5167,8 @@
                                           "radius": "md"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.3"
                                       }
                                     ],
                                     "direction": null,
@@ -4788,7 +5181,8 @@
                                     "height": 64
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.2"
                                 },
                                 {
                                   "type": "element",
@@ -4813,7 +5207,8 @@
                                                 "tabularNums": true
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.6"
                                             },
                                             {
                                               "type": "element",
@@ -4822,13 +5217,15 @@
                                                 "text": "45 min"
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.7"
                                             }
                                           ],
                                           "gap": 2
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.5"
                                       },
                                       {
                                         "type": "element",
@@ -4840,7 +5237,8 @@
                                           "weight": "semibold"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.8"
                                       },
                                       {
                                         "type": "element",
@@ -4849,19 +5247,22 @@
                                           "text": "Coffee and pastries in the 1898 market hall on the bay."
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.9"
                                       }
                                     ],
                                     "gap": 0
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.4"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.1"
                           }
                         ],
                         "action": null,
@@ -4869,7 +5270,8 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.0"
                     },
                     {
                       "type": "element",
@@ -4895,7 +5297,8 @@
                                           "radius": "md"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.13"
                                       }
                                     ],
                                     "direction": null,
@@ -4908,7 +5311,8 @@
                                     "height": 64
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.12"
                                 },
                                 {
                                   "type": "element",
@@ -4933,7 +5337,8 @@
                                                 "tabularNums": true
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.16"
                                             },
                                             {
                                               "type": "element",
@@ -4942,13 +5347,15 @@
                                                 "text": "45 min"
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.17"
                                             }
                                           ],
                                           "gap": 2
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.15"
                                       },
                                       {
                                         "type": "element",
@@ -4960,7 +5367,8 @@
                                           "weight": "semibold"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.18"
                                       },
                                       {
                                         "type": "element",
@@ -4969,19 +5377,22 @@
                                           "text": "Climb Telegraph Hill for Depression-era murals and a 360° view."
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.19"
                                       }
                                     ],
                                     "gap": 0
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.14"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.11"
                           }
                         ],
                         "action": null,
@@ -4989,7 +5400,8 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.10"
                     },
                     {
                       "type": "element",
@@ -5015,7 +5427,8 @@
                                           "radius": "md"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.23"
                                       }
                                     ],
                                     "direction": null,
@@ -5028,7 +5441,8 @@
                                     "height": 64
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.22"
                                 },
                                 {
                                   "type": "element",
@@ -5053,7 +5467,8 @@
                                                 "tabularNums": true
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.26"
                                             },
                                             {
                                               "type": "element",
@@ -5062,13 +5477,15 @@
                                                 "text": "30 min"
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.27"
                                             }
                                           ],
                                           "gap": 2
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.25"
                                       },
                                       {
                                         "type": "element",
@@ -5080,7 +5497,8 @@
                                           "weight": "semibold"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.28"
                                       },
                                       {
                                         "type": "element",
@@ -5089,19 +5507,22 @@
                                           "text": "Walk down the crooked block of brick switchbacks and hydrangeas."
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.29"
                                       }
                                     ],
                                     "gap": 0
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.24"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.21"
                           }
                         ],
                         "action": null,
@@ -5109,7 +5530,8 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.20"
                     },
                     {
                       "type": "element",
@@ -5135,7 +5557,8 @@
                                           "radius": "md"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.33"
                                       }
                                     ],
                                     "direction": null,
@@ -5148,7 +5571,8 @@
                                     "height": 64
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.32"
                                 },
                                 {
                                   "type": "element",
@@ -5173,7 +5597,8 @@
                                                 "tabularNums": true
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.36"
                                             },
                                             {
                                               "type": "element",
@@ -5182,13 +5607,15 @@
                                                 "text": "60 min"
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.37"
                                             }
                                           ],
                                           "gap": 2
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.35"
                                       },
                                       {
                                         "type": "element",
@@ -5200,7 +5627,8 @@
                                           "weight": "semibold"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.38"
                                       },
                                       {
                                         "type": "element",
@@ -5209,19 +5637,22 @@
                                           "text": "Sea lions at Pier 39 and clam chowder in a sourdough bowl."
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.39"
                                       }
                                     ],
                                     "gap": 0
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.34"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.31"
                           }
                         ],
                         "action": null,
@@ -5229,7 +5660,8 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.30"
                     },
                     {
                       "type": "element",
@@ -5255,7 +5687,8 @@
                                           "radius": "md"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.43"
                                       }
                                     ],
                                     "direction": null,
@@ -5268,7 +5701,8 @@
                                     "height": 64
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.42"
                                 },
                                 {
                                   "type": "element",
@@ -5293,7 +5727,8 @@
                                                 "tabularNums": true
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.46"
                                             },
                                             {
                                               "type": "element",
@@ -5302,13 +5737,15 @@
                                                 "text": "40 min"
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.47"
                                             }
                                           ],
                                           "gap": 2
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.45"
                                       },
                                       {
                                         "type": "element",
@@ -5320,7 +5757,8 @@
                                           "weight": "semibold"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.48"
                                       },
                                       {
                                         "type": "element",
@@ -5329,19 +5767,22 @@
                                           "text": "A Roman-style rotunda reflected in a quiet lagoon."
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.49"
                                       }
                                     ],
                                     "gap": 0
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.44"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.41"
                           }
                         ],
                         "action": null,
@@ -5349,7 +5790,8 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.40"
                     },
                     {
                       "type": "element",
@@ -5375,7 +5817,8 @@
                                           "radius": "md"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.53"
                                       }
                                     ],
                                     "direction": null,
@@ -5388,7 +5831,8 @@
                                     "height": 64
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.52"
                                 },
                                 {
                                   "type": "element",
@@ -5413,7 +5857,8 @@
                                                 "tabularNums": true
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.56"
                                             },
                                             {
                                               "type": "element",
@@ -5422,13 +5867,15 @@
                                                 "text": "75 min"
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.57"
                                             }
                                           ],
                                           "gap": 2
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.55"
                                       },
                                       {
                                         "type": "element",
@@ -5440,7 +5887,8 @@
                                           "weight": "semibold"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.58"
                                       },
                                       {
                                         "type": "element",
@@ -5449,19 +5897,22 @@
                                           "text": "Walk out to the first tower for the classic view back at the city."
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.59"
                                       }
                                     ],
                                     "gap": 0
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.54"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.51"
                           }
                         ],
                         "action": null,
@@ -5469,7 +5920,8 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.50"
                     },
                     {
                       "type": "element",
@@ -5495,7 +5947,8 @@
                                           "radius": "md"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.63"
                                       }
                                     ],
                                     "direction": null,
@@ -5508,7 +5961,8 @@
                                     "height": 64
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.62"
                                 },
                                 {
                                   "type": "element",
@@ -5533,7 +5987,8 @@
                                                 "tabularNums": true
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.66"
                                             },
                                             {
                                               "type": "element",
@@ -5542,13 +5997,15 @@
                                                 "text": "60 min"
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.67"
                                             }
                                           ],
                                           "gap": 2
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.65"
                                       },
                                       {
                                         "type": "element",
@@ -5560,7 +6017,8 @@
                                           "weight": "semibold"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.68"
                                       },
                                       {
                                         "type": "element",
@@ -5569,19 +6027,22 @@
                                           "text": "The Japanese Tea Garden and the Conservatory of Flowers."
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.69"
                                       }
                                     ],
                                     "gap": 0
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.64"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.61"
                           }
                         ],
                         "action": null,
@@ -5589,7 +6050,8 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.60"
                     },
                     {
                       "type": "element",
@@ -5615,7 +6077,8 @@
                                           "radius": "md"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.73"
                                       }
                                     ],
                                     "direction": null,
@@ -5628,7 +6091,8 @@
                                     "height": 64
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.72"
                                 },
                                 {
                                   "type": "element",
@@ -5653,7 +6117,8 @@
                                                 "tabularNums": true
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.76"
                                             },
                                             {
                                               "type": "element",
@@ -5662,13 +6127,15 @@
                                                 "text": "30 min"
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "itinerary.77"
                                             }
                                           ],
                                           "gap": 2
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.75"
                                       },
                                       {
                                         "type": "element",
@@ -5680,7 +6147,8 @@
                                           "weight": "semibold"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.78"
                                       },
                                       {
                                         "type": "element",
@@ -5689,19 +6157,22 @@
                                           "text": "End with the Painted Ladies and the skyline at sunset."
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "itinerary.79"
                                       }
                                     ],
                                     "gap": 0
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "itinerary.74"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "itinerary.71"
                           }
                         ],
                         "action": null,
@@ -5709,13 +6180,15 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "itinerary.70"
                     }
                   ],
                   "gap": 1
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "itinerary",
                 "statementId": "itinerary"
               },
               {
@@ -5732,7 +6205,8 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "closing.0"
                     },
                     {
                       "type": "element",
@@ -5751,24 +6225,28 @@
                               "icon": "calendar-plus"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "closing.2"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "closing.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "closing",
                 "statementId": "closing"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

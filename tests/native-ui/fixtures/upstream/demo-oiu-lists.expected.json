@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "293c33b21b89570515ef675f41517e6e17e7d4dc6c1a3c8bcf51300680a28aa2",
   "parse": {
     "root": {
@@ -15,7 +15,8 @@
               "size": "lg"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -26,7 +27,8 @@
               "color": "muted"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.1"
           },
           {
             "type": "element",
@@ -43,6 +45,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "a",
                   "statementId": "a"
                 },
                 {
@@ -55,6 +58,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "b",
                   "statementId": "b"
                 },
                 {
@@ -67,6 +71,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "c",
                   "statementId": "c"
                 },
                 {
@@ -79,6 +84,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "d",
                   "statementId": "d"
                 }
               ],
@@ -87,6 +93,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "schedule",
             "statementId": "schedule"
           },
           {
@@ -94,7 +101,8 @@
             "typeName": "Divider",
             "props": {},
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.2"
           },
           {
             "type": "element",
@@ -114,7 +122,8 @@
                           "size": "sm"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "packing.0"
                       },
                       {
                         "type": "element",
@@ -127,13 +136,15 @@
                           ]
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "packing.1"
                       }
                     ],
                     "gap": 2
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "packing",
                   "statementId": "packing"
                 },
                 {
@@ -149,7 +160,8 @@
                           "size": "sm"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "steps.0"
                       },
                       {
                         "type": "element",
@@ -163,13 +175,15 @@
                           "marker": "number"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "steps.1"
                       }
                     ],
                     "gap": 2
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "steps",
                   "statementId": "steps"
                 }
               ],
@@ -178,12 +192,14 @@
               "gap": 6
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.3"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": false,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -210,7 +226,8 @@
             "size": "lg"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -221,7 +238,8 @@
             "color": "muted"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.1"
         },
         {
           "type": "element",
@@ -238,6 +256,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "a",
                 "statementId": "a"
               },
               {
@@ -250,6 +269,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "b",
                 "statementId": "b"
               },
               {
@@ -262,6 +282,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "c",
                 "statementId": "c"
               },
               {
@@ -274,6 +295,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "d",
                 "statementId": "d"
               }
             ],
@@ -282,6 +304,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "schedule",
           "statementId": "schedule"
         },
         {
@@ -289,7 +312,8 @@
           "typeName": "Divider",
           "props": {},
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.2"
         },
         {
           "type": "element",
@@ -309,7 +333,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "packing.0"
                     },
                     {
                       "type": "element",
@@ -322,13 +347,15 @@
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "packing.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "packing",
                 "statementId": "packing"
               },
               {
@@ -344,7 +371,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "steps.0"
                     },
                     {
                       "type": "element",
@@ -358,13 +386,15 @@
                         "marker": "number"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "steps.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "steps",
                 "statementId": "steps"
               }
             ],
@@ -373,12 +403,14 @@
             "gap": 6
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.3"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": false,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -430,7 +462,8 @@
                   "size": "lg"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -441,7 +474,8 @@
                   "color": "muted"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -457,6 +491,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "a",
                       "statementId": "a"
                     }
                   ],
@@ -465,6 +500,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "schedule",
                 "statementId": "schedule"
               },
               {
@@ -472,7 +508,8 @@
                 "typeName": "Divider",
                 "props": {},
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -484,12 +521,14 @@
                   "gap": 6
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.3"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -526,7 +565,8 @@
                   "size": "lg"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -537,7 +577,8 @@
                   "color": "muted"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -554,6 +595,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "a",
                       "statementId": "a"
                     },
                     {
@@ -566,6 +608,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "b",
                       "statementId": "b"
                     },
                     {
@@ -578,6 +621,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "c",
                       "statementId": "c"
                     },
                     {
@@ -589,6 +633,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "d",
                       "statementId": "d"
                     }
                   ],
@@ -597,6 +642,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "schedule",
                 "statementId": "schedule"
               },
               {
@@ -604,7 +650,8 @@
                 "typeName": "Divider",
                 "props": {},
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -616,12 +663,14 @@
                   "gap": 6
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.3"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -655,7 +704,8 @@
                   "size": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -666,7 +716,8 @@
                   "color": "muted"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -683,6 +734,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "a",
                       "statementId": "a"
                     },
                     {
@@ -695,6 +747,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "b",
                       "statementId": "b"
                     },
                     {
@@ -707,6 +760,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "c",
                       "statementId": "c"
                     },
                     {
@@ -719,6 +773,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "d",
                       "statementId": "d"
                     }
                   ],
@@ -727,6 +782,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "schedule",
                 "statementId": "schedule"
               },
               {
@@ -734,7 +790,8 @@
                 "typeName": "Divider",
                 "props": {},
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -754,7 +811,8 @@
                               "size": "sm"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "packing.0"
                           },
                           {
                             "type": "element",
@@ -767,13 +825,15 @@
                               ]
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "packing.1"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "packing",
                       "statementId": "packing"
                     },
                     {
@@ -789,7 +849,8 @@
                               "size": "sm"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "steps.0"
                           },
                           {
                             "type": "element",
@@ -803,13 +864,15 @@
                               "marker": "number"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "steps.1"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "steps",
                       "statementId": "steps"
                     }
                   ],
@@ -818,12 +881,14 @@
                   "gap": 6
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.3"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

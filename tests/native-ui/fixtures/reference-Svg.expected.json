@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "3fa2e6925c298f4e1c94296ad180bf97b2c93ed80837f198890f84b732781a65",
   "parse": {
     "root": {
@@ -17,7 +17,8 @@
               "fill": "info"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -31,7 +32,8 @@
               "anchor": "middle"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.1"
           }
         ],
         "viewBox": "0 0 100 100",
@@ -40,6 +42,7 @@
       },
       "partial": false,
       "hasDynamicProps": false,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -68,7 +71,8 @@
             "fill": "info"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -82,7 +86,8 @@
             "anchor": "middle"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.1"
         }
       ],
       "viewBox": "0 0 100 100",
@@ -91,6 +96,7 @@
     },
     "partial": false,
     "hasDynamicProps": false,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -192,7 +198,8 @@
                   "fill": "info"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -206,7 +213,8 @@
                   "anchor": "middle"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               }
             ],
             "viewBox": "0 0 100 100",
@@ -215,6 +223,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

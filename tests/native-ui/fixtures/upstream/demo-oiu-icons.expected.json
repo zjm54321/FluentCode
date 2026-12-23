@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "9a50cb28130cd8f4a9d9ef358b595e9533d1f4518c275ffaaa6436551649962d",
   "parse": {
     "root": {
@@ -20,7 +20,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.1"
                 },
                 {
                   "type": "element",
@@ -29,7 +30,8 @@
                     "name": "map-pin"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.2"
                 },
                 {
                   "type": "element",
@@ -39,7 +41,8 @@
                     "size": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.3"
                 },
                 {
                   "type": "element",
@@ -49,7 +52,8 @@
                     "size": "xl"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.4"
                 },
                 {
                   "type": "element",
@@ -60,7 +64,8 @@
                     "color": "danger"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.5"
                 },
                 {
                   "type": "element",
@@ -71,7 +76,8 @@
                     "color": "success"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.6"
                 },
                 {
                   "type": "element",
@@ -82,7 +88,8 @@
                     "color": "info"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.7"
                 },
                 {
                   "type": "element",
@@ -93,7 +100,8 @@
                     "color": "warning"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.8"
                 },
                 {
                   "type": "element",
@@ -103,7 +111,8 @@
                     "size": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.9"
                 }
               ],
               "gap": 4,
@@ -112,12 +121,14 @@
               "wrap": true
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": false,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -149,7 +160,8 @@
                   "size": "sm"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -158,7 +170,8 @@
                   "name": "map-pin"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -168,7 +181,8 @@
                   "size": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.3"
               },
               {
                 "type": "element",
@@ -178,7 +192,8 @@
                   "size": "xl"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.4"
               },
               {
                 "type": "element",
@@ -189,7 +204,8 @@
                   "color": "danger"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.5"
               },
               {
                 "type": "element",
@@ -200,7 +216,8 @@
                   "color": "success"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.6"
               },
               {
                 "type": "element",
@@ -211,7 +228,8 @@
                   "color": "info"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.7"
               },
               {
                 "type": "element",
@@ -222,7 +240,8 @@
                   "color": "warning"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.8"
               },
               {
                 "type": "element",
@@ -232,7 +251,8 @@
                   "size": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.9"
               }
             ],
             "gap": 4,
@@ -241,12 +261,14 @@
             "wrap": true
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": false,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -303,7 +325,8 @@
                         "size": "sm"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -312,7 +335,8 @@
                         "name": "map-pin"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -322,7 +346,8 @@
                         "size": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.3"
                     },
                     {
                       "type": "element",
@@ -332,17 +357,20 @@
                         "size": "xl"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.4"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -378,7 +406,8 @@
                         "size": "sm"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -387,7 +416,8 @@
                         "name": "map-pin"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -397,7 +427,8 @@
                         "size": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.3"
                     },
                     {
                       "type": "element",
@@ -407,7 +438,8 @@
                         "size": "xl"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.4"
                     },
                     {
                       "type": "element",
@@ -418,7 +450,8 @@
                         "color": "danger"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.5"
                     },
                     {
                       "type": "element",
@@ -429,7 +462,8 @@
                         "color": "success"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -440,17 +474,20 @@
                         "color": "inf"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.7"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -486,7 +523,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -495,7 +533,8 @@
                         "name": "map-pin"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -505,7 +544,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.3"
                     },
                     {
                       "type": "element",
@@ -515,7 +555,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.4"
                     },
                     {
                       "type": "element",
@@ -526,7 +567,8 @@
                         "color": "danger"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.5"
                     },
                     {
                       "type": "element",
@@ -537,7 +579,8 @@
                         "color": "success"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -548,7 +591,8 @@
                         "color": "info"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.7"
                     },
                     {
                       "type": "element",
@@ -559,7 +603,8 @@
                         "color": "warning"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.8"
                     },
                     {
                       "type": "element",
@@ -569,7 +614,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.9"
                     }
                   ],
                   "gap": 4,
@@ -578,12 +624,14 @@
                   "wrap": true
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

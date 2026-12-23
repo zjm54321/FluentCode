@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "ac90f422a25eda2ceece32044e078209821e6afe50b1f19236eee241b81c900e",
   "parse": {
     "root": null,
@@ -25,6 +25,7 @@
                     "v": "true"
                   }
                 ],
+                "componentId": "root.1",
                 "mappedProps": {
                   "text": {
                     "k": "Str",
@@ -35,6 +36,7 @@
             ]
           }
         ],
+        "componentId": "root.0",
         "mappedProps": {
           "children": {
             "k": "Arr",
@@ -48,6 +50,7 @@
                     "v": "true"
                   }
                 ],
+                "componentId": "root.1",
                 "mappedProps": {
                   "text": {
                     "k": "Str",
@@ -75,6 +78,7 @@
                     "v": "false"
                   }
                 ],
+                "componentId": "root.3",
                 "mappedProps": {
                   "text": {
                     "k": "Str",
@@ -85,6 +89,7 @@
             ]
           }
         ],
+        "componentId": "root.2",
         "mappedProps": {
           "children": {
             "k": "Arr",
@@ -98,6 +103,7 @@
                     "v": "false"
                   }
                 ],
+                "componentId": "root.3",
                 "mappedProps": {
                   "text": {
                     "k": "Str",
@@ -135,12 +141,14 @@
             "text": "false"
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.3"
         }
       ]
     },
     "partial": false,
-    "hasDynamicProps": true
+    "hasDynamicProps": true,
+    "componentId": "root.2"
   },
   "streaming": [
     {
@@ -227,6 +235,7 @@
                         "v": "true"
                       }
                     ],
+                    "componentId": "root.1",
                     "mappedProps": {
                       "text": {
                         "k": "Str",
@@ -237,6 +246,7 @@
                 ]
               }
             ],
+            "componentId": "root.0",
             "mappedProps": {
               "children": {
                 "k": "Arr",
@@ -250,6 +260,7 @@
                         "v": "true"
                       }
                     ],
+                    "componentId": "root.1",
                     "mappedProps": {
                       "text": {
                         "k": "Str",
@@ -305,6 +316,7 @@
                         "v": "true"
                       }
                     ],
+                    "componentId": "root.1",
                     "mappedProps": {
                       "text": {
                         "k": "Str",
@@ -315,6 +327,7 @@
                 ]
               }
             ],
+            "componentId": "root.0",
             "mappedProps": {
               "children": {
                 "k": "Arr",
@@ -328,6 +341,7 @@
                         "v": "true"
                       }
                     ],
+                    "componentId": "root.1",
                     "mappedProps": {
                       "text": {
                         "k": "Str",
@@ -355,6 +369,7 @@
                         "v": "false"
                       }
                     ],
+                    "componentId": "root.3",
                     "mappedProps": {
                       "text": {
                         "k": "Str",
@@ -365,6 +380,7 @@
                 ]
               }
             ],
+            "componentId": "root.2",
             "mappedProps": {
               "children": {
                 "k": "Arr",
@@ -378,6 +394,7 @@
                         "v": "false"
                       }
                     ],
+                    "componentId": "root.3",
                     "mappedProps": {
                       "text": {
                         "k": "Str",

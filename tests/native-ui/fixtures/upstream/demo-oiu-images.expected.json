@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "766a6045f3318335202cb266eb4e1bdc71b19578939b6c14a295c86e150ac3fe",
   "parse": {
     "root": {
@@ -15,7 +15,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -35,7 +36,8 @@
                           "alt": "Golden Gate Bridge from Battery East"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "i1.0"
                       },
                       {
                         "type": "element",
@@ -47,7 +49,8 @@
                           "weight": "semibold"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "i1.1"
                       },
                       {
                         "type": "element",
@@ -56,13 +59,15 @@
                           "text": "Loads the given URL"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "i1.2"
                       }
                     ],
                     "gap": 2
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "i1",
                   "statementId": "i1"
                 },
                 {
@@ -77,7 +82,8 @@
                           "query": "Alcatraz Island"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "i2.0"
                       },
                       {
                         "type": "element",
@@ -89,7 +95,8 @@
                           "weight": "semibold"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "i2.1"
                       },
                       {
                         "type": "element",
@@ -98,13 +105,15 @@
                           "text": "Found by searching the query"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "i2.2"
                       }
                     ],
                     "gap": 2
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "i2",
                   "statementId": "i2"
                 },
                 {
@@ -120,7 +129,8 @@
                           "alt": "Palace of Fine Arts"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "i3.0"
                       },
                       {
                         "type": "element",
@@ -132,7 +142,8 @@
                           "weight": "semibold"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "i3.1"
                       },
                       {
                         "type": "element",
@@ -141,13 +152,15 @@
                           "text": "Falls back to search"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "i3.2"
                       }
                     ],
                     "gap": 2
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "i3",
                   "statementId": "i3"
                 },
                 {
@@ -165,7 +178,8 @@
                           "radius": "xl"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "i4.0"
                       },
                       {
                         "type": "element",
@@ -177,7 +191,8 @@
                           "weight": "semibold"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "i4.1"
                       },
                       {
                         "type": "element",
@@ -186,13 +201,15 @@
                           "text": "Quiet placeholder"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "i4.2"
                       }
                     ],
                     "gap": 2
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "i4",
                   "statementId": "i4"
                 }
               ],
@@ -201,12 +218,14 @@
               "gap": 3
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.1"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": false,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -233,7 +252,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -253,7 +273,8 @@
                         "alt": "Golden Gate Bridge from Battery East"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "i1.0"
                     },
                     {
                       "type": "element",
@@ -265,7 +286,8 @@
                         "weight": "semibold"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "i1.1"
                     },
                     {
                       "type": "element",
@@ -274,13 +296,15 @@
                         "text": "Loads the given URL"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "i1.2"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "i1",
                 "statementId": "i1"
               },
               {
@@ -295,7 +319,8 @@
                         "query": "Alcatraz Island"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "i2.0"
                     },
                     {
                       "type": "element",
@@ -307,7 +332,8 @@
                         "weight": "semibold"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "i2.1"
                     },
                     {
                       "type": "element",
@@ -316,13 +342,15 @@
                         "text": "Found by searching the query"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "i2.2"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "i2",
                 "statementId": "i2"
               },
               {
@@ -338,7 +366,8 @@
                         "alt": "Palace of Fine Arts"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "i3.0"
                     },
                     {
                       "type": "element",
@@ -350,7 +379,8 @@
                         "weight": "semibold"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "i3.1"
                     },
                     {
                       "type": "element",
@@ -359,13 +389,15 @@
                         "text": "Falls back to search"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "i3.2"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "i3",
                 "statementId": "i3"
               },
               {
@@ -383,7 +415,8 @@
                         "radius": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "i4.0"
                     },
                     {
                       "type": "element",
@@ -395,7 +428,8 @@
                         "weight": "semibold"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "i4.1"
                     },
                     {
                       "type": "element",
@@ -404,13 +438,15 @@
                         "text": "Quiet placeholder"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "i4.2"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "i4",
                 "statementId": "i4"
               }
             ],
@@ -419,12 +455,14 @@
             "gap": 3
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.1"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": false,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -476,7 +514,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -496,12 +535,14 @@
                               "alt": "Golden Gat"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i1.0"
                           }
                         ]
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "i1",
                       "statementId": "i1"
                     }
                   ],
@@ -510,12 +551,14 @@
                   "gap": 3
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -550,7 +593,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -570,7 +614,8 @@
                               "alt": "Golden Gate Bridge from Battery East"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i1.0"
                           },
                           {
                             "type": "element",
@@ -582,7 +627,8 @@
                               "weight": "semibold"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i1.1"
                           },
                           {
                             "type": "element",
@@ -591,13 +637,15 @@
                               "text": "Loads the given URL"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i1.2"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "i1",
                       "statementId": "i1"
                     },
                     {
@@ -612,7 +660,8 @@
                               "query": "Alcatraz Island"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i2.0"
                           },
                           {
                             "type": "element",
@@ -624,7 +673,8 @@
                               "weight": "semibold"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i2.1"
                           },
                           {
                             "type": "element",
@@ -633,13 +683,15 @@
                               "text": "Found by searching the query"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i2.2"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "i2",
                       "statementId": "i2"
                     },
                     {
@@ -650,6 +702,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "i3",
                       "statementId": "i3"
                     }
                   ],
@@ -658,12 +711,14 @@
                   "gap": 3
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -704,7 +759,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -724,7 +780,8 @@
                               "alt": "Golden Gate Bridge from Battery East"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i1.0"
                           },
                           {
                             "type": "element",
@@ -736,7 +793,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i1.1"
                           },
                           {
                             "type": "element",
@@ -745,13 +803,15 @@
                               "text": "Loads the given URL"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i1.2"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "i1",
                       "statementId": "i1"
                     },
                     {
@@ -766,7 +826,8 @@
                               "query": "Alcatraz Island"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i2.0"
                           },
                           {
                             "type": "element",
@@ -778,7 +839,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i2.1"
                           },
                           {
                             "type": "element",
@@ -787,13 +849,15 @@
                               "text": "Found by searching the query"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i2.2"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "i2",
                       "statementId": "i2"
                     },
                     {
@@ -809,7 +873,8 @@
                               "alt": "Palace of Fine Arts"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i3.0"
                           },
                           {
                             "type": "element",
@@ -821,7 +886,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i3.1"
                           },
                           {
                             "type": "element",
@@ -830,13 +896,15 @@
                               "text": "Falls back to search"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i3.2"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "i3",
                       "statementId": "i3"
                     },
                     {
@@ -854,7 +922,8 @@
                               "radius": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i4.0"
                           },
                           {
                             "type": "element",
@@ -866,7 +935,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i4.1"
                           },
                           {
                             "type": "element",
@@ -875,13 +945,15 @@
                               "text": "Quiet placeholder"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "i4.2"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "i4",
                       "statementId": "i4"
                     }
                   ],
@@ -890,12 +962,14 @@
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

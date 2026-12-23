@@ -17,7 +17,7 @@ The component names, positional contracts and composition patterns were checked 
 
 ## Upstream gallery ports (`upstream/demo-oiu-*.oui`)
 
-These 21 programs are **ports of the upstream OIU `/gallery` programs**, copied byte for byte from OpenIntelligentUI (MIT, package 0.1.1). They come from https://github.com/thesysdev/open-intelligent-ui at commit `9df2e64bc44282f6305a47eb6dbbbd8f28139138` (2026-11-06). Each one passes the official oracle: the lang-core 1.1.0 parser plus the QoL `native_ui` validator, with no diagnostics. `generate-expected.ts` and `Program.cs` cover them along with the parent fixtures. They are named `demo-oiu-*` so that `capture-demos.ps1 -FixturesRoot tests/native-ui/fixtures/upstream` can render them; the default demo capture does not include them.
+These 21 programs are **ports of the upstream OIU `/gallery` programs**, copied byte for byte from OpenIntelligentUI (MIT, package 0.1.1). They come from https://github.com/thesysdev/open-intelligent-ui at commit `9df2e64bc44282f6305a47eb6dbbbd8f28139138` (2026-11-06). Each one passes the official oracle: the lang-core 1.4.1 parser plus the QoL `native_ui` validator, with no diagnostics. `generate-expected.ts` and `Program.cs` cover them along with the parent fixtures. They are named `demo-oiu-*` so that `capture-demos.ps1 -FixturesRoot tests/native-ui/fixtures/upstream` can render them; the default demo capture does not include them.
 
 | Fixture | Upstream source (gallery id) | Change |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ The 22 programs above, all except `html` and `game`, are ported as **initial-sta
 - Actions are dropped (`null`). The snapshot shows the first frame and reacts to its own inputs. It does not recompute derived numbers.
 - Date-dependent data (`web-analytics`, `dash-*`) is as of 2026-11-08, the same day as the reference renders.
 
-All 22 pass the official oracle (lang-core 1.1.0 parser plus the QoL `native_ui` validator) with no diagnostics. The tool that makes them is kept with the parity evidence: `snapshot.ts` under `artifacts/native-ui-parity-*/tools/`, which is not committed.
+All 22 pass the official oracle (lang-core 1.4.1 parser plus the QoL `native_ui` validator) with no diagnostics. The tool that makes them is kept with the parity evidence: `snapshot.ts` under `artifacts/native-ui-parity-*/tools/`, which is not committed.
 
 All 22 snapshots are in `upstream/`. Parse, runtime and streaming all match the oracle.
 

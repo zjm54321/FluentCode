@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "19ac984ca0db696565dfcb617565b647846acebd0ced73f1ca3a7f761a172722",
   "parse": {
     "root": {
@@ -20,7 +20,8 @@
                     "size": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.1"
                 },
                 {
                   "type": "element",
@@ -30,7 +31,8 @@
                     "color": "info"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.2"
                 }
               ],
               "gap": 2,
@@ -38,7 +40,8 @@
               "justify": "between"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -47,7 +50,8 @@
               "text": "从故宫到天坛，按地点顺序连接；不是驾车路线。"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.3"
           },
           {
             "type": "element",
@@ -65,7 +69,8 @@
                     "icon": "landmark"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.5"
                 },
                 {
                   "type": "element",
@@ -78,7 +83,8 @@
                     "icon": "trees"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.6"
                 },
                 {
                   "type": "element",
@@ -91,7 +97,8 @@
                     "icon": "map-pin"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.7"
                 }
               ],
               "route": true,
@@ -102,7 +109,8 @@
               "height": 320
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.4"
           },
           {
             "type": "element",
@@ -122,7 +130,8 @@
               }
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.8"
           },
           {
             "type": "element",
@@ -131,7 +140,8 @@
               "text": "点击加载后才联系设置中的地图提供方。可平移、缩放、选择地点与显示全部。"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.9"
           }
         ],
         "variant": "outline",
@@ -140,6 +150,7 @@
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -173,7 +184,8 @@
                   "size": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -183,7 +195,8 @@
                   "color": "info"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               }
             ],
             "gap": 2,
@@ -191,7 +204,8 @@
             "justify": "between"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -200,7 +214,8 @@
             "text": "从故宫到天坛，按地点顺序连接；不是驾车路线。"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.3"
         },
         {
           "type": "element",
@@ -218,7 +233,8 @@
                   "icon": "landmark"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.5"
               },
               {
                 "type": "element",
@@ -231,7 +247,8 @@
                   "icon": "trees"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.6"
               },
               {
                 "type": "element",
@@ -244,7 +261,8 @@
                   "icon": "map-pin"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.7"
               }
             ],
             "route": true,
@@ -259,7 +277,8 @@
             "height": 320
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.4"
         },
         {
           "type": "element",
@@ -268,7 +287,8 @@
             "text": "当前地点：故宫"
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.8"
         },
         {
           "type": "element",
@@ -277,7 +297,8 @@
             "text": "点击加载后才联系设置中的地图提供方。可平移、缩放、选择地点与显示全部。"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.9"
         }
       ],
       "variant": "outline",
@@ -286,6 +307,7 @@
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -342,7 +364,8 @@
                         "size": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -352,7 +375,8 @@
                         "color": "info"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     }
                   ],
                   "gap": 2,
@@ -360,7 +384,8 @@
                   "justify": "between"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -369,12 +394,14 @@
                   "text": "从故宫到天坛，按地点顺序连接；不是驾车路线。"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.3"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -412,7 +439,8 @@
                         "size": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -422,7 +450,8 @@
                         "color": "info"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     }
                   ],
                   "gap": 2,
@@ -430,7 +459,8 @@
                   "justify": "between"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -439,7 +469,8 @@
                   "text": "从故宫到天坛，按地点顺序连接；不是驾车路线。"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.3"
               },
               {
                 "type": "element",
@@ -457,7 +488,8 @@
                         "icon": "landmark"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.5"
                     },
                     {
                       "type": "element",
@@ -470,7 +502,8 @@
                         "icon": "trees"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -481,17 +514,20 @@
                         "lng": 116.4
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.7"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.4"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -529,7 +565,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -539,7 +576,8 @@
                         "color": "info"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     }
                   ],
                   "gap": 2,
@@ -547,7 +585,8 @@
                   "justify": "between"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -556,7 +595,8 @@
                   "text": "从故宫到天坛，按地点顺序连接；不是驾车路线。"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.3"
               },
               {
                 "type": "element",
@@ -574,7 +614,8 @@
                         "icon": "landmark"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.5"
                     },
                     {
                       "type": "element",
@@ -587,7 +628,8 @@
                         "icon": "trees"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -600,7 +642,8 @@
                         "icon": "map-pin"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.7"
                     }
                   ],
                   "route": true,
@@ -611,7 +654,8 @@
                   "height": 320
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.4"
               },
               {
                 "type": "element",
@@ -631,7 +675,8 @@
                   }
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.8"
               },
               {
                 "type": "element",
@@ -640,7 +685,8 @@
                   "text": "点击加载后才联系设置中的地图提供方。可平移、缩放、选择地点与显示全部。"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.9"
               }
             ],
             "variant": "outline",
@@ -649,6 +695,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

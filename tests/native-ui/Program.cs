@@ -49,7 +49,7 @@ internal static class Program
             foreach (var file in sourceFiles)
             {
                 var source = File.ReadAllText(file); var expected = JsonNode.Parse(File.ReadAllText(Path.ChangeExtension(file, ".expected.json")))!;
-                Require(expected["parserVersion"]!.GetValue<string>() == "1.1.0", "Oracle version");
+                Require(expected["parserVersion"]!.GetValue<string>() == "1.4.1", "Oracle version");
                 Require(expected["sha256"]!.GetValue<string>() == Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source))).ToLowerInvariant(), "Stale oracle: " + file);
                 var result = parser.Parse(source);
                 Same(result.ToJson(), expected["parse"], Path.GetFileName(file) + " parse");
@@ -69,6 +69,7 @@ internal static class Program
                 }
             }
             Console.WriteLine($"PASS {sourceFiles.Length} official parse/runtime/streaming fixtures");
+            SchemaReferenceTests.Run(repo, Require);
 
             NativeUiRuntime Demo(string name) => new(parser.Parse(File.ReadAllText(Path.Combine(fixtures, "demo-" + name + ".oui"))), catalog);
             using var calculator = Demo("calculator");

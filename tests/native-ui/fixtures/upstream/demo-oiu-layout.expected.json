@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "9e2f09791c3a85aa442f6a51b36287d54442518c2ad00f21a3ba91f5bc22d6c4",
   "parse": {
     "root": {
@@ -24,7 +24,8 @@
                           "text": "Photography services · demo estimate"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "st1.0"
                       },
                       {
                         "type": "element",
@@ -34,7 +35,8 @@
                           "size": "xl"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "st1.1"
                       },
                       {
                         "type": "element",
@@ -43,7 +45,8 @@
                           "text": "2025, U.S. · narrow market definition"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "st1.2"
                       }
                     ],
                     "variant": null,
@@ -52,6 +55,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "st1",
                   "statementId": "st1"
                 },
                 {
@@ -66,7 +70,8 @@
                           "text": "Commercial drones · demo estimate"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "st2.0"
                       },
                       {
                         "type": "element",
@@ -76,7 +81,8 @@
                           "size": "xl"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "st2.1"
                       },
                       {
                         "type": "element",
@@ -85,7 +91,8 @@
                           "text": "2024, U.S. · broader market definition"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "st2.2"
                       }
                     ],
                     "variant": null,
@@ -94,6 +101,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "st2",
                   "statementId": "st2"
                 }
               ],
@@ -103,6 +111,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "stats",
             "statementId": "stats"
           },
           {
@@ -125,7 +134,8 @@
                     "height": 44
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "swatches.0"
                 },
                 {
                   "type": "element",
@@ -142,7 +152,8 @@
                     "height": 44
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "swatches.1"
                 },
                 {
                   "type": "element",
@@ -159,7 +170,8 @@
                     "height": 44
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "swatches.2"
                 },
                 {
                   "type": "element",
@@ -176,14 +188,16 @@
                     "height": 44
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "swatches.3"
                 },
                 {
                   "type": "element",
                   "typeName": "Spacer",
                   "props": {},
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "swatches.4"
                 },
                 {
                   "type": "element",
@@ -192,13 +206,15 @@
                     "text": "Warm neutrals"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "swatches.5"
                 }
               ],
               "gap": 2
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "swatches",
             "statementId": "swatches"
           },
           {
@@ -220,7 +236,8 @@
                           "color": "info"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "tints.1"
                       }
                     ],
                     "direction": null,
@@ -230,7 +247,8 @@
                     "radius": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "tints.0"
                 },
                 {
                   "type": "element",
@@ -246,7 +264,8 @@
                           "color": "success"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "tints.3"
                       }
                     ],
                     "direction": null,
@@ -256,7 +275,8 @@
                     "radius": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "tints.2"
                 },
                 {
                   "type": "element",
@@ -272,7 +292,8 @@
                           "color": "warning"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "tints.5"
                       }
                     ],
                     "direction": null,
@@ -282,7 +303,8 @@
                     "radius": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "tints.4"
                 },
                 {
                   "type": "element",
@@ -297,7 +319,8 @@
                           "size": "sm"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "tints.7"
                       },
                       {
                         "type": "element",
@@ -306,7 +329,8 @@
                           "text": "Text stays readable"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "tints.8"
                       }
                     ],
                     "direction": null,
@@ -316,7 +340,8 @@
                     "radius": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "tints.6"
                 }
               ],
               "columns": 4,
@@ -325,6 +350,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "tints",
             "statementId": "tints"
           },
           {
@@ -344,14 +370,16 @@
                           "text": "Subtotal"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "summary.1"
                       },
                       {
                         "type": "element",
                         "typeName": "Spacer",
                         "props": {},
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "summary.2"
                       },
                       {
                         "type": "element",
@@ -366,12 +394,14 @@
                           "tabularNums": true
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "summary.3"
                       }
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "summary.0"
                 },
                 {
                   "type": "element",
@@ -387,14 +417,16 @@
                           "color": "muted"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "summary.5"
                       },
                       {
                         "type": "element",
                         "typeName": "Spacer",
                         "props": {},
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "summary.6"
                       },
                       {
                         "type": "element",
@@ -409,19 +441,22 @@
                           "tabularNums": true
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "summary.7"
                       }
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "summary.4"
                 },
                 {
                   "type": "element",
                   "typeName": "Divider",
                   "props": {},
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "summary.8"
                 },
                 {
                   "type": "element",
@@ -435,14 +470,16 @@
                           "text": "Total"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "summary.10"
                       },
                       {
                         "type": "element",
                         "typeName": "Spacer",
                         "props": {},
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "summary.11"
                       },
                       {
                         "type": "element",
@@ -452,12 +489,14 @@
                           "size": "xl"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "summary.12"
                       }
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "summary.9"
                 }
               ],
               "variant": "soft",
@@ -466,6 +505,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "summary",
             "statementId": "summary"
           }
         ],
@@ -473,6 +513,7 @@
       },
       "partial": false,
       "hasDynamicProps": false,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -508,7 +549,8 @@
                         "text": "Photography services · demo estimate"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "st1.0"
                     },
                     {
                       "type": "element",
@@ -518,7 +560,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "st1.1"
                     },
                     {
                       "type": "element",
@@ -527,7 +570,8 @@
                         "text": "2025, U.S. · narrow market definition"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "st1.2"
                     }
                   ],
                   "variant": null,
@@ -536,6 +580,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "st1",
                 "statementId": "st1"
               },
               {
@@ -550,7 +595,8 @@
                         "text": "Commercial drones · demo estimate"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "st2.0"
                     },
                     {
                       "type": "element",
@@ -560,7 +606,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "st2.1"
                     },
                     {
                       "type": "element",
@@ -569,7 +616,8 @@
                         "text": "2024, U.S. · broader market definition"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "st2.2"
                     }
                   ],
                   "variant": null,
@@ -578,6 +626,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "st2",
                 "statementId": "st2"
               }
             ],
@@ -587,6 +636,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "stats",
           "statementId": "stats"
         },
         {
@@ -609,7 +659,8 @@
                   "height": 44
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "swatches.0"
               },
               {
                 "type": "element",
@@ -626,7 +677,8 @@
                   "height": 44
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "swatches.1"
               },
               {
                 "type": "element",
@@ -643,7 +695,8 @@
                   "height": 44
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "swatches.2"
               },
               {
                 "type": "element",
@@ -660,14 +713,16 @@
                   "height": 44
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "swatches.3"
               },
               {
                 "type": "element",
                 "typeName": "Spacer",
                 "props": {},
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "swatches.4"
               },
               {
                 "type": "element",
@@ -676,13 +731,15 @@
                   "text": "Warm neutrals"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "swatches.5"
               }
             ],
             "gap": 2
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "swatches",
           "statementId": "swatches"
         },
         {
@@ -704,7 +761,8 @@
                         "color": "info"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tints.1"
                     }
                   ],
                   "direction": null,
@@ -714,7 +772,8 @@
                   "radius": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "tints.0"
               },
               {
                 "type": "element",
@@ -730,7 +789,8 @@
                         "color": "success"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tints.3"
                     }
                   ],
                   "direction": null,
@@ -740,7 +800,8 @@
                   "radius": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "tints.2"
               },
               {
                 "type": "element",
@@ -756,7 +817,8 @@
                         "color": "warning"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tints.5"
                     }
                   ],
                   "direction": null,
@@ -766,7 +828,8 @@
                   "radius": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "tints.4"
               },
               {
                 "type": "element",
@@ -781,7 +844,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tints.7"
                     },
                     {
                       "type": "element",
@@ -790,7 +854,8 @@
                         "text": "Text stays readable"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tints.8"
                     }
                   ],
                   "direction": null,
@@ -800,7 +865,8 @@
                   "radius": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "tints.6"
               }
             ],
             "columns": 4,
@@ -809,6 +875,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "tints",
           "statementId": "tints"
         },
         {
@@ -828,14 +895,16 @@
                         "text": "Subtotal"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "summary.1"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "summary.2"
                     },
                     {
                       "type": "element",
@@ -850,12 +919,14 @@
                         "tabularNums": true
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "summary.3"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "summary.0"
               },
               {
                 "type": "element",
@@ -871,14 +942,16 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "summary.5"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "summary.6"
                     },
                     {
                       "type": "element",
@@ -893,19 +966,22 @@
                         "tabularNums": true
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "summary.7"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "summary.4"
               },
               {
                 "type": "element",
                 "typeName": "Divider",
                 "props": {},
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "summary.8"
               },
               {
                 "type": "element",
@@ -919,14 +995,16 @@
                         "text": "Total"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "summary.10"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "summary.11"
                     },
                     {
                       "type": "element",
@@ -936,12 +1014,14 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "summary.12"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "summary.9"
               }
             ],
             "variant": "soft",
@@ -950,6 +1030,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "summary",
           "statementId": "summary"
         }
       ],
@@ -957,6 +1038,7 @@
     },
     "partial": false,
     "hasDynamicProps": false,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -1017,7 +1099,8 @@
                               "text": "Photography services · demo estimate"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st1.0"
                           },
                           {
                             "type": "element",
@@ -1027,7 +1110,8 @@
                               "size": "xl"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st1.1"
                           },
                           {
                             "type": "element",
@@ -1036,7 +1120,8 @@
                               "text": "2025, U.S. · narrow market definition"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st1.2"
                           }
                         ],
                         "variant": null,
@@ -1045,6 +1130,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "st1",
                       "statementId": "st1"
                     },
                     {
@@ -1059,7 +1145,8 @@
                               "text": "Commercial drones · demo estimate"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st2.0"
                           },
                           {
                             "type": "element",
@@ -1069,7 +1156,8 @@
                               "size": "xl"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st2.1"
                           },
                           {
                             "type": "element",
@@ -1078,7 +1166,8 @@
                               "text": "2024, U.S. · broader market definition"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st2.2"
                           }
                         ],
                         "variant": null,
@@ -1087,6 +1176,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "st2",
                       "statementId": "st2"
                     }
                   ],
@@ -1096,6 +1186,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "stats",
                 "statementId": "stats"
               },
               {
@@ -1116,12 +1207,14 @@
                         "border": null
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.0"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "swatches",
                 "statementId": "swatches"
               }
             ],
@@ -1129,6 +1222,7 @@
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1172,7 +1266,8 @@
                               "text": "Photography services · demo estimate"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st1.0"
                           },
                           {
                             "type": "element",
@@ -1182,7 +1277,8 @@
                               "size": "xl"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st1.1"
                           },
                           {
                             "type": "element",
@@ -1191,7 +1287,8 @@
                               "text": "2025, U.S. · narrow market definition"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st1.2"
                           }
                         ],
                         "variant": null,
@@ -1200,6 +1297,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "st1",
                       "statementId": "st1"
                     },
                     {
@@ -1214,7 +1312,8 @@
                               "text": "Commercial drones · demo estimate"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st2.0"
                           },
                           {
                             "type": "element",
@@ -1224,7 +1323,8 @@
                               "size": "xl"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st2.1"
                           },
                           {
                             "type": "element",
@@ -1233,7 +1333,8 @@
                               "text": "2024, U.S. · broader market definition"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st2.2"
                           }
                         ],
                         "variant": null,
@@ -1242,6 +1343,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "st2",
                       "statementId": "st2"
                     }
                   ],
@@ -1251,6 +1353,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "stats",
                 "statementId": "stats"
               },
               {
@@ -1273,7 +1376,8 @@
                         "height": 44
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.0"
                     },
                     {
                       "type": "element",
@@ -1290,7 +1394,8 @@
                         "height": 44
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.1"
                     },
                     {
                       "type": "element",
@@ -1307,7 +1412,8 @@
                         "height": 44
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.2"
                     },
                     {
                       "type": "element",
@@ -1324,14 +1430,16 @@
                         "height": 44
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.3"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.4"
                     },
                     {
                       "type": "element",
@@ -1340,13 +1448,15 @@
                         "text": "Warm neutrals"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.5"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "swatches",
                 "statementId": "swatches"
               },
               {
@@ -1368,7 +1478,8 @@
                               "color": "info"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "tints.1"
                           }
                         ],
                         "direction": null,
@@ -1378,7 +1489,8 @@
                         "radius": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tints.0"
                     },
                     {
                       "type": "element",
@@ -1394,7 +1506,8 @@
                               "color": "success"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "tints.3"
                           }
                         ],
                         "direction": null,
@@ -1404,7 +1517,8 @@
                         "radius": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tints.2"
                     },
                     {
                       "type": "element",
@@ -1420,18 +1534,21 @@
                               "color": "warning"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "tints.5"
                           }
                         ],
                         "direction": null
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tints.4"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "tints",
                 "statementId": "tints"
               }
             ],
@@ -1439,6 +1556,7 @@
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1481,7 +1599,8 @@
                               "text": "Photography services · demo estimate"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st1.0"
                           },
                           {
                             "type": "element",
@@ -1491,7 +1610,8 @@
                               "size": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st1.1"
                           },
                           {
                             "type": "element",
@@ -1500,7 +1620,8 @@
                               "text": "2025, U.S. · narrow market definition"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st1.2"
                           }
                         ],
                         "variant": null,
@@ -1509,6 +1630,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "st1",
                       "statementId": "st1"
                     },
                     {
@@ -1523,7 +1645,8 @@
                               "text": "Commercial drones · demo estimate"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st2.0"
                           },
                           {
                             "type": "element",
@@ -1533,7 +1656,8 @@
                               "size": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st2.1"
                           },
                           {
                             "type": "element",
@@ -1542,7 +1666,8 @@
                               "text": "2024, U.S. · broader market definition"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "st2.2"
                           }
                         ],
                         "variant": null,
@@ -1551,6 +1676,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "st2",
                       "statementId": "st2"
                     }
                   ],
@@ -1560,6 +1686,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "stats",
                 "statementId": "stats"
               },
               {
@@ -1582,7 +1709,8 @@
                         "height": 44
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.0"
                     },
                     {
                       "type": "element",
@@ -1599,7 +1727,8 @@
                         "height": 44
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.1"
                     },
                     {
                       "type": "element",
@@ -1616,7 +1745,8 @@
                         "height": 44
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.2"
                     },
                     {
                       "type": "element",
@@ -1633,14 +1763,16 @@
                         "height": 44
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.3"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.4"
                     },
                     {
                       "type": "element",
@@ -1649,13 +1781,15 @@
                         "text": "Warm neutrals"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.5"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "swatches",
                 "statementId": "swatches"
               },
               {
@@ -1677,7 +1811,8 @@
                               "color": "info"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "tints.1"
                           }
                         ],
                         "direction": null,
@@ -1687,7 +1822,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tints.0"
                     },
                     {
                       "type": "element",
@@ -1703,7 +1839,8 @@
                               "color": "success"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "tints.3"
                           }
                         ],
                         "direction": null,
@@ -1713,7 +1850,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tints.2"
                     },
                     {
                       "type": "element",
@@ -1729,7 +1867,8 @@
                               "color": "warning"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "tints.5"
                           }
                         ],
                         "direction": null,
@@ -1739,7 +1878,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tints.4"
                     },
                     {
                       "type": "element",
@@ -1754,7 +1894,8 @@
                               "size": "sm"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "tints.7"
                           },
                           {
                             "type": "element",
@@ -1763,7 +1904,8 @@
                               "text": "Text stays readable"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "tints.8"
                           }
                         ],
                         "direction": null,
@@ -1773,7 +1915,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tints.6"
                     }
                   ],
                   "columns": 4,
@@ -1782,6 +1925,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "tints",
                 "statementId": "tints"
               },
               {
@@ -1801,14 +1945,16 @@
                               "text": "Subtotal"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "summary.1"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "summary.2"
                           },
                           {
                             "type": "element",
@@ -1823,12 +1969,14 @@
                               "tabularNums": true
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "summary.3"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "summary.0"
                     },
                     {
                       "type": "element",
@@ -1844,14 +1992,16 @@
                               "color": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "summary.5"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "summary.6"
                           },
                           {
                             "type": "element",
@@ -1866,19 +2016,22 @@
                               "tabularNums": true
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "summary.7"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "summary.4"
                     },
                     {
                       "type": "element",
                       "typeName": "Divider",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "summary.8"
                     },
                     {
                       "type": "element",
@@ -1892,14 +2045,16 @@
                               "text": "Total"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "summary.10"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "summary.11"
                           },
                           {
                             "type": "element",
@@ -1909,12 +2064,14 @@
                               "size": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "summary.12"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "summary.9"
                     }
                   ],
                   "variant": "soft",
@@ -1923,6 +2080,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "summary",
                 "statementId": "summary"
               }
             ],
@@ -1930,6 +2088,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

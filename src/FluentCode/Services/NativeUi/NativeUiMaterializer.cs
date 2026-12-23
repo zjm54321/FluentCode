@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Schema-aware lowering/validation ported from lang-core 1.1.0 materialize.ts and validation.ts (MIT).
+// Schema-aware lowering/validation ported from lang-core 1.4.1 materialize.ts and validation.ts (MIT).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -164,7 +164,7 @@ internal sealed class NativeUiMaterializer
             foreach (var param in stillInvalid) Issue(props.ContainsKey(param.Name) ? "null-required" : "missing-required", node.N, "/" + param.Name, signature: Signature(node.N, parameters));
             return null;
         }
-        return drop ? null : new NativeUiElement(node.N, props, _result.Incomplete, props.Values.Any(Dynamic));
+        return drop ? null : new NativeUiElement(node.N, props, _result.Incomplete, props.Values.Any(Dynamic), ComponentId: node.ComponentId);
     }
 
     internal static bool Dynamic(object? value) => value switch

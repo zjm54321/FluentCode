@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "2fb5400db6066c9da82c7e1518f8391bcf6412b7a8966318e2557613f19c941e",
   "parse": {
     "root": {
@@ -18,13 +18,15 @@
               "fill": "purple"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           }
         ],
         "viewBox": "0 0 100 100"
       },
       "partial": false,
       "hasDynamicProps": false,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -54,13 +56,15 @@
             "fill": "purple"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         }
       ],
       "viewBox": "0 0 100 100"
     },
     "partial": false,
     "hasDynamicProps": false,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -165,13 +169,15 @@
                   "fill": "purple"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               }
             ],
             "viewBox": "0 0 100 100"
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "08f8406de71fb8424a78fa60a3b48e290fc3beac077a583e981bebe24e74bbbd",
   "parse": {
     "root": {
@@ -15,7 +15,8 @@
               "size": "lg"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -40,7 +41,8 @@
                           "placeholder": "Your name"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "form.1"
                       },
                       {
                         "type": "element",
@@ -54,7 +56,8 @@
                           "type": "number"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "form.2"
                       }
                     ],
                     "columns": 2,
@@ -62,7 +65,8 @@
                     "gap": 4
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "form.0"
                 },
                 {
                   "type": "element",
@@ -80,7 +84,8 @@
                           "label": "Start date"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "form.4"
                       },
                       {
                         "type": "element",
@@ -107,7 +112,8 @@
                           "label": "Preferred pace"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "form.5"
                       }
                     ],
                     "columns": 2,
@@ -115,7 +121,8 @@
                     "gap": 4
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "form.3"
                 },
                 {
                   "type": "element",
@@ -142,7 +149,8 @@
                     "label": "What weather are you packing for?"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "form.6"
                 },
                 {
                   "type": "element",
@@ -157,7 +165,8 @@
                     "rows": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "form.7"
                 },
                 {
                   "type": "element",
@@ -281,18 +290,21 @@
                   },
                   "partial": false,
                   "hasDynamicProps": true,
+                  "componentId": "submit",
                   "statementId": "submit"
                 }
               ]
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "form",
             "statementId": "form"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -326,7 +338,8 @@
             "size": "lg"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -355,7 +368,8 @@
                         "placeholder": "Your name"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "form.1"
                     },
                     {
                       "type": "element",
@@ -373,7 +387,8 @@
                         "type": "number"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "form.2"
                     }
                   ],
                   "columns": 2,
@@ -381,7 +396,8 @@
                   "gap": 4
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "form.0"
               },
               {
                 "type": "element",
@@ -403,7 +419,8 @@
                         "label": "Start date"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "form.4"
                     },
                     {
                       "type": "element",
@@ -434,7 +451,8 @@
                         "label": "Preferred pace"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "form.5"
                     }
                   ],
                   "columns": 2,
@@ -442,7 +460,8 @@
                   "gap": 4
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "form.3"
               },
               {
                 "type": "element",
@@ -473,7 +492,8 @@
                   "label": "What weather are you packing for?"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "form.6"
               },
               {
                 "type": "element",
@@ -492,7 +512,8 @@
                   "rows": 3
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "form.7"
               },
               {
                 "type": "element",
@@ -522,18 +543,21 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "submit",
                 "statementId": "submit"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "form",
           "statementId": "form"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -585,7 +609,8 @@
                   "size": "lg"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -610,7 +635,8 @@
                               "placeholder": "Your name"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "form.1"
                           },
                           {
                             "type": "element",
@@ -624,7 +650,8 @@
                               "type": "number"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "form.2"
                           }
                         ],
                         "columns": 2,
@@ -632,7 +659,8 @@
                         "gap": 4
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "form.0"
                     },
                     {
                       "type": "element",
@@ -650,23 +678,27 @@
                               "label": "Start date"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "form.4"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "form.3"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "form",
                 "statementId": "form"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -712,7 +744,8 @@
                   "size": "lg"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -737,7 +770,8 @@
                               "placeholder": "Your name"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "form.1"
                           },
                           {
                             "type": "element",
@@ -751,7 +785,8 @@
                               "type": "number"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "form.2"
                           }
                         ],
                         "columns": 2,
@@ -759,7 +794,8 @@
                         "gap": 4
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "form.0"
                     },
                     {
                       "type": "element",
@@ -777,7 +813,8 @@
                               "label": "Start date"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "form.4"
                           },
                           {
                             "type": "element",
@@ -804,7 +841,8 @@
                               "label": "Preferred pace"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "form.5"
                           }
                         ],
                         "columns": 2,
@@ -812,7 +850,8 @@
                         "gap": 4
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "form.3"
                     },
                     {
                       "type": "element",
@@ -839,18 +878,21 @@
                         "label": "What weath"
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "form.6"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "form",
                 "statementId": "form"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -888,7 +930,8 @@
                   "size": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -913,7 +956,8 @@
                               "placeholder": "Your name"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "form.1"
                           },
                           {
                             "type": "element",
@@ -927,7 +971,8 @@
                               "type": "number"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "form.2"
                           }
                         ],
                         "columns": 2,
@@ -935,7 +980,8 @@
                         "gap": 4
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "form.0"
                     },
                     {
                       "type": "element",
@@ -953,7 +999,8 @@
                               "label": "Start date"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "form.4"
                           },
                           {
                             "type": "element",
@@ -980,7 +1027,8 @@
                               "label": "Preferred pace"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "form.5"
                           }
                         ],
                         "columns": 2,
@@ -988,7 +1036,8 @@
                         "gap": 4
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "form.3"
                     },
                     {
                       "type": "element",
@@ -1015,7 +1064,8 @@
                         "label": "What weather are you packing for?"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "form.6"
                     },
                     {
                       "type": "element",
@@ -1030,7 +1080,8 @@
                         "rows": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "form.7"
                     },
                     {
                       "type": "element",
@@ -1154,18 +1205,21 @@
                       },
                       "partial": false,
                       "hasDynamicProps": true,
+                      "componentId": "submit",
                       "statementId": "submit"
                     }
                   ]
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "form",
                 "statementId": "form"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

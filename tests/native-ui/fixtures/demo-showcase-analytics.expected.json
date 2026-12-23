@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "3c3dc1e9368323f639a7e2263344a4da47f7f89769285fbb138b47fec5a1c197",
   "parse": {
     "root": {
@@ -30,7 +30,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.3"
                             },
                             {
                               "type": "element",
@@ -39,13 +40,15 @@
                                 "text": "Northstar 工作室 · 多渠道收入与客户增长"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.4"
                             }
                           ],
                           "gap": 1
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.2"
                       },
                       {
                         "type": "element",
@@ -56,7 +59,8 @@
                           "icon": "check-circle"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.5"
                       }
                     ],
                     "gap": 3,
@@ -64,7 +68,8 @@
                     "justify": "between"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.1"
                 },
                 {
                   "type": "element",
@@ -82,7 +87,8 @@
                     "block": true
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.6"
                 },
                 {
                   "type": "element",
@@ -301,6 +307,7 @@
                                                 "field": "tone"
                                               }
                                             ],
+                                            "componentId": "stats.2",
                                             "mappedProps": {
                                               "name": {
                                                 "k": "Member",
@@ -337,6 +344,7 @@
                                                 "field": "label"
                                               }
                                             ],
+                                            "componentId": "stats.3",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -355,6 +363,7 @@
                                         "v": 2
                                       }
                                     ],
+                                    "componentId": "stats.1",
                                     "mappedProps": {
                                       "children": {
                                         "k": "Arr",
@@ -384,6 +393,7 @@
                                                 "field": "tone"
                                               }
                                             ],
+                                            "componentId": "stats.2",
                                             "mappedProps": {
                                               "name": {
                                                 "k": "Member",
@@ -420,6 +430,7 @@
                                                 "field": "label"
                                               }
                                             ],
+                                            "componentId": "stats.3",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -456,6 +467,7 @@
                                         "v": "xl"
                                       }
                                     ],
+                                    "componentId": "stats.4",
                                     "mappedProps": {
                                       "text": {
                                         "k": "Member",
@@ -496,6 +508,7 @@
                                         "v": "arrow-up-right"
                                       }
                                     ],
+                                    "componentId": "stats.5",
                                     "mappedProps": {
                                       "text": {
                                         "k": "Member",
@@ -528,6 +541,7 @@
                                         "v": "较上一周期"
                                       }
                                     ],
+                                    "componentId": "stats.6",
                                     "mappedProps": {
                                       "text": {
                                         "k": "Str",
@@ -550,6 +564,7 @@
                                 "v": 2
                               }
                             ],
+                            "componentId": "stats.0",
                             "mappedProps": {
                               "children": {
                                 "k": "Arr",
@@ -586,6 +601,7 @@
                                                 "field": "tone"
                                               }
                                             ],
+                                            "componentId": "stats.2",
                                             "mappedProps": {
                                               "name": {
                                                 "k": "Member",
@@ -622,6 +638,7 @@
                                                 "field": "label"
                                               }
                                             ],
+                                            "componentId": "stats.3",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -640,6 +657,7 @@
                                         "v": 2
                                       }
                                     ],
+                                    "componentId": "stats.1",
                                     "mappedProps": {
                                       "children": {
                                         "k": "Arr",
@@ -669,6 +687,7 @@
                                                 "field": "tone"
                                               }
                                             ],
+                                            "componentId": "stats.2",
                                             "mappedProps": {
                                               "name": {
                                                 "k": "Member",
@@ -705,6 +724,7 @@
                                                 "field": "label"
                                               }
                                             ],
+                                            "componentId": "stats.3",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -741,6 +761,7 @@
                                         "v": "xl"
                                       }
                                     ],
+                                    "componentId": "stats.4",
                                     "mappedProps": {
                                       "text": {
                                         "k": "Member",
@@ -781,6 +802,7 @@
                                         "v": "arrow-up-right"
                                       }
                                     ],
+                                    "componentId": "stats.5",
                                     "mappedProps": {
                                       "text": {
                                         "k": "Member",
@@ -813,6 +835,7 @@
                                         "v": "较上一周期"
                                       }
                                     ],
+                                    "componentId": "stats.6",
                                     "mappedProps": {
                                       "text": {
                                         "k": "Str",
@@ -845,6 +868,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": true,
+                  "componentId": "stats",
                   "statementId": "stats"
                 },
                 {
@@ -871,7 +895,8 @@
                           "size": "md"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.8"
                       },
                       {
                         "type": "element",
@@ -885,7 +910,8 @@
                                 "name": "info"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.10"
                             }
                           ],
                           "content": [
@@ -896,12 +922,14 @@
                                 "text": "每个系列使用统一的六色原生图表调色板；数据为离线演示。"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.11"
                             }
                           ]
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.9"
                       }
                     ],
                     "gap": 2,
@@ -909,7 +937,8 @@
                     "justify": "between"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.7"
                 },
                 {
                   "type": "element",
@@ -978,14 +1007,16 @@
                     "height": 220
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.12"
                 },
                 {
                   "type": "element",
                   "typeName": "Divider",
                   "props": {},
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.13"
                 },
                 {
                   "type": "element",
@@ -995,7 +1026,8 @@
                     "size": "md"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.14"
                 },
                 {
                   "type": "element",
@@ -1019,7 +1051,8 @@
                             "weight": "semibold"
                           },
                           "partial": false,
-                          "hasDynamicProps": false
+                          "hasDynamicProps": false,
+                          "componentId": "root.16"
                         },
                         {
                           "type": "element",
@@ -1030,7 +1063,8 @@
                             "icon": "check"
                           },
                           "partial": false,
-                          "hasDynamicProps": false
+                          "hasDynamicProps": false,
+                          "componentId": "root.17"
                         },
                         42800,
                         "林青"
@@ -1046,7 +1080,8 @@
                             "weight": "semibold"
                           },
                           "partial": false,
-                          "hasDynamicProps": false
+                          "hasDynamicProps": false,
+                          "componentId": "root.18"
                         },
                         {
                           "type": "element",
@@ -1057,7 +1092,8 @@
                             "icon": "arrow-up-right"
                           },
                           "partial": false,
-                          "hasDynamicProps": false
+                          "hasDynamicProps": false,
+                          "componentId": "root.19"
                         },
                         28600,
                         "陈溪"
@@ -1073,7 +1109,8 @@
                             "weight": "semibold"
                           },
                           "partial": false,
-                          "hasDynamicProps": false
+                          "hasDynamicProps": false,
+                          "componentId": "root.20"
                         },
                         {
                           "type": "element",
@@ -1084,7 +1121,8 @@
                             "icon": "clock"
                           },
                           "partial": false,
-                          "hasDynamicProps": false
+                          "hasDynamicProps": false,
+                          "componentId": "root.21"
                         },
                         18400,
                         "Maya"
@@ -1092,7 +1130,8 @@
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.15"
                 },
                 {
                   "type": "element",
@@ -1106,7 +1145,8 @@
                           "text": "更新于 09:41 · 3 个重点客户 · 金额为人民币"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.23"
                       },
                       {
                         "type": "element",
@@ -1159,7 +1199,8 @@
                           "icon": "sparkles"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.24"
                       }
                     ],
                     "gap": 3,
@@ -1167,7 +1208,8 @@
                     "justify": "between"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.22"
                 }
               ],
               "variant": "outline",
@@ -1175,12 +1217,14 @@
               "gap": 3
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.0"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -1224,7 +1268,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.3"
                           },
                           {
                             "type": "element",
@@ -1233,13 +1278,15 @@
                               "text": "Northstar 工作室 · 多渠道收入与客户增长"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.4"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -1250,7 +1297,8 @@
                         "icon": "check-circle"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.5"
                     }
                   ],
                   "gap": 3,
@@ -1258,7 +1306,8 @@
                   "justify": "between"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -1280,7 +1329,8 @@
                   "block": true
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.6"
               },
               {
                 "type": "element",
@@ -1307,7 +1357,8 @@
                                       "color": "success"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "stats.2"
                                   },
                                   {
                                     "type": "element",
@@ -1316,13 +1367,15 @@
                                       "text": "总收入"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "stats.3"
                                   }
                                 ],
                                 "gap": 2
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "stats.1"
                             },
                             {
                               "type": "element",
@@ -1332,7 +1385,8 @@
                                 "size": "xl"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "stats.4"
                             },
                             {
                               "type": "element",
@@ -1343,7 +1397,8 @@
                                 "icon": "arrow-up-right"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "stats.5"
                             },
                             {
                               "type": "element",
@@ -1352,7 +1407,8 @@
                                 "text": "较上一周期"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "stats.6"
                             }
                           ],
                           "variant": "soft",
@@ -1360,7 +1416,8 @@
                           "gap": 2
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "stats.0"
                       },
                       {
                         "type": "element",
@@ -1381,7 +1438,8 @@
                                       "color": "info"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "stats.2"
                                   },
                                   {
                                     "type": "element",
@@ -1390,13 +1448,15 @@
                                       "text": "活跃客户"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "stats.3"
                                   }
                                 ],
                                 "gap": 2
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "stats.1"
                             },
                             {
                               "type": "element",
@@ -1406,7 +1466,8 @@
                                 "size": "xl"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "stats.4"
                             },
                             {
                               "type": "element",
@@ -1417,7 +1478,8 @@
                                 "icon": "arrow-up-right"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "stats.5"
                             },
                             {
                               "type": "element",
@@ -1426,7 +1488,8 @@
                                 "text": "较上一周期"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "stats.6"
                             }
                           ],
                           "variant": "soft",
@@ -1434,7 +1497,8 @@
                           "gap": 2
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "stats.0"
                       },
                       {
                         "type": "element",
@@ -1455,7 +1519,8 @@
                                       "color": "purple"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "stats.2"
                                   },
                                   {
                                     "type": "element",
@@ -1464,13 +1529,15 @@
                                       "text": "订单数"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "stats.3"
                                   }
                                 ],
                                 "gap": 2
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "stats.1"
                             },
                             {
                               "type": "element",
@@ -1480,7 +1547,8 @@
                                 "size": "xl"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "stats.4"
                             },
                             {
                               "type": "element",
@@ -1491,7 +1559,8 @@
                                 "icon": "arrow-up-right"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "stats.5"
                             },
                             {
                               "type": "element",
@@ -1500,7 +1569,8 @@
                                 "text": "较上一周期"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "stats.6"
                             }
                           ],
                           "variant": "soft",
@@ -1508,7 +1578,8 @@
                           "gap": 2
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "stats.0"
                       },
                       {
                         "type": "element",
@@ -1529,7 +1600,8 @@
                                       "color": "pink"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "stats.2"
                                   },
                                   {
                                     "type": "element",
@@ -1538,13 +1610,15 @@
                                       "text": "转化率"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "stats.3"
                                   }
                                 ],
                                 "gap": 2
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "stats.1"
                             },
                             {
                               "type": "element",
@@ -1554,7 +1628,8 @@
                                 "size": "xl"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "stats.4"
                             },
                             {
                               "type": "element",
@@ -1565,7 +1640,8 @@
                                 "icon": "arrow-up-right"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "stats.5"
                             },
                             {
                               "type": "element",
@@ -1574,7 +1650,8 @@
                                 "text": "较上一周期"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "stats.6"
                             }
                           ],
                           "variant": "soft",
@@ -1582,7 +1659,8 @@
                           "gap": 2
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "stats.0"
                       }
                     ]
                   ],
@@ -1592,6 +1670,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "stats",
                 "statementId": "stats"
               },
               {
@@ -1607,7 +1686,8 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.8"
                     },
                     {
                       "type": "element",
@@ -1621,7 +1701,8 @@
                               "name": "info"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.10"
                           }
                         ],
                         "content": [
@@ -1632,12 +1713,14 @@
                               "text": "每个系列使用统一的六色原生图表调色板；数据为离线演示。"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.11"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.9"
                     }
                   ],
                   "gap": 2,
@@ -1645,7 +1728,8 @@
                   "justify": "between"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.7"
               },
               {
                 "type": "element",
@@ -1714,14 +1798,16 @@
                   "height": 220
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.12"
               },
               {
                 "type": "element",
                 "typeName": "Divider",
                 "props": {},
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.13"
               },
               {
                 "type": "element",
@@ -1731,7 +1817,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.14"
               },
               {
                 "type": "element",
@@ -1755,7 +1842,8 @@
                           "weight": "semibold"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.16"
                       },
                       {
                         "type": "element",
@@ -1766,7 +1854,8 @@
                           "icon": "check"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.17"
                       },
                       42800,
                       "林青"
@@ -1782,7 +1871,8 @@
                           "weight": "semibold"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.18"
                       },
                       {
                         "type": "element",
@@ -1793,7 +1883,8 @@
                           "icon": "arrow-up-right"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.19"
                       },
                       28600,
                       "陈溪"
@@ -1809,7 +1900,8 @@
                           "weight": "semibold"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.20"
                       },
                       {
                         "type": "element",
@@ -1820,7 +1912,8 @@
                           "icon": "clock"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.21"
                       },
                       18400,
                       "Maya"
@@ -1828,7 +1921,8 @@
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.15"
               },
               {
                 "type": "element",
@@ -1842,7 +1936,8 @@
                         "text": "更新于 09:41 · 3 个重点客户 · 金额为人民币"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.23"
                     },
                     {
                       "type": "element",
@@ -1866,7 +1961,8 @@
                         "icon": "sparkles"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.24"
                     }
                   ],
                   "gap": 3,
@@ -1874,7 +1970,8 @@
                   "justify": "between"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.22"
               }
             ],
             "variant": "outline",
@@ -1882,12 +1979,14 @@
             "gap": 3
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.0"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -1979,7 +2078,8 @@
                                     "size": "lg"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.3"
                                 },
                                 {
                                   "type": "element",
@@ -1988,13 +2088,15 @@
                                     "text": "Northstar 工作室 · 多渠道收入与客户增长"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -2005,7 +2107,8 @@
                               "icon": "check-circle"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.5"
                           }
                         ],
                         "gap": 3,
@@ -2013,7 +2116,8 @@
                         "justify": "between"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -2031,7 +2135,8 @@
                         "block": true
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -2250,6 +2355,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "stats.2",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Member",
@@ -2286,6 +2392,7 @@
                                                     "field": "label"
                                                   }
                                                 ],
+                                                "componentId": "stats.3",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -2304,6 +2411,7 @@
                                             "v": 2
                                           }
                                         ],
+                                        "componentId": "stats.1",
                                         "mappedProps": {
                                           "children": {
                                             "k": "Arr",
@@ -2333,6 +2441,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "stats.2",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Member",
@@ -2369,6 +2478,7 @@
                                                     "field": "label"
                                                   }
                                                 ],
+                                                "componentId": "stats.3",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -2405,6 +2515,7 @@
                                             "v": "xl"
                                           }
                                         ],
+                                        "componentId": "stats.4",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Member",
@@ -2445,6 +2556,7 @@
                                             "v": "arrow-up-right"
                                           }
                                         ],
+                                        "componentId": "stats.5",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Member",
@@ -2477,6 +2589,7 @@
                                             "v": "较上一周期"
                                           }
                                         ],
+                                        "componentId": "stats.6",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Str",
@@ -2499,6 +2612,7 @@
                                     "v": 2
                                   }
                                 ],
+                                "componentId": "stats.0",
                                 "mappedProps": {
                                   "children": {
                                     "k": "Arr",
@@ -2535,6 +2649,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "stats.2",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Member",
@@ -2571,6 +2686,7 @@
                                                     "field": "label"
                                                   }
                                                 ],
+                                                "componentId": "stats.3",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -2589,6 +2705,7 @@
                                             "v": 2
                                           }
                                         ],
+                                        "componentId": "stats.1",
                                         "mappedProps": {
                                           "children": {
                                             "k": "Arr",
@@ -2618,6 +2735,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "stats.2",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Member",
@@ -2654,6 +2772,7 @@
                                                     "field": "label"
                                                   }
                                                 ],
+                                                "componentId": "stats.3",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -2690,6 +2809,7 @@
                                             "v": "xl"
                                           }
                                         ],
+                                        "componentId": "stats.4",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Member",
@@ -2730,6 +2850,7 @@
                                             "v": "arrow-up-right"
                                           }
                                         ],
+                                        "componentId": "stats.5",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Member",
@@ -2762,6 +2883,7 @@
                                             "v": "较上一周期"
                                           }
                                         ],
+                                        "componentId": "stats.6",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Str",
@@ -2794,6 +2916,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": true,
+                      "componentId": "stats",
                       "statementId": "stats"
                     },
                     {
@@ -2820,7 +2943,8 @@
                               "size": "md"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.8"
                           },
                           {
                             "type": "element",
@@ -2834,7 +2958,8 @@
                                     "name": "info"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.10"
                                 }
                               ],
                               "content": [
@@ -2845,12 +2970,14 @@
                                     "text": "每个系列使用统一的六色原生图表调色板；数据为离线演示。"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.11"
                                 }
                               ]
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.9"
                           }
                         ],
                         "gap": 2,
@@ -2858,17 +2985,20 @@
                         "justify": "between"
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.7"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -2928,7 +3058,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.3"
                                 },
                                 {
                                   "type": "element",
@@ -2937,13 +3068,15 @@
                                     "text": "Northstar 工作室 · 多渠道收入与客户增长"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -2954,7 +3087,8 @@
                               "icon": "check-circle"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.5"
                           }
                         ],
                         "gap": 3,
@@ -2962,7 +3096,8 @@
                         "justify": "between"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -2980,7 +3115,8 @@
                         "block": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -3199,6 +3335,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "stats.2",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Member",
@@ -3235,6 +3372,7 @@
                                                     "field": "label"
                                                   }
                                                 ],
+                                                "componentId": "stats.3",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -3253,6 +3391,7 @@
                                             "v": 2
                                           }
                                         ],
+                                        "componentId": "stats.1",
                                         "mappedProps": {
                                           "children": {
                                             "k": "Arr",
@@ -3282,6 +3421,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "stats.2",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Member",
@@ -3318,6 +3458,7 @@
                                                     "field": "label"
                                                   }
                                                 ],
+                                                "componentId": "stats.3",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -3354,6 +3495,7 @@
                                             "v": "xl"
                                           }
                                         ],
+                                        "componentId": "stats.4",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Member",
@@ -3394,6 +3536,7 @@
                                             "v": "arrow-up-right"
                                           }
                                         ],
+                                        "componentId": "stats.5",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Member",
@@ -3426,6 +3569,7 @@
                                             "v": "较上一周期"
                                           }
                                         ],
+                                        "componentId": "stats.6",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Str",
@@ -3448,6 +3592,7 @@
                                     "v": 2
                                   }
                                 ],
+                                "componentId": "stats.0",
                                 "mappedProps": {
                                   "children": {
                                     "k": "Arr",
@@ -3484,6 +3629,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "stats.2",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Member",
@@ -3520,6 +3666,7 @@
                                                     "field": "label"
                                                   }
                                                 ],
+                                                "componentId": "stats.3",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -3538,6 +3685,7 @@
                                             "v": 2
                                           }
                                         ],
+                                        "componentId": "stats.1",
                                         "mappedProps": {
                                           "children": {
                                             "k": "Arr",
@@ -3567,6 +3715,7 @@
                                                     "field": "tone"
                                                   }
                                                 ],
+                                                "componentId": "stats.2",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Member",
@@ -3603,6 +3752,7 @@
                                                     "field": "label"
                                                   }
                                                 ],
+                                                "componentId": "stats.3",
                                                 "mappedProps": {
                                                   "text": {
                                                     "k": "Member",
@@ -3639,6 +3789,7 @@
                                             "v": "xl"
                                           }
                                         ],
+                                        "componentId": "stats.4",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Member",
@@ -3679,6 +3830,7 @@
                                             "v": "arrow-up-right"
                                           }
                                         ],
+                                        "componentId": "stats.5",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Member",
@@ -3711,6 +3863,7 @@
                                             "v": "较上一周期"
                                           }
                                         ],
+                                        "componentId": "stats.6",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Str",
@@ -3743,6 +3896,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": true,
+                      "componentId": "stats",
                       "statementId": "stats"
                     },
                     {
@@ -3769,7 +3923,8 @@
                               "size": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.8"
                           },
                           {
                             "type": "element",
@@ -3783,7 +3938,8 @@
                                     "name": "info"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.10"
                                 }
                               ],
                               "content": [
@@ -3794,12 +3950,14 @@
                                     "text": "每个系列使用统一的六色原生图表调色板；数据为离线演示。"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.11"
                                 }
                               ]
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.9"
                           }
                         ],
                         "gap": 2,
@@ -3807,7 +3965,8 @@
                         "justify": "between"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.7"
                     },
                     {
                       "type": "element",
@@ -3876,14 +4035,16 @@
                         "height": 220
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.12"
                     },
                     {
                       "type": "element",
                       "typeName": "Divider",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.13"
                     },
                     {
                       "type": "element",
@@ -3893,7 +4054,8 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.14"
                     },
                     {
                       "type": "element",
@@ -3917,7 +4079,8 @@
                                 "weight": "semibold"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.16"
                             },
                             {
                               "type": "element",
@@ -3928,7 +4091,8 @@
                                 "icon": "check"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.17"
                             },
                             42800,
                             "林青"
@@ -3944,7 +4108,8 @@
                                 "weight": "semibold"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.18"
                             },
                             {
                               "type": "element",
@@ -3955,7 +4120,8 @@
                                 "icon": "arrow-up-right"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.19"
                             },
                             28600,
                             "陈溪"
@@ -3971,7 +4137,8 @@
                                 "weight": "semibold"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.20"
                             },
                             {
                               "type": "element",
@@ -3982,7 +4149,8 @@
                                 "icon": "clock"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.21"
                             },
                             18400,
                             "Maya"
@@ -3990,7 +4158,8 @@
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.15"
                     },
                     {
                       "type": "element",
@@ -4004,7 +4173,8 @@
                               "text": "更新于 09:41 · 3 个重点客户 · 金额为人民币"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.23"
                           },
                           {
                             "type": "element",
@@ -4057,7 +4227,8 @@
                               "icon": "sparkles"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.24"
                           }
                         ],
                         "gap": 3,
@@ -4065,7 +4236,8 @@
                         "justify": "between"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.22"
                     }
                   ],
                   "variant": "outline",
@@ -4073,12 +4245,14 @@
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

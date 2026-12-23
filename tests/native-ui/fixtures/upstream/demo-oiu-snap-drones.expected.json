@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "659737f9bf2ae7f4b59fb2f8eb59fa888f505b805ed4824fa261857637e6523b",
   "parse": {
     "root": {
@@ -20,7 +20,8 @@
                     "size": "xl"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.0"
                 },
                 {
                   "type": "element",
@@ -31,13 +32,15 @@
                     "color": "muted"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.1"
                 }
               ],
               "gap": 2
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "head",
             "statementId": "head"
           },
           {
@@ -48,7 +51,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -69,7 +73,8 @@
                           "radius": "md"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "segments.1"
                       },
                       {
                         "type": "element",
@@ -81,7 +86,8 @@
                           "weight": "semibold"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "segments.2"
                       },
                       {
                         "type": "element",
@@ -90,7 +96,8 @@
                           "text": "Listing photos and video, the steadiest source of work."
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "segments.3"
                       }
                     ],
                     "variant": null,
@@ -98,7 +105,8 @@
                     "gap": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "segments.0"
                 },
                 {
                   "type": "element",
@@ -114,7 +122,8 @@
                           "radius": "md"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "segments.5"
                       },
                       {
                         "type": "element",
@@ -126,7 +135,8 @@
                           "weight": "semibold"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "segments.6"
                       },
                       {
                         "type": "element",
@@ -135,7 +145,8 @@
                           "text": "Seasonal and priced per event, often sold with a ground crew."
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "segments.7"
                       }
                     ],
                     "variant": null,
@@ -143,7 +154,8 @@
                     "gap": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "segments.4"
                 },
                 {
                   "type": "element",
@@ -159,7 +171,8 @@
                           "radius": "md"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "segments.9"
                       },
                       {
                         "type": "element",
@@ -171,7 +184,8 @@
                           "weight": "semibold"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "segments.10"
                       },
                       {
                         "type": "element",
@@ -180,7 +194,8 @@
                           "text": "Roofs, solar farms and building sites; more training, better pay."
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "segments.11"
                       }
                     ],
                     "variant": null,
@@ -188,7 +203,8 @@
                     "gap": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "segments.8"
                 },
                 {
                   "type": "element",
@@ -204,7 +220,8 @@
                           "radius": "md"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "segments.13"
                       },
                       {
                         "type": "element",
@@ -216,7 +233,8 @@
                           "weight": "semibold"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "segments.14"
                       },
                       {
                         "type": "element",
@@ -225,7 +243,8 @@
                           "text": "Stock footage, tourism boards and film: visible but competitive."
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "segments.15"
                       }
                     ],
                     "variant": null,
@@ -233,7 +252,8 @@
                     "gap": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "segments.12"
                 }
               ],
               "columns": 2,
@@ -242,6 +262,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "segments",
             "statementId": "segments"
           },
           {
@@ -252,7 +273,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.1"
           },
           {
             "type": "element",
@@ -276,7 +298,8 @@
                                 "text": "Drone photography services, worldwide, 2026"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "sizeCard.2"
                             },
                             {
                               "type": "element",
@@ -286,20 +309,23 @@
                                 "size": "2xl"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "sizeCard.3"
                             }
                           ],
                           "gap": 1
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "sizeCard.1"
                       },
                       {
                         "type": "element",
                         "typeName": "Spacer",
                         "props": {},
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "sizeCard.4"
                       },
                       {
                         "type": "element",
@@ -309,7 +335,8 @@
                           "color": "success"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "sizeCard.5"
                       }
                     ],
                     "gap": 3,
@@ -318,7 +345,8 @@
                     "wrap": true
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "sizeCard.0"
                 },
                 {
                   "type": "element",
@@ -353,7 +381,8 @@
                     "height": 200
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "sizeCard.6"
                 },
                 {
                   "type": "element",
@@ -362,7 +391,8 @@
                     "text": "Illustrative figures in the range of public market reports; estimates vary widely with the market definition."
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "sizeCard.7"
                 }
               ],
               "variant": null,
@@ -371,6 +401,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "sizeCard",
             "statementId": "sizeCard"
           },
           {
@@ -381,7 +412,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.2"
           },
           {
             "type": "element",
@@ -404,7 +436,8 @@
                       "color": "warning"
                     },
                     "partial": false,
-                    "hasDynamicProps": false
+                    "hasDynamicProps": false,
+                    "componentId": "players.0"
                   }
                 ],
                 [
@@ -418,7 +451,8 @@
                       "color": "success"
                     },
                     "partial": false,
-                    "hasDynamicProps": false
+                    "hasDynamicProps": false,
+                    "componentId": "players.1"
                   }
                 ],
                 [
@@ -432,7 +466,8 @@
                       "color": "warning"
                     },
                     "partial": false,
-                    "hasDynamicProps": false
+                    "hasDynamicProps": false,
+                    "componentId": "players.2"
                   }
                 ],
                 [
@@ -446,13 +481,15 @@
                       "color": "success"
                     },
                     "partial": false,
-                    "hasDynamicProps": false
+                    "hasDynamicProps": false,
+                    "componentId": "players.3"
                   }
                 ]
               ]
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "players",
             "statementId": "players"
           },
           {
@@ -463,7 +500,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.3"
           },
           {
             "type": "element",
@@ -489,7 +527,8 @@
                           "label": "Projects per month"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "sim.1"
                       },
                       {
                         "type": "element",
@@ -506,7 +545,8 @@
                           "unit": "$"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "sim.2"
                       },
                       {
                         "type": "element",
@@ -523,7 +563,8 @@
                           "unit": "$"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "sim.3"
                       },
                       {
                         "type": "element",
@@ -540,7 +581,8 @@
                           "unit": "$"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "sim.4"
                       }
                     ],
                     "columns": 2,
@@ -548,7 +590,8 @@
                     "gap": 5
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "sim.0"
                 },
                 {
                   "type": "element",
@@ -567,7 +610,8 @@
                                 "text": "Revenue a month"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "k1.0"
                             },
                             {
                               "type": "element",
@@ -577,7 +621,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "k1.1"
                             }
                           ],
                           "variant": "soft",
@@ -586,6 +631,7 @@
                         },
                         "partial": false,
                         "hasDynamicProps": false,
+                        "componentId": "k1",
                         "statementId": "k1"
                       },
                       {
@@ -600,7 +646,8 @@
                                 "text": "Profit a month"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "k2.0"
                             },
                             {
                               "type": "element",
@@ -611,7 +658,8 @@
                                 "color": "success"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "k2.1"
                             }
                           ],
                           "variant": "soft",
@@ -620,6 +668,7 @@
                         },
                         "partial": false,
                         "hasDynamicProps": false,
+                        "componentId": "k2",
                         "statementId": "k2"
                       },
                       {
@@ -634,7 +683,8 @@
                                 "text": "Margin"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "k3.0"
                             },
                             {
                               "type": "element",
@@ -644,7 +694,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "k3.1"
                             }
                           ],
                           "variant": "soft",
@@ -653,6 +704,7 @@
                         },
                         "partial": false,
                         "hasDynamicProps": false,
+                        "componentId": "k3",
                         "statementId": "k3"
                       },
                       {
@@ -667,7 +719,8 @@
                                 "text": "Break-even"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "k4.0"
                             },
                             {
                               "type": "element",
@@ -677,7 +730,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "k4.1"
                             }
                           ],
                           "variant": "soft",
@@ -686,6 +740,7 @@
                         },
                         "partial": false,
                         "hasDynamicProps": false,
+                        "componentId": "k4",
                         "statementId": "k4"
                       }
                     ],
@@ -694,7 +749,8 @@
                     "gap": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "sim.5"
                 },
                 {
                   "type": "element",
@@ -759,7 +815,8 @@
                     "height": 200
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "sim.6"
                 },
                 {
                   "type": "element",
@@ -769,7 +826,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "sim.7"
                 },
                 {
                   "type": "element",
@@ -778,7 +836,8 @@
                     "text": "Illustrative. Fixed costs cover insurance, gear, software and marketing; project costs cover editing and travel."
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "sim.8"
                 }
               ],
               "variant": null,
@@ -787,6 +846,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "sim",
             "statementId": "sim"
           },
           {
@@ -797,7 +857,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.4"
           },
           {
             "type": "element",
@@ -812,6 +873,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "changes",
             "statementId": "changes"
           },
           {
@@ -831,18 +893,21 @@
                     "icon": "arrow-right"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "ask.0"
                 }
               ]
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "ask",
             "statementId": "ask"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -879,7 +944,8 @@
                   "size": "xl"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.0"
               },
               {
                 "type": "element",
@@ -890,13 +956,15 @@
                   "color": "muted"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.1"
               }
             ],
             "gap": 2
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "head",
           "statementId": "head"
         },
         {
@@ -907,7 +975,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -928,7 +997,8 @@
                         "radius": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.1"
                     },
                     {
                       "type": "element",
@@ -940,7 +1010,8 @@
                         "weight": "semibold"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.2"
                     },
                     {
                       "type": "element",
@@ -949,7 +1020,8 @@
                         "text": "Listing photos and video, the steadiest source of work."
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.3"
                     }
                   ],
                   "variant": null,
@@ -957,7 +1029,8 @@
                   "gap": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "segments.0"
               },
               {
                 "type": "element",
@@ -973,7 +1046,8 @@
                         "radius": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.5"
                     },
                     {
                       "type": "element",
@@ -985,7 +1059,8 @@
                         "weight": "semibold"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.6"
                     },
                     {
                       "type": "element",
@@ -994,7 +1069,8 @@
                         "text": "Seasonal and priced per event, often sold with a ground crew."
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.7"
                     }
                   ],
                   "variant": null,
@@ -1002,7 +1078,8 @@
                   "gap": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "segments.4"
               },
               {
                 "type": "element",
@@ -1018,7 +1095,8 @@
                         "radius": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.9"
                     },
                     {
                       "type": "element",
@@ -1030,7 +1108,8 @@
                         "weight": "semibold"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.10"
                     },
                     {
                       "type": "element",
@@ -1039,7 +1118,8 @@
                         "text": "Roofs, solar farms and building sites; more training, better pay."
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.11"
                     }
                   ],
                   "variant": null,
@@ -1047,7 +1127,8 @@
                   "gap": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "segments.8"
               },
               {
                 "type": "element",
@@ -1063,7 +1144,8 @@
                         "radius": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.13"
                     },
                     {
                       "type": "element",
@@ -1075,7 +1157,8 @@
                         "weight": "semibold"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.14"
                     },
                     {
                       "type": "element",
@@ -1084,7 +1167,8 @@
                         "text": "Stock footage, tourism boards and film: visible but competitive."
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.15"
                     }
                   ],
                   "variant": null,
@@ -1092,7 +1176,8 @@
                   "gap": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "segments.12"
               }
             ],
             "columns": 2,
@@ -1101,6 +1186,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "segments",
           "statementId": "segments"
         },
         {
@@ -1111,7 +1197,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.1"
         },
         {
           "type": "element",
@@ -1135,7 +1222,8 @@
                               "text": "Drone photography services, worldwide, 2026"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "sizeCard.2"
                           },
                           {
                             "type": "element",
@@ -1145,20 +1233,23 @@
                               "size": "2xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "sizeCard.3"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "sizeCard.1"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "sizeCard.4"
                     },
                     {
                       "type": "element",
@@ -1168,7 +1259,8 @@
                         "color": "success"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "sizeCard.5"
                     }
                   ],
                   "gap": 3,
@@ -1177,7 +1269,8 @@
                   "wrap": true
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "sizeCard.0"
               },
               {
                 "type": "element",
@@ -1212,7 +1305,8 @@
                   "height": 200
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "sizeCard.6"
               },
               {
                 "type": "element",
@@ -1221,7 +1315,8 @@
                   "text": "Illustrative figures in the range of public market reports; estimates vary widely with the market definition."
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "sizeCard.7"
               }
             ],
             "variant": null,
@@ -1230,6 +1325,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "sizeCard",
           "statementId": "sizeCard"
         },
         {
@@ -1240,7 +1336,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.2"
         },
         {
           "type": "element",
@@ -1263,7 +1360,8 @@
                     "color": "warning"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "players.0"
                 }
               ],
               [
@@ -1277,7 +1375,8 @@
                     "color": "success"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "players.1"
                 }
               ],
               [
@@ -1291,7 +1390,8 @@
                     "color": "warning"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "players.2"
                 }
               ],
               [
@@ -1305,13 +1405,15 @@
                     "color": "success"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "players.3"
                 }
               ]
             ]
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "players",
           "statementId": "players"
         },
         {
@@ -1322,7 +1424,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.3"
         },
         {
           "type": "element",
@@ -1352,7 +1455,8 @@
                         "label": "Projects per month"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "sim.1"
                     },
                     {
                       "type": "element",
@@ -1373,7 +1477,8 @@
                         "unit": "$"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "sim.2"
                     },
                     {
                       "type": "element",
@@ -1394,7 +1499,8 @@
                         "unit": "$"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "sim.3"
                     },
                     {
                       "type": "element",
@@ -1415,7 +1521,8 @@
                         "unit": "$"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "sim.4"
                     }
                   ],
                   "columns": 2,
@@ -1423,7 +1530,8 @@
                   "gap": 5
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "sim.0"
               },
               {
                 "type": "element",
@@ -1442,7 +1550,8 @@
                               "text": "Revenue a month"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k1.0"
                           },
                           {
                             "type": "element",
@@ -1452,7 +1561,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k1.1"
                           }
                         ],
                         "variant": "soft",
@@ -1461,6 +1571,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "k1",
                       "statementId": "k1"
                     },
                     {
@@ -1475,7 +1586,8 @@
                               "text": "Profit a month"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k2.0"
                           },
                           {
                             "type": "element",
@@ -1486,7 +1598,8 @@
                               "color": "success"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k2.1"
                           }
                         ],
                         "variant": "soft",
@@ -1495,6 +1608,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "k2",
                       "statementId": "k2"
                     },
                     {
@@ -1509,7 +1623,8 @@
                               "text": "Margin"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k3.0"
                           },
                           {
                             "type": "element",
@@ -1519,7 +1634,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k3.1"
                           }
                         ],
                         "variant": "soft",
@@ -1528,6 +1644,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "k3",
                       "statementId": "k3"
                     },
                     {
@@ -1542,7 +1659,8 @@
                               "text": "Break-even"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k4.0"
                           },
                           {
                             "type": "element",
@@ -1552,7 +1670,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k4.1"
                           }
                         ],
                         "variant": "soft",
@@ -1561,6 +1680,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "k4",
                       "statementId": "k4"
                     }
                   ],
@@ -1569,7 +1689,8 @@
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "sim.5"
               },
               {
                 "type": "element",
@@ -1634,7 +1755,8 @@
                   "height": 200
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "sim.6"
               },
               {
                 "type": "element",
@@ -1644,7 +1766,8 @@
                   "size": "sm"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "sim.7"
               },
               {
                 "type": "element",
@@ -1653,7 +1776,8 @@
                   "text": "Illustrative. Fixed costs cover insurance, gear, software and marketing; project costs cover editing and travel."
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "sim.8"
               }
             ],
             "variant": null,
@@ -1662,6 +1786,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "sim",
           "statementId": "sim"
         },
         {
@@ -1672,7 +1797,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.4"
         },
         {
           "type": "element",
@@ -1687,6 +1813,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "changes",
           "statementId": "changes"
         },
         {
@@ -1706,18 +1833,21 @@
                   "icon": "arrow-right"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "ask.0"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "ask",
           "statementId": "ask"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -1774,7 +1904,8 @@
                         "size": "xl"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -1785,13 +1916,15 @@
                         "color": "muted"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -1802,7 +1935,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -1823,7 +1957,8 @@
                               "radius": "md"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.1"
                           },
                           {
                             "type": "element",
@@ -1835,7 +1970,8 @@
                               "weight": "semibold"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.2"
                           },
                           {
                             "type": "element",
@@ -1844,7 +1980,8 @@
                               "text": "Listing photos and video, the steadiest source of work."
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.3"
                           }
                         ],
                         "variant": null,
@@ -1852,7 +1989,8 @@
                         "gap": 2
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.0"
                     },
                     {
                       "type": "element",
@@ -1868,7 +2006,8 @@
                               "radius": "md"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.5"
                           },
                           {
                             "type": "element",
@@ -1880,7 +2019,8 @@
                               "weight": "semibold"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.6"
                           },
                           {
                             "type": "element",
@@ -1889,7 +2029,8 @@
                               "text": "Seasonal and priced per event, often sold with a ground crew."
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.7"
                           }
                         ],
                         "variant": null,
@@ -1897,7 +2038,8 @@
                         "gap": 2
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.4"
                     },
                     {
                       "type": "element",
@@ -1913,7 +2055,8 @@
                               "radius": "md"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.9"
                           },
                           {
                             "type": "element",
@@ -1925,7 +2068,8 @@
                               "weight": "semibold"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.10"
                           },
                           {
                             "type": "element",
@@ -1934,7 +2078,8 @@
                               "text": "Roofs, solar farms and building sites; more training, better pay."
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.11"
                           }
                         ],
                         "variant": null,
@@ -1942,7 +2087,8 @@
                         "gap": 2
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.8"
                     },
                     {
                       "type": "element",
@@ -1958,7 +2104,8 @@
                               "radius": "md"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.13"
                           },
                           {
                             "type": "element",
@@ -1970,7 +2117,8 @@
                               "weight": "semibold"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.14"
                           },
                           {
                             "type": "element",
@@ -1979,7 +2127,8 @@
                               "text": "Stock footage, tourism boards and film: visible but competitive."
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.15"
                           }
                         ],
                         "variant": null,
@@ -1987,7 +2136,8 @@
                         "gap": 2
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.12"
                     }
                   ],
                   "columns": 2,
@@ -1996,6 +2146,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "segments",
                 "statementId": "segments"
               },
               {
@@ -2006,7 +2157,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -2025,17 +2177,20 @@
                               "children": []
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "sizeCard.1"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "sizeCard.0"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "sizeCard",
                 "statementId": "sizeCard"
               },
               {
@@ -2046,7 +2201,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -2056,7 +2212,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.3"
               },
               {
                 "type": "element",
@@ -2066,12 +2223,14 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.4"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -2113,7 +2272,8 @@
                         "size": "xl"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -2124,13 +2284,15 @@
                         "color": "muted"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -2141,7 +2303,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -2162,7 +2325,8 @@
                               "radius": "md"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.1"
                           },
                           {
                             "type": "element",
@@ -2174,7 +2338,8 @@
                               "weight": "semibold"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.2"
                           },
                           {
                             "type": "element",
@@ -2183,7 +2348,8 @@
                               "text": "Listing photos and video, the steadiest source of work."
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.3"
                           }
                         ],
                         "variant": null,
@@ -2191,7 +2357,8 @@
                         "gap": 2
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.0"
                     },
                     {
                       "type": "element",
@@ -2207,7 +2374,8 @@
                               "radius": "md"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.5"
                           },
                           {
                             "type": "element",
@@ -2219,7 +2387,8 @@
                               "weight": "semibold"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.6"
                           },
                           {
                             "type": "element",
@@ -2228,7 +2397,8 @@
                               "text": "Seasonal and priced per event, often sold with a ground crew."
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.7"
                           }
                         ],
                         "variant": null,
@@ -2236,7 +2406,8 @@
                         "gap": 2
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.4"
                     },
                     {
                       "type": "element",
@@ -2252,7 +2423,8 @@
                               "radius": "md"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.9"
                           },
                           {
                             "type": "element",
@@ -2264,7 +2436,8 @@
                               "weight": "semibold"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.10"
                           },
                           {
                             "type": "element",
@@ -2273,7 +2446,8 @@
                               "text": "Roofs, solar farms and building sites; more training, better pay."
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.11"
                           }
                         ],
                         "variant": null,
@@ -2281,7 +2455,8 @@
                         "gap": 2
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.8"
                     },
                     {
                       "type": "element",
@@ -2297,7 +2472,8 @@
                               "radius": "md"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.13"
                           },
                           {
                             "type": "element",
@@ -2309,7 +2485,8 @@
                               "weight": "semibold"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.14"
                           },
                           {
                             "type": "element",
@@ -2318,7 +2495,8 @@
                               "text": "Stock footage, tourism boards and film: visible but competitive."
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.15"
                           }
                         ],
                         "variant": null,
@@ -2326,7 +2504,8 @@
                         "gap": 2
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.12"
                     }
                   ],
                   "columns": 2,
@@ -2335,6 +2514,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "segments",
                 "statementId": "segments"
               },
               {
@@ -2345,7 +2525,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -2369,7 +2550,8 @@
                                     "text": "Drone photography services, worldwide, 2026"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "sizeCard.2"
                                 },
                                 {
                                   "type": "element",
@@ -2379,20 +2561,23 @@
                                     "size": "2xl"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "sizeCard.3"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "sizeCard.1"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "sizeCard.4"
                           },
                           {
                             "type": "element",
@@ -2402,7 +2587,8 @@
                               "color": "success"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "sizeCard.5"
                           }
                         ],
                         "gap": 3,
@@ -2411,7 +2597,8 @@
                         "wrap": true
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "sizeCard.0"
                     },
                     {
                       "type": "element",
@@ -2446,7 +2633,8 @@
                         "height": 200
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "sizeCard.6"
                     },
                     {
                       "type": "element",
@@ -2455,7 +2643,8 @@
                         "text": "Illustrative figures in the range of public market reports; estimates vary widely with the market definition."
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "sizeCard.7"
                     }
                   ],
                   "variant": null,
@@ -2464,6 +2653,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "sizeCard",
                 "statementId": "sizeCard"
               },
               {
@@ -2474,7 +2664,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -2497,7 +2688,8 @@
                           "color": "warning"
                         },
                         "partial": true,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "players.0"
                       }
                     ],
                     [
@@ -2511,7 +2703,8 @@
                           "color": "success"
                         },
                         "partial": true,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "players.1"
                       }
                     ],
                     [
@@ -2525,7 +2718,8 @@
                           "color": "warning"
                         },
                         "partial": true,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "players.2"
                       }
                     ],
                     [
@@ -2539,13 +2733,15 @@
                           "color": "success"
                         },
                         "partial": true,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "players.3"
                       }
                     ]
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "players",
                 "statementId": "players"
               },
               {
@@ -2556,7 +2752,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.3"
               },
               {
                 "type": "element",
@@ -2582,7 +2779,8 @@
                               "label": "Projects per month"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "sim.1"
                           },
                           {
                             "type": "element",
@@ -2599,7 +2797,8 @@
                               "unit": "$"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "sim.2"
                           },
                           {
                             "type": "element",
@@ -2615,17 +2814,20 @@
                               "label": "Cost per project"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "sim.3"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "sim.0"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "sim",
                 "statementId": "sim"
               },
               {
@@ -2636,12 +2838,14 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.4"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -2689,7 +2893,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -2700,13 +2905,15 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -2717,7 +2924,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -2738,7 +2946,8 @@
                               "radius": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.1"
                           },
                           {
                             "type": "element",
@@ -2750,7 +2959,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.2"
                           },
                           {
                             "type": "element",
@@ -2759,7 +2969,8 @@
                               "text": "Listing photos and video, the steadiest source of work."
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.3"
                           }
                         ],
                         "variant": null,
@@ -2767,7 +2978,8 @@
                         "gap": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.0"
                     },
                     {
                       "type": "element",
@@ -2783,7 +2995,8 @@
                               "radius": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.5"
                           },
                           {
                             "type": "element",
@@ -2795,7 +3008,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.6"
                           },
                           {
                             "type": "element",
@@ -2804,7 +3018,8 @@
                               "text": "Seasonal and priced per event, often sold with a ground crew."
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.7"
                           }
                         ],
                         "variant": null,
@@ -2812,7 +3027,8 @@
                         "gap": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.4"
                     },
                     {
                       "type": "element",
@@ -2828,7 +3044,8 @@
                               "radius": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.9"
                           },
                           {
                             "type": "element",
@@ -2840,7 +3057,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.10"
                           },
                           {
                             "type": "element",
@@ -2849,7 +3067,8 @@
                               "text": "Roofs, solar farms and building sites; more training, better pay."
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.11"
                           }
                         ],
                         "variant": null,
@@ -2857,7 +3076,8 @@
                         "gap": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.8"
                     },
                     {
                       "type": "element",
@@ -2873,7 +3093,8 @@
                               "radius": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.13"
                           },
                           {
                             "type": "element",
@@ -2885,7 +3106,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.14"
                           },
                           {
                             "type": "element",
@@ -2894,7 +3116,8 @@
                               "text": "Stock footage, tourism boards and film: visible but competitive."
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "segments.15"
                           }
                         ],
                         "variant": null,
@@ -2902,7 +3125,8 @@
                         "gap": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "segments.12"
                     }
                   ],
                   "columns": 2,
@@ -2911,6 +3135,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "segments",
                 "statementId": "segments"
               },
               {
@@ -2921,7 +3146,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -2945,7 +3171,8 @@
                                     "text": "Drone photography services, worldwide, 2026"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "sizeCard.2"
                                 },
                                 {
                                   "type": "element",
@@ -2955,20 +3182,23 @@
                                     "size": "2xl"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "sizeCard.3"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "sizeCard.1"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "sizeCard.4"
                           },
                           {
                             "type": "element",
@@ -2978,7 +3208,8 @@
                               "color": "success"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "sizeCard.5"
                           }
                         ],
                         "gap": 3,
@@ -2987,7 +3218,8 @@
                         "wrap": true
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "sizeCard.0"
                     },
                     {
                       "type": "element",
@@ -3022,7 +3254,8 @@
                         "height": 200
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "sizeCard.6"
                     },
                     {
                       "type": "element",
@@ -3031,7 +3264,8 @@
                         "text": "Illustrative figures in the range of public market reports; estimates vary widely with the market definition."
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "sizeCard.7"
                     }
                   ],
                   "variant": null,
@@ -3040,6 +3274,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "sizeCard",
                 "statementId": "sizeCard"
               },
               {
@@ -3050,7 +3285,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -3073,7 +3309,8 @@
                           "color": "warning"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "players.0"
                       }
                     ],
                     [
@@ -3087,7 +3324,8 @@
                           "color": "success"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "players.1"
                       }
                     ],
                     [
@@ -3101,7 +3339,8 @@
                           "color": "warning"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "players.2"
                       }
                     ],
                     [
@@ -3115,13 +3354,15 @@
                           "color": "success"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "players.3"
                       }
                     ]
                   ]
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "players",
                 "statementId": "players"
               },
               {
@@ -3132,7 +3373,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.3"
               },
               {
                 "type": "element",
@@ -3158,7 +3400,8 @@
                               "label": "Projects per month"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "sim.1"
                           },
                           {
                             "type": "element",
@@ -3175,7 +3418,8 @@
                               "unit": "$"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "sim.2"
                           },
                           {
                             "type": "element",
@@ -3192,7 +3436,8 @@
                               "unit": "$"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "sim.3"
                           },
                           {
                             "type": "element",
@@ -3209,7 +3454,8 @@
                               "unit": "$"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "sim.4"
                           }
                         ],
                         "columns": 2,
@@ -3217,7 +3463,8 @@
                         "gap": 5
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "sim.0"
                     },
                     {
                       "type": "element",
@@ -3236,7 +3483,8 @@
                                     "text": "Revenue a month"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "k1.0"
                                 },
                                 {
                                   "type": "element",
@@ -3246,7 +3494,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "k1.1"
                                 }
                               ],
                               "variant": "soft",
@@ -3255,6 +3504,7 @@
                             },
                             "partial": false,
                             "hasDynamicProps": false,
+                            "componentId": "k1",
                             "statementId": "k1"
                           },
                           {
@@ -3269,7 +3519,8 @@
                                     "text": "Profit a month"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "k2.0"
                                 },
                                 {
                                   "type": "element",
@@ -3280,7 +3531,8 @@
                                     "color": "success"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "k2.1"
                                 }
                               ],
                               "variant": "soft",
@@ -3289,6 +3541,7 @@
                             },
                             "partial": false,
                             "hasDynamicProps": false,
+                            "componentId": "k2",
                             "statementId": "k2"
                           },
                           {
@@ -3303,7 +3556,8 @@
                                     "text": "Margin"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "k3.0"
                                 },
                                 {
                                   "type": "element",
@@ -3313,7 +3567,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "k3.1"
                                 }
                               ],
                               "variant": "soft",
@@ -3322,6 +3577,7 @@
                             },
                             "partial": false,
                             "hasDynamicProps": false,
+                            "componentId": "k3",
                             "statementId": "k3"
                           },
                           {
@@ -3336,7 +3592,8 @@
                                     "text": "Break-even"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "k4.0"
                                 },
                                 {
                                   "type": "element",
@@ -3346,7 +3603,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "k4.1"
                                 }
                               ],
                               "variant": "soft",
@@ -3355,6 +3613,7 @@
                             },
                             "partial": false,
                             "hasDynamicProps": false,
+                            "componentId": "k4",
                             "statementId": "k4"
                           }
                         ],
@@ -3363,7 +3622,8 @@
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "sim.5"
                     },
                     {
                       "type": "element",
@@ -3428,7 +3688,8 @@
                         "height": 200
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "sim.6"
                     },
                     {
                       "type": "element",
@@ -3438,7 +3699,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "sim.7"
                     },
                     {
                       "type": "element",
@@ -3447,7 +3709,8 @@
                         "text": "Illustrative. Fixed costs cover insurance, gear, software and marketing; project costs cover editing and travel."
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "sim.8"
                     }
                   ],
                   "variant": null,
@@ -3456,6 +3719,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "sim",
                 "statementId": "sim"
               },
               {
@@ -3466,7 +3730,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.4"
               },
               {
                 "type": "element",
@@ -3481,6 +3746,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "changes",
                 "statementId": "changes"
               },
               {
@@ -3500,18 +3766,21 @@
                         "icon": "arrow-right"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "ask.0"
                     }
                   ]
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "ask",
                 "statementId": "ask"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

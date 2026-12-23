@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "4cc2758e75a0921d92b623afdff4df0d39f6cb3b4e125c8873f5d76db59d8145",
   "parse": {
     "root": {
@@ -20,7 +20,8 @@
                     "size": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.0"
                 },
                 {
                   "type": "element",
@@ -31,13 +32,15 @@
                     "color": "muted"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.1"
                 }
               ],
               "gap": 1
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "head",
             "statementId": "head"
           },
           {
@@ -65,7 +68,8 @@
                                 "weight": "medium"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "doors.2"
                             },
                             {
                               "type": "element",
@@ -75,7 +79,8 @@
                                 "size": "3xl"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "doors.3"
                             },
                             {
                               "type": "element",
@@ -87,14 +92,16 @@
                                 "weight": "medium"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "doors.4"
                             }
                           ],
                           "gap": 1,
                           "align": "center"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "doors.1"
                       }
                     ],
                     "action": null,
@@ -104,7 +111,8 @@
                     "radius": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "doors.0"
                 },
                 {
                   "type": "element",
@@ -126,7 +134,8 @@
                                 "weight": "medium"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "doors.7"
                             },
                             {
                               "type": "element",
@@ -136,7 +145,8 @@
                                 "size": "3xl"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "doors.8"
                             },
                             {
                               "type": "element",
@@ -148,14 +158,16 @@
                                 "weight": "medium"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "doors.9"
                             }
                           ],
                           "gap": 1,
                           "align": "center"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "doors.6"
                       }
                     ],
                     "action": null,
@@ -165,7 +177,8 @@
                     "radius": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "doors.5"
                 },
                 {
                   "type": "element",
@@ -187,7 +200,8 @@
                                 "weight": "medium"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "doors.12"
                             },
                             {
                               "type": "element",
@@ -197,7 +211,8 @@
                                 "size": "3xl"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "doors.13"
                             },
                             {
                               "type": "element",
@@ -209,14 +224,16 @@
                                 "weight": "medium"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "doors.14"
                             }
                           ],
                           "gap": 1,
                           "align": "center"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "doors.11"
                       }
                     ],
                     "action": null,
@@ -226,7 +243,8 @@
                     "radius": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "doors.10"
                 }
               ],
               "columns": 3,
@@ -235,6 +253,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "doors",
             "statementId": "doors"
           },
           {
@@ -250,7 +269,8 @@
                     "size": "md"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "status.0"
                 },
                 {
                   "type": "element",
@@ -261,7 +281,8 @@
                     "color": "muted"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "status.1"
                 }
               ],
               "direction": null,
@@ -272,6 +293,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "status",
             "statementId": "status"
           },
           {
@@ -294,7 +316,8 @@
                     "icon": "dices"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "actions.0"
                 }
               ],
               "gap": 2,
@@ -304,6 +327,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "actions",
             "statementId": "actions"
           },
           null,
@@ -315,6 +339,7 @@
       },
       "partial": false,
       "hasDynamicProps": false,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -346,7 +371,8 @@
                   "size": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.0"
               },
               {
                 "type": "element",
@@ -357,13 +383,15 @@
                   "color": "muted"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.1"
               }
             ],
             "gap": 1
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "head",
           "statementId": "head"
         },
         {
@@ -391,7 +419,8 @@
                               "weight": "medium"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "doors.2"
                           },
                           {
                             "type": "element",
@@ -401,7 +430,8 @@
                               "size": "3xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "doors.3"
                           },
                           {
                             "type": "element",
@@ -413,14 +443,16 @@
                               "weight": "medium"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "doors.4"
                           }
                         ],
                         "gap": 1,
                         "align": "center"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "doors.1"
                     }
                   ],
                   "action": null,
@@ -430,7 +462,8 @@
                   "radius": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "doors.0"
               },
               {
                 "type": "element",
@@ -452,7 +485,8 @@
                               "weight": "medium"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "doors.7"
                           },
                           {
                             "type": "element",
@@ -462,7 +496,8 @@
                               "size": "3xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "doors.8"
                           },
                           {
                             "type": "element",
@@ -474,14 +509,16 @@
                               "weight": "medium"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "doors.9"
                           }
                         ],
                         "gap": 1,
                         "align": "center"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "doors.6"
                     }
                   ],
                   "action": null,
@@ -491,7 +528,8 @@
                   "radius": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "doors.5"
               },
               {
                 "type": "element",
@@ -513,7 +551,8 @@
                               "weight": "medium"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "doors.12"
                           },
                           {
                             "type": "element",
@@ -523,7 +562,8 @@
                               "size": "3xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "doors.13"
                           },
                           {
                             "type": "element",
@@ -535,14 +575,16 @@
                               "weight": "medium"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "doors.14"
                           }
                         ],
                         "gap": 1,
                         "align": "center"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "doors.11"
                     }
                   ],
                   "action": null,
@@ -552,7 +594,8 @@
                   "radius": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "doors.10"
               }
             ],
             "columns": 3,
@@ -561,6 +604,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "doors",
           "statementId": "doors"
         },
         {
@@ -576,7 +620,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "status.0"
               },
               {
                 "type": "element",
@@ -587,7 +632,8 @@
                   "color": "muted"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "status.1"
               }
             ],
             "direction": null,
@@ -598,6 +644,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "status",
           "statementId": "status"
         },
         {
@@ -620,7 +667,8 @@
                   "icon": "dices"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "actions.0"
               }
             ],
             "gap": 2,
@@ -630,6 +678,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "actions",
           "statementId": "actions"
         },
         null,
@@ -641,6 +690,7 @@
     },
     "partial": false,
     "hasDynamicProps": false,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -697,7 +747,8 @@
                         "size": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -708,13 +759,15 @@
                         "color": "muted"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 1
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -742,7 +795,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.2"
                                 },
                                 {
                                   "type": "element",
@@ -752,7 +806,8 @@
                                     "size": "3xl"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.3"
                                 },
                                 {
                                   "type": "element",
@@ -764,24 +819,28 @@
                                     "weight": "medium"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.4"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "doors.1"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "doors.0"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "doors",
                 "statementId": "doors"
               },
               null,
@@ -793,6 +852,7 @@
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -831,7 +891,8 @@
                         "size": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -842,13 +903,15 @@
                         "color": "muted"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 1
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -876,7 +939,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.2"
                                 },
                                 {
                                   "type": "element",
@@ -886,7 +950,8 @@
                                     "size": "3xl"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.3"
                                 },
                                 {
                                   "type": "element",
@@ -898,14 +963,16 @@
                                     "weight": "medium"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.4"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "doors.1"
                           }
                         ],
                         "action": null,
@@ -915,7 +982,8 @@
                         "radius": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "doors.0"
                     },
                     {
                       "type": "element",
@@ -937,7 +1005,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.7"
                                 },
                                 {
                                   "type": "element",
@@ -947,7 +1016,8 @@
                                     "size": "3xl"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.8"
                                 },
                                 {
                                   "type": "element",
@@ -959,14 +1029,16 @@
                                     "weight": "medium"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.9"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "doors.6"
                           }
                         ],
                         "action": null,
@@ -976,7 +1048,8 @@
                         "radius": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "doors.5"
                     },
                     {
                       "type": "element",
@@ -998,7 +1071,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.12"
                                 },
                                 {
                                   "type": "element",
@@ -1008,7 +1082,8 @@
                                     "size": "3xl"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.13"
                                 },
                                 {
                                   "type": "element",
@@ -1020,26 +1095,30 @@
                                     "weight": "medium"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.14"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "doors.11"
                           }
                         ],
                         "action": null,
                         "selected": null
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "doors.10"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "doors",
                 "statementId": "doors"
               },
               null,
@@ -1051,6 +1130,7 @@
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1090,7 +1170,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -1101,13 +1182,15 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 1
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -1135,7 +1218,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.2"
                                 },
                                 {
                                   "type": "element",
@@ -1145,7 +1229,8 @@
                                     "size": "3xl"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.3"
                                 },
                                 {
                                   "type": "element",
@@ -1157,14 +1242,16 @@
                                     "weight": "medium"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.4"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "doors.1"
                           }
                         ],
                         "action": null,
@@ -1174,7 +1261,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "doors.0"
                     },
                     {
                       "type": "element",
@@ -1196,7 +1284,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.7"
                                 },
                                 {
                                   "type": "element",
@@ -1206,7 +1295,8 @@
                                     "size": "3xl"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.8"
                                 },
                                 {
                                   "type": "element",
@@ -1218,14 +1308,16 @@
                                     "weight": "medium"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.9"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "doors.6"
                           }
                         ],
                         "action": null,
@@ -1235,7 +1327,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "doors.5"
                     },
                     {
                       "type": "element",
@@ -1257,7 +1350,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.12"
                                 },
                                 {
                                   "type": "element",
@@ -1267,7 +1361,8 @@
                                     "size": "3xl"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.13"
                                 },
                                 {
                                   "type": "element",
@@ -1279,14 +1374,16 @@
                                     "weight": "medium"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "doors.14"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "doors.11"
                           }
                         ],
                         "action": null,
@@ -1296,7 +1393,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "doors.10"
                     }
                   ],
                   "columns": 3,
@@ -1305,6 +1403,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "doors",
                 "statementId": "doors"
               },
               {
@@ -1320,7 +1419,8 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "status.0"
                     },
                     {
                       "type": "element",
@@ -1331,7 +1431,8 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "status.1"
                     }
                   ],
                   "direction": null,
@@ -1342,6 +1443,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "status",
                 "statementId": "status"
               },
               {
@@ -1364,7 +1466,8 @@
                         "icon": "dices"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "actions.0"
                     }
                   ],
                   "gap": 2,
@@ -1374,6 +1477,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "actions",
                 "statementId": "actions"
               },
               null,
@@ -1385,6 +1489,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

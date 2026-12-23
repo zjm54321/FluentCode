@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "c78c906ebedbacf283f35bd192be15f4dfccd1d6ee2559b3762b8c42ca8d158c",
   "parse": {
     "root": {
@@ -16,6 +16,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "title",
             "statementId": "title"
           },
           {
@@ -26,6 +27,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "intro",
             "statementId": "intro"
           },
           {
@@ -41,7 +43,8 @@
                     "aspectRatio": 1.25
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "photos.0"
                 },
                 {
                   "type": "element",
@@ -51,7 +54,8 @@
                     "aspectRatio": 1.25
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "photos.1"
                 },
                 {
                   "type": "element",
@@ -61,13 +65,15 @@
                     "aspectRatio": 1.25
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "photos.2"
                 }
               ],
               "itemWidth": 260
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "photos",
             "statementId": "photos"
           },
           {
@@ -82,7 +88,8 @@
                     "text": "Best in April to June"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "facts.0"
                 },
                 {
                   "type": "element",
@@ -92,7 +99,8 @@
                     "color": "info"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "facts.1"
                 },
                 {
                   "type": "element",
@@ -102,7 +110,8 @@
                     "color": "success"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "facts.2"
                 }
               ],
               "gap": 2,
@@ -112,6 +121,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "facts",
             "statementId": "facts"
           },
           {
@@ -122,7 +132,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -275,6 +286,7 @@
                                         "v": "lg"
                                       }
                                     ],
+                                    "componentId": "days.2",
                                     "mappedProps": {
                                       "query": {
                                         "k": "Member",
@@ -319,6 +331,7 @@
                                 "v": 96
                               }
                             ],
+                            "componentId": "days.1",
                             "mappedProps": {
                               "children": {
                                 "k": "Arr",
@@ -344,6 +357,7 @@
                                         "v": "lg"
                                       }
                                     ],
+                                    "componentId": "days.2",
                                     "mappedProps": {
                                       "query": {
                                         "k": "Member",
@@ -416,6 +430,7 @@
                                                 "v": "sm"
                                               }
                                             ],
+                                            "componentId": "days.5",
                                             "mappedProps": {
                                               "name": {
                                                 "k": "Str",
@@ -477,6 +492,7 @@
                                         "v": "semibold"
                                       }
                                     ],
+                                    "componentId": "days.4",
                                     "mappedProps": {
                                       "text": {
                                         "k": "Arr",
@@ -494,6 +510,7 @@
                                                 "v": "sm"
                                               }
                                             ],
+                                            "componentId": "days.5",
                                             "mappedProps": {
                                               "name": {
                                                 "k": "Str",
@@ -577,6 +594,7 @@
                                         "v": "muted"
                                       }
                                     ],
+                                    "componentId": "days.6",
                                     "mappedProps": {
                                       "text": {
                                         "k": "Member",
@@ -603,6 +621,7 @@
                                 "v": 1
                               }
                             ],
+                            "componentId": "days.3",
                             "mappedProps": {
                               "children": {
                                 "k": "Arr",
@@ -627,6 +646,7 @@
                                                 "v": "sm"
                                               }
                                             ],
+                                            "componentId": "days.5",
                                             "mappedProps": {
                                               "name": {
                                                 "k": "Str",
@@ -688,6 +708,7 @@
                                         "v": "semibold"
                                       }
                                     ],
+                                    "componentId": "days.4",
                                     "mappedProps": {
                                       "text": {
                                         "k": "Arr",
@@ -705,6 +726,7 @@
                                                 "v": "sm"
                                               }
                                             ],
+                                            "componentId": "days.5",
                                             "mappedProps": {
                                               "name": {
                                                 "k": "Str",
@@ -788,6 +810,7 @@
                                         "v": "muted"
                                       }
                                     ],
+                                    "componentId": "days.6",
                                     "mappedProps": {
                                       "text": {
                                         "k": "Member",
@@ -826,6 +849,7 @@
                         "v": "start"
                       }
                     ],
+                    "componentId": "days.0",
                     "mappedProps": {
                       "children": {
                         "k": "Arr",
@@ -858,6 +882,7 @@
                                         "v": "lg"
                                       }
                                     ],
+                                    "componentId": "days.2",
                                     "mappedProps": {
                                       "query": {
                                         "k": "Member",
@@ -902,6 +927,7 @@
                                 "v": 96
                               }
                             ],
+                            "componentId": "days.1",
                             "mappedProps": {
                               "children": {
                                 "k": "Arr",
@@ -927,6 +953,7 @@
                                         "v": "lg"
                                       }
                                     ],
+                                    "componentId": "days.2",
                                     "mappedProps": {
                                       "query": {
                                         "k": "Member",
@@ -999,6 +1026,7 @@
                                                 "v": "sm"
                                               }
                                             ],
+                                            "componentId": "days.5",
                                             "mappedProps": {
                                               "name": {
                                                 "k": "Str",
@@ -1060,6 +1088,7 @@
                                         "v": "semibold"
                                       }
                                     ],
+                                    "componentId": "days.4",
                                     "mappedProps": {
                                       "text": {
                                         "k": "Arr",
@@ -1077,6 +1106,7 @@
                                                 "v": "sm"
                                               }
                                             ],
+                                            "componentId": "days.5",
                                             "mappedProps": {
                                               "name": {
                                                 "k": "Str",
@@ -1160,6 +1190,7 @@
                                         "v": "muted"
                                       }
                                     ],
+                                    "componentId": "days.6",
                                     "mappedProps": {
                                       "text": {
                                         "k": "Member",
@@ -1186,6 +1217,7 @@
                                 "v": 1
                               }
                             ],
+                            "componentId": "days.3",
                             "mappedProps": {
                               "children": {
                                 "k": "Arr",
@@ -1210,6 +1242,7 @@
                                                 "v": "sm"
                                               }
                                             ],
+                                            "componentId": "days.5",
                                             "mappedProps": {
                                               "name": {
                                                 "k": "Str",
@@ -1271,6 +1304,7 @@
                                         "v": "semibold"
                                       }
                                     ],
+                                    "componentId": "days.4",
                                     "mappedProps": {
                                       "text": {
                                         "k": "Arr",
@@ -1288,6 +1322,7 @@
                                                 "v": "sm"
                                               }
                                             ],
+                                            "componentId": "days.5",
                                             "mappedProps": {
                                               "name": {
                                                 "k": "Str",
@@ -1371,6 +1406,7 @@
                                         "v": "muted"
                                       }
                                     ],
+                                    "componentId": "days.6",
                                     "mappedProps": {
                                       "text": {
                                         "k": "Member",
@@ -1416,6 +1452,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "days",
             "statementId": "days"
           },
           {
@@ -1431,7 +1468,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "prefs.0"
                 },
                 {
                   "type": "element",
@@ -1454,7 +1492,8 @@
                           "variant": "pills"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "prefs.2"
                       },
                       {
                         "type": "element",
@@ -1479,24 +1518,28 @@
                           }
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "prefs.3"
                       }
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "prefs.1"
                 }
               ],
               "variant": "soft"
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "prefs",
             "statementId": "prefs"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -1526,6 +1569,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "title",
           "statementId": "title"
         },
         {
@@ -1536,6 +1580,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "intro",
           "statementId": "intro"
         },
         {
@@ -1551,7 +1596,8 @@
                   "aspectRatio": 1.25
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "photos.0"
               },
               {
                 "type": "element",
@@ -1561,7 +1607,8 @@
                   "aspectRatio": 1.25
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "photos.1"
               },
               {
                 "type": "element",
@@ -1571,13 +1618,15 @@
                   "aspectRatio": 1.25
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "photos.2"
               }
             ],
             "itemWidth": 260
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "photos",
           "statementId": "photos"
         },
         {
@@ -1592,7 +1641,8 @@
                   "text": "Best in April to June"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "facts.0"
               },
               {
                 "type": "element",
@@ -1602,7 +1652,8 @@
                   "color": "info"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "facts.1"
               },
               {
                 "type": "element",
@@ -1612,7 +1663,8 @@
                   "color": "success"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "facts.2"
               }
             ],
             "gap": 2,
@@ -1622,6 +1674,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "facts",
           "statementId": "facts"
         },
         {
@@ -1632,7 +1685,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -1658,7 +1712,8 @@
                               "radius": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "days.2"
                           }
                         ],
                         "direction": null,
@@ -1670,7 +1725,8 @@
                         "width": 96
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "days.1"
                     },
                     {
                       "type": "element",
@@ -1690,7 +1746,8 @@
                                     "size": "sm"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "days.5"
                                 },
                                 " Day 1 · Alfama"
                               ],
@@ -1699,7 +1756,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "days.4"
                           },
                           {
                             "type": "element",
@@ -1710,20 +1768,23 @@
                               "color": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "days.6"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "days.3"
                     }
                   ],
                   "gap": 4,
                   "align": "start"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "days.0"
               },
               {
                 "type": "element",
@@ -1744,7 +1805,8 @@
                               "radius": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "days.2"
                           }
                         ],
                         "direction": null,
@@ -1756,7 +1818,8 @@
                         "width": 96
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "days.1"
                     },
                     {
                       "type": "element",
@@ -1776,7 +1839,8 @@
                                     "size": "sm"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "days.5"
                                 },
                                 " Day 2 · Belém"
                               ],
@@ -1785,7 +1849,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "days.4"
                           },
                           {
                             "type": "element",
@@ -1796,20 +1861,23 @@
                               "color": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "days.6"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "days.3"
                     }
                   ],
                   "gap": 4,
                   "align": "start"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "days.0"
               },
               {
                 "type": "element",
@@ -1830,7 +1898,8 @@
                               "radius": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "days.2"
                           }
                         ],
                         "direction": null,
@@ -1842,7 +1911,8 @@
                         "width": 96
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "days.1"
                     },
                     {
                       "type": "element",
@@ -1862,7 +1932,8 @@
                                     "size": "sm"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "days.5"
                                 },
                                 " Day 3 · Sintra"
                               ],
@@ -1871,7 +1942,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "days.4"
                           },
                           {
                             "type": "element",
@@ -1882,26 +1954,30 @@
                               "color": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "days.6"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "days.3"
                     }
                   ],
                   "gap": 4,
                   "align": "start"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "days.0"
               }
             ],
             "gap": 4
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "days",
           "statementId": "days"
         },
         {
@@ -1917,7 +1993,8 @@
                   "size": "sm"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "prefs.0"
               },
               {
                 "type": "element",
@@ -1944,7 +2021,8 @@
                         "variant": "pills"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "prefs.2"
                     },
                     {
                       "type": "element",
@@ -1961,24 +2039,28 @@
                         }
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "prefs.3"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "prefs.1"
               }
             ],
             "variant": "soft"
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "prefs",
           "statementId": "prefs"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -2031,6 +2113,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "title",
                 "statementId": "title"
               },
               {
@@ -2041,6 +2124,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "intro",
                 "statementId": "intro"
               },
               {
@@ -2056,7 +2140,8 @@
                         "aspectRatio": 1.25
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.0"
                     },
                     {
                       "type": "element",
@@ -2066,7 +2151,8 @@
                         "aspectRatio": 1.25
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.1"
                     },
                     {
                       "type": "element",
@@ -2076,13 +2162,15 @@
                         "aspectRatio": 1.25
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.2"
                     }
                   ],
                   "itemWidth": 260
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "photos",
                 "statementId": "photos"
               },
               {
@@ -2097,12 +2185,14 @@
                         "text": "Best in April to J"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "facts.0"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "facts",
                 "statementId": "facts"
               },
               {
@@ -2113,12 +2203,14 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -2155,6 +2247,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "title",
                 "statementId": "title"
               },
               {
@@ -2165,6 +2258,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "intro",
                 "statementId": "intro"
               },
               {
@@ -2180,7 +2274,8 @@
                         "aspectRatio": 1.25
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.0"
                     },
                     {
                       "type": "element",
@@ -2190,7 +2285,8 @@
                         "aspectRatio": 1.25
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.1"
                     },
                     {
                       "type": "element",
@@ -2200,13 +2296,15 @@
                         "aspectRatio": 1.25
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.2"
                     }
                   ],
                   "itemWidth": 260
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "photos",
                 "statementId": "photos"
               },
               {
@@ -2221,7 +2319,8 @@
                         "text": "Best in April to June"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "facts.0"
                     },
                     {
                       "type": "element",
@@ -2231,7 +2330,8 @@
                         "color": "info"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "facts.1"
                     },
                     {
                       "type": "element",
@@ -2241,7 +2341,8 @@
                         "color": "success"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "facts.2"
                     }
                   ],
                   "gap": 2,
@@ -2251,6 +2352,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "facts",
                 "statementId": "facts"
               },
               {
@@ -2261,7 +2363,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -2314,6 +2417,7 @@
                                             "v": "lg"
                                           }
                                         ],
+                                        "componentId": "days.2",
                                         "mappedProps": {
                                           "query": {
                                             "k": "Member",
@@ -2358,6 +2462,7 @@
                                     "v": 96
                                   }
                                 ],
+                                "componentId": "days.1",
                                 "mappedProps": {
                                   "children": {
                                     "k": "Arr",
@@ -2383,6 +2488,7 @@
                                             "v": "lg"
                                           }
                                         ],
+                                        "componentId": "days.2",
                                         "mappedProps": {
                                           "query": {
                                             "k": "Member",
@@ -2455,6 +2561,7 @@
                                                     "v": "sm"
                                                   }
                                                 ],
+                                                "componentId": "days.5",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -2516,6 +2623,7 @@
                                             "v": "semibold"
                                           }
                                         ],
+                                        "componentId": "days.4",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Arr",
@@ -2533,6 +2641,7 @@
                                                     "v": "sm"
                                                   }
                                                 ],
+                                                "componentId": "days.5",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -2616,6 +2725,7 @@
                                             "v": "muted"
                                           }
                                         ],
+                                        "componentId": "days.6",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Member",
@@ -2642,6 +2752,7 @@
                                     "v": 1
                                   }
                                 ],
+                                "componentId": "days.3",
                                 "mappedProps": {
                                   "children": {
                                     "k": "Arr",
@@ -2666,6 +2777,7 @@
                                                     "v": "sm"
                                                   }
                                                 ],
+                                                "componentId": "days.5",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -2727,6 +2839,7 @@
                                             "v": "semibold"
                                           }
                                         ],
+                                        "componentId": "days.4",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Arr",
@@ -2744,6 +2857,7 @@
                                                     "v": "sm"
                                                   }
                                                 ],
+                                                "componentId": "days.5",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -2827,6 +2941,7 @@
                                             "v": "muted"
                                           }
                                         ],
+                                        "componentId": "days.6",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Member",
@@ -2865,6 +2980,7 @@
                             "v": "start"
                           }
                         ],
+                        "componentId": "days.0",
                         "mappedProps": {
                           "children": {
                             "k": "Arr",
@@ -2897,6 +3013,7 @@
                                             "v": "lg"
                                           }
                                         ],
+                                        "componentId": "days.2",
                                         "mappedProps": {
                                           "query": {
                                             "k": "Member",
@@ -2941,6 +3058,7 @@
                                     "v": 96
                                   }
                                 ],
+                                "componentId": "days.1",
                                 "mappedProps": {
                                   "children": {
                                     "k": "Arr",
@@ -2966,6 +3084,7 @@
                                             "v": "lg"
                                           }
                                         ],
+                                        "componentId": "days.2",
                                         "mappedProps": {
                                           "query": {
                                             "k": "Member",
@@ -3038,6 +3157,7 @@
                                                     "v": "sm"
                                                   }
                                                 ],
+                                                "componentId": "days.5",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -3099,6 +3219,7 @@
                                             "v": "semibold"
                                           }
                                         ],
+                                        "componentId": "days.4",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Arr",
@@ -3116,6 +3237,7 @@
                                                     "v": "sm"
                                                   }
                                                 ],
+                                                "componentId": "days.5",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -3199,6 +3321,7 @@
                                             "v": "muted"
                                           }
                                         ],
+                                        "componentId": "days.6",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Member",
@@ -3225,6 +3348,7 @@
                                     "v": 1
                                   }
                                 ],
+                                "componentId": "days.3",
                                 "mappedProps": {
                                   "children": {
                                     "k": "Arr",
@@ -3249,6 +3373,7 @@
                                                     "v": "sm"
                                                   }
                                                 ],
+                                                "componentId": "days.5",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -3310,6 +3435,7 @@
                                             "v": "semibold"
                                           }
                                         ],
+                                        "componentId": "days.4",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Arr",
@@ -3327,6 +3453,7 @@
                                                     "v": "sm"
                                                   }
                                                 ],
+                                                "componentId": "days.5",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -3410,6 +3537,7 @@
                                             "v": "muted"
                                           }
                                         ],
+                                        "componentId": "days.6",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Member",
@@ -3455,6 +3583,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "days",
                 "statementId": "days"
               },
               {
@@ -3470,7 +3599,8 @@
                         "size": "sm"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "prefs.0"
                     },
                     {
                       "type": "element",
@@ -3491,23 +3621,27 @@
                               ]
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "prefs.2"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "prefs.1"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "prefs",
                 "statementId": "prefs"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -3543,6 +3677,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "title",
                 "statementId": "title"
               },
               {
@@ -3553,6 +3688,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "intro",
                 "statementId": "intro"
               },
               {
@@ -3568,7 +3704,8 @@
                         "aspectRatio": 1.25
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.0"
                     },
                     {
                       "type": "element",
@@ -3578,7 +3715,8 @@
                         "aspectRatio": 1.25
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.1"
                     },
                     {
                       "type": "element",
@@ -3588,13 +3726,15 @@
                         "aspectRatio": 1.25
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "photos.2"
                     }
                   ],
                   "itemWidth": 260
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "photos",
                 "statementId": "photos"
               },
               {
@@ -3609,7 +3749,8 @@
                         "text": "Best in April to June"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "facts.0"
                     },
                     {
                       "type": "element",
@@ -3619,7 +3760,8 @@
                         "color": "info"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "facts.1"
                     },
                     {
                       "type": "element",
@@ -3629,7 +3771,8 @@
                         "color": "success"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "facts.2"
                     }
                   ],
                   "gap": 2,
@@ -3639,6 +3782,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "facts",
                 "statementId": "facts"
               },
               {
@@ -3649,7 +3793,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -3802,6 +3947,7 @@
                                             "v": "lg"
                                           }
                                         ],
+                                        "componentId": "days.2",
                                         "mappedProps": {
                                           "query": {
                                             "k": "Member",
@@ -3846,6 +3992,7 @@
                                     "v": 96
                                   }
                                 ],
+                                "componentId": "days.1",
                                 "mappedProps": {
                                   "children": {
                                     "k": "Arr",
@@ -3871,6 +4018,7 @@
                                             "v": "lg"
                                           }
                                         ],
+                                        "componentId": "days.2",
                                         "mappedProps": {
                                           "query": {
                                             "k": "Member",
@@ -3943,6 +4091,7 @@
                                                     "v": "sm"
                                                   }
                                                 ],
+                                                "componentId": "days.5",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -4004,6 +4153,7 @@
                                             "v": "semibold"
                                           }
                                         ],
+                                        "componentId": "days.4",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Arr",
@@ -4021,6 +4171,7 @@
                                                     "v": "sm"
                                                   }
                                                 ],
+                                                "componentId": "days.5",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -4104,6 +4255,7 @@
                                             "v": "muted"
                                           }
                                         ],
+                                        "componentId": "days.6",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Member",
@@ -4130,6 +4282,7 @@
                                     "v": 1
                                   }
                                 ],
+                                "componentId": "days.3",
                                 "mappedProps": {
                                   "children": {
                                     "k": "Arr",
@@ -4154,6 +4307,7 @@
                                                     "v": "sm"
                                                   }
                                                 ],
+                                                "componentId": "days.5",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -4215,6 +4369,7 @@
                                             "v": "semibold"
                                           }
                                         ],
+                                        "componentId": "days.4",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Arr",
@@ -4232,6 +4387,7 @@
                                                     "v": "sm"
                                                   }
                                                 ],
+                                                "componentId": "days.5",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -4315,6 +4471,7 @@
                                             "v": "muted"
                                           }
                                         ],
+                                        "componentId": "days.6",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Member",
@@ -4353,6 +4510,7 @@
                             "v": "start"
                           }
                         ],
+                        "componentId": "days.0",
                         "mappedProps": {
                           "children": {
                             "k": "Arr",
@@ -4385,6 +4543,7 @@
                                             "v": "lg"
                                           }
                                         ],
+                                        "componentId": "days.2",
                                         "mappedProps": {
                                           "query": {
                                             "k": "Member",
@@ -4429,6 +4588,7 @@
                                     "v": 96
                                   }
                                 ],
+                                "componentId": "days.1",
                                 "mappedProps": {
                                   "children": {
                                     "k": "Arr",
@@ -4454,6 +4614,7 @@
                                             "v": "lg"
                                           }
                                         ],
+                                        "componentId": "days.2",
                                         "mappedProps": {
                                           "query": {
                                             "k": "Member",
@@ -4526,6 +4687,7 @@
                                                     "v": "sm"
                                                   }
                                                 ],
+                                                "componentId": "days.5",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -4587,6 +4749,7 @@
                                             "v": "semibold"
                                           }
                                         ],
+                                        "componentId": "days.4",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Arr",
@@ -4604,6 +4767,7 @@
                                                     "v": "sm"
                                                   }
                                                 ],
+                                                "componentId": "days.5",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -4687,6 +4851,7 @@
                                             "v": "muted"
                                           }
                                         ],
+                                        "componentId": "days.6",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Member",
@@ -4713,6 +4878,7 @@
                                     "v": 1
                                   }
                                 ],
+                                "componentId": "days.3",
                                 "mappedProps": {
                                   "children": {
                                     "k": "Arr",
@@ -4737,6 +4903,7 @@
                                                     "v": "sm"
                                                   }
                                                 ],
+                                                "componentId": "days.5",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -4798,6 +4965,7 @@
                                             "v": "semibold"
                                           }
                                         ],
+                                        "componentId": "days.4",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Arr",
@@ -4815,6 +4983,7 @@
                                                     "v": "sm"
                                                   }
                                                 ],
+                                                "componentId": "days.5",
                                                 "mappedProps": {
                                                   "name": {
                                                     "k": "Str",
@@ -4898,6 +5067,7 @@
                                             "v": "muted"
                                           }
                                         ],
+                                        "componentId": "days.6",
                                         "mappedProps": {
                                           "text": {
                                             "k": "Member",
@@ -4943,6 +5113,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "days",
                 "statementId": "days"
               },
               {
@@ -4958,7 +5129,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "prefs.0"
                     },
                     {
                       "type": "element",
@@ -4981,7 +5153,8 @@
                               "variant": "pills"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "prefs.2"
                           },
                           {
                             "type": "element",
@@ -5006,24 +5179,28 @@
                               }
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "prefs.3"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "prefs.1"
                     }
                   ],
                   "variant": "soft"
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "prefs",
                 "statementId": "prefs"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

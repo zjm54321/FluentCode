@@ -1,0 +1,3774 @@
+{
+  "parserVersion": "1.4.1",
+  "groups": [
+    {
+      "name": "embedded",
+      "compiledSchemas": {
+        "Col": [
+          {
+            "type": "array",
+            "items": {}
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end",
+              "stretch"
+            ]
+          }
+        ],
+        "Row": [
+          {
+            "type": "array",
+            "items": {}
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end",
+              "stretch"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end",
+              "between"
+            ]
+          },
+          {
+            "type": "boolean"
+          }
+        ],
+        "Card": [
+          {
+            "type": "array",
+            "items": {}
+          },
+          {
+            "type": "string",
+            "enum": [
+              "outline",
+              "soft"
+            ]
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "Divider": [],
+        "Title": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "sm",
+              "md",
+              "lg",
+              "xl",
+              "2xl",
+              "3xl"
+            ]
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "Text": [
+          {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {}
+              }
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "normal",
+              "medium",
+              "semibold"
+            ]
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "Caption": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "Badge": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "danger",
+              "purple",
+              "pink"
+            ]
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "Markdown": [
+          {
+            "type": "string"
+          }
+        ],
+        "Button": [
+          {
+            "type": "string"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "open_url"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "url"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "continue_conversation"
+                  },
+                  "context": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "solid",
+              "outline",
+              "soft",
+              "ghost"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "primary",
+              "danger",
+              "success"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "boolean"
+          }
+        ],
+        "Input": [
+          {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "text",
+              "number"
+            ]
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "Select": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "Slider": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "Checkbox": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "boolean"
+          }
+        ],
+        "Chart": [
+          {
+            "type": "string",
+            "enum": [
+              "bar",
+              "line",
+              "area",
+              "pie",
+              "donut",
+              "scatter"
+            ]
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            }
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "type": "string",
+            "enum": [
+              "number",
+              "currency",
+              "percent"
+            ]
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "Table": [
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {}
+            }
+          }
+        ],
+        "TextArea": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "SegmentedControl": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "boolean"
+          }
+        ],
+        "RadioGroup": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "list",
+              "pills",
+              "cards"
+            ]
+          }
+        ],
+        "DatePicker": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "Timer": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "IconButton": [
+          {
+            "type": "string"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "open_url"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "url"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "continue_conversation"
+                  },
+                  "context": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "outline",
+              "ghost",
+              "solid"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "sm",
+              "md",
+              "lg"
+            ]
+          }
+        ],
+        "Pressable": [
+          {
+            "type": "array",
+            "items": {}
+          },
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "open_url"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "url"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "continue_conversation"
+                  },
+                  "context": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sm",
+                  "md",
+                  "lg",
+                  "xl",
+                  "full"
+                ]
+              },
+              {
+                "type": "number"
+              }
+            ]
+          }
+        ],
+        "Box": [
+          {
+            "type": "array",
+            "items": {}
+          },
+          {
+            "type": "string",
+            "enum": [
+              "row",
+              "col"
+            ]
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sm",
+                  "md",
+                  "lg",
+                  "xl",
+                  "full"
+                ]
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end",
+              "stretch"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end",
+              "between"
+            ]
+          },
+          {
+            "type": "boolean"
+          }
+        ],
+        "Grid": [
+          {
+            "type": "array",
+            "items": {}
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "Form": [
+          {
+            "type": "array",
+            "items": {}
+          }
+        ],
+        "Spacer": [],
+        "Carousel": [
+          {
+            "type": "array",
+            "items": {}
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "Popover": [
+          {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {}
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {}
+              }
+            ]
+          }
+        ],
+        "Label": [
+          {
+            "type": "string"
+          }
+        ],
+        "Link": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "ListItem": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {}
+          }
+        ],
+        "List": [
+          {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/ListItem"
+                }
+              ]
+            }
+          },
+          {
+            "type": "string",
+            "enum": [
+              "bullet",
+              "number",
+              "none"
+            ]
+          },
+          {
+            "type": "boolean"
+          }
+        ],
+        "Quote": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "Code": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "Math": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "boolean"
+          }
+        ],
+        "Flashcard": [
+          {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {}
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {}
+              }
+            ]
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "Celebration": [
+          {
+            "type": "boolean"
+          }
+        ],
+        "Image": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sm",
+                  "md",
+                  "lg",
+                  "xl",
+                  "full"
+                ]
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "cover",
+              "contain"
+            ]
+          }
+        ],
+        "Video": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "Audio": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "ImageGallery": [
+          {
+            "minItems": 1,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "src": {
+                  "type": "string"
+                },
+                "alt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "src",
+                "alt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "SearchImage": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sm",
+                  "md",
+                  "lg",
+                  "xl",
+                  "full"
+                ]
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "cover",
+              "contain"
+            ]
+          }
+        ],
+        "Icon": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "MapMarker": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "Map": [
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/MapMarker"
+            }
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "YouTube": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "Svg": [
+          {
+            "type": "array",
+            "items": {}
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          {
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        ],
+        "G": [
+          {
+            "type": "array",
+            "items": {}
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "Circle": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "Ellipse": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "Rect": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "Line": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "Path": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "Polyline": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "Polygon": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "SvgText": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "start",
+              "middle",
+              "end"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "normal",
+              "medium",
+              "semibold"
+            ]
+          }
+        ]
+      },
+      "cases": [
+        {
+          "source": "root = Title(\"Valid\", null, \"chart1\")",
+          "valid": true,
+          "parse": {
+            "root": {
+              "type": "element",
+              "typeName": "Title",
+              "props": {
+                "text": "Valid",
+                "size": null,
+                "color": "chart1"
+              },
+              "partial": false,
+              "hasDynamicProps": false,
+              "componentId": "root",
+              "statementId": "root"
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": []
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 18,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Title",
+                  "props": {
+                    "text": "Vali"
+                  },
+                  "partial": true,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 37,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Title",
+                  "props": {
+                    "text": "Valid",
+                    "size": null,
+                    "color": "chart1"
+                  },
+                  "partial": false,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "root = Title(\"Invalid\", null, 42)",
+          "valid": false,
+          "parse": {
+            "root": {
+              "type": "element",
+              "typeName": "Title",
+              "props": {
+                "text": "Invalid",
+                "size": null
+              },
+              "partial": false,
+              "hasDynamicProps": false,
+              "componentId": "root",
+              "statementId": "root"
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": [
+                {
+                  "code": "type-mismatch",
+                  "component": "Title",
+                  "path": "/color",
+                  "message": "field \"/color\" expects string but got number",
+                  "statementId": "root"
+                }
+              ]
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 16,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Title",
+                  "props": {
+                    "text": "In"
+                  },
+                  "partial": true,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 33,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Title",
+                  "props": {
+                    "text": "Invalid",
+                    "size": null
+                  },
+                  "partial": false,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": [
+                    {
+                      "code": "type-mismatch",
+                      "component": "Title",
+                      "path": "/color",
+                      "message": "field \"/color\" expects string but got number",
+                      "statementId": "root"
+                    }
+                  ]
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "root = Title(\"Invalid\", null, Text(\"not a color\"))",
+          "valid": false,
+          "parse": {
+            "root": {
+              "type": "element",
+              "typeName": "Title",
+              "props": {
+                "text": "Invalid",
+                "size": null
+              },
+              "partial": false,
+              "hasDynamicProps": false,
+              "componentId": "root",
+              "statementId": "root"
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": [
+                {
+                  "code": "type-mismatch",
+                  "component": "Title",
+                  "path": "/color",
+                  "message": "field \"/color\" expects string but got component \"Text\"",
+                  "statementId": "root"
+                }
+              ]
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 25,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Title",
+                  "props": {
+                    "text": "Invalid",
+                    "size": null
+                  },
+                  "partial": true,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [
+                    "n"
+                  ],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 50,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Title",
+                  "props": {
+                    "text": "Invalid",
+                    "size": null
+                  },
+                  "partial": false,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": [
+                    {
+                      "code": "type-mismatch",
+                      "component": "Title",
+                      "path": "/color",
+                      "message": "field \"/color\" expects string but got component \"Text\"",
+                      "statementId": "root"
+                    }
+                  ]
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "root = Col([Text(\"Node\"), \"literal\", 42, {color:\"ink\"}])",
+          "valid": true,
+          "parse": {
+            "root": {
+              "type": "element",
+              "typeName": "Col",
+              "props": {
+                "children": [
+                  {
+                    "type": "element",
+                    "typeName": "Text",
+                    "props": {
+                      "text": "Node"
+                    },
+                    "partial": false,
+                    "hasDynamicProps": false,
+                    "componentId": "root.0"
+                  },
+                  "literal",
+                  42,
+                  {
+                    "color": "ink"
+                  }
+                ]
+              },
+              "partial": false,
+              "hasDynamicProps": false,
+              "componentId": "root",
+              "statementId": "root"
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": []
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 28,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Col",
+                  "props": {
+                    "children": [
+                      {
+                        "type": "element",
+                        "typeName": "Text",
+                        "props": {
+                          "text": "Node"
+                        },
+                        "partial": true,
+                        "hasDynamicProps": false,
+                        "componentId": "root.0"
+                      },
+                      "l"
+                    ]
+                  },
+                  "partial": true,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 56,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Col",
+                  "props": {
+                    "children": [
+                      {
+                        "type": "element",
+                        "typeName": "Text",
+                        "props": {
+                          "text": "Node"
+                        },
+                        "partial": false,
+                        "hasDynamicProps": false,
+                        "componentId": "root.0"
+                      },
+                      "literal",
+                      42,
+                      {
+                        "color": "ink"
+                      }
+                    ]
+                  },
+                  "partial": false,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "$on = true\nroot = $on ? Title(\"Yes\", null, \"ink\") : Title(\"No\", null, 42)",
+          "valid": true,
+          "parse": {
+            "root": null,
+            "rootExpression": {
+              "k": "Ternary",
+              "cond": {
+                "k": "StateRef",
+                "n": "$on"
+              },
+              "then": {
+                "k": "Comp",
+                "name": "Title",
+                "args": [
+                  {
+                    "k": "Str",
+                    "v": "Yes"
+                  },
+                  {
+                    "k": "Null"
+                  },
+                  {
+                    "k": "Str",
+                    "v": "ink"
+                  }
+                ],
+                "componentId": "root.0",
+                "mappedProps": {
+                  "text": {
+                    "k": "Str",
+                    "v": "Yes"
+                  },
+                  "size": {
+                    "k": "Null"
+                  },
+                  "color": {
+                    "k": "Str",
+                    "v": "ink"
+                  }
+                }
+              },
+              "else": {
+                "k": "Comp",
+                "name": "Title",
+                "args": [
+                  {
+                    "k": "Str",
+                    "v": "No"
+                  },
+                  {
+                    "k": "Null"
+                  },
+                  {
+                    "k": "Num",
+                    "v": 42
+                  }
+                ],
+                "componentId": "root.1",
+                "mappedProps": {
+                  "text": {
+                    "k": "Str",
+                    "v": "No"
+                  },
+                  "size": {
+                    "k": "Null"
+                  },
+                  "color": {
+                    "k": "Num",
+                    "v": 42
+                  }
+                }
+              }
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 2,
+              "errors": []
+            },
+            "stateDeclarations": {
+              "$on": true
+            },
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 36,
+              "result": {
+                "root": null,
+                "rootExpression": {
+                  "k": "Ternary",
+                  "cond": {
+                    "k": "StateRef",
+                    "n": "$on"
+                  },
+                  "then": {
+                    "k": "Comp",
+                    "name": "Title",
+                    "args": [
+                      {
+                        "k": "Str",
+                        "v": "Yes"
+                      }
+                    ],
+                    "componentId": "root.0",
+                    "mappedProps": {
+                      "text": {
+                        "k": "Str",
+                        "v": "Yes"
+                      }
+                    }
+                  },
+                  "else": {
+                    "k": "Null"
+                  }
+                },
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 2,
+                  "errors": []
+                },
+                "stateDeclarations": {
+                  "$on": true
+                },
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 73,
+              "result": {
+                "root": null,
+                "rootExpression": {
+                  "k": "Ternary",
+                  "cond": {
+                    "k": "StateRef",
+                    "n": "$on"
+                  },
+                  "then": {
+                    "k": "Comp",
+                    "name": "Title",
+                    "args": [
+                      {
+                        "k": "Str",
+                        "v": "Yes"
+                      },
+                      {
+                        "k": "Null"
+                      },
+                      {
+                        "k": "Str",
+                        "v": "ink"
+                      }
+                    ],
+                    "componentId": "root.0",
+                    "mappedProps": {
+                      "text": {
+                        "k": "Str",
+                        "v": "Yes"
+                      },
+                      "size": {
+                        "k": "Null"
+                      },
+                      "color": {
+                        "k": "Str",
+                        "v": "ink"
+                      }
+                    }
+                  },
+                  "else": {
+                    "k": "Comp",
+                    "name": "Title",
+                    "args": [
+                      {
+                        "k": "Str",
+                        "v": "No"
+                      },
+                      {
+                        "k": "Null"
+                      },
+                      {
+                        "k": "Num",
+                        "v": 42
+                      }
+                    ],
+                    "componentId": "root.1",
+                    "mappedProps": {
+                      "text": {
+                        "k": "Str",
+                        "v": "No"
+                      },
+                      "size": {
+                        "k": "Null"
+                      },
+                      "color": {
+                        "k": "Num",
+                        "v": 42
+                      }
+                    }
+                  }
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 2,
+                  "errors": []
+                },
+                "stateDeclarations": {
+                  "$on": true
+                },
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "root = Text([\"text\", Badge(\"Node\")], null, \"ink\")",
+          "valid": true,
+          "parse": {
+            "root": {
+              "type": "element",
+              "typeName": "Text",
+              "props": {
+                "text": [
+                  "text",
+                  {
+                    "type": "element",
+                    "typeName": "Badge",
+                    "props": {
+                      "text": "Node"
+                    },
+                    "partial": false,
+                    "hasDynamicProps": false,
+                    "componentId": "root.0"
+                  }
+                ],
+                "size": null,
+                "color": "ink"
+              },
+              "partial": false,
+              "hasDynamicProps": false,
+              "componentId": "root",
+              "statementId": "root"
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": []
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 24,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Text",
+                  "props": {
+                    "text": [
+                      "text"
+                    ]
+                  },
+                  "partial": true,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [
+                    "Bad"
+                  ],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 49,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Text",
+                  "props": {
+                    "text": [
+                      "text",
+                      {
+                        "type": "element",
+                        "typeName": "Badge",
+                        "props": {
+                          "text": "Node"
+                        },
+                        "partial": false,
+                        "hasDynamicProps": false,
+                        "componentId": "root.0"
+                      }
+                    ],
+                    "size": null,
+                    "color": "ink"
+                  },
+                  "partial": false,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "synthetic",
+      "catalog": {
+        "formatVersion": 1,
+        "langCoreVersion": "1.4.1",
+        "root": "Probe",
+        "limits": {
+          "sourceLength": 65536,
+          "nodes": 4096,
+          "depth": 64,
+          "stringLength": 16384
+        },
+        "definitions": {
+          "Color": {
+            "type": "string"
+          },
+          "Alias": {
+            "$ref": "#/$defs/Color"
+          },
+          "Node": {
+            "type": "object",
+            "properties": {
+              "color": {
+                "$ref": "#/$defs/Color"
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Node"
+                }
+              }
+            },
+            "required": [
+              "color"
+            ]
+          },
+          "CycleA": {
+            "$ref": "#/$defs/CycleB"
+          },
+          "CycleB": {
+            "$ref": "#/$defs/CycleA"
+          },
+          "Tone": {
+            "type": "string",
+            "enum": [
+              "red",
+              "blue"
+            ]
+          },
+          "Probe": {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "color": {
+                    "$ref": "#/$defs/Alias"
+                  },
+                  "leaf": {
+                    "$ref": "#/$defs/Leaf"
+                  }
+                },
+                "required": [
+                  "color"
+                ]
+              },
+              "colors": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Color"
+                }
+              },
+              "node": {
+                "$ref": "#/$defs/Node"
+              },
+              "nodes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Node"
+                }
+              },
+              "choice": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Color"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "cycle": {
+                "$ref": "#/$defs/CycleA"
+              },
+              "tone": {
+                "$ref": "#/$defs/Tone",
+                "default": "blue"
+              },
+              "unknown": {
+                "$ref": "#/$defs/Missing"
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "Leaf": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ]
+          }
+        },
+        "components": {
+          "Probe": {
+            "props": [
+              {
+                "name": "data",
+                "type": {
+                  "type": "object",
+                  "properties": {
+                    "color": {
+                      "$ref": "#/$defs/Alias"
+                    },
+                    "leaf": {
+                      "$ref": "#/$defs/Leaf"
+                    }
+                  },
+                  "required": [
+                    "color"
+                  ]
+                },
+                "required": true,
+                "reactive": false
+              },
+              {
+                "name": "colors",
+                "type": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Color"
+                  }
+                },
+                "required": false,
+                "reactive": false
+              },
+              {
+                "name": "node",
+                "type": {
+                  "$ref": "#/$defs/Node"
+                },
+                "required": false,
+                "reactive": false
+              },
+              {
+                "name": "nodes",
+                "type": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Node"
+                  }
+                },
+                "required": false,
+                "reactive": false
+              },
+              {
+                "name": "choice",
+                "type": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Color"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "required": false,
+                "reactive": false
+              },
+              {
+                "name": "cycle",
+                "type": {
+                  "$ref": "#/$defs/CycleA"
+                },
+                "required": false,
+                "reactive": false
+              },
+              {
+                "name": "tone",
+                "type": {
+                  "$ref": "#/$defs/Tone",
+                  "default": "blue"
+                },
+                "required": false,
+                "reactive": false
+              },
+              {
+                "name": "unknown",
+                "type": {
+                  "$ref": "#/$defs/Missing"
+                },
+                "required": false,
+                "reactive": false
+              }
+            ]
+          },
+          "Leaf": {
+            "props": [
+              {
+                "name": "text",
+                "type": {
+                  "type": "string"
+                },
+                "required": true,
+                "reactive": false
+              }
+            ]
+          }
+        }
+      },
+      "compiledSchemas": {
+        "Probe": [
+          {
+            "type": "object",
+            "properties": {
+              "color": {
+                "type": "string"
+              },
+              "leaf": {
+                "$ref": "#/$defs/Leaf"
+              }
+            },
+            "required": [
+              "color"
+            ]
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "type": "object",
+            "properties": {
+              "color": {
+                "type": "string"
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Node"
+                }
+              }
+            },
+            "required": [
+              "color"
+            ]
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "color": {
+                  "type": "string"
+                },
+                "children": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Node"
+                  }
+                }
+              },
+              "required": [
+                "color"
+              ]
+            }
+          },
+          {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          {
+            "$ref": "#/$defs/CycleA"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "red",
+              "blue"
+            ],
+            "default": "blue"
+          },
+          {
+            "$ref": "#/$defs/Missing"
+          }
+        ],
+        "Leaf": [
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "source": "root = Probe({color:\"ink\"})",
+          "valid": true,
+          "parse": {
+            "root": {
+              "type": "element",
+              "typeName": "Probe",
+              "props": {
+                "data": {
+                  "color": "ink"
+                }
+              },
+              "partial": false,
+              "hasDynamicProps": false,
+              "componentId": "root",
+              "statementId": "root"
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": []
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 13,
+              "result": {
+                "root": null,
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": [
+                    {
+                      "code": "missing-required",
+                      "component": "Probe",
+                      "path": "/data",
+                      "message": "missing required field \"/data\" — signature: Probe(data*: object, colors: array, node: object, nodes: array, choice, cycle: CycleA, tone: \"red\"|\"blue\", unknown: Missing)",
+                      "statementId": "root"
+                    }
+                  ]
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 27,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    }
+                  },
+                  "partial": false,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "root = Probe({color:42})",
+          "valid": false,
+          "parse": {
+            "root": null,
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": [
+                {
+                  "code": "type-mismatch",
+                  "component": "Probe",
+                  "path": "/data/color",
+                  "message": "field \"/data/color\" expects string but got number",
+                  "statementId": "root"
+                }
+              ]
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 12,
+              "result": {
+                "root": null,
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [
+                    "Probe"
+                  ],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": [
+                    {
+                      "code": "no-root",
+                      "component": "Probe",
+                      "path": "",
+                      "message": "root does not evaluate to a component",
+                      "statementId": "root"
+                    }
+                  ]
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 24,
+              "result": {
+                "root": null,
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": [
+                    {
+                      "code": "type-mismatch",
+                      "component": "Probe",
+                      "path": "/data/color",
+                      "message": "field \"/data/color\" expects string but got number",
+                      "statementId": "root"
+                    }
+                  ]
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "root = Probe({})",
+          "valid": false,
+          "parse": {
+            "root": null,
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": [
+                {
+                  "code": "missing-required",
+                  "component": "Probe",
+                  "path": "/data/color",
+                  "message": "missing required field \"/data/color\"",
+                  "statementId": "root"
+                }
+              ]
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 8,
+              "result": {
+                "root": null,
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [
+                    "P"
+                  ],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": [
+                    {
+                      "code": "no-root",
+                      "component": "Probe",
+                      "path": "",
+                      "message": "root does not evaluate to a component",
+                      "statementId": "root"
+                    }
+                  ]
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 16,
+              "result": {
+                "root": null,
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": [
+                    {
+                      "code": "missing-required",
+                      "component": "Probe",
+                      "path": "/data/color",
+                      "message": "missing required field \"/data/color\"",
+                      "statementId": "root"
+                    }
+                  ]
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "root = Probe({color:\"ink\",leaf:Leaf(\"ok\")}, [\"ink\",\"chart1\"])",
+          "valid": true,
+          "parse": {
+            "root": {
+              "type": "element",
+              "typeName": "Probe",
+              "props": {
+                "data": {
+                  "color": "ink",
+                  "leaf": {
+                    "type": "element",
+                    "typeName": "Leaf",
+                    "props": {
+                      "text": "ok"
+                    },
+                    "partial": false,
+                    "hasDynamicProps": false,
+                    "componentId": "root.0"
+                  }
+                },
+                "colors": [
+                  "ink",
+                  "chart1"
+                ]
+              },
+              "partial": false,
+              "hasDynamicProps": false,
+              "componentId": "root",
+              "statementId": "root"
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": []
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 30,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink",
+                      "leaf": null,
+                      "?": null
+                    }
+                  },
+                  "partial": true,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 61,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink",
+                      "leaf": {
+                        "type": "element",
+                        "typeName": "Leaf",
+                        "props": {
+                          "text": "ok"
+                        },
+                        "partial": false,
+                        "hasDynamicProps": false,
+                        "componentId": "root.0"
+                      }
+                    },
+                    "colors": [
+                      "ink",
+                      "chart1"
+                    ]
+                  },
+                  "partial": false,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "root = Probe({color:\"ink\",leaf:{text:\"not a component\"}}, [\"ink\",42,\"chart1\"])",
+          "valid": false,
+          "parse": {
+            "root": {
+              "type": "element",
+              "typeName": "Probe",
+              "props": {
+                "data": {
+                  "color": "ink"
+                },
+                "colors": [
+                  "ink",
+                  "chart1"
+                ]
+              },
+              "partial": false,
+              "hasDynamicProps": false,
+              "componentId": "root",
+              "statementId": "root"
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": [
+                {
+                  "code": "type-mismatch",
+                  "component": "Probe",
+                  "path": "/data/leaf",
+                  "message": "field \"/data/leaf\" expects Leaf but got plain object",
+                  "statementId": "root"
+                },
+                {
+                  "code": "type-mismatch",
+                  "component": "Probe",
+                  "path": "/colors/1",
+                  "message": "field \"/colors/1\" expects string but got number",
+                  "statementId": "root"
+                }
+              ]
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 39,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    }
+                  },
+                  "partial": true,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": [
+                    {
+                      "code": "type-mismatch",
+                      "component": "Probe",
+                      "path": "/data/leaf",
+                      "message": "field \"/data/leaf\" expects Leaf but got plain object",
+                      "statementId": "root"
+                    }
+                  ]
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 78,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    },
+                    "colors": [
+                      "ink",
+                      "chart1"
+                    ]
+                  },
+                  "partial": false,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": [
+                    {
+                      "code": "type-mismatch",
+                      "component": "Probe",
+                      "path": "/data/leaf",
+                      "message": "field \"/data/leaf\" expects Leaf but got plain object",
+                      "statementId": "root"
+                    },
+                    {
+                      "code": "type-mismatch",
+                      "component": "Probe",
+                      "path": "/colors/1",
+                      "message": "field \"/colors/1\" expects string but got number",
+                      "statementId": "root"
+                    }
+                  ]
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "root = Probe({color:\"ink\"}, null, {color:\"canvas\",children:[{color:\"ink\"}]})",
+          "valid": true,
+          "parse": {
+            "root": {
+              "type": "element",
+              "typeName": "Probe",
+              "props": {
+                "data": {
+                  "color": "ink"
+                },
+                "colors": null,
+                "node": {
+                  "color": "canvas",
+                  "children": [
+                    {
+                      "color": "ink"
+                    }
+                  ]
+                }
+              },
+              "partial": false,
+              "hasDynamicProps": false,
+              "componentId": "root",
+              "statementId": "root"
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": []
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 38,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    },
+                    "colors": null,
+                    "node": {
+                      "col": null,
+                      "?": null
+                    }
+                  },
+                  "partial": true,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 76,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    },
+                    "colors": null,
+                    "node": {
+                      "color": "canvas",
+                      "children": [
+                        {
+                          "color": "ink"
+                        }
+                      ]
+                    }
+                  },
+                  "partial": false,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "root = Probe({color:\"ink\"}, null, {color:42})",
+          "valid": false,
+          "parse": {
+            "root": {
+              "type": "element",
+              "typeName": "Probe",
+              "props": {
+                "data": {
+                  "color": "ink"
+                },
+                "colors": null
+              },
+              "partial": false,
+              "hasDynamicProps": false,
+              "componentId": "root",
+              "statementId": "root"
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": [
+                {
+                  "code": "type-mismatch",
+                  "component": "Probe",
+                  "path": "/node/color",
+                  "message": "field \"/node/color\" expects string but got number",
+                  "statementId": "root"
+                }
+              ]
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 22,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "i"
+                    }
+                  },
+                  "partial": true,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 45,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    },
+                    "colors": null
+                  },
+                  "partial": false,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": [
+                    {
+                      "code": "type-mismatch",
+                      "component": "Probe",
+                      "path": "/node/color",
+                      "message": "field \"/node/color\" expects string but got number",
+                      "statementId": "root"
+                    }
+                  ]
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "root = Probe({color:\"ink\"}, null, null, [{color:\"ink\"},{color:42}])",
+          "valid": false,
+          "parse": {
+            "root": {
+              "type": "element",
+              "typeName": "Probe",
+              "props": {
+                "data": {
+                  "color": "ink"
+                },
+                "colors": null,
+                "node": null,
+                "nodes": [
+                  {
+                    "color": "ink"
+                  }
+                ]
+              },
+              "partial": false,
+              "hasDynamicProps": false,
+              "componentId": "root",
+              "statementId": "root"
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": [
+                {
+                  "code": "type-mismatch",
+                  "component": "Probe",
+                  "path": "/nodes/1/color",
+                  "message": "field \"/nodes/1/color\" expects string but got number",
+                  "statementId": "root"
+                }
+              ]
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 33,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    },
+                    "colors": null
+                  },
+                  "partial": true,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 67,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    },
+                    "colors": null,
+                    "node": null,
+                    "nodes": [
+                      {
+                        "color": "ink"
+                      }
+                    ]
+                  },
+                  "partial": false,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": [
+                    {
+                      "code": "type-mismatch",
+                      "component": "Probe",
+                      "path": "/nodes/1/color",
+                      "message": "field \"/nodes/1/color\" expects string but got number",
+                      "statementId": "root"
+                    }
+                  ]
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "root = Probe({color:\"ink\"}, null, null, null, \"ink\")",
+          "valid": true,
+          "parse": {
+            "root": {
+              "type": "element",
+              "typeName": "Probe",
+              "props": {
+                "data": {
+                  "color": "ink"
+                },
+                "colors": null,
+                "node": null,
+                "nodes": null,
+                "choice": "ink"
+              },
+              "partial": false,
+              "hasDynamicProps": false,
+              "componentId": "root",
+              "statementId": "root"
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": []
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 26,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    }
+                  },
+                  "partial": true,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 52,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    },
+                    "colors": null,
+                    "node": null,
+                    "nodes": null,
+                    "choice": "ink"
+                  },
+                  "partial": false,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "root = Probe({color:\"ink\"}, null, null, null, true)",
+          "valid": true,
+          "parse": {
+            "root": {
+              "type": "element",
+              "typeName": "Probe",
+              "props": {
+                "data": {
+                  "color": "ink"
+                },
+                "colors": null,
+                "node": null,
+                "nodes": null,
+                "choice": true
+              },
+              "partial": false,
+              "hasDynamicProps": false,
+              "componentId": "root",
+              "statementId": "root"
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": []
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 25,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    }
+                  },
+                  "partial": true,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 51,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    },
+                    "colors": null,
+                    "node": null,
+                    "nodes": null,
+                    "choice": true
+                  },
+                  "partial": false,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "root = Probe({color:\"ink\"}, null, null, null, null, {anything:true})",
+          "valid": true,
+          "parse": {
+            "root": {
+              "type": "element",
+              "typeName": "Probe",
+              "props": {
+                "data": {
+                  "color": "ink"
+                },
+                "colors": null,
+                "node": null,
+                "nodes": null,
+                "choice": null,
+                "cycle": {
+                  "anything": true
+                }
+              },
+              "partial": false,
+              "hasDynamicProps": false,
+              "componentId": "root",
+              "statementId": "root"
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": []
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 34,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    },
+                    "colors": null
+                  },
+                  "partial": true,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 68,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    },
+                    "colors": null,
+                    "node": null,
+                    "nodes": null,
+                    "choice": null,
+                    "cycle": {
+                      "anything": true
+                    }
+                  },
+                  "partial": false,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "root = Probe({color:\"ink\"}, null, null, null, null, null, \"invalid\")",
+          "valid": false,
+          "parse": {
+            "root": {
+              "type": "element",
+              "typeName": "Probe",
+              "props": {
+                "data": {
+                  "color": "ink"
+                },
+                "colors": null,
+                "node": null,
+                "nodes": null,
+                "choice": null,
+                "cycle": null,
+                "tone": "blue"
+              },
+              "partial": false,
+              "hasDynamicProps": false,
+              "componentId": "root",
+              "statementId": "root"
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": [
+                {
+                  "code": "type-mismatch",
+                  "component": "Probe",
+                  "path": "/tone",
+                  "message": "field \"/tone\" expects one of [\"red\", \"blue\"] but got \"invalid\"",
+                  "statementId": "root"
+                }
+              ]
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 34,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    },
+                    "colors": null
+                  },
+                  "partial": true,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 68,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    },
+                    "colors": null,
+                    "node": null,
+                    "nodes": null,
+                    "choice": null,
+                    "cycle": null,
+                    "tone": "blue"
+                  },
+                  "partial": false,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": [
+                    {
+                      "code": "type-mismatch",
+                      "component": "Probe",
+                      "path": "/tone",
+                      "message": "field \"/tone\" expects one of [\"red\", \"blue\"] but got \"invalid\"",
+                      "statementId": "root"
+                    }
+                  ]
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        },
+        {
+          "source": "root = Probe({color:\"ink\"}, null, null, null, null, null, \"red\", {anything:true})",
+          "valid": true,
+          "parse": {
+            "root": {
+              "type": "element",
+              "typeName": "Probe",
+              "props": {
+                "data": {
+                  "color": "ink"
+                },
+                "colors": null,
+                "node": null,
+                "nodes": null,
+                "choice": null,
+                "cycle": null,
+                "tone": "red",
+                "unknown": {
+                  "anything": true
+                }
+              },
+              "partial": false,
+              "hasDynamicProps": false,
+              "componentId": "root",
+              "statementId": "root"
+            },
+            "meta": {
+              "incomplete": false,
+              "unresolved": [],
+              "orphaned": [],
+              "statementCount": 1,
+              "errors": []
+            },
+            "stateDeclarations": {},
+            "queryStatements": [],
+            "mutationStatements": []
+          },
+          "streaming": [
+            {
+              "length": 40,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    },
+                    "colors": null,
+                    "node": null
+                  },
+                  "partial": true,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": true,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            },
+            {
+              "length": 81,
+              "result": {
+                "root": {
+                  "type": "element",
+                  "typeName": "Probe",
+                  "props": {
+                    "data": {
+                      "color": "ink"
+                    },
+                    "colors": null,
+                    "node": null,
+                    "nodes": null,
+                    "choice": null,
+                    "cycle": null,
+                    "tone": "red",
+                    "unknown": {
+                      "anything": true
+                    }
+                  },
+                  "partial": false,
+                  "hasDynamicProps": false,
+                  "componentId": "root",
+                  "statementId": "root"
+                },
+                "meta": {
+                  "incomplete": false,
+                  "unresolved": [],
+                  "orphaned": [],
+                  "statementCount": 1,
+                  "errors": []
+                },
+                "stateDeclarations": {},
+                "queryStatements": [],
+                "mutationStatements": []
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

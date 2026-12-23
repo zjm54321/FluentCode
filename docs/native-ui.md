@@ -1,6 +1,6 @@
 # Native OpenUI Lang v1
 
-The opencode-qol `native_ui` tool accepts `{source, title?}`. Server validation uses official MIT `@openuidev/lang-core` **1.1.0**, with a Zod catalog preserving OpenIntelligentUI's names and positional prop order. Success is a short acknowledgement; the program remains in tool `state.input` for history replay.
+The opencode-qol `native_ui` tool accepts `{source, title?}`. Server validation uses official MIT `@openuidev/lang-core` **1.4.1**, with a Zod catalog preserving OpenIntelligentUI's names and positional prop order. Success is a short acknowledgement; the program remains in tool `state.input` for history replay.
 
 The always-on `native_ui` description is short (**258** o200k_base tokens) and tells the model to load the bundled **native-ui** skill before its first call. That skill (opencode-qol `kernel/defaults/skills/native-ui/`) carries the language, behavior/safety/design guidance, worked examples, error recovery and the full component catalog generated from the same schema the validator uses; validation diagnostics direct the model there. The former `native_ui_reference` tool is removed. The tool and skill are denied to non-primary agents. The generated catalog is `fluentcode-native-ui@0.2.0`: the 54 upstream names except HtmlView plus native Video, Audio and ImageGallery (57 total).
 
@@ -8,7 +8,9 @@ The always-on `native_ui` description is short (**258** o200k_base tokens) and t
 
 `src/FluentCode/Services/NativeUi/catalog.json` is the embedded byte-identical copy of QoL's generated manifest (`kernel/plugins/native-ui/scripts/generate-catalog.ts`). It supplies component/prop order, JSON Schema types, reactive flags and resource limits. The server's focused Bun test checks equality between the two lanes.
 
-The C# port implements the complete lexer/Pratt expression grammar, assignments, references/forward references, root/fallback entry, schema-aware lowering, partial-input auto-close, comment/fence handling and the streaming completed-statement watermark. The shared corpus compares complete parse JSON, evaluated defaults and streaming snapshots against lang-core 1.1.0. Duplicate definitions, unresolved/cyclic references and schema errors follow the official parser.
+The C# port implements the complete lexer/Pratt expression grammar, assignments, references/forward references, root/fallback entry, schema-aware lowering, partial-input auto-close, comment/fence handling and the streaming completed-statement watermark. The shared corpus compares complete parse JSON, evaluated defaults and streaming snapshots against lang-core 1.4.1. Duplicate definitions, unresolved/cyclic references and schema errors follow the official parser.
+
+Named data definitions (`Color`, `Node`, action schemas and any other non-component `$defs`) are recursively inlined through schema arrays and objects when the catalog is loaded. Component references remain component slots; reference siblings override definition fields. Each expansion path tracks its active definitions, leaving a cyclic reference intact instead of recursing indefinitely, exactly like 1.4.1 `compileSchema`. Composite slots retain upstream's conservative validation rather than adding stricter JSON Schema union semantics. Component calls carry the upstream `componentId` (`statement` or `statement.index`) through materialization and evaluation.
 
 The local runtime has `$variables`, reactive `$value` assignments, ordered `Action([...])`, `@Set`/`@Reset`, arithmetic/comparison/boolean operators, ternaries, member/index access and the core built-ins (including Count, Sum, Round and Each). Each captures iterator values for deferred actions. Query/Mutation/defaults are parsed; no tools or network are invoked. Their cards/actions say **未支持**. @Run stops an unsupported action sequence. @OpenUrl and Link allow only absolute http(s) URLs and show the **entire URL** in a confirmation flyout before the system browser opens. Cancelling stops the remaining ordered actions. Native flyouts and dialogs suppress terminal airspace while open, through the shared helper in `Pages/OpenCode/NativeUi/NativeUiAirspace.cs` (contract: `CONTRACT-N0-airspace.md`).
 
@@ -55,7 +57,7 @@ For display, `NativeUiCardSelectionText.Read` (`Services/NativeUi/NativeUiCardSe
 
 ## Focused verification and demos
 
-1. In FluentCode: `bun tests/native-ui/generate-expected.ts /home/ming/opencode-qol-lanes/native-ui` regenerates the official shared oracle.
+1. In FluentCode: `bun tests/native-ui/generate-expected.ts /home/ming/opencode-qol` regenerates the official shared oracle, including focused named-definition and recursive-reference cases.
 2. In QoL's `kernel/`: `bun test tests/qol-native-ui.test.ts tests/qol-tui-defaults.test.ts`.
 3. In Windows PowerShell with .NET 11 on PATH: `tests/native-ui/run.ps1` (also registered in `tests/run-suite.py`; do not run the full suite for this slice).
 4. `scripts/build-debug.ps1` builds the lane client. Its ignored prepared browser runtime is copied read-only from main; no prepare/download or backend change is needed.

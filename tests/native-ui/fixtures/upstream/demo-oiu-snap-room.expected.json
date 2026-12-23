@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "eea484fe74390c4b10dee06343e5660b8a5f0a50a0ad0623ba7baea95c0be7a2",
   "parse": {
     "root": {
@@ -20,7 +20,8 @@
                     "size": "xl"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.0"
                 },
                 {
                   "type": "element",
@@ -31,13 +32,15 @@
                     "color": "muted"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.1"
                 }
               ],
               "gap": 2
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "head",
             "statementId": "head"
           },
           {
@@ -61,7 +64,8 @@
                           "fill": "#EFE6D3"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "room.0"
                       },
                       {
                         "type": "element",
@@ -74,7 +78,8 @@
                           "fill": "#B08D6A"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "room.1"
                       },
                       {
                         "type": "element",
@@ -87,7 +92,8 @@
                           "fill": "#E9E4DA"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "room.2"
                       },
                       {
                         "type": "element",
@@ -102,7 +108,8 @@
                           "strokeWidth": 5
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "room.3"
                       },
                       {
                         "type": "element",
@@ -116,7 +123,8 @@
                           "strokeWidth": 4
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "room.4"
                       },
                       {
                         "type": "element",
@@ -130,7 +138,8 @@
                           "strokeWidth": 4
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "room.5"
                       },
                       {
                         "type": "element",
@@ -145,7 +154,8 @@
                           "strokeWidth": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "room.6"
                       },
                       {
                         "type": "element",
@@ -160,7 +170,8 @@
                           "opacity": 0.7
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "room.7"
                       },
                       {
                         "type": "element",
@@ -175,7 +186,8 @@
                           "opacity": 0.7
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "room.8"
                       },
                       {
                         "type": "element",
@@ -192,7 +204,8 @@
                           "rx": 10
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "room.9"
                       },
                       {
                         "type": "element",
@@ -209,7 +222,8 @@
                           "rx": 8
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "room.10"
                       },
                       {
                         "type": "element",
@@ -226,7 +240,8 @@
                           "rx": 8
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "room.11"
                       },
                       {
                         "type": "element",
@@ -243,7 +258,8 @@
                           "rx": 6
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "room.12"
                       },
                       {
                         "type": "element",
@@ -260,7 +276,8 @@
                           "rx": 6
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "room.13"
                       },
                       {
                         "type": "element",
@@ -276,13 +293,15 @@
                           "opacity": 0.14
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "room.14"
                       }
                     ],
                     "viewBox": "0 0 320 180"
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "room",
                   "statementId": "room"
                 },
                 {
@@ -305,7 +324,8 @@
                           "height": 18
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "preview.1"
                       },
                       {
                         "type": "element",
@@ -317,14 +337,16 @@
                           "weight": "semibold"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "preview.2"
                       },
                       {
                         "type": "element",
                         "typeName": "Spacer",
                         "props": {},
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "preview.3"
                       },
                       {
                         "type": "element",
@@ -333,7 +355,8 @@
                           "text": "North light is cool and flat: warm colors stay warm"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "preview.4"
                       }
                     ],
                     "gap": 2,
@@ -342,7 +365,8 @@
                     "wrap": true
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "preview.0"
                 }
               ],
               "variant": null,
@@ -351,6 +375,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "preview",
             "statementId": "preview"
           },
           {
@@ -361,7 +386,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -397,7 +423,8 @@
                     "label": "How should it feel?"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "quiz.0"
                 },
                 {
                   "type": "element",
@@ -428,7 +455,8 @@
                     "label": "What light does it get?"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "quiz.1"
                 },
                 {
                   "type": "element",
@@ -463,7 +491,8 @@
                     "label": "Your sofa"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "quiz.2"
                 }
               ],
               "columns": 3,
@@ -472,6 +501,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "quiz",
             "statementId": "quiz"
           },
           {
@@ -482,7 +512,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.1"
           },
           {
             "type": "element",
@@ -509,7 +540,8 @@
                           "height": 64
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "matches.1"
                       },
                       {
                         "type": "element",
@@ -521,7 +553,8 @@
                           "weight": "semibold"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "matches.2"
                       },
                       {
                         "type": "element",
@@ -530,7 +563,8 @@
                           "text": "Soft and bright, never stark"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "matches.3"
                       },
                       {
                         "type": "element",
@@ -540,7 +574,8 @@
                           "color": "success"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "matches.4"
                       }
                     ],
                     "action": null,
@@ -548,7 +583,8 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "matches.0"
                 },
                 {
                   "type": "element",
@@ -570,7 +606,8 @@
                           "height": 64
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "matches.6"
                       },
                       {
                         "type": "element",
@@ -582,7 +619,8 @@
                           "weight": "semibold"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "matches.7"
                       },
                       {
                         "type": "element",
@@ -591,7 +629,8 @@
                           "text": "A warm neutral that goes with everything"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "matches.8"
                       },
                       {
                         "type": "element",
@@ -601,7 +640,8 @@
                           "color": "success"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "matches.9"
                       }
                     ],
                     "action": null,
@@ -609,7 +649,8 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "matches.5"
                 },
                 {
                   "type": "element",
@@ -631,7 +672,8 @@
                           "height": 64
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "matches.11"
                       },
                       {
                         "type": "element",
@@ -643,7 +685,8 @@
                           "weight": "semibold"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "matches.12"
                       },
                       {
                         "type": "element",
@@ -652,7 +695,8 @@
                           "text": "Grounded and restful"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "matches.13"
                       },
                       {
                         "type": "element",
@@ -662,7 +706,8 @@
                           "color": "info"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "matches.14"
                       }
                     ],
                     "action": null,
@@ -670,7 +715,8 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "matches.10"
                 }
               ],
               "columns": 3,
@@ -679,6 +725,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "matches",
             "statementId": "matches"
           },
           {
@@ -689,7 +736,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.2"
           },
           {
             "type": "element",
@@ -721,7 +769,8 @@
                                 "height": 40
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "swatches.2"
                             },
                             {
                               "type": "element",
@@ -730,14 +779,16 @@
                                 "text": "Warm ivory"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "swatches.3"
                             }
                           ],
                           "gap": 1,
                           "align": "center"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "swatches.1"
                       }
                     ],
                     "action": null,
@@ -745,7 +796,8 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "swatches.0"
                 },
                 {
                   "type": "element",
@@ -772,7 +824,8 @@
                                 "height": 40
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "swatches.6"
                             },
                             {
                               "type": "element",
@@ -781,14 +834,16 @@
                                 "text": "Sage green"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "swatches.7"
                             }
                           ],
                           "gap": 1,
                           "align": "center"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "swatches.5"
                       }
                     ],
                     "action": null,
@@ -796,7 +851,8 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "swatches.4"
                 },
                 {
                   "type": "element",
@@ -823,7 +879,8 @@
                                 "height": 40
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "swatches.10"
                             },
                             {
                               "type": "element",
@@ -832,14 +889,16 @@
                                 "text": "Greige"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "swatches.11"
                             }
                           ],
                           "gap": 1,
                           "align": "center"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "swatches.9"
                       }
                     ],
                     "action": null,
@@ -847,7 +906,8 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "swatches.8"
                 },
                 {
                   "type": "element",
@@ -874,7 +934,8 @@
                                 "height": 40
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "swatches.14"
                             },
                             {
                               "type": "element",
@@ -883,14 +944,16 @@
                                 "text": "Dusty blue"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "swatches.15"
                             }
                           ],
                           "gap": 1,
                           "align": "center"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "swatches.13"
                       }
                     ],
                     "action": null,
@@ -898,7 +961,8 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "swatches.12"
                 },
                 {
                   "type": "element",
@@ -925,7 +989,8 @@
                                 "height": 40
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "swatches.18"
                             },
                             {
                               "type": "element",
@@ -934,14 +999,16 @@
                                 "text": "Terracotta"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "swatches.19"
                             }
                           ],
                           "gap": 1,
                           "align": "center"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "swatches.17"
                       }
                     ],
                     "action": null,
@@ -949,7 +1016,8 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "swatches.16"
                 },
                 {
                   "type": "element",
@@ -976,7 +1044,8 @@
                                 "height": 40
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "swatches.22"
                             },
                             {
                               "type": "element",
@@ -985,14 +1054,16 @@
                                 "text": "Deep navy"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "swatches.23"
                             }
                           ],
                           "gap": 1,
                           "align": "center"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "swatches.21"
                       }
                     ],
                     "action": null,
@@ -1000,7 +1071,8 @@
                     "padding": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "swatches.20"
                 }
               ],
               "gap": 2,
@@ -1010,6 +1082,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "swatches",
             "statementId": "swatches"
           },
           {
@@ -1022,12 +1095,14 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "tip",
             "statementId": "tip"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -1063,7 +1138,8 @@
                   "size": "xl"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.0"
               },
               {
                 "type": "element",
@@ -1074,13 +1150,15 @@
                   "color": "muted"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.1"
               }
             ],
             "gap": 2
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "head",
           "statementId": "head"
         },
         {
@@ -1104,7 +1182,8 @@
                         "fill": "#EFE6D3"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "room.0"
                     },
                     {
                       "type": "element",
@@ -1117,7 +1196,8 @@
                         "fill": "#B08D6A"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "room.1"
                     },
                     {
                       "type": "element",
@@ -1130,7 +1210,8 @@
                         "fill": "#E9E4DA"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "room.2"
                     },
                     {
                       "type": "element",
@@ -1145,7 +1226,8 @@
                         "strokeWidth": 5
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "room.3"
                     },
                     {
                       "type": "element",
@@ -1159,7 +1241,8 @@
                         "strokeWidth": 4
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "room.4"
                     },
                     {
                       "type": "element",
@@ -1173,7 +1256,8 @@
                         "strokeWidth": 4
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "room.5"
                     },
                     {
                       "type": "element",
@@ -1188,7 +1272,8 @@
                         "strokeWidth": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "room.6"
                     },
                     {
                       "type": "element",
@@ -1203,7 +1288,8 @@
                         "opacity": 0.7
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "room.7"
                     },
                     {
                       "type": "element",
@@ -1218,7 +1304,8 @@
                         "opacity": 0.7
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "room.8"
                     },
                     {
                       "type": "element",
@@ -1235,7 +1322,8 @@
                         "rx": 10
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "room.9"
                     },
                     {
                       "type": "element",
@@ -1252,7 +1340,8 @@
                         "rx": 8
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "room.10"
                     },
                     {
                       "type": "element",
@@ -1269,7 +1358,8 @@
                         "rx": 8
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "room.11"
                     },
                     {
                       "type": "element",
@@ -1286,7 +1376,8 @@
                         "rx": 6
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "room.12"
                     },
                     {
                       "type": "element",
@@ -1303,7 +1394,8 @@
                         "rx": 6
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "room.13"
                     },
                     {
                       "type": "element",
@@ -1319,13 +1411,15 @@
                         "opacity": 0.14
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "room.14"
                     }
                   ],
                   "viewBox": "0 0 320 180"
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "room",
                 "statementId": "room"
               },
               {
@@ -1348,7 +1442,8 @@
                         "height": 18
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "preview.1"
                     },
                     {
                       "type": "element",
@@ -1360,14 +1455,16 @@
                         "weight": "semibold"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "preview.2"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "preview.3"
                     },
                     {
                       "type": "element",
@@ -1376,7 +1473,8 @@
                         "text": "North light is cool and flat: warm colors stay warm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "preview.4"
                     }
                   ],
                   "gap": 2,
@@ -1385,7 +1483,8 @@
                   "wrap": true
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "preview.0"
               }
             ],
             "variant": null,
@@ -1394,6 +1493,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "preview",
           "statementId": "preview"
         },
         {
@@ -1404,7 +1504,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -1444,7 +1545,8 @@
                   "label": "How should it feel?"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "quiz.0"
               },
               {
                 "type": "element",
@@ -1479,7 +1581,8 @@
                   "label": "What light does it get?"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "quiz.1"
               },
               {
                 "type": "element",
@@ -1518,7 +1621,8 @@
                   "label": "Your sofa"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "quiz.2"
               }
             ],
             "columns": 3,
@@ -1527,6 +1631,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "quiz",
           "statementId": "quiz"
         },
         {
@@ -1537,7 +1642,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.1"
         },
         {
           "type": "element",
@@ -1564,7 +1670,8 @@
                         "height": 64
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.1"
                     },
                     {
                       "type": "element",
@@ -1576,7 +1683,8 @@
                         "weight": "semibold"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.2"
                     },
                     {
                       "type": "element",
@@ -1585,7 +1693,8 @@
                         "text": "Soft and bright, never stark"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.3"
                     },
                     {
                       "type": "element",
@@ -1595,7 +1704,8 @@
                         "color": "success"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.4"
                     }
                   ],
                   "action": null,
@@ -1603,7 +1713,8 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "matches.0"
               },
               {
                 "type": "element",
@@ -1625,7 +1736,8 @@
                         "height": 64
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.6"
                     },
                     {
                       "type": "element",
@@ -1637,7 +1749,8 @@
                         "weight": "semibold"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.7"
                     },
                     {
                       "type": "element",
@@ -1646,7 +1759,8 @@
                         "text": "A warm neutral that goes with everything"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.8"
                     },
                     {
                       "type": "element",
@@ -1656,7 +1770,8 @@
                         "color": "success"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.9"
                     }
                   ],
                   "action": null,
@@ -1664,7 +1779,8 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "matches.5"
               },
               {
                 "type": "element",
@@ -1686,7 +1802,8 @@
                         "height": 64
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.11"
                     },
                     {
                       "type": "element",
@@ -1698,7 +1815,8 @@
                         "weight": "semibold"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.12"
                     },
                     {
                       "type": "element",
@@ -1707,7 +1825,8 @@
                         "text": "Grounded and restful"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.13"
                     },
                     {
                       "type": "element",
@@ -1717,7 +1836,8 @@
                         "color": "info"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.14"
                     }
                   ],
                   "action": null,
@@ -1725,7 +1845,8 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "matches.10"
               }
             ],
             "columns": 3,
@@ -1734,6 +1855,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "matches",
           "statementId": "matches"
         },
         {
@@ -1744,7 +1866,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.2"
         },
         {
           "type": "element",
@@ -1776,7 +1899,8 @@
                               "height": 40
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.2"
                           },
                           {
                             "type": "element",
@@ -1785,14 +1909,16 @@
                               "text": "Warm ivory"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.3"
                           }
                         ],
                         "gap": 1,
                         "align": "center"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.1"
                     }
                   ],
                   "action": null,
@@ -1800,7 +1926,8 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "swatches.0"
               },
               {
                 "type": "element",
@@ -1827,7 +1954,8 @@
                               "height": 40
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.6"
                           },
                           {
                             "type": "element",
@@ -1836,14 +1964,16 @@
                               "text": "Sage green"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.7"
                           }
                         ],
                         "gap": 1,
                         "align": "center"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.5"
                     }
                   ],
                   "action": null,
@@ -1851,7 +1981,8 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "swatches.4"
               },
               {
                 "type": "element",
@@ -1878,7 +2009,8 @@
                               "height": 40
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.10"
                           },
                           {
                             "type": "element",
@@ -1887,14 +2019,16 @@
                               "text": "Greige"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.11"
                           }
                         ],
                         "gap": 1,
                         "align": "center"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.9"
                     }
                   ],
                   "action": null,
@@ -1902,7 +2036,8 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "swatches.8"
               },
               {
                 "type": "element",
@@ -1929,7 +2064,8 @@
                               "height": 40
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.14"
                           },
                           {
                             "type": "element",
@@ -1938,14 +2074,16 @@
                               "text": "Dusty blue"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.15"
                           }
                         ],
                         "gap": 1,
                         "align": "center"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.13"
                     }
                   ],
                   "action": null,
@@ -1953,7 +2091,8 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "swatches.12"
               },
               {
                 "type": "element",
@@ -1980,7 +2119,8 @@
                               "height": 40
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.18"
                           },
                           {
                             "type": "element",
@@ -1989,14 +2129,16 @@
                               "text": "Terracotta"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.19"
                           }
                         ],
                         "gap": 1,
                         "align": "center"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.17"
                     }
                   ],
                   "action": null,
@@ -2004,7 +2146,8 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "swatches.16"
               },
               {
                 "type": "element",
@@ -2031,7 +2174,8 @@
                               "height": 40
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.22"
                           },
                           {
                             "type": "element",
@@ -2040,14 +2184,16 @@
                               "text": "Deep navy"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.23"
                           }
                         ],
                         "gap": 1,
                         "align": "center"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.21"
                     }
                   ],
                   "action": null,
@@ -2055,7 +2201,8 @@
                   "padding": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "swatches.20"
               }
             ],
             "gap": 2,
@@ -2065,6 +2212,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "swatches",
           "statementId": "swatches"
         },
         {
@@ -2077,12 +2225,14 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "tip",
           "statementId": "tip"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -2139,7 +2289,8 @@
                         "size": "xl"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -2150,13 +2301,15 @@
                         "color": "muted"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -2180,7 +2333,8 @@
                               "fill": "#EFE6D3"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.0"
                           },
                           {
                             "type": "element",
@@ -2193,7 +2347,8 @@
                               "fill": "#B08D6A"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.1"
                           },
                           {
                             "type": "element",
@@ -2206,7 +2361,8 @@
                               "fill": "#E9E4DA"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.2"
                           },
                           {
                             "type": "element",
@@ -2221,7 +2377,8 @@
                               "strokeWidth": 5
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.3"
                           },
                           {
                             "type": "element",
@@ -2235,7 +2392,8 @@
                               "strokeWidth": 4
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.4"
                           },
                           {
                             "type": "element",
@@ -2249,7 +2407,8 @@
                               "strokeWidth": 4
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.5"
                           },
                           {
                             "type": "element",
@@ -2264,7 +2423,8 @@
                               "strokeWidth": 3
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.6"
                           },
                           {
                             "type": "element",
@@ -2279,7 +2439,8 @@
                               "opacity": 0.7
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.7"
                           },
                           {
                             "type": "element",
@@ -2294,7 +2455,8 @@
                               "opacity": 0.7
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.8"
                           },
                           {
                             "type": "element",
@@ -2311,7 +2473,8 @@
                               "rx": 10
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.9"
                           },
                           {
                             "type": "element",
@@ -2328,7 +2491,8 @@
                               "rx": 8
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.10"
                           },
                           {
                             "type": "element",
@@ -2345,7 +2509,8 @@
                               "rx": 8
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.11"
                           },
                           {
                             "type": "element",
@@ -2362,7 +2527,8 @@
                               "rx": 6
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.12"
                           },
                           {
                             "type": "element",
@@ -2379,7 +2545,8 @@
                               "rx": 6
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.13"
                           },
                           {
                             "type": "element",
@@ -2395,13 +2562,15 @@
                               "opacity": 0.14
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.14"
                           }
                         ],
                         "viewBox": "0 0 320 180"
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "room",
                       "statementId": "room"
                     },
                     {
@@ -2424,7 +2593,8 @@
                               "height": 18
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "preview.1"
                           },
                           {
                             "type": "element",
@@ -2436,14 +2606,16 @@
                               "weight": "semibold"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "preview.2"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "preview.3"
                           },
                           {
                             "type": "element",
@@ -2452,17 +2624,20 @@
                               "text": "North light is cool and flat: warm co"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "preview.4"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "preview.0"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "preview",
                 "statementId": "preview"
               },
               {
@@ -2473,7 +2648,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -2483,7 +2659,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -2493,12 +2670,14 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -2539,7 +2718,8 @@
                         "size": "xl"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -2550,13 +2730,15 @@
                         "color": "muted"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -2580,7 +2762,8 @@
                               "fill": "#EFE6D3"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.0"
                           },
                           {
                             "type": "element",
@@ -2593,7 +2776,8 @@
                               "fill": "#B08D6A"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.1"
                           },
                           {
                             "type": "element",
@@ -2606,7 +2790,8 @@
                               "fill": "#E9E4DA"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.2"
                           },
                           {
                             "type": "element",
@@ -2621,7 +2806,8 @@
                               "strokeWidth": 5
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.3"
                           },
                           {
                             "type": "element",
@@ -2635,7 +2821,8 @@
                               "strokeWidth": 4
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.4"
                           },
                           {
                             "type": "element",
@@ -2649,7 +2836,8 @@
                               "strokeWidth": 4
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.5"
                           },
                           {
                             "type": "element",
@@ -2664,7 +2852,8 @@
                               "strokeWidth": 3
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.6"
                           },
                           {
                             "type": "element",
@@ -2679,7 +2868,8 @@
                               "opacity": 0.7
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.7"
                           },
                           {
                             "type": "element",
@@ -2694,7 +2884,8 @@
                               "opacity": 0.7
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.8"
                           },
                           {
                             "type": "element",
@@ -2711,7 +2902,8 @@
                               "rx": 10
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.9"
                           },
                           {
                             "type": "element",
@@ -2728,7 +2920,8 @@
                               "rx": 8
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.10"
                           },
                           {
                             "type": "element",
@@ -2745,7 +2938,8 @@
                               "rx": 8
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.11"
                           },
                           {
                             "type": "element",
@@ -2762,7 +2956,8 @@
                               "rx": 6
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.12"
                           },
                           {
                             "type": "element",
@@ -2779,7 +2974,8 @@
                               "rx": 6
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.13"
                           },
                           {
                             "type": "element",
@@ -2795,13 +2991,15 @@
                               "opacity": 0.14
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.14"
                           }
                         ],
                         "viewBox": "0 0 320 180"
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "room",
                       "statementId": "room"
                     },
                     {
@@ -2824,7 +3022,8 @@
                               "height": 18
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "preview.1"
                           },
                           {
                             "type": "element",
@@ -2836,14 +3035,16 @@
                               "weight": "semibold"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "preview.2"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "preview.3"
                           },
                           {
                             "type": "element",
@@ -2852,7 +3053,8 @@
                               "text": "North light is cool and flat: warm colors stay warm"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "preview.4"
                           }
                         ],
                         "gap": 2,
@@ -2861,7 +3063,8 @@
                         "wrap": true
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "preview.0"
                     }
                   ],
                   "variant": null,
@@ -2870,6 +3073,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "preview",
                 "statementId": "preview"
               },
               {
@@ -2880,7 +3084,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -2916,7 +3121,8 @@
                         "label": "How should it feel?"
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "quiz.0"
                     },
                     {
                       "type": "element",
@@ -2947,7 +3153,8 @@
                         "label": "What light does it get?"
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "quiz.1"
                     },
                     {
                       "type": "element",
@@ -2982,7 +3189,8 @@
                         "label": "Your sofa"
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "quiz.2"
                     }
                   ],
                   "columns": 3,
@@ -2991,6 +3199,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "quiz",
                 "statementId": "quiz"
               },
               {
@@ -3001,7 +3210,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -3028,7 +3238,8 @@
                               "height": 64
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.1"
                           },
                           {
                             "type": "element",
@@ -3040,7 +3251,8 @@
                               "weight": "semibold"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.2"
                           },
                           {
                             "type": "element",
@@ -3049,7 +3261,8 @@
                               "text": "Soft and bright, never stark"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.3"
                           },
                           {
                             "type": "element",
@@ -3059,7 +3272,8 @@
                               "color": "success"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.4"
                           }
                         ],
                         "action": null,
@@ -3067,7 +3281,8 @@
                         "padding": 2
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.0"
                     },
                     {
                       "type": "element",
@@ -3089,7 +3304,8 @@
                               "height": 64
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.6"
                           },
                           {
                             "type": "element",
@@ -3101,7 +3317,8 @@
                               "weight": "semibold"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.7"
                           },
                           {
                             "type": "element",
@@ -3110,7 +3327,8 @@
                               "text": "A warm neutral that goes with everything"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.8"
                           },
                           {
                             "type": "element",
@@ -3120,7 +3338,8 @@
                               "color": "success"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.9"
                           }
                         ],
                         "action": null,
@@ -3128,7 +3347,8 @@
                         "padding": 2
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.5"
                     },
                     {
                       "type": "element",
@@ -3143,17 +3363,20 @@
                               "direction": null
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.11"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.10"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "matches",
                 "statementId": "matches"
               },
               {
@@ -3164,12 +3387,14 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -3212,7 +3437,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -3223,13 +3449,15 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -3253,7 +3481,8 @@
                               "fill": "#EFE6D3"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.0"
                           },
                           {
                             "type": "element",
@@ -3266,7 +3495,8 @@
                               "fill": "#B08D6A"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.1"
                           },
                           {
                             "type": "element",
@@ -3279,7 +3509,8 @@
                               "fill": "#E9E4DA"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.2"
                           },
                           {
                             "type": "element",
@@ -3294,7 +3525,8 @@
                               "strokeWidth": 5
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.3"
                           },
                           {
                             "type": "element",
@@ -3308,7 +3540,8 @@
                               "strokeWidth": 4
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.4"
                           },
                           {
                             "type": "element",
@@ -3322,7 +3555,8 @@
                               "strokeWidth": 4
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.5"
                           },
                           {
                             "type": "element",
@@ -3337,7 +3571,8 @@
                               "strokeWidth": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.6"
                           },
                           {
                             "type": "element",
@@ -3352,7 +3587,8 @@
                               "opacity": 0.7
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.7"
                           },
                           {
                             "type": "element",
@@ -3367,7 +3603,8 @@
                               "opacity": 0.7
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.8"
                           },
                           {
                             "type": "element",
@@ -3384,7 +3621,8 @@
                               "rx": 10
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.9"
                           },
                           {
                             "type": "element",
@@ -3401,7 +3639,8 @@
                               "rx": 8
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.10"
                           },
                           {
                             "type": "element",
@@ -3418,7 +3657,8 @@
                               "rx": 8
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.11"
                           },
                           {
                             "type": "element",
@@ -3435,7 +3675,8 @@
                               "rx": 6
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.12"
                           },
                           {
                             "type": "element",
@@ -3452,7 +3693,8 @@
                               "rx": 6
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.13"
                           },
                           {
                             "type": "element",
@@ -3468,13 +3710,15 @@
                               "opacity": 0.14
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "room.14"
                           }
                         ],
                         "viewBox": "0 0 320 180"
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "room",
                       "statementId": "room"
                     },
                     {
@@ -3497,7 +3741,8 @@
                               "height": 18
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "preview.1"
                           },
                           {
                             "type": "element",
@@ -3509,14 +3754,16 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "preview.2"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "preview.3"
                           },
                           {
                             "type": "element",
@@ -3525,7 +3772,8 @@
                               "text": "North light is cool and flat: warm colors stay warm"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "preview.4"
                           }
                         ],
                         "gap": 2,
@@ -3534,7 +3782,8 @@
                         "wrap": true
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "preview.0"
                     }
                   ],
                   "variant": null,
@@ -3543,6 +3792,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "preview",
                 "statementId": "preview"
               },
               {
@@ -3553,7 +3803,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -3589,7 +3840,8 @@
                         "label": "How should it feel?"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "quiz.0"
                     },
                     {
                       "type": "element",
@@ -3620,7 +3872,8 @@
                         "label": "What light does it get?"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "quiz.1"
                     },
                     {
                       "type": "element",
@@ -3655,7 +3908,8 @@
                         "label": "Your sofa"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "quiz.2"
                     }
                   ],
                   "columns": 3,
@@ -3664,6 +3918,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "quiz",
                 "statementId": "quiz"
               },
               {
@@ -3674,7 +3929,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -3701,7 +3957,8 @@
                               "height": 64
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.1"
                           },
                           {
                             "type": "element",
@@ -3713,7 +3970,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.2"
                           },
                           {
                             "type": "element",
@@ -3722,7 +3980,8 @@
                               "text": "Soft and bright, never stark"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.3"
                           },
                           {
                             "type": "element",
@@ -3732,7 +3991,8 @@
                               "color": "success"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.4"
                           }
                         ],
                         "action": null,
@@ -3740,7 +4000,8 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.0"
                     },
                     {
                       "type": "element",
@@ -3762,7 +4023,8 @@
                               "height": 64
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.6"
                           },
                           {
                             "type": "element",
@@ -3774,7 +4036,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.7"
                           },
                           {
                             "type": "element",
@@ -3783,7 +4046,8 @@
                               "text": "A warm neutral that goes with everything"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.8"
                           },
                           {
                             "type": "element",
@@ -3793,7 +4057,8 @@
                               "color": "success"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.9"
                           }
                         ],
                         "action": null,
@@ -3801,7 +4066,8 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.5"
                     },
                     {
                       "type": "element",
@@ -3823,7 +4089,8 @@
                               "height": 64
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.11"
                           },
                           {
                             "type": "element",
@@ -3835,7 +4102,8 @@
                               "weight": "semibold"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.12"
                           },
                           {
                             "type": "element",
@@ -3844,7 +4112,8 @@
                               "text": "Grounded and restful"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.13"
                           },
                           {
                             "type": "element",
@@ -3854,7 +4123,8 @@
                               "color": "info"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "matches.14"
                           }
                         ],
                         "action": null,
@@ -3862,7 +4132,8 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "matches.10"
                     }
                   ],
                   "columns": 3,
@@ -3871,6 +4142,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "matches",
                 "statementId": "matches"
               },
               {
@@ -3881,7 +4153,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -3913,7 +4186,8 @@
                                     "height": 40
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "swatches.2"
                                 },
                                 {
                                   "type": "element",
@@ -3922,14 +4196,16 @@
                                     "text": "Warm ivory"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "swatches.3"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.1"
                           }
                         ],
                         "action": null,
@@ -3937,7 +4213,8 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.0"
                     },
                     {
                       "type": "element",
@@ -3964,7 +4241,8 @@
                                     "height": 40
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "swatches.6"
                                 },
                                 {
                                   "type": "element",
@@ -3973,14 +4251,16 @@
                                     "text": "Sage green"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "swatches.7"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.5"
                           }
                         ],
                         "action": null,
@@ -3988,7 +4268,8 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.4"
                     },
                     {
                       "type": "element",
@@ -4015,7 +4296,8 @@
                                     "height": 40
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "swatches.10"
                                 },
                                 {
                                   "type": "element",
@@ -4024,14 +4306,16 @@
                                     "text": "Greige"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "swatches.11"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.9"
                           }
                         ],
                         "action": null,
@@ -4039,7 +4323,8 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.8"
                     },
                     {
                       "type": "element",
@@ -4066,7 +4351,8 @@
                                     "height": 40
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "swatches.14"
                                 },
                                 {
                                   "type": "element",
@@ -4075,14 +4361,16 @@
                                     "text": "Dusty blue"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "swatches.15"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.13"
                           }
                         ],
                         "action": null,
@@ -4090,7 +4378,8 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.12"
                     },
                     {
                       "type": "element",
@@ -4117,7 +4406,8 @@
                                     "height": 40
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "swatches.18"
                                 },
                                 {
                                   "type": "element",
@@ -4126,14 +4416,16 @@
                                     "text": "Terracotta"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "swatches.19"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.17"
                           }
                         ],
                         "action": null,
@@ -4141,7 +4433,8 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.16"
                     },
                     {
                       "type": "element",
@@ -4168,7 +4461,8 @@
                                     "height": 40
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "swatches.22"
                                 },
                                 {
                                   "type": "element",
@@ -4177,14 +4471,16 @@
                                     "text": "Deep navy"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "swatches.23"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "swatches.21"
                           }
                         ],
                         "action": null,
@@ -4192,7 +4488,8 @@
                         "padding": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "swatches.20"
                     }
                   ],
                   "gap": 2,
@@ -4202,6 +4499,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "swatches",
                 "statementId": "swatches"
               },
               {
@@ -4214,12 +4512,14 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "tip",
                 "statementId": "tip"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

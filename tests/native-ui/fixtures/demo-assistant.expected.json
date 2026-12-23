@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "5e4175e20a297b78b00a222db28fcc1d8338fb3440eb1a4add182b7527062520",
   "parse": {
     "root": {
@@ -20,7 +20,8 @@
                     "size": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.1"
                 },
                 {
                   "type": "element",
@@ -29,7 +30,8 @@
                     "text": "选择你的优先项，再交给 AI 继续。\n\n- 所选方案会成为普通会话消息。\n- AI 工作中时自动排队。"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.2"
                 },
                 {
                   "type": "element",
@@ -56,7 +58,8 @@
                     "label": "你的偏好"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.3"
                 },
                 {
                   "type": "element",
@@ -107,7 +110,8 @@
                     "color": "info"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.4"
                 },
                 {
                   "type": "element",
@@ -270,7 +274,8 @@
                     "block": true
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.5"
                 },
                 {
                   "type": "element",
@@ -279,7 +284,8 @@
                     "text": "仅通过现有受保护的输入区发送，不直接调用后台工具。"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.6"
                 }
               ],
               "variant": "outline",
@@ -287,12 +293,14 @@
               "gap": 3
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.0"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -326,7 +334,8 @@
                   "size": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -335,7 +344,8 @@
                   "text": "选择你的优先项，再交给 AI 继续。\n\n- 所选方案会成为普通会话消息。\n- AI 工作中时自动排队。"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -366,7 +376,8 @@
                   "label": "你的偏好"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.3"
               },
               {
                 "type": "element",
@@ -376,7 +387,8 @@
                   "color": "info"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.4"
               },
               {
                 "type": "element",
@@ -402,7 +414,8 @@
                   "block": true
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.5"
               },
               {
                 "type": "element",
@@ -411,7 +424,8 @@
                   "text": "仅通过现有受保护的输入区发送，不直接调用后台工具。"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.6"
               }
             ],
             "variant": "outline",
@@ -419,12 +433,14 @@
             "gap": 3
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.0"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -506,7 +522,8 @@
                         "size": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -515,7 +532,8 @@
                         "text": "选择你的优先项，再交给 AI 继续。\n\n- 所选方案会成为普通会话消息。\n- AI 工作中时自动排队。"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -542,7 +560,8 @@
                         "label": "你的偏好"
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.3"
                     },
                     {
                       "type": "element",
@@ -593,17 +612,20 @@
                         "color": "i"
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.4"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -641,7 +663,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -650,7 +673,8 @@
                         "text": "选择你的优先项，再交给 AI 继续。\n\n- 所选方案会成为普通会话消息。\n- AI 工作中时自动排队。"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -677,7 +701,8 @@
                         "label": "你的偏好"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.3"
                     },
                     {
                       "type": "element",
@@ -728,7 +753,8 @@
                         "color": "info"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.4"
                     },
                     {
                       "type": "element",
@@ -891,7 +917,8 @@
                         "block": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.5"
                     },
                     {
                       "type": "element",
@@ -900,7 +927,8 @@
                         "text": "仅通过现有受保护的输入区发送，不直接调用后台工具。"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.6"
                     }
                   ],
                   "variant": "outline",
@@ -908,12 +936,14 @@
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

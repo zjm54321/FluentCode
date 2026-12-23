@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "19becc171ebdfdbbae47038dbc29db08b3c2b3329b856fb2480431935c809abe",
   "parse": {
     "root": {
@@ -15,7 +15,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -46,7 +47,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "presets.0"
                 },
                 {
                   "type": "element",
@@ -72,7 +74,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "presets.1"
                 },
                 {
                   "type": "element",
@@ -98,7 +101,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "presets.2"
                 }
               ],
               "gap": 2,
@@ -108,6 +112,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "presets",
             "statementId": "presets"
           },
           {
@@ -121,7 +126,8 @@
               "label": "Time left"
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.1"
           },
           {
             "k": "Ternary",
@@ -154,6 +160,7 @@
                   "v": "success"
                 }
               ],
+              "componentId": "done.0",
               "mappedProps": {
                 "text": {
                   "k": "Str",
@@ -178,6 +185,7 @@
                   "v": "Start the timer when the water reaches the leaves."
                 }
               ],
+              "componentId": "done.1",
               "mappedProps": {
                 "text": {
                   "k": "Str",
@@ -190,6 +198,7 @@
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -218,7 +227,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -247,7 +257,8 @@
                   "size": "sm"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "presets.0"
               },
               {
                 "type": "element",
@@ -271,7 +282,8 @@
                   "size": "sm"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "presets.1"
               },
               {
                 "type": "element",
@@ -295,7 +307,8 @@
                   "size": "sm"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "presets.2"
               }
             ],
             "gap": 2,
@@ -305,6 +318,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "presets",
           "statementId": "presets"
         },
         {
@@ -322,7 +336,8 @@
             "label": "Time left"
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.1"
         },
         {
           "type": "element",
@@ -331,12 +346,14 @@
             "text": "Start the timer when the water reaches the leaves."
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "done.1"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -388,7 +405,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -417,12 +435,14 @@
                         "variant": "out"
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "presets.0"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "presets",
                 "statementId": "presets"
               },
               {
@@ -436,12 +456,14 @@
                   "label": "Time left"
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -476,7 +498,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -507,7 +530,8 @@
                         "size": "sm"
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "presets.0"
                     },
                     {
                       "type": "element",
@@ -533,7 +557,8 @@
                         "size": "sm"
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "presets.1"
                     },
                     {
                       "type": "element",
@@ -559,7 +584,8 @@
                         "size": "sm"
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "presets.2"
                     }
                   ],
                   "gap": 2,
@@ -567,6 +593,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "presets",
                 "statementId": "presets"
               },
               {
@@ -580,12 +607,14 @@
                   "label": "Time left"
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -621,7 +650,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -652,7 +682,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "presets.0"
                     },
                     {
                       "type": "element",
@@ -678,7 +709,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "presets.1"
                     },
                     {
                       "type": "element",
@@ -704,7 +736,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "presets.2"
                     }
                   ],
                   "gap": 2,
@@ -714,6 +747,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "presets",
                 "statementId": "presets"
               },
               {
@@ -727,7 +761,8 @@
                   "label": "Time left"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               },
               {
                 "k": "Ternary",
@@ -760,6 +795,7 @@
                       "v": "success"
                     }
                   ],
+                  "componentId": "done.0",
                   "mappedProps": {
                     "text": {
                       "k": "Str",
@@ -784,6 +820,7 @@
                       "v": "Start the timer when the water reaches the leaves."
                     }
                   ],
+                  "componentId": "done.1",
                   "mappedProps": {
                     "text": {
                       "k": "Str",
@@ -796,6 +833,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

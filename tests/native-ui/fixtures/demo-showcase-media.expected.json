@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "a5a65ab9bdaf89a7cd0b51643d2784df9e737d2d5a7f29a7c6b4f42fab31493f",
   "parse": {
     "root": {
@@ -30,7 +30,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.3"
                             },
                             {
                               "type": "element",
@@ -39,13 +40,15 @@
                                 "text": "图片、搜索和视频的原生预览，保留标题、描述与安全的外部入口"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.4"
                             }
                           ],
                           "gap": 1
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.2"
                       },
                       {
                         "type": "element",
@@ -75,7 +78,8 @@
                           "size": "lg"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.5"
                       }
                     ],
                     "gap": 3,
@@ -83,7 +87,8 @@
                     "justify": "between"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.1"
                 },
                 {
                   "type": "element",
@@ -106,7 +111,8 @@
                                 "fit": "cover"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.8"
                             },
                             {
                               "type": "element",
@@ -116,7 +122,8 @@
                                 "size": "md"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.9"
                             },
                             {
                               "type": "element",
@@ -127,7 +134,8 @@
                                 "icon": "camera"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.10"
                             },
                             {
                               "type": "element",
@@ -138,7 +146,8 @@
                                 "color": "muted"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.11"
                             },
                             {
                               "type": "element",
@@ -147,7 +156,8 @@
                                 "text": "图片不会自动加载；点击加载后才请求 HTTPS 资源。"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.12"
                             }
                           ],
                           "variant": "outline",
@@ -155,7 +165,8 @@
                           "gap": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.7"
                       },
                       {
                         "type": "element",
@@ -172,7 +183,8 @@
                                 "fit": "cover"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.14"
                             },
                             {
                               "type": "element",
@@ -182,7 +194,8 @@
                                 "size": "md"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.15"
                             },
                             {
                               "type": "element",
@@ -193,7 +206,8 @@
                                 "icon": "search"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.16"
                             },
                             {
                               "type": "element",
@@ -204,7 +218,8 @@
                                 "color": "muted"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.17"
                             },
                             {
                               "type": "element",
@@ -213,7 +228,8 @@
                                 "text": "没有后台搜索、跟踪或自动资源请求。"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.18"
                             }
                           ],
                           "variant": "outline",
@@ -221,7 +237,8 @@
                           "gap": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.13"
                       },
                       {
                         "type": "element",
@@ -236,7 +253,8 @@
                                 "title": "Me at the zoo · YouTube 首个视频"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.20"
                             },
                             {
                               "type": "element",
@@ -246,7 +264,8 @@
                                 "size": "md"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.21"
                             },
                             {
                               "type": "element",
@@ -257,7 +276,8 @@
                                 "icon": "play"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.22"
                             },
                             {
                               "type": "element",
@@ -268,7 +288,8 @@
                                 "color": "muted"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.23"
                             },
                             {
                               "type": "element",
@@ -277,7 +298,8 @@
                                 "text": "不嵌入网页播放器，不自动下载封面。"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.24"
                             }
                           ],
                           "variant": "outline",
@@ -285,7 +307,8 @@
                           "gap": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.19"
                       }
                     ],
                     "columns": 3,
@@ -293,7 +316,8 @@
                     "gap": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.6"
                 },
                 {
                   "type": "element",
@@ -303,7 +327,8 @@
                     "cite": "工作室资料笔记"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.25"
                 },
                 {
                   "type": "element",
@@ -347,14 +372,16 @@
                           "icon": "heart"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.27"
                       },
                       {
                         "type": "element",
                         "typeName": "Spacer",
                         "props": {},
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.28"
                       },
                       {
                         "type": "element",
@@ -383,7 +410,8 @@
                           "icon": "sparkles"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.29"
                       }
                     ],
                     "gap": 3,
@@ -391,7 +419,8 @@
                     "justify": "between"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.26"
                 },
                 {
                   "type": "element",
@@ -400,7 +429,8 @@
                     "text": "媒体服务的原生安全替代会明确显示；不会把离线占位图伪装成已加载媒体。"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.30"
                 }
               ],
               "variant": "outline",
@@ -408,12 +438,14 @@
               "gap": 3
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.0"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -457,7 +489,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.3"
                           },
                           {
                             "type": "element",
@@ -466,13 +499,15 @@
                               "text": "图片、搜索和视频的原生预览，保留标题、描述与安全的外部入口"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.4"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -500,7 +535,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.5"
                     }
                   ],
                   "gap": 3,
@@ -508,7 +544,8 @@
                   "justify": "between"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -531,7 +568,8 @@
                               "fit": "cover"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.8"
                           },
                           {
                             "type": "element",
@@ -541,7 +579,8 @@
                               "size": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.9"
                           },
                           {
                             "type": "element",
@@ -552,7 +591,8 @@
                               "icon": "camera"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.10"
                           },
                           {
                             "type": "element",
@@ -563,7 +603,8 @@
                               "color": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.11"
                           },
                           {
                             "type": "element",
@@ -572,7 +613,8 @@
                               "text": "图片不会自动加载；点击加载后才请求 HTTPS 资源。"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.12"
                           }
                         ],
                         "variant": "outline",
@@ -580,7 +622,8 @@
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.7"
                     },
                     {
                       "type": "element",
@@ -597,7 +640,8 @@
                               "fit": "cover"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.14"
                           },
                           {
                             "type": "element",
@@ -607,7 +651,8 @@
                               "size": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.15"
                           },
                           {
                             "type": "element",
@@ -618,7 +663,8 @@
                               "icon": "search"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.16"
                           },
                           {
                             "type": "element",
@@ -629,7 +675,8 @@
                               "color": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.17"
                           },
                           {
                             "type": "element",
@@ -638,7 +685,8 @@
                               "text": "没有后台搜索、跟踪或自动资源请求。"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.18"
                           }
                         ],
                         "variant": "outline",
@@ -646,7 +694,8 @@
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.13"
                     },
                     {
                       "type": "element",
@@ -661,7 +710,8 @@
                               "title": "Me at the zoo · YouTube 首个视频"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.20"
                           },
                           {
                             "type": "element",
@@ -671,7 +721,8 @@
                               "size": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.21"
                           },
                           {
                             "type": "element",
@@ -682,7 +733,8 @@
                               "icon": "play"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.22"
                           },
                           {
                             "type": "element",
@@ -693,7 +745,8 @@
                               "color": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.23"
                           },
                           {
                             "type": "element",
@@ -702,7 +755,8 @@
                               "text": "不嵌入网页播放器，不自动下载封面。"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.24"
                           }
                         ],
                         "variant": "outline",
@@ -710,7 +764,8 @@
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.19"
                     }
                   ],
                   "columns": 3,
@@ -718,7 +773,8 @@
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.6"
               },
               {
                 "type": "element",
@@ -728,7 +784,8 @@
                   "cite": "工作室资料笔记"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.25"
               },
               {
                 "type": "element",
@@ -744,14 +801,16 @@
                         "icon": "heart"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.27"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.28"
                     },
                     {
                       "type": "element",
@@ -772,7 +831,8 @@
                         "icon": "sparkles"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.29"
                     }
                   ],
                   "gap": 3,
@@ -780,7 +840,8 @@
                   "justify": "between"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.26"
               },
               {
                 "type": "element",
@@ -789,7 +850,8 @@
                   "text": "媒体服务的原生安全替代会明确显示；不会把离线占位图伪装成已加载媒体。"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.30"
               }
             ],
             "variant": "outline",
@@ -797,12 +859,14 @@
             "gap": 3
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.0"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -869,7 +933,8 @@
                                     "size": "lg"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.3"
                                 },
                                 {
                                   "type": "element",
@@ -878,13 +943,15 @@
                                     "text": "图片、搜索和视频的原生预览，保留标题、描述与安全的外部入口"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -914,7 +981,8 @@
                               "size": "lg"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.5"
                           }
                         ],
                         "gap": 3,
@@ -922,7 +990,8 @@
                         "justify": "between"
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -945,7 +1014,8 @@
                                     "fit": "cover"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.8"
                                 },
                                 {
                                   "type": "element",
@@ -955,7 +1025,8 @@
                                     "size": "md"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.9"
                                 },
                                 {
                                   "type": "element",
@@ -966,7 +1037,8 @@
                                     "icon": "camera"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.10"
                                 },
                                 {
                                   "type": "element",
@@ -977,27 +1049,32 @@
                                     "color": "m"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.11"
                                 }
                               ]
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.7"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.6"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1045,7 +1122,8 @@
                                     "size": "lg"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.3"
                                 },
                                 {
                                   "type": "element",
@@ -1054,13 +1132,15 @@
                                     "text": "图片、搜索和视频的原生预览，保留标题、描述与安全的外部入口"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -1090,7 +1170,8 @@
                               "size": "lg"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.5"
                           }
                         ],
                         "gap": 3,
@@ -1098,7 +1179,8 @@
                         "justify": "between"
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -1121,7 +1203,8 @@
                                     "fit": "cover"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.8"
                                 },
                                 {
                                   "type": "element",
@@ -1131,7 +1214,8 @@
                                     "size": "md"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.9"
                                 },
                                 {
                                   "type": "element",
@@ -1142,7 +1226,8 @@
                                     "icon": "camera"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.10"
                                 },
                                 {
                                   "type": "element",
@@ -1153,7 +1238,8 @@
                                     "color": "muted"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.11"
                                 },
                                 {
                                   "type": "element",
@@ -1162,7 +1248,8 @@
                                     "text": "图片不会自动加载；点击加载后才请求 HTTPS 资源。"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.12"
                                 }
                               ],
                               "variant": "outline",
@@ -1170,7 +1257,8 @@
                               "gap": 3
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.7"
                           },
                           {
                             "type": "element",
@@ -1187,7 +1275,8 @@
                                     "fit": "cover"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.14"
                                 },
                                 {
                                   "type": "element",
@@ -1197,7 +1286,8 @@
                                     "size": "md"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.15"
                                 },
                                 {
                                   "type": "element",
@@ -1208,7 +1298,8 @@
                                     "icon": "search"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.16"
                                 },
                                 {
                                   "type": "element",
@@ -1219,7 +1310,8 @@
                                     "color": "muted"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.17"
                                 },
                                 {
                                   "type": "element",
@@ -1228,7 +1320,8 @@
                                     "text": "没有后台搜索、跟踪或自动资源请求。"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.18"
                                 }
                               ],
                               "variant": "outline",
@@ -1236,7 +1329,8 @@
                               "gap": 3
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.13"
                           },
                           {
                             "type": "element",
@@ -1251,7 +1345,8 @@
                                     "title": "Me at the zoo · YouTube 首个视频"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.20"
                                 },
                                 {
                                   "type": "element",
@@ -1261,7 +1356,8 @@
                                     "size": "md"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.21"
                                 },
                                 {
                                   "type": "element",
@@ -1272,7 +1368,8 @@
                                     "icon": "play"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.22"
                                 },
                                 {
                                   "type": "element",
@@ -1281,27 +1378,32 @@
                                     "text": "已知视频链接的原生预"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.23"
                                 }
                               ]
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.19"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.6"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1349,7 +1451,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.3"
                                 },
                                 {
                                   "type": "element",
@@ -1358,13 +1461,15 @@
                                     "text": "图片、搜索和视频的原生预览，保留标题、描述与安全的外部入口"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -1394,7 +1499,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.5"
                           }
                         ],
                         "gap": 3,
@@ -1402,7 +1508,8 @@
                         "justify": "between"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -1425,7 +1532,8 @@
                                     "fit": "cover"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.8"
                                 },
                                 {
                                   "type": "element",
@@ -1435,7 +1543,8 @@
                                     "size": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.9"
                                 },
                                 {
                                   "type": "element",
@@ -1446,7 +1555,8 @@
                                     "icon": "camera"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.10"
                                 },
                                 {
                                   "type": "element",
@@ -1457,7 +1567,8 @@
                                     "color": "muted"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.11"
                                 },
                                 {
                                   "type": "element",
@@ -1466,7 +1577,8 @@
                                     "text": "图片不会自动加载；点击加载后才请求 HTTPS 资源。"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.12"
                                 }
                               ],
                               "variant": "outline",
@@ -1474,7 +1586,8 @@
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.7"
                           },
                           {
                             "type": "element",
@@ -1491,7 +1604,8 @@
                                     "fit": "cover"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.14"
                                 },
                                 {
                                   "type": "element",
@@ -1501,7 +1615,8 @@
                                     "size": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.15"
                                 },
                                 {
                                   "type": "element",
@@ -1512,7 +1627,8 @@
                                     "icon": "search"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.16"
                                 },
                                 {
                                   "type": "element",
@@ -1523,7 +1639,8 @@
                                     "color": "muted"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.17"
                                 },
                                 {
                                   "type": "element",
@@ -1532,7 +1649,8 @@
                                     "text": "没有后台搜索、跟踪或自动资源请求。"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.18"
                                 }
                               ],
                               "variant": "outline",
@@ -1540,7 +1658,8 @@
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.13"
                           },
                           {
                             "type": "element",
@@ -1555,7 +1674,8 @@
                                     "title": "Me at the zoo · YouTube 首个视频"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.20"
                                 },
                                 {
                                   "type": "element",
@@ -1565,7 +1685,8 @@
                                     "size": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.21"
                                 },
                                 {
                                   "type": "element",
@@ -1576,7 +1697,8 @@
                                     "icon": "play"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.22"
                                 },
                                 {
                                   "type": "element",
@@ -1587,7 +1709,8 @@
                                     "color": "muted"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.23"
                                 },
                                 {
                                   "type": "element",
@@ -1596,7 +1719,8 @@
                                     "text": "不嵌入网页播放器，不自动下载封面。"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.24"
                                 }
                               ],
                               "variant": "outline",
@@ -1604,7 +1728,8 @@
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.19"
                           }
                         ],
                         "columns": 3,
@@ -1612,7 +1737,8 @@
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -1622,7 +1748,8 @@
                         "cite": "工作室资料笔记"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.25"
                     },
                     {
                       "type": "element",
@@ -1666,14 +1793,16 @@
                               "icon": "heart"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.27"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.28"
                           },
                           {
                             "type": "element",
@@ -1702,7 +1831,8 @@
                               "icon": "sparkles"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.29"
                           }
                         ],
                         "gap": 3,
@@ -1710,7 +1840,8 @@
                         "justify": "between"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.26"
                     },
                     {
                       "type": "element",
@@ -1719,7 +1850,8 @@
                         "text": "媒体服务的原生安全替代会明确显示；不会把离线占位图伪装成已加载媒体。"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.30"
                     }
                   ],
                   "variant": "outline",
@@ -1727,12 +1859,14 @@
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

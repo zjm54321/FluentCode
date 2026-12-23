@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "25993dcd8d5b5e98953082681b22742d291b86ac22e609095f684f01ec495c7a",
   "parse": {
     "root": {
@@ -30,7 +30,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.3"
                             },
                             {
                               "type": "element",
@@ -39,13 +40,15 @@
                                 "text": "完整的多步骤原生表单，而不是一张空白输入卡"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.4"
                             }
                           ],
                           "gap": 1
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.2"
                       },
                       {
                         "type": "element",
@@ -74,7 +77,8 @@
                           "color": "purple"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.5"
                       }
                     ],
                     "gap": 3,
@@ -82,7 +86,8 @@
                     "justify": "between"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.1"
                 },
                 {
                   "type": "element",
@@ -142,7 +147,8 @@
                           "icon": "user"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "steps.0"
                       },
                       {
                         "type": "element",
@@ -153,7 +159,8 @@
                           "color": "faint"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "steps.1"
                       },
                       {
                         "type": "element",
@@ -186,7 +193,8 @@
                           "icon": "settings"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "steps.2"
                       },
                       {
                         "type": "element",
@@ -197,7 +205,8 @@
                           "color": "faint"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "steps.3"
                       },
                       {
                         "type": "element",
@@ -230,13 +239,15 @@
                           "icon": "check"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "steps.4"
                       }
                     ],
                     "gap": 2
                   },
                   "partial": false,
                   "hasDynamicProps": true,
+                  "componentId": "steps",
                   "statementId": "steps"
                 },
                 {
@@ -244,7 +255,8 @@
                   "typeName": "Divider",
                   "props": {},
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.6"
                 },
                 {
                   "type": "element",
@@ -296,6 +308,7 @@
                                               "v": "info"
                                             }
                                           ],
+                                          "componentId": "profile.2",
                                           "mappedProps": {
                                             "name": {
                                               "k": "Str",
@@ -324,6 +337,7 @@
                                               "v": "md"
                                             }
                                           ],
+                                          "componentId": "profile.3",
                                           "mappedProps": {
                                             "text": {
                                               "k": "Str",
@@ -344,6 +358,7 @@
                                               "v": "填写基础信息。下一步可选择协作方式和启动日期。"
                                             }
                                           ],
+                                          "componentId": "profile.4",
                                           "mappedProps": {
                                             "text": {
                                               "k": "Str",
@@ -360,6 +375,7 @@
                                               "v": "大约需要 2 分钟 · 所有输入只保存在当前卡片"
                                             }
                                           ],
+                                          "componentId": "profile.5",
                                           "mappedProps": {
                                             "text": {
                                               "k": "Str",
@@ -382,6 +398,7 @@
                                       "v": 3
                                     }
                                   ],
+                                  "componentId": "profile.1",
                                   "mappedProps": {
                                     "children": {
                                       "k": "Arr",
@@ -403,6 +420,7 @@
                                               "v": "info"
                                             }
                                           ],
+                                          "componentId": "profile.2",
                                           "mappedProps": {
                                             "name": {
                                               "k": "Str",
@@ -431,6 +449,7 @@
                                               "v": "md"
                                             }
                                           ],
+                                          "componentId": "profile.3",
                                           "mappedProps": {
                                             "text": {
                                               "k": "Str",
@@ -451,6 +470,7 @@
                                               "v": "填写基础信息。下一步可选择协作方式和启动日期。"
                                             }
                                           ],
+                                          "componentId": "profile.4",
                                           "mappedProps": {
                                             "text": {
                                               "k": "Str",
@@ -467,6 +487,7 @@
                                               "v": "大约需要 2 分钟 · 所有输入只保存在当前卡片"
                                             }
                                           ],
+                                          "componentId": "profile.5",
                                           "mappedProps": {
                                             "text": {
                                               "k": "Str",
@@ -518,6 +539,7 @@
                                               "v": "你的姓名"
                                             }
                                           ],
+                                          "componentId": "profile.7",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -558,6 +580,7 @@
                                               "v": "name@example.org"
                                             }
                                           ],
+                                          "componentId": "profile.8",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -607,6 +630,7 @@
                                               "v": "团队"
                                             }
                                           ],
+                                          "componentId": "profile.9",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -642,6 +666,7 @@
                                       "v": 3
                                     }
                                   ],
+                                  "componentId": "profile.6",
                                   "mappedProps": {
                                     "children": {
                                       "k": "Arr",
@@ -667,6 +692,7 @@
                                               "v": "你的姓名"
                                             }
                                           ],
+                                          "componentId": "profile.7",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -707,6 +733,7 @@
                                               "v": "name@example.org"
                                             }
                                           ],
+                                          "componentId": "profile.8",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -756,6 +783,7 @@
                                               "v": "团队"
                                             }
                                           ],
+                                          "componentId": "profile.9",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -807,6 +835,7 @@
                               "v": 4
                             }
                           ],
+                          "componentId": "profile.0",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -835,6 +864,7 @@
                                               "v": "info"
                                             }
                                           ],
+                                          "componentId": "profile.2",
                                           "mappedProps": {
                                             "name": {
                                               "k": "Str",
@@ -863,6 +893,7 @@
                                               "v": "md"
                                             }
                                           ],
+                                          "componentId": "profile.3",
                                           "mappedProps": {
                                             "text": {
                                               "k": "Str",
@@ -883,6 +914,7 @@
                                               "v": "填写基础信息。下一步可选择协作方式和启动日期。"
                                             }
                                           ],
+                                          "componentId": "profile.4",
                                           "mappedProps": {
                                             "text": {
                                               "k": "Str",
@@ -899,6 +931,7 @@
                                               "v": "大约需要 2 分钟 · 所有输入只保存在当前卡片"
                                             }
                                           ],
+                                          "componentId": "profile.5",
                                           "mappedProps": {
                                             "text": {
                                               "k": "Str",
@@ -921,6 +954,7 @@
                                       "v": 3
                                     }
                                   ],
+                                  "componentId": "profile.1",
                                   "mappedProps": {
                                     "children": {
                                       "k": "Arr",
@@ -942,6 +976,7 @@
                                               "v": "info"
                                             }
                                           ],
+                                          "componentId": "profile.2",
                                           "mappedProps": {
                                             "name": {
                                               "k": "Str",
@@ -970,6 +1005,7 @@
                                               "v": "md"
                                             }
                                           ],
+                                          "componentId": "profile.3",
                                           "mappedProps": {
                                             "text": {
                                               "k": "Str",
@@ -990,6 +1026,7 @@
                                               "v": "填写基础信息。下一步可选择协作方式和启动日期。"
                                             }
                                           ],
+                                          "componentId": "profile.4",
                                           "mappedProps": {
                                             "text": {
                                               "k": "Str",
@@ -1006,6 +1043,7 @@
                                               "v": "大约需要 2 分钟 · 所有输入只保存在当前卡片"
                                             }
                                           ],
+                                          "componentId": "profile.5",
                                           "mappedProps": {
                                             "text": {
                                               "k": "Str",
@@ -1057,6 +1095,7 @@
                                               "v": "你的姓名"
                                             }
                                           ],
+                                          "componentId": "profile.7",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -1097,6 +1136,7 @@
                                               "v": "name@example.org"
                                             }
                                           ],
+                                          "componentId": "profile.8",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -1146,6 +1186,7 @@
                                               "v": "团队"
                                             }
                                           ],
+                                          "componentId": "profile.9",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -1181,6 +1222,7 @@
                                       "v": 3
                                     }
                                   ],
+                                  "componentId": "profile.6",
                                   "mappedProps": {
                                     "children": {
                                       "k": "Arr",
@@ -1206,6 +1248,7 @@
                                               "v": "你的姓名"
                                             }
                                           ],
+                                          "componentId": "profile.7",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -1246,6 +1289,7 @@
                                               "v": "name@example.org"
                                             }
                                           ],
+                                          "componentId": "profile.8",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -1295,6 +1339,7 @@
                                               "v": "团队"
                                             }
                                           ],
+                                          "componentId": "profile.9",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -1400,6 +1445,7 @@
                                               "v": "2027-12-31"
                                             }
                                           ],
+                                          "componentId": "preferences.2",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -1449,6 +1495,7 @@
                                               "v": "团队"
                                             }
                                           ],
+                                          "componentId": "preferences.3",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -1492,6 +1539,7 @@
                                       "v": 3
                                     }
                                   ],
+                                  "componentId": "preferences.1",
                                   "mappedProps": {
                                     "children": {
                                       "k": "Arr",
@@ -1517,6 +1565,7 @@
                                               "v": "2027-12-31"
                                             }
                                           ],
+                                          "componentId": "preferences.2",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -1566,6 +1615,7 @@
                                               "v": "团队"
                                             }
                                           ],
+                                          "componentId": "preferences.3",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -1710,6 +1760,7 @@
                                       "v": "cards"
                                     }
                                   ],
+                                  "componentId": "preferences.4",
                                   "mappedProps": {
                                     "value": {
                                       "k": "StateRef",
@@ -1829,6 +1880,7 @@
                                       "v": 3
                                     }
                                   ],
+                                  "componentId": "preferences.5",
                                   "mappedProps": {
                                     "value": {
                                       "k": "StateRef",
@@ -1861,6 +1913,7 @@
                                       "v": "创建后邀请团队成员"
                                     }
                                   ],
+                                  "componentId": "preferences.6",
                                   "mappedProps": {
                                     "checked": {
                                       "k": "StateRef",
@@ -1879,6 +1932,7 @@
                               "v": 3
                             }
                           ],
+                          "componentId": "preferences.0",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -1911,6 +1965,7 @@
                                               "v": "2027-12-31"
                                             }
                                           ],
+                                          "componentId": "preferences.2",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -1960,6 +2015,7 @@
                                               "v": "团队"
                                             }
                                           ],
+                                          "componentId": "preferences.3",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -2003,6 +2059,7 @@
                                       "v": 3
                                     }
                                   ],
+                                  "componentId": "preferences.1",
                                   "mappedProps": {
                                     "children": {
                                       "k": "Arr",
@@ -2028,6 +2085,7 @@
                                               "v": "2027-12-31"
                                             }
                                           ],
+                                          "componentId": "preferences.2",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -2077,6 +2135,7 @@
                                               "v": "团队"
                                             }
                                           ],
+                                          "componentId": "preferences.3",
                                           "mappedProps": {
                                             "value": {
                                               "k": "StateRef",
@@ -2221,6 +2280,7 @@
                                       "v": "cards"
                                     }
                                   ],
+                                  "componentId": "preferences.4",
                                   "mappedProps": {
                                     "value": {
                                       "k": "StateRef",
@@ -2340,6 +2400,7 @@
                                       "v": 3
                                     }
                                   ],
+                                  "componentId": "preferences.5",
                                   "mappedProps": {
                                     "value": {
                                       "k": "StateRef",
@@ -2372,6 +2433,7 @@
                                       "v": "创建后邀请团队成员"
                                     }
                                   ],
+                                  "componentId": "preferences.6",
                                   "mappedProps": {
                                     "checked": {
                                       "k": "StateRef",
@@ -2429,6 +2491,7 @@
                                       "v": "md"
                                     }
                                   ],
+                                  "componentId": "review.1",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2528,6 +2591,7 @@
                                       ]
                                     }
                                   ],
+                                  "componentId": "review.2",
                                   "mappedProps": {
                                     "columns": {
                                       "k": "Arr",
@@ -2623,6 +2687,7 @@
                                       "n": "$notes"
                                     }
                                   ],
+                                  "componentId": "review.3",
                                   "mappedProps": {
                                     "text": {
                                       "k": "StateRef",
@@ -2658,6 +2723,7 @@
                                       "v": "users"
                                     }
                                   ],
+                                  "componentId": "review.4",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Ternary",
@@ -2699,6 +2765,7 @@
                               "v": 3
                             }
                           ],
+                          "componentId": "review.0",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -2716,6 +2783,7 @@
                                       "v": "md"
                                     }
                                   ],
+                                  "componentId": "review.1",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Str",
@@ -2815,6 +2883,7 @@
                                       ]
                                     }
                                   ],
+                                  "componentId": "review.2",
                                   "mappedProps": {
                                     "columns": {
                                       "k": "Arr",
@@ -2910,6 +2979,7 @@
                                       "n": "$notes"
                                     }
                                   ],
+                                  "componentId": "review.3",
                                   "mappedProps": {
                                     "text": {
                                       "k": "StateRef",
@@ -2945,6 +3015,7 @@
                                       "v": "users"
                                     }
                                   ],
+                                  "componentId": "review.4",
                                   "mappedProps": {
                                     "text": {
                                       "k": "Ternary",
@@ -2994,14 +3065,16 @@
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.7"
                 },
                 {
                   "type": "element",
                   "typeName": "Divider",
                   "props": {},
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.8"
                 },
                 {
                   "type": "element",
@@ -3072,7 +3145,8 @@
                           }
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.10"
                       },
                       {
                         "k": "Ternary",
@@ -3134,6 +3208,7 @@
                               "v": "arrow-right"
                             }
                           ],
+                          "componentId": "root.11",
                           "mappedProps": {
                             "label": {
                               "k": "Str",
@@ -3298,6 +3373,7 @@
                               "v": "send"
                             }
                           ],
+                          "componentId": "root.12",
                           "mappedProps": {
                             "label": {
                               "k": "Str",
@@ -3421,7 +3497,8 @@
                     "gap": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.9"
                 },
                 {
                   "type": "element",
@@ -3430,7 +3507,8 @@
                     "text": "原生日期选择、描述型单选卡、多行备注和确认摘要；返回上一步不会丢失输入。"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.13"
                 }
               ],
               "variant": "outline",
@@ -3438,12 +3516,14 @@
               "gap": 3
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.0"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -3494,7 +3574,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.3"
                           },
                           {
                             "type": "element",
@@ -3503,13 +3584,15 @@
                               "text": "完整的多步骤原生表单，而不是一张空白输入卡"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.4"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -3519,7 +3602,8 @@
                         "color": "purple"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.5"
                     }
                   ],
                   "gap": 3,
@@ -3527,7 +3611,8 @@
                   "justify": "between"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -3543,7 +3628,8 @@
                         "icon": "user"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "steps.0"
                     },
                     {
                       "type": "element",
@@ -3554,7 +3640,8 @@
                         "color": "faint"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "steps.1"
                     },
                     {
                       "type": "element",
@@ -3565,7 +3652,8 @@
                         "icon": "settings"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "steps.2"
                     },
                     {
                       "type": "element",
@@ -3576,7 +3664,8 @@
                         "color": "faint"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "steps.3"
                     },
                     {
                       "type": "element",
@@ -3587,13 +3676,15 @@
                         "icon": "check"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "steps.4"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "steps",
                 "statementId": "steps"
               },
               {
@@ -3601,7 +3692,8 @@
                 "typeName": "Divider",
                 "props": {},
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.6"
               },
               {
                 "type": "element",
@@ -3627,7 +3719,8 @@
                                     "color": "info"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "profile.2"
                                 },
                                 {
                                   "type": "element",
@@ -3637,7 +3730,8 @@
                                     "size": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "profile.3"
                                 },
                                 {
                                   "type": "element",
@@ -3646,7 +3740,8 @@
                                     "text": "填写基础信息。下一步可选择协作方式和启动日期。"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "profile.4"
                                 },
                                 {
                                   "type": "element",
@@ -3655,7 +3750,8 @@
                                     "text": "大约需要 2 分钟 · 所有输入只保存在当前卡片"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "profile.5"
                                 }
                               ],
                               "variant": "soft",
@@ -3663,7 +3759,8 @@
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "profile.1"
                           },
                           {
                             "type": "element",
@@ -3687,7 +3784,8 @@
                                     "placeholder": "你的姓名"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "profile.7"
                                 },
                                 {
                                   "type": "element",
@@ -3706,7 +3804,8 @@
                                     "placeholder": "name@example.org"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "profile.8"
                                 },
                                 {
                                   "type": "element",
@@ -3728,13 +3827,15 @@
                                     "label": "团队"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "profile.9"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "profile.6"
                           }
                         ],
                         "columns": 2,
@@ -3742,21 +3843,24 @@
                         "gap": 4
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "profile.0"
                     },
                     null,
                     null
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.7"
               },
               {
                 "type": "element",
                 "typeName": "Divider",
                 "props": {},
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.8"
               },
               {
                 "type": "element",
@@ -3814,7 +3918,8 @@
                         "disabled": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.10"
                     },
                     {
                       "type": "element",
@@ -3847,13 +3952,15 @@
                         "icon": "arrow-right"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.11"
                     }
                   ],
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.9"
               },
               {
                 "type": "element",
@@ -3862,7 +3969,8 @@
                   "text": "原生日期选择、描述型单选卡、多行备注和确认摘要；返回上一步不会丢失输入。"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.13"
               }
             ],
             "variant": "outline",
@@ -3870,12 +3978,14 @@
             "gap": 3
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.0"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -4006,7 +4116,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.3"
                                 },
                                 {
                                   "type": "element",
@@ -4015,13 +4126,15 @@
                                     "text": "完整的多步骤原生表单，而不是一张空白输入卡"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -4050,7 +4163,8 @@
                               "color": "purple"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.5"
                           }
                         ],
                         "gap": 3,
@@ -4058,7 +4172,8 @@
                         "justify": "between"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -4118,7 +4233,8 @@
                               "icon": "user"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "steps.0"
                           },
                           {
                             "type": "element",
@@ -4129,7 +4245,8 @@
                               "color": "faint"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "steps.1"
                           },
                           {
                             "type": "element",
@@ -4162,7 +4279,8 @@
                               "icon": "settings"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "steps.2"
                           },
                           {
                             "type": "element",
@@ -4173,7 +4291,8 @@
                               "color": "faint"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "steps.3"
                           },
                           {
                             "type": "element",
@@ -4206,13 +4325,15 @@
                               "icon": "check"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "steps.4"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": false,
                       "hasDynamicProps": true,
+                      "componentId": "steps",
                       "statementId": "steps"
                     },
                     {
@@ -4220,7 +4341,8 @@
                       "typeName": "Divider",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -4272,6 +4394,7 @@
                                                   "v": "info"
                                                 }
                                               ],
+                                              "componentId": "profile.2",
                                               "mappedProps": {
                                                 "name": {
                                                   "k": "Str",
@@ -4300,6 +4423,7 @@
                                                   "v": "md"
                                                 }
                                               ],
+                                              "componentId": "profile.3",
                                               "mappedProps": {
                                                 "text": {
                                                   "k": "Str",
@@ -4320,6 +4444,7 @@
                                                   "v": "填写基础信息。下一步可选择协作方式和启动日期。"
                                                 }
                                               ],
+                                              "componentId": "profile.4",
                                               "mappedProps": {
                                                 "text": {
                                                   "k": "Str",
@@ -4336,6 +4461,7 @@
                                                   "v": "大约需要 2 分钟 · 所有输入只保存在当前卡片"
                                                 }
                                               ],
+                                              "componentId": "profile.5",
                                               "mappedProps": {
                                                 "text": {
                                                   "k": "Str",
@@ -4358,6 +4484,7 @@
                                           "v": 3
                                         }
                                       ],
+                                      "componentId": "profile.1",
                                       "mappedProps": {
                                         "children": {
                                           "k": "Arr",
@@ -4379,6 +4506,7 @@
                                                   "v": "info"
                                                 }
                                               ],
+                                              "componentId": "profile.2",
                                               "mappedProps": {
                                                 "name": {
                                                   "k": "Str",
@@ -4407,6 +4535,7 @@
                                                   "v": "md"
                                                 }
                                               ],
+                                              "componentId": "profile.3",
                                               "mappedProps": {
                                                 "text": {
                                                   "k": "Str",
@@ -4427,6 +4556,7 @@
                                                   "v": "填写基础信息。下一步可选择协作方式和启动日期。"
                                                 }
                                               ],
+                                              "componentId": "profile.4",
                                               "mappedProps": {
                                                 "text": {
                                                   "k": "Str",
@@ -4443,6 +4573,7 @@
                                                   "v": "大约需要 2 分钟 · 所有输入只保存在当前卡片"
                                                 }
                                               ],
+                                              "componentId": "profile.5",
                                               "mappedProps": {
                                                 "text": {
                                                   "k": "Str",
@@ -4494,6 +4625,7 @@
                                                   "v": "你的姓名"
                                                 }
                                               ],
+                                              "componentId": "profile.7",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -4534,6 +4666,7 @@
                                                   "v": "name@example.org"
                                                 }
                                               ],
+                                              "componentId": "profile.8",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -4583,6 +4716,7 @@
                                                   "v": "团队"
                                                 }
                                               ],
+                                              "componentId": "profile.9",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -4618,6 +4752,7 @@
                                           "v": 3
                                         }
                                       ],
+                                      "componentId": "profile.6",
                                       "mappedProps": {
                                         "children": {
                                           "k": "Arr",
@@ -4643,6 +4778,7 @@
                                                   "v": "你的姓名"
                                                 }
                                               ],
+                                              "componentId": "profile.7",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -4683,6 +4819,7 @@
                                                   "v": "name@example.org"
                                                 }
                                               ],
+                                              "componentId": "profile.8",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -4732,6 +4869,7 @@
                                                   "v": "团队"
                                                 }
                                               ],
+                                              "componentId": "profile.9",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -4783,6 +4921,7 @@
                                   "v": 4
                                 }
                               ],
+                              "componentId": "profile.0",
                               "mappedProps": {
                                 "children": {
                                   "k": "Arr",
@@ -4811,6 +4950,7 @@
                                                   "v": "info"
                                                 }
                                               ],
+                                              "componentId": "profile.2",
                                               "mappedProps": {
                                                 "name": {
                                                   "k": "Str",
@@ -4839,6 +4979,7 @@
                                                   "v": "md"
                                                 }
                                               ],
+                                              "componentId": "profile.3",
                                               "mappedProps": {
                                                 "text": {
                                                   "k": "Str",
@@ -4859,6 +5000,7 @@
                                                   "v": "填写基础信息。下一步可选择协作方式和启动日期。"
                                                 }
                                               ],
+                                              "componentId": "profile.4",
                                               "mappedProps": {
                                                 "text": {
                                                   "k": "Str",
@@ -4875,6 +5017,7 @@
                                                   "v": "大约需要 2 分钟 · 所有输入只保存在当前卡片"
                                                 }
                                               ],
+                                              "componentId": "profile.5",
                                               "mappedProps": {
                                                 "text": {
                                                   "k": "Str",
@@ -4897,6 +5040,7 @@
                                           "v": 3
                                         }
                                       ],
+                                      "componentId": "profile.1",
                                       "mappedProps": {
                                         "children": {
                                           "k": "Arr",
@@ -4918,6 +5062,7 @@
                                                   "v": "info"
                                                 }
                                               ],
+                                              "componentId": "profile.2",
                                               "mappedProps": {
                                                 "name": {
                                                   "k": "Str",
@@ -4946,6 +5091,7 @@
                                                   "v": "md"
                                                 }
                                               ],
+                                              "componentId": "profile.3",
                                               "mappedProps": {
                                                 "text": {
                                                   "k": "Str",
@@ -4966,6 +5112,7 @@
                                                   "v": "填写基础信息。下一步可选择协作方式和启动日期。"
                                                 }
                                               ],
+                                              "componentId": "profile.4",
                                               "mappedProps": {
                                                 "text": {
                                                   "k": "Str",
@@ -4982,6 +5129,7 @@
                                                   "v": "大约需要 2 分钟 · 所有输入只保存在当前卡片"
                                                 }
                                               ],
+                                              "componentId": "profile.5",
                                               "mappedProps": {
                                                 "text": {
                                                   "k": "Str",
@@ -5033,6 +5181,7 @@
                                                   "v": "你的姓名"
                                                 }
                                               ],
+                                              "componentId": "profile.7",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -5073,6 +5222,7 @@
                                                   "v": "name@example.org"
                                                 }
                                               ],
+                                              "componentId": "profile.8",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -5122,6 +5272,7 @@
                                                   "v": "团队"
                                                 }
                                               ],
+                                              "componentId": "profile.9",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -5157,6 +5308,7 @@
                                           "v": 3
                                         }
                                       ],
+                                      "componentId": "profile.6",
                                       "mappedProps": {
                                         "children": {
                                           "k": "Arr",
@@ -5182,6 +5334,7 @@
                                                   "v": "你的姓名"
                                                 }
                                               ],
+                                              "componentId": "profile.7",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -5222,6 +5375,7 @@
                                                   "v": "name@example.org"
                                                 }
                                               ],
+                                              "componentId": "profile.8",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -5271,6 +5425,7 @@
                                                   "v": "团队"
                                                 }
                                               ],
+                                              "componentId": "profile.9",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -5376,6 +5531,7 @@
                                                   "v": "2027-12-31"
                                                 }
                                               ],
+                                              "componentId": "preferences.2",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -5425,6 +5581,7 @@
                                                   "v": "团队"
                                                 }
                                               ],
+                                              "componentId": "preferences.3",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -5468,6 +5625,7 @@
                                           "v": 3
                                         }
                                       ],
+                                      "componentId": "preferences.1",
                                       "mappedProps": {
                                         "children": {
                                           "k": "Arr",
@@ -5493,6 +5651,7 @@
                                                   "v": "2027-12-31"
                                                 }
                                               ],
+                                              "componentId": "preferences.2",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -5542,6 +5701,7 @@
                                                   "v": "团队"
                                                 }
                                               ],
+                                              "componentId": "preferences.3",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -5686,6 +5846,7 @@
                                           "v": "cards"
                                         }
                                       ],
+                                      "componentId": "preferences.4",
                                       "mappedProps": {
                                         "value": {
                                           "k": "StateRef",
@@ -5805,6 +5966,7 @@
                                           "v": 3
                                         }
                                       ],
+                                      "componentId": "preferences.5",
                                       "mappedProps": {
                                         "value": {
                                           "k": "StateRef",
@@ -5837,6 +5999,7 @@
                                           "v": "创建后邀请团队成员"
                                         }
                                       ],
+                                      "componentId": "preferences.6",
                                       "mappedProps": {
                                         "checked": {
                                           "k": "StateRef",
@@ -5855,6 +6018,7 @@
                                   "v": 3
                                 }
                               ],
+                              "componentId": "preferences.0",
                               "mappedProps": {
                                 "children": {
                                   "k": "Arr",
@@ -5887,6 +6051,7 @@
                                                   "v": "2027-12-31"
                                                 }
                                               ],
+                                              "componentId": "preferences.2",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -5936,6 +6101,7 @@
                                                   "v": "团队"
                                                 }
                                               ],
+                                              "componentId": "preferences.3",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -5979,6 +6145,7 @@
                                           "v": 3
                                         }
                                       ],
+                                      "componentId": "preferences.1",
                                       "mappedProps": {
                                         "children": {
                                           "k": "Arr",
@@ -6004,6 +6171,7 @@
                                                   "v": "2027-12-31"
                                                 }
                                               ],
+                                              "componentId": "preferences.2",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -6053,6 +6221,7 @@
                                                   "v": "团队"
                                                 }
                                               ],
+                                              "componentId": "preferences.3",
                                               "mappedProps": {
                                                 "value": {
                                                   "k": "StateRef",
@@ -6197,6 +6366,7 @@
                                           "v": "cards"
                                         }
                                       ],
+                                      "componentId": "preferences.4",
                                       "mappedProps": {
                                         "value": {
                                           "k": "StateRef",
@@ -6316,6 +6486,7 @@
                                           "v": 3
                                         }
                                       ],
+                                      "componentId": "preferences.5",
                                       "mappedProps": {
                                         "value": {
                                           "k": "StateRef",
@@ -6348,6 +6519,7 @@
                                           "v": "创建后邀请团队成员"
                                         }
                                       ],
+                                      "componentId": "preferences.6",
                                       "mappedProps": {
                                         "checked": {
                                           "k": "StateRef",
@@ -6405,6 +6577,7 @@
                                           "v": "md"
                                         }
                                       ],
+                                      "componentId": "review.1",
                                       "mappedProps": {
                                         "text": {
                                           "k": "Str",
@@ -6504,6 +6677,7 @@
                                           ]
                                         }
                                       ],
+                                      "componentId": "review.2",
                                       "mappedProps": {
                                         "columns": {
                                           "k": "Arr",
@@ -6599,6 +6773,7 @@
                                           "n": "$notes"
                                         }
                                       ],
+                                      "componentId": "review.3",
                                       "mappedProps": {
                                         "text": {
                                           "k": "StateRef",
@@ -6634,6 +6809,7 @@
                                           "v": "users"
                                         }
                                       ],
+                                      "componentId": "review.4",
                                       "mappedProps": {
                                         "text": {
                                           "k": "Ternary",
@@ -6675,6 +6851,7 @@
                                   "v": 3
                                 }
                               ],
+                              "componentId": "review.0",
                               "mappedProps": {
                                 "children": {
                                   "k": "Arr",
@@ -6692,6 +6869,7 @@
                                           "v": "md"
                                         }
                                       ],
+                                      "componentId": "review.1",
                                       "mappedProps": {
                                         "text": {
                                           "k": "Str",
@@ -6791,6 +6969,7 @@
                                           ]
                                         }
                                       ],
+                                      "componentId": "review.2",
                                       "mappedProps": {
                                         "columns": {
                                           "k": "Arr",
@@ -6886,6 +7065,7 @@
                                           "n": "$notes"
                                         }
                                       ],
+                                      "componentId": "review.3",
                                       "mappedProps": {
                                         "text": {
                                           "k": "StateRef",
@@ -6921,6 +7101,7 @@
                                           "v": "users"
                                         }
                                       ],
+                                      "componentId": "review.4",
                                       "mappedProps": {
                                         "text": {
                                           "k": "Ternary",
@@ -6970,14 +7151,16 @@
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.7"
                     },
                     {
                       "type": "element",
                       "typeName": "Divider",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.8"
                     },
                     {
                       "type": "element",
@@ -7048,7 +7231,8 @@
                               }
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.10"
                           },
                           {
                             "k": "Ternary",
@@ -7110,6 +7294,7 @@
                                   "v": "arrow-right"
                                 }
                               ],
+                              "componentId": "root.11",
                               "mappedProps": {
                                 "label": {
                                   "k": "Str",
@@ -7274,6 +7459,7 @@
                                   "v": "send"
                                 }
                               ],
+                              "componentId": "root.12",
                               "mappedProps": {
                                 "label": {
                                   "k": "Str",
@@ -7397,7 +7583,8 @@
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.9"
                     },
                     {
                       "type": "element",
@@ -7406,7 +7593,8 @@
                         "text": "原生日期选择、描述型单选卡、多行备注和确认摘要；返回上一步不会丢失输入。"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.13"
                     }
                   ],
                   "variant": "outline",
@@ -7414,12 +7602,14 @@
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

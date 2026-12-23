@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "2209b4b4e832a5adfbbe3fb9c9d8f217e5acf293471dc47b883407886f9c125f",
   "parse": {
     "root": {
@@ -16,6 +16,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "title",
             "statementId": "title"
           },
           {
@@ -26,6 +27,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "intro",
             "statementId": "intro"
           },
           {
@@ -53,7 +55,8 @@
                                 "fit": "contain"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "iphone.1"
                             }
                           ],
                           "direction": null,
@@ -63,7 +66,8 @@
                           "radius": "xl"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "iphone.0"
                       },
                       {
                         "type": "element",
@@ -78,14 +82,16 @@
                                 "size": "md"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "iphone.3"
                             },
                             {
                               "type": "element",
                               "typeName": "Spacer",
                               "props": {},
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "iphone.4"
                             },
                             {
                               "type": "element",
@@ -94,13 +100,15 @@
                                 "text": "From $799"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "iphone.5"
                             }
                           ],
                           "gap": 2
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "iphone.2"
                       },
                       {
                         "type": "element",
@@ -115,7 +123,8 @@
                                 "size": "sm"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "iphone.7"
                             },
                             " A19 · 6.3-inch 120 Hz"
                           ],
@@ -123,13 +132,15 @@
                           "color": "muted"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "iphone.6"
                       }
                     ],
                     "gap": 2
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "iphone",
                   "statementId": "iphone"
                 },
                 {
@@ -152,7 +163,8 @@
                                 "fit": "contain"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "pixel.1"
                             }
                           ],
                           "direction": null,
@@ -162,7 +174,8 @@
                           "radius": "xl"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "pixel.0"
                       },
                       {
                         "type": "element",
@@ -177,14 +190,16 @@
                                 "size": "md"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "pixel.3"
                             },
                             {
                               "type": "element",
                               "typeName": "Spacer",
                               "props": {},
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "pixel.4"
                             },
                             {
                               "type": "element",
@@ -193,13 +208,15 @@
                                 "text": "From $799"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "pixel.5"
                             }
                           ],
                           "gap": 2
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "pixel.2"
                       },
                       {
                         "type": "element",
@@ -214,7 +231,8 @@
                                 "size": "sm"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "pixel.7"
                             },
                             " Tensor G6 · 6.3-inch 120 Hz"
                           ],
@@ -222,13 +240,15 @@
                           "color": "muted"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "pixel.6"
                       }
                     ],
                     "gap": 2
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "pixel",
                   "statementId": "pixel"
                 }
               ],
@@ -237,7 +257,8 @@
               "gap": 4
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -247,7 +268,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.1"
           },
           {
             "type": "element",
@@ -489,6 +511,7 @@
                                       "v": "success"
                                     }
                                   ],
+                                  "componentId": "specs.1",
                                   "mappedProps": {
                                     "name": {
                                       "k": "Str",
@@ -532,6 +555,7 @@
                             "v": "sm"
                           }
                         ],
+                        "componentId": "specs.0",
                         "mappedProps": {
                           "text": {
                             "k": "Arr",
@@ -571,6 +595,7 @@
                                       "v": "success"
                                     }
                                   ],
+                                  "componentId": "specs.1",
                                   "mappedProps": {
                                     "name": {
                                       "k": "Str",
@@ -657,6 +682,7 @@
                                       "v": "success"
                                     }
                                   ],
+                                  "componentId": "specs.3",
                                   "mappedProps": {
                                     "name": {
                                       "k": "Str",
@@ -700,6 +726,7 @@
                             "v": "sm"
                           }
                         ],
+                        "componentId": "specs.2",
                         "mappedProps": {
                           "text": {
                             "k": "Arr",
@@ -739,6 +766,7 @@
                                       "v": "success"
                                     }
                                   ],
+                                  "componentId": "specs.3",
                                   "mappedProps": {
                                     "name": {
                                       "k": "Str",
@@ -790,6 +818,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "specs",
             "statementId": "specs"
           },
           {
@@ -800,7 +829,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.2"
           },
           {
             "type": "element",
@@ -832,6 +862,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "picker",
             "statementId": "picker"
           },
           {
@@ -881,7 +912,8 @@
                                 "fit": "contain"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "verdict.2"
                             }
                           ],
                           "direction": null,
@@ -894,7 +926,8 @@
                           "height": 64
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "verdict.1"
                       },
                       {
                         "type": "element",
@@ -908,7 +941,8 @@
                                 "text": "Our pick for you"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "verdict.4"
                             },
                             {
                               "type": "element",
@@ -940,7 +974,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "verdict.5"
                             },
                             {
                               "type": "element",
@@ -992,31 +1027,36 @@
                                 "color": "muted"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "verdict.6"
                             }
                           ],
                           "gap": 1
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "verdict.3"
                       }
                     ],
                     "gap": 4
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "verdict.0"
                 }
               ],
               "variant": "soft"
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "verdict",
             "statementId": "verdict"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -1046,6 +1086,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "title",
           "statementId": "title"
         },
         {
@@ -1056,6 +1097,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "intro",
           "statementId": "intro"
         },
         {
@@ -1083,7 +1125,8 @@
                               "fit": "contain"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "iphone.1"
                           }
                         ],
                         "direction": null,
@@ -1093,7 +1136,8 @@
                         "radius": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "iphone.0"
                     },
                     {
                       "type": "element",
@@ -1108,14 +1152,16 @@
                               "size": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "iphone.3"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "iphone.4"
                           },
                           {
                             "type": "element",
@@ -1124,13 +1170,15 @@
                               "text": "From $799"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "iphone.5"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "iphone.2"
                     },
                     {
                       "type": "element",
@@ -1145,7 +1193,8 @@
                               "size": "sm"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "iphone.7"
                           },
                           " A19 · 6.3-inch 120 Hz"
                         ],
@@ -1153,13 +1202,15 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "iphone.6"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "iphone",
                 "statementId": "iphone"
               },
               {
@@ -1182,7 +1233,8 @@
                               "fit": "contain"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "pixel.1"
                           }
                         ],
                         "direction": null,
@@ -1192,7 +1244,8 @@
                         "radius": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "pixel.0"
                     },
                     {
                       "type": "element",
@@ -1207,14 +1260,16 @@
                               "size": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "pixel.3"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "pixel.4"
                           },
                           {
                             "type": "element",
@@ -1223,13 +1278,15 @@
                               "text": "From $799"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "pixel.5"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "pixel.2"
                     },
                     {
                       "type": "element",
@@ -1244,7 +1301,8 @@
                               "size": "sm"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "pixel.7"
                           },
                           " Tensor G6 · 6.3-inch 120 Hz"
                         ],
@@ -1252,13 +1310,15 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "pixel.6"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "pixel",
                 "statementId": "pixel"
               }
             ],
@@ -1267,7 +1327,8 @@
             "gap": 4
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -1277,7 +1338,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.1"
         },
         {
           "type": "element",
@@ -1302,7 +1364,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "specs.0"
                 },
                 {
                   "type": "element",
@@ -1318,14 +1381,16 @@
                           "color": "success"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "specs.3"
                       },
                       " 50 MP"
                     ],
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "specs.2"
                 }
               ],
               [
@@ -1341,7 +1406,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "specs.0"
                 },
                 {
                   "type": "element",
@@ -1357,14 +1423,16 @@
                           "color": "success"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "specs.3"
                       },
                       " Up to 31 h video"
                     ],
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "specs.2"
                 }
               ],
               [
@@ -1380,7 +1448,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "specs.0"
                 },
                 {
                   "type": "element",
@@ -1396,14 +1465,16 @@
                           "color": "success"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "specs.3"
                       },
                       " 7 years"
                     ],
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "specs.2"
                 }
               ],
               [
@@ -1422,14 +1493,16 @@
                           "color": "success"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "specs.1"
                       },
                       " 40 W wired · MagSafe"
                     ],
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "specs.0"
                 },
                 {
                   "type": "element",
@@ -1442,7 +1515,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "specs.2"
                 }
               ],
               [
@@ -1458,7 +1532,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "specs.0"
                 },
                 {
                   "type": "element",
@@ -1471,13 +1546,15 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "specs.2"
                 }
               ]
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "specs",
           "statementId": "specs"
         },
         {
@@ -1488,7 +1565,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.2"
         },
         {
           "type": "element",
@@ -1524,6 +1602,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "picker",
           "statementId": "picker"
         },
         {
@@ -1551,7 +1630,8 @@
                               "fit": "contain"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "verdict.2"
                           }
                         ],
                         "direction": null,
@@ -1564,7 +1644,8 @@
                         "height": 64
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "verdict.1"
                     },
                     {
                       "type": "element",
@@ -1578,7 +1659,8 @@
                               "text": "Our pick for you"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "verdict.4"
                           },
                           {
                             "type": "element",
@@ -1588,7 +1670,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "verdict.5"
                           },
                           {
                             "type": "element",
@@ -1599,31 +1682,36 @@
                               "color": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "verdict.6"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "verdict.3"
                     }
                   ],
                   "gap": 4
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "verdict.0"
               }
             ],
             "variant": "soft"
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "verdict",
           "statementId": "verdict"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -1676,6 +1764,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "title",
                 "statementId": "title"
               },
               {
@@ -1686,6 +1775,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "intro",
                 "statementId": "intro"
               },
               {
@@ -1713,7 +1803,8 @@
                                     "fit": "contain"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "iphone.1"
                                 }
                               ],
                               "direction": null,
@@ -1723,7 +1814,8 @@
                               "radius": "xl"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "iphone.0"
                           },
                           {
                             "type": "element",
@@ -1738,14 +1830,16 @@
                                     "size": "md"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "iphone.3"
                                 },
                                 {
                                   "type": "element",
                                   "typeName": "Spacer",
                                   "props": {},
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "iphone.4"
                                 },
                                 {
                                   "type": "element",
@@ -1754,13 +1848,15 @@
                                     "text": "From $799"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "iphone.5"
                                 }
                               ],
                               "gap": 2
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "iphone.2"
                           },
                           {
                             "type": "element",
@@ -1775,7 +1871,8 @@
                                     "size": "sm"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "iphone.7"
                                 },
                                 " A19 · 6.3-inch 120 Hz"
                               ],
@@ -1783,13 +1880,15 @@
                               "color": "muted"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "iphone.6"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "iphone",
                       "statementId": "iphone"
                     },
                     {
@@ -1812,7 +1911,8 @@
                                     "fit": "contain"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "pixel.1"
                                 }
                               ],
                               "direction": null,
@@ -1822,7 +1922,8 @@
                               "radius": "xl"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "pixel.0"
                           },
                           {
                             "type": "element",
@@ -1837,24 +1938,28 @@
                                     "size": "md"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "pixel.3"
                                 },
                                 {
                                   "type": "element",
                                   "typeName": "Spacer",
                                   "props": {},
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "pixel.4"
                                 }
                               ]
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "pixel.2"
                           }
                         ]
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "pixel",
                       "statementId": "pixel"
                     }
                   ],
@@ -1863,7 +1968,8 @@
                   "gap": 4
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -1873,7 +1979,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -1883,12 +1990,14 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1927,6 +2036,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "title",
                 "statementId": "title"
               },
               {
@@ -1937,6 +2047,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "intro",
                 "statementId": "intro"
               },
               {
@@ -1964,7 +2075,8 @@
                                     "fit": "contain"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "iphone.1"
                                 }
                               ],
                               "direction": null,
@@ -1974,7 +2086,8 @@
                               "radius": "xl"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "iphone.0"
                           },
                           {
                             "type": "element",
@@ -1989,14 +2102,16 @@
                                     "size": "md"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "iphone.3"
                                 },
                                 {
                                   "type": "element",
                                   "typeName": "Spacer",
                                   "props": {},
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "iphone.4"
                                 },
                                 {
                                   "type": "element",
@@ -2005,13 +2120,15 @@
                                     "text": "From $799"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "iphone.5"
                                 }
                               ],
                               "gap": 2
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "iphone.2"
                           },
                           {
                             "type": "element",
@@ -2026,7 +2143,8 @@
                                     "size": "sm"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "iphone.7"
                                 },
                                 " A19 · 6.3-inch 120 Hz"
                               ],
@@ -2034,13 +2152,15 @@
                               "color": "muted"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "iphone.6"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "iphone",
                       "statementId": "iphone"
                     },
                     {
@@ -2063,7 +2183,8 @@
                                     "fit": "contain"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "pixel.1"
                                 }
                               ],
                               "direction": null,
@@ -2073,7 +2194,8 @@
                               "radius": "xl"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "pixel.0"
                           },
                           {
                             "type": "element",
@@ -2088,14 +2210,16 @@
                                     "size": "md"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "pixel.3"
                                 },
                                 {
                                   "type": "element",
                                   "typeName": "Spacer",
                                   "props": {},
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "pixel.4"
                                 },
                                 {
                                   "type": "element",
@@ -2104,13 +2228,15 @@
                                     "text": "From $799"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "pixel.5"
                                 }
                               ],
                               "gap": 2
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "pixel.2"
                           },
                           {
                             "type": "element",
@@ -2125,7 +2251,8 @@
                                     "size": "sm"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "pixel.7"
                                 },
                                 " Tensor G6 · 6.3-inch 120 Hz"
                               ],
@@ -2133,13 +2260,15 @@
                               "color": "muted"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "pixel.6"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "pixel",
                       "statementId": "pixel"
                     }
                   ],
@@ -2148,7 +2277,8 @@
                   "gap": 4
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -2158,7 +2288,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -2400,6 +2531,7 @@
                                           "v": "success"
                                         }
                                       ],
+                                      "componentId": "specs.1",
                                       "mappedProps": {
                                         "name": {
                                           "k": "Str",
@@ -2443,6 +2575,7 @@
                                 "v": "sm"
                               }
                             ],
+                            "componentId": "specs.0",
                             "mappedProps": {
                               "text": {
                                 "k": "Arr",
@@ -2482,6 +2615,7 @@
                                           "v": "success"
                                         }
                                       ],
+                                      "componentId": "specs.1",
                                       "mappedProps": {
                                         "name": {
                                           "k": "Str",
@@ -2568,6 +2702,7 @@
                                           "v": "success"
                                         }
                                       ],
+                                      "componentId": "specs.3",
                                       "mappedProps": {
                                         "name": {
                                           "k": "Str",
@@ -2611,6 +2746,7 @@
                                 "v": "sm"
                               }
                             ],
+                            "componentId": "specs.2",
                             "mappedProps": {
                               "text": {
                                 "k": "Arr",
@@ -2650,6 +2786,7 @@
                                           "v": "success"
                                         }
                                       ],
+                                      "componentId": "specs.3",
                                       "mappedProps": {
                                         "name": {
                                           "k": "Str",
@@ -2701,6 +2838,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "specs",
                 "statementId": "specs"
               },
               {
@@ -2711,7 +2849,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -2730,12 +2869,14 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "picker",
                 "statementId": "picker"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -2771,6 +2912,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "title",
                 "statementId": "title"
               },
               {
@@ -2781,6 +2923,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "intro",
                 "statementId": "intro"
               },
               {
@@ -2808,7 +2951,8 @@
                                     "fit": "contain"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "iphone.1"
                                 }
                               ],
                               "direction": null,
@@ -2818,7 +2962,8 @@
                               "radius": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "iphone.0"
                           },
                           {
                             "type": "element",
@@ -2833,14 +2978,16 @@
                                     "size": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "iphone.3"
                                 },
                                 {
                                   "type": "element",
                                   "typeName": "Spacer",
                                   "props": {},
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "iphone.4"
                                 },
                                 {
                                   "type": "element",
@@ -2849,13 +2996,15 @@
                                     "text": "From $799"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "iphone.5"
                                 }
                               ],
                               "gap": 2
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "iphone.2"
                           },
                           {
                             "type": "element",
@@ -2870,7 +3019,8 @@
                                     "size": "sm"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "iphone.7"
                                 },
                                 " A19 · 6.3-inch 120 Hz"
                               ],
@@ -2878,13 +3028,15 @@
                               "color": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "iphone.6"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "iphone",
                       "statementId": "iphone"
                     },
                     {
@@ -2907,7 +3059,8 @@
                                     "fit": "contain"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "pixel.1"
                                 }
                               ],
                               "direction": null,
@@ -2917,7 +3070,8 @@
                               "radius": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "pixel.0"
                           },
                           {
                             "type": "element",
@@ -2932,14 +3086,16 @@
                                     "size": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "pixel.3"
                                 },
                                 {
                                   "type": "element",
                                   "typeName": "Spacer",
                                   "props": {},
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "pixel.4"
                                 },
                                 {
                                   "type": "element",
@@ -2948,13 +3104,15 @@
                                     "text": "From $799"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "pixel.5"
                                 }
                               ],
                               "gap": 2
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "pixel.2"
                           },
                           {
                             "type": "element",
@@ -2969,7 +3127,8 @@
                                     "size": "sm"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "pixel.7"
                                 },
                                 " Tensor G6 · 6.3-inch 120 Hz"
                               ],
@@ -2977,13 +3136,15 @@
                               "color": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "pixel.6"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "pixel",
                       "statementId": "pixel"
                     }
                   ],
@@ -2992,7 +3153,8 @@
                   "gap": 4
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -3002,7 +3164,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -3244,6 +3407,7 @@
                                           "v": "success"
                                         }
                                       ],
+                                      "componentId": "specs.1",
                                       "mappedProps": {
                                         "name": {
                                           "k": "Str",
@@ -3287,6 +3451,7 @@
                                 "v": "sm"
                               }
                             ],
+                            "componentId": "specs.0",
                             "mappedProps": {
                               "text": {
                                 "k": "Arr",
@@ -3326,6 +3491,7 @@
                                           "v": "success"
                                         }
                                       ],
+                                      "componentId": "specs.1",
                                       "mappedProps": {
                                         "name": {
                                           "k": "Str",
@@ -3412,6 +3578,7 @@
                                           "v": "success"
                                         }
                                       ],
+                                      "componentId": "specs.3",
                                       "mappedProps": {
                                         "name": {
                                           "k": "Str",
@@ -3455,6 +3622,7 @@
                                 "v": "sm"
                               }
                             ],
+                            "componentId": "specs.2",
                             "mappedProps": {
                               "text": {
                                 "k": "Arr",
@@ -3494,6 +3662,7 @@
                                           "v": "success"
                                         }
                                       ],
+                                      "componentId": "specs.3",
                                       "mappedProps": {
                                         "name": {
                                           "k": "Str",
@@ -3545,6 +3714,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "specs",
                 "statementId": "specs"
               },
               {
@@ -3555,7 +3725,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -3587,6 +3758,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "picker",
                 "statementId": "picker"
               },
               {
@@ -3636,7 +3808,8 @@
                                     "fit": "contain"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "verdict.2"
                                 }
                               ],
                               "direction": null,
@@ -3649,7 +3822,8 @@
                               "height": 64
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "verdict.1"
                           },
                           {
                             "type": "element",
@@ -3663,7 +3837,8 @@
                                     "text": "Our pick for you"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "verdict.4"
                                 },
                                 {
                                   "type": "element",
@@ -3695,7 +3870,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "verdict.5"
                                 },
                                 {
                                   "type": "element",
@@ -3747,31 +3923,36 @@
                                     "color": "muted"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "verdict.6"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "verdict.3"
                           }
                         ],
                         "gap": 4
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "verdict.0"
                     }
                   ],
                   "variant": "soft"
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "verdict",
                 "statementId": "verdict"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

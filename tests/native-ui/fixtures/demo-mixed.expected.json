@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "61ccb8b7accb181e50b4300e0815d1ab3a531f4789b9b5364d48307644c194f1",
   "parse": {
     "root": {
@@ -15,7 +15,8 @@
               "size": "xl"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -24,7 +25,8 @@
               "text": "布局、内容与矢量图 · 无自动网络访问"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.1"
           },
           {
             "type": "element",
@@ -45,7 +47,8 @@
                           "color": "info"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.4"
                       },
                       {
                         "type": "element",
@@ -55,7 +58,8 @@
                           "size": "lg"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.5"
                       },
                       {
                         "type": "element",
@@ -64,7 +68,8 @@
                           "text": "沿河散步，走进旧城。"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.6"
                       },
                       {
                         "type": "element",
@@ -74,7 +79,8 @@
                           "color": "success"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.7"
                       }
                     ],
                     "direction": "col",
@@ -85,7 +91,8 @@
                     "border": true
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.3"
                 },
                 {
                   "type": "element",
@@ -107,7 +114,8 @@
                           "rx": 12
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.9"
                       },
                       {
                         "type": "element",
@@ -124,7 +132,8 @@
                                 "fill": "success"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.11"
                             },
                             {
                               "type": "element",
@@ -134,7 +143,8 @@
                                 "fill": "warning"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.12"
                             },
                             {
                               "type": "element",
@@ -146,12 +156,14 @@
                                 "fill": "purple"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.13"
                             }
                           ]
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.10"
                       },
                       {
                         "type": "element",
@@ -165,7 +177,8 @@
                           "anchor": "middle"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.14"
                       }
                     ],
                     "viewBox": "0 0 200 120",
@@ -173,7 +186,8 @@
                     "height": 168
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.8"
                 }
               ],
               "columns": 2,
@@ -181,7 +195,8 @@
               "gap": 3
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.2"
           },
           {
             "type": "element",
@@ -197,7 +212,8 @@
                     "marker": "09:00"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.16"
                 },
                 {
                   "type": "element",
@@ -208,14 +224,16 @@
                     "marker": "14:00"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.17"
                 }
               ],
               "marker": "none",
               "timeline": true
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.15"
           },
           {
             "type": "element",
@@ -235,7 +253,8 @@
                           "text": "穿舒适的鞋，带上水。"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.20"
                       },
                       {
                         "type": "element",
@@ -244,12 +263,14 @@
                           "text": "卡片内原生浮层"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.21"
                       }
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.19"
                 },
                 {
                   "type": "element",
@@ -259,13 +280,15 @@
                     "url": "https://www.visitlisboa.com/"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.22"
                 }
               ],
               "gap": 3
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.18"
           },
           {
             "type": "element",
@@ -281,7 +304,8 @@
                     "size": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.24"
                 },
                 {
                   "type": "element",
@@ -290,19 +314,22 @@
                     "text": "点击返回"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.25"
                 }
               ],
               "hint": "点击查看答案"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.23"
           }
         ],
         "gap": 3
       },
       "partial": false,
       "hasDynamicProps": false,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -329,7 +356,8 @@
             "size": "xl"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -338,7 +366,8 @@
             "text": "布局、内容与矢量图 · 无自动网络访问"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.1"
         },
         {
           "type": "element",
@@ -359,7 +388,8 @@
                         "color": "info"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.4"
                     },
                     {
                       "type": "element",
@@ -369,7 +399,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.5"
                     },
                     {
                       "type": "element",
@@ -378,7 +409,8 @@
                         "text": "沿河散步，走进旧城。"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -388,7 +420,8 @@
                         "color": "success"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.7"
                     }
                   ],
                   "direction": "col",
@@ -399,7 +432,8 @@
                   "border": true
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.3"
               },
               {
                 "type": "element",
@@ -421,7 +455,8 @@
                         "rx": 12
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.9"
                     },
                     {
                       "type": "element",
@@ -438,7 +473,8 @@
                               "fill": "success"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.11"
                           },
                           {
                             "type": "element",
@@ -448,7 +484,8 @@
                               "fill": "warning"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.12"
                           },
                           {
                             "type": "element",
@@ -460,12 +497,14 @@
                               "fill": "purple"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.13"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.10"
                     },
                     {
                       "type": "element",
@@ -479,7 +518,8 @@
                         "anchor": "middle"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.14"
                     }
                   ],
                   "viewBox": "0 0 200 120",
@@ -487,7 +527,8 @@
                   "height": 168
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.8"
               }
             ],
             "columns": 2,
@@ -495,7 +536,8 @@
             "gap": 3
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.2"
         },
         {
           "type": "element",
@@ -511,7 +553,8 @@
                   "marker": "09:00"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.16"
               },
               {
                 "type": "element",
@@ -522,14 +565,16 @@
                   "marker": "14:00"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.17"
               }
             ],
             "marker": "none",
             "timeline": true
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.15"
         },
         {
           "type": "element",
@@ -549,7 +594,8 @@
                         "text": "穿舒适的鞋，带上水。"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.20"
                     },
                     {
                       "type": "element",
@@ -558,12 +604,14 @@
                         "text": "卡片内原生浮层"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.21"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.19"
               },
               {
                 "type": "element",
@@ -573,13 +621,15 @@
                   "url": "https://www.visitlisboa.com/"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.22"
               }
             ],
             "gap": 3
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.18"
         },
         {
           "type": "element",
@@ -595,7 +645,8 @@
                   "size": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.24"
               },
               {
                 "type": "element",
@@ -604,19 +655,22 @@
                   "text": "点击返回"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.25"
               }
             ],
             "hint": "点击查看答案"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.23"
         }
       ],
       "gap": 3
     },
     "partial": false,
     "hasDynamicProps": false,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -668,7 +722,8 @@
                   "size": "xl"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -677,7 +732,8 @@
                   "text": "布局、内容与矢量图 · 无自动网络访问"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -698,7 +754,8 @@
                               "color": "info"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.4"
                           },
                           {
                             "type": "element",
@@ -708,7 +765,8 @@
                               "size": "lg"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.5"
                           },
                           {
                             "type": "element",
@@ -717,7 +775,8 @@
                               "text": "沿河散步，走进旧城。"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.6"
                           },
                           {
                             "type": "element",
@@ -727,7 +786,8 @@
                               "color": "success"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.7"
                           }
                         ],
                         "direction": "col",
@@ -738,17 +798,20 @@
                         "border": true
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.3"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -787,7 +850,8 @@
                   "size": "xl"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -796,7 +860,8 @@
                   "text": "布局、内容与矢量图 · 无自动网络访问"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -817,7 +882,8 @@
                               "color": "info"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.4"
                           },
                           {
                             "type": "element",
@@ -827,7 +893,8 @@
                               "size": "lg"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.5"
                           },
                           {
                             "type": "element",
@@ -836,7 +903,8 @@
                               "text": "沿河散步，走进旧城。"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.6"
                           },
                           {
                             "type": "element",
@@ -846,7 +914,8 @@
                               "color": "success"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.7"
                           }
                         ],
                         "direction": "col",
@@ -857,7 +926,8 @@
                         "border": true
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.3"
                     },
                     {
                       "type": "element",
@@ -879,7 +949,8 @@
                               "rx": 12
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.9"
                           },
                           {
                             "type": "element",
@@ -896,7 +967,8 @@
                                     "fill": "success"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.11"
                                 },
                                 {
                                   "type": "element",
@@ -906,7 +978,8 @@
                                     "fill": "warning"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.12"
                                 },
                                 {
                                   "type": "element",
@@ -918,12 +991,14 @@
                                     "fill": "purple"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.13"
                                 }
                               ]
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.10"
                           },
                           {
                             "type": "element",
@@ -937,7 +1012,8 @@
                               "anchor": "middle"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.14"
                           }
                         ],
                         "viewBox": "0 0 200 120",
@@ -945,7 +1021,8 @@
                         "height": 168
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.8"
                     }
                   ],
                   "columns": 2,
@@ -953,7 +1030,8 @@
                   "gap": 3
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -969,7 +1047,8 @@
                         "marker": "09:00"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.16"
                     },
                     {
                       "type": "element",
@@ -978,17 +1057,20 @@
                         "title": "下"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.17"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.15"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1019,7 +1101,8 @@
                   "size": "xl"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -1028,7 +1111,8 @@
                   "text": "布局、内容与矢量图 · 无自动网络访问"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -1049,7 +1133,8 @@
                               "color": "info"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.4"
                           },
                           {
                             "type": "element",
@@ -1059,7 +1144,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.5"
                           },
                           {
                             "type": "element",
@@ -1068,7 +1154,8 @@
                               "text": "沿河散步，走进旧城。"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.6"
                           },
                           {
                             "type": "element",
@@ -1078,7 +1165,8 @@
                               "color": "success"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.7"
                           }
                         ],
                         "direction": "col",
@@ -1089,7 +1177,8 @@
                         "border": true
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.3"
                     },
                     {
                       "type": "element",
@@ -1111,7 +1200,8 @@
                               "rx": 12
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.9"
                           },
                           {
                             "type": "element",
@@ -1128,7 +1218,8 @@
                                     "fill": "success"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.11"
                                 },
                                 {
                                   "type": "element",
@@ -1138,7 +1229,8 @@
                                     "fill": "warning"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.12"
                                 },
                                 {
                                   "type": "element",
@@ -1150,12 +1242,14 @@
                                     "fill": "purple"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.13"
                                 }
                               ]
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.10"
                           },
                           {
                             "type": "element",
@@ -1169,7 +1263,8 @@
                               "anchor": "middle"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.14"
                           }
                         ],
                         "viewBox": "0 0 200 120",
@@ -1177,7 +1272,8 @@
                         "height": 168
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.8"
                     }
                   ],
                   "columns": 2,
@@ -1185,7 +1281,8 @@
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -1201,7 +1298,8 @@
                         "marker": "09:00"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.16"
                     },
                     {
                       "type": "element",
@@ -1212,14 +1310,16 @@
                         "marker": "14:00"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.17"
                     }
                   ],
                   "marker": "none",
                   "timeline": true
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.15"
               },
               {
                 "type": "element",
@@ -1239,7 +1339,8 @@
                               "text": "穿舒适的鞋，带上水。"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.20"
                           },
                           {
                             "type": "element",
@@ -1248,12 +1349,14 @@
                               "text": "卡片内原生浮层"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.21"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.19"
                     },
                     {
                       "type": "element",
@@ -1263,13 +1366,15 @@
                         "url": "https://www.visitlisboa.com/"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.22"
                     }
                   ],
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.18"
               },
               {
                 "type": "element",
@@ -1285,7 +1390,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.24"
                     },
                     {
                       "type": "element",
@@ -1294,19 +1400,22 @@
                         "text": "点击返回"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.25"
                     }
                   ],
                   "hint": "点击查看答案"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.23"
               }
             ],
             "gap": 3
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

@@ -1,4 +1,4 @@
-# Focused OpenUI Lang 1.1.0 parser conformance + local reactive runtime. No app/harness/full suite.
+# Focused OpenUI Lang 1.4.1 parser conformance + local reactive runtime. No app/harness/full suite.
 param([string]$EvidenceRoot = '')
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path

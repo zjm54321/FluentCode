@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "36f22669f917f346ef5fd0e47a92a0023d7f7fdeff7df3e28ed60f692e81d73a",
   "parse": {
     "root": {
@@ -20,14 +20,16 @@
                     "size": "md"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.1"
                 },
                 {
                   "type": "element",
                   "typeName": "Spacer",
                   "props": {},
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.2"
                 },
                 {
                   "type": "element",
@@ -237,12 +239,14 @@
                     "tabularNums": true
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.3"
                 }
               ]
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -475,7 +479,8 @@
                     "height": 4
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "bar.0"
                 }
               ],
               "direction": null,
@@ -489,6 +494,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "bar",
             "statementId": "bar"
           },
           {
@@ -508,7 +514,8 @@
                     "lineThrough": true
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "list.0"
                 },
                 {
                   "type": "element",
@@ -522,7 +529,8 @@
                     "lineThrough": true
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "list.1"
                 },
                 {
                   "type": "element",
@@ -536,7 +544,8 @@
                     "lineThrough": true
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "list.2"
                 },
                 {
                   "type": "element",
@@ -550,7 +559,8 @@
                     "lineThrough": true
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "list.3"
                 },
                 {
                   "type": "element",
@@ -564,7 +574,8 @@
                     "lineThrough": true
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "list.4"
                 },
                 {
                   "type": "element",
@@ -578,7 +589,8 @@
                     "lineThrough": true
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "list.5"
                 }
               ],
               "columns": 2,
@@ -587,6 +599,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "list",
             "statementId": "list"
           },
           {
@@ -629,13 +642,15 @@
               "size": "sm"
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.4"
           }
         ],
         "variant": "soft"
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -674,14 +689,16 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
                 "typeName": "Spacer",
                 "props": {},
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -696,12 +713,14 @@
                   "tabularNums": true
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.3"
               }
             ]
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -723,7 +742,8 @@
                   "height": 4
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "bar.0"
               }
             ],
             "direction": null,
@@ -737,6 +757,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "bar",
           "statementId": "bar"
         },
         {
@@ -760,7 +781,8 @@
                   "lineThrough": true
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "list.0"
               },
               {
                 "type": "element",
@@ -778,7 +800,8 @@
                   "lineThrough": true
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "list.1"
               },
               {
                 "type": "element",
@@ -796,7 +819,8 @@
                   "lineThrough": true
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "list.2"
               },
               {
                 "type": "element",
@@ -814,7 +838,8 @@
                   "lineThrough": true
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "list.3"
               },
               {
                 "type": "element",
@@ -832,7 +857,8 @@
                   "lineThrough": true
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "list.4"
               },
               {
                 "type": "element",
@@ -850,7 +876,8 @@
                   "lineThrough": true
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "list.5"
               }
             ],
             "columns": 2,
@@ -859,6 +886,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "list",
           "statementId": "list"
         },
         {
@@ -886,13 +914,15 @@
             "size": "sm"
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.4"
         }
       ],
       "variant": "soft"
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -949,14 +979,16 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -982,12 +1014,14 @@
                         "tabularNums": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.3"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -1029,13 +1063,15 @@
                   "size": "sm"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.4"
               }
             ],
             "variant": "soft"
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1083,14 +1119,16 @@
                         "size": "md"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -1300,12 +1338,14 @@
                         "tabularNums": true
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.3"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -1538,7 +1578,8 @@
                         "height": 4
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "bar.0"
                     }
                   ],
                   "direction": null,
@@ -1552,6 +1593,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "bar",
                 "statementId": "bar"
               },
               {
@@ -1562,6 +1604,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "list",
                 "statementId": "list"
               },
               {
@@ -1604,13 +1647,15 @@
                   "size": "sm"
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.4"
               }
             ],
             "variant": "soft"
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1661,14 +1706,16 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -1878,12 +1925,14 @@
                         "tabularNums": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.3"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -2116,7 +2165,8 @@
                         "height": 4
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "bar.0"
                     }
                   ],
                   "direction": null,
@@ -2130,6 +2180,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "bar",
                 "statementId": "bar"
               },
               {
@@ -2149,7 +2200,8 @@
                         "lineThrough": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "list.0"
                     },
                     {
                       "type": "element",
@@ -2163,7 +2215,8 @@
                         "lineThrough": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "list.1"
                     },
                     {
                       "type": "element",
@@ -2177,7 +2230,8 @@
                         "lineThrough": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "list.2"
                     },
                     {
                       "type": "element",
@@ -2191,7 +2245,8 @@
                         "lineThrough": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "list.3"
                     },
                     {
                       "type": "element",
@@ -2205,7 +2260,8 @@
                         "lineThrough": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "list.4"
                     },
                     {
                       "type": "element",
@@ -2219,7 +2275,8 @@
                         "lineThrough": true
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "list.5"
                     }
                   ],
                   "columns": 2,
@@ -2228,6 +2285,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "list",
                 "statementId": "list"
               },
               {
@@ -2270,13 +2328,15 @@
                   "size": "sm"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.4"
               }
             ],
             "variant": "soft"
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

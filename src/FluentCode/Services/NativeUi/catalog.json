@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "langCoreVersion": "1.1.0",
+  "langCoreVersion": "1.4.1",
   "library": "fluentcode-native-ui@0.2.0",
   "root": "Col",
   "limits": {
@@ -15,7 +15,9 @@
       "properties": {
         "children": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
         },
         "gap": {
           "type": "number"
@@ -36,12 +38,15 @@
       "additionalProperties": false,
       "description": "Vertical layout."
     },
+    "Node": {},
     "Row": {
       "type": "object",
       "properties": {
         "children": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
         },
         "gap": {
           "type": "number"
@@ -79,7 +84,9 @@
       "properties": {
         "children": {
           "type": "array",
-          "items": {}
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
         },
         "variant": {
           "type": "string",
@@ -124,7 +131,7 @@
           ]
         },
         "color": {
-          "type": "string"
+          "$ref": "#/$defs/Color"
         }
       },
       "required": [
@@ -132,6 +139,9 @@
       ],
       "additionalProperties": false,
       "description": "Heading or large number."
+    },
+    "Color": {
+      "type": "string"
     },
     "Text": {
       "type": "object",
@@ -143,7 +153,9 @@
             },
             {
               "type": "array",
-              "items": {}
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
             }
           ]
         },
@@ -157,7 +169,7 @@
           ]
         },
         "color": {
-          "type": "string"
+          "$ref": "#/$defs/Color"
         },
         "weight": {
           "type": "string",
@@ -193,7 +205,7 @@
           "type": "string"
         },
         "color": {
-          "type": "string"
+          "$ref": "#/$defs/Color"
         }
       },
       "required": [
@@ -1753,7 +1765,9 @@
           "reactive": false,
           "type": {
             "type": "array",
-            "items": {}
+            "items": {
+              "$ref": "#/$defs/Node"
+            }
           }
         },
         {
@@ -1788,7 +1802,9 @@
           "reactive": false,
           "type": {
             "type": "array",
-            "items": {}
+            "items": {
+              "$ref": "#/$defs/Node"
+            }
           }
         },
         {
@@ -1845,7 +1861,9 @@
           "reactive": false,
           "type": {
             "type": "array",
-            "items": {}
+            "items": {
+              "$ref": "#/$defs/Node"
+            }
           }
         },
         {
@@ -1912,7 +1930,7 @@
           "required": false,
           "reactive": false,
           "type": {
-            "type": "string"
+            "$ref": "#/$defs/Color"
           }
         }
       ]
@@ -1930,7 +1948,9 @@
               },
               {
                 "type": "array",
-                "items": {}
+                "items": {
+                  "$ref": "#/$defs/Node"
+                }
               }
             ]
           }
@@ -1954,7 +1974,7 @@
           "required": false,
           "reactive": false,
           "type": {
-            "type": "string"
+            "$ref": "#/$defs/Color"
           }
         },
         {
@@ -2019,7 +2039,7 @@
           "required": false,
           "reactive": false,
           "type": {
-            "type": "string"
+            "$ref": "#/$defs/Color"
           }
         }
       ]

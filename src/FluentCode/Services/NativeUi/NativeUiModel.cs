@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// OpenUI Lang AST and wire shape, ported from @openuidev/lang-core 1.1.0 (MIT).
+// OpenUI Lang AST and wire shape, ported from @openuidev/lang-core 1.4.1 (MIT).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -22,6 +22,7 @@ internal sealed record NativeUiAst(string K)
     internal IReadOnlyList<NativeUiAst> Items { get; init; } = Array.Empty<NativeUiAst>();
     internal IReadOnlyList<KeyValuePair<string, NativeUiAst>> Entries { get; init; } = Array.Empty<KeyValuePair<string, NativeUiAst>>();
     internal IReadOnlyDictionary<string, NativeUiAst>? MappedProps { get; init; }
+    internal string? ComponentId { get; init; }
     internal bool Fn { get; init; }
     internal string RefType { get; init; } = "";
     internal int Offset { get; init; }
@@ -54,6 +55,7 @@ internal sealed record NativeUiAst(string K)
                 json["name"] = N; json["args"] = NativeUiValues.ToJson(Items);
                 if (Fn) json["fn"] = true;
                 if (MappedProps is not null) json["mappedProps"] = NativeUiValues.ToJson(MappedProps);
+                if (ComponentId is not null) json["componentId"] = ComponentId;
                 break;
             case "Arr": json["els"] = NativeUiValues.ToJson(Items); break;
             case "Obj": json["entries"] = new JsonArray(Entries.Select(e => (JsonNode)new JsonArray(JsonValue.Create(e.Key), e.Value.ToJson())).ToArray()); break;
@@ -80,13 +82,14 @@ internal sealed record NativeUiAst(string K)
     };
 }
 
-internal sealed record NativeUiElement(string TypeName, IReadOnlyDictionary<string, object?> Props, bool Partial = false, bool HasDynamicProps = true, string? StatementId = null)
+internal sealed record NativeUiElement(string TypeName, IReadOnlyDictionary<string, object?> Props, bool Partial = false, bool HasDynamicProps = true, string? StatementId = null, string? ComponentId = null)
 {
     internal JsonObject ToJson()
     {
         var result = new JsonObject { ["type"] = "element", ["typeName"] = TypeName,
             ["props"] = NativeUiValues.ToJson(Props), ["partial"] = Partial, ["hasDynamicProps"] = HasDynamicProps };
         if (StatementId is not null) result["statementId"] = StatementId;
+        if (ComponentId is not null) result["componentId"] = ComponentId;
         return result;
     }
 }

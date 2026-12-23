@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "63fd11eafd3acee5f40759b5e161fb9b9a6ee0f403ea4268d638b2bb1d9f1681",
   "parse": {
     "root": {
@@ -25,7 +25,8 @@
                           "size": "md"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "head.1"
                       },
                       {
                         "type": "element",
@@ -34,20 +35,23 @@
                           "text": "Illustrative revenue path, not a forecast"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "head.2"
                       }
                     ],
                     "gap": 1
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.0"
                 },
                 {
                   "type": "element",
                   "typeName": "Spacer",
                   "props": {},
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.3"
                 },
                 {
                   "type": "element",
@@ -64,7 +68,8 @@
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "head.4"
                 }
               ],
               "gap": 3,
@@ -74,6 +79,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "head",
             "statementId": "head"
           },
           {
@@ -128,6 +134,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "chart",
             "statementId": "chart"
           },
           {
@@ -148,7 +155,8 @@
                           "size": "sm"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "pie.0"
                       },
                       {
                         "type": "element",
@@ -176,13 +184,15 @@
                           "format": "percent"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "pie.1"
                       }
                     ],
                     "gap": 2
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "pie",
                   "statementId": "pie"
                 },
                 {
@@ -198,7 +208,8 @@
                           "size": "sm"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "donut.0"
                       },
                       {
                         "type": "element",
@@ -231,13 +242,15 @@
                           "currency": "EUR"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "donut.1"
                       }
                     ],
                     "gap": 2
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "donut",
                   "statementId": "donut"
                 }
               ],
@@ -246,12 +259,14 @@
               "gap": 6
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -290,7 +305,8 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     },
                     {
                       "type": "element",
@@ -299,20 +315,23 @@
                         "text": "Illustrative revenue path, not a forecast"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.2"
                     }
                   ],
                   "gap": 1
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.0"
               },
               {
                 "type": "element",
                 "typeName": "Spacer",
                 "props": {},
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.3"
               },
               {
                 "type": "element",
@@ -333,7 +352,8 @@
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "head.4"
               }
             ],
             "gap": 3,
@@ -343,6 +363,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "head",
           "statementId": "head"
         },
         {
@@ -383,6 +404,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "chart",
           "statementId": "chart"
         },
         {
@@ -403,7 +425,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "pie.0"
                     },
                     {
                       "type": "element",
@@ -431,13 +454,15 @@
                         "format": "percent"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "pie.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "pie",
                 "statementId": "pie"
               },
               {
@@ -453,7 +478,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "donut.0"
                     },
                     {
                       "type": "element",
@@ -486,13 +512,15 @@
                         "currency": "EUR"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "donut.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "donut",
                 "statementId": "donut"
               }
             ],
@@ -501,12 +529,14 @@
             "gap": 6
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -568,7 +598,8 @@
                               "size": "md"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "head.1"
                           },
                           {
                             "type": "element",
@@ -577,20 +608,23 @@
                               "text": "Illustrative revenue path, not a forecast"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "head.2"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.3"
                     },
                     {
                       "type": "element",
@@ -607,7 +641,8 @@
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "head.4"
                     }
                   ],
                   "gap": 3,
@@ -617,6 +652,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -629,12 +665,14 @@
                   "gap": 6
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -689,7 +727,8 @@
                               "size": "md"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "head.1"
                           },
                           {
                             "type": "element",
@@ -698,20 +737,23 @@
                               "text": "Illustrative revenue path, not a forecast"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "head.2"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.3"
                     },
                     {
                       "type": "element",
@@ -728,7 +770,8 @@
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "head.4"
                     }
                   ],
                   "gap": 3,
@@ -738,6 +781,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -792,6 +836,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "chart",
                 "statementId": "chart"
               },
               {
@@ -812,12 +857,14 @@
                               "size": "sm"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "pie.0"
                           }
                         ]
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "pie",
                       "statementId": "pie"
                     }
                   ],
@@ -826,12 +873,14 @@
                   "gap": 6
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -885,7 +934,8 @@
                               "size": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "head.1"
                           },
                           {
                             "type": "element",
@@ -894,20 +944,23 @@
                               "text": "Illustrative revenue path, not a forecast"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "head.2"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.3"
                     },
                     {
                       "type": "element",
@@ -924,7 +977,8 @@
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "head.4"
                     }
                   ],
                   "gap": 3,
@@ -934,6 +988,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -988,6 +1043,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "chart",
                 "statementId": "chart"
               },
               {
@@ -1008,7 +1064,8 @@
                               "size": "sm"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "pie.0"
                           },
                           {
                             "type": "element",
@@ -1036,13 +1093,15 @@
                               "format": "percent"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "pie.1"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "pie",
                       "statementId": "pie"
                     },
                     {
@@ -1058,7 +1117,8 @@
                               "size": "sm"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "donut.0"
                           },
                           {
                             "type": "element",
@@ -1091,13 +1151,15 @@
                               "currency": "EUR"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "donut.1"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "donut",
                       "statementId": "donut"
                     }
                   ],
@@ -1106,12 +1168,14 @@
                   "gap": 6
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

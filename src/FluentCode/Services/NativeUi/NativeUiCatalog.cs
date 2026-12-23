@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace FluentCode.Services.NativeUi;
 
@@ -25,15 +26,16 @@ internal sealed class NativeUiCatalog
 
     private NativeUiCatalog(JsonElement json)
     {
-        if (json.GetProperty("formatVersion").GetInt32() != 1 || json.GetProperty("langCoreVersion").GetString() != "1.1.0")
+        if (json.GetProperty("formatVersion").GetInt32() != 1 || json.GetProperty("langCoreVersion").GetString() != "1.4.1")
             throw new InvalidDataException("Unsupported native UI catalog/parser version.");
         Root = json.GetProperty("root").GetString()!;
         var limits = json.GetProperty("limits");
         Limits = new(limits.GetProperty("sourceLength").GetInt32(), limits.GetProperty("nodes").GetInt32(), limits.GetProperty("depth").GetInt32(), limits.GetProperty("stringLength").GetInt32());
         Definitions = json.GetProperty("definitions").EnumerateObject().ToDictionary(e => e.Name, e => e.Value.Clone(), StringComparer.Ordinal);
+        var componentNames = json.GetProperty("components").EnumerateObject().Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
         Components = json.GetProperty("components").EnumerateObject().ToDictionary(e => e.Name,
             e => (IReadOnlyList<NativeUiParam>)e.Value.GetProperty("props").EnumerateArray().Select(p => new NativeUiParam(
-                p.GetProperty("name").GetString()!, p.GetProperty("required").GetBoolean(), p.GetProperty("reactive").GetBoolean(), InlineActionRefs(p.GetProperty("type")))).ToArray(), StringComparer.Ordinal);
+                p.GetProperty("name").GetString()!, p.GetProperty("required").GetBoolean(), p.GetProperty("reactive").GetBoolean(), InlineDataRefs(p.GetProperty("type"), componentNames))).ToArray(), StringComparer.Ordinal);
     }
     internal static NativeUiCatalog Load(string path)
     {
@@ -47,19 +49,37 @@ internal sealed class NativeUiCatalog
         using var json = JsonDocument.Parse(stream);
         return new(json.RootElement);
     }
-    private JsonElement InlineActionRefs(JsonElement schema)
+    // Match lang-core's compileSchema/inlineDataRefs: expand data definitions, never component slots.
+    // A cycle leaves its $ref intact; the materializer conservatively accepts that composite slot.
+    private JsonElement InlineDataRefs(JsonElement schema, IReadOnlySet<string> componentNames, HashSet<string>? inlining = null)
     {
-        if (schema.ValueKind == JsonValueKind.Object && schema.TryGetProperty("$ref", out var reference))
+        if (schema.ValueKind == JsonValueKind.Array)
+            return JsonSerializer.SerializeToElement(schema.EnumerateArray().Select(item => InlineDataRefs(item, componentNames, inlining)).ToArray());
+        if (schema.ValueKind != JsonValueKind.Object) return schema.Clone();
+        if (schema.TryGetProperty("$ref", out var reference) && reference.ValueKind == JsonValueKind.String)
         {
-            var name = reference.GetString()!.Split('/').Last();
-            if (!ComponentsName(name) && Definitions.TryGetValue(name, out var def) && name is "ActionExpression" or "OpenUrl" or "ToAssistant") return def;
+            var text = reference.GetString()!;
+            const string prefix = "#/$defs/";
+            if (!text.StartsWith(prefix, StringComparison.Ordinal)) return schema.Clone();
+            var name = text[prefix.Length..];
+            if (componentNames.Contains(name) || Regex.IsMatch(name, @"^__schema\d+$") ||
+                !Definitions.TryGetValue(name, out var def) || inlining?.Contains(name) == true) return schema.Clone();
+            var next = inlining is null ? new HashSet<string>(StringComparer.Ordinal) : new HashSet<string>(inlining, StringComparer.Ordinal);
+            next.Add(name);
+            var expanded = InlineDataRefs(def, componentNames, next);
+            var result = expanded.ValueKind == JsonValueKind.Object
+                ? expanded.EnumerateObject().ToDictionary(e => e.Name, e => e.Value, StringComparer.Ordinal)
+                : new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+            // Reference siblings override the definition, as in the upstream object spread.
+            foreach (var prop in schema.EnumerateObject()) if (prop.Name != "$ref") result[prop.Name] = prop.Value;
+            return JsonSerializer.SerializeToElement(result);
         }
-        return schema.Clone();
+        return JsonSerializer.SerializeToElement(schema.EnumerateObject().ToDictionary(e => e.Name,
+            e => InlineDataRefs(e.Value, componentNames, inlining), StringComparer.Ordinal));
     }
-    private static bool ComponentsName(string name) => name is not ("ActionExpression" or "OpenUrl" or "ToAssistant");
     internal bool Reactive(string component, string prop) => Components.TryGetValue(component, out var list) && list.Any(p => p.Name == prop && p.Reactive);
 
-    // Exact lang-core 1.1.0 builtin registry (parser/builtins.ts). New library functions remain phase 2.
+    // Exact lang-core 1.4.1 builtin registry (parser/builtins.ts). New library functions remain phase 2.
     internal static readonly IReadOnlyDictionary<string, NativeUiCall> Calls = new Dictionary<string, NativeUiCall>(StringComparer.Ordinal)
     {
         ["Count"] = new(["array"]), ["First"] = new(["array"]), ["Last"] = new(["array"]),

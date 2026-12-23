@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "cca3114bd298e0edc5477d5e1a63834724887bff71fb905c0bb3ef12eba0f5ee",
   "parse": {
     "root": {
@@ -20,7 +20,8 @@
                     "size": "lg"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.0"
                 },
                 {
                   "type": "element",
@@ -31,13 +32,15 @@
                     "color": "muted"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.1"
                 }
               ],
               "gap": 1
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "head",
             "statementId": "head"
           },
           {
@@ -55,7 +58,8 @@
               ]
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -75,7 +79,8 @@
                           "size": "sm"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "popCard.0"
                       },
                       {
                         "type": "element",
@@ -84,7 +89,8 @@
                           "text": "The values we draw from"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "popCard.1"
                       },
                       {
                         "type": "element",
@@ -223,13 +229,15 @@
                           "height": 150
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "popCard.2"
                       }
                     ],
                     "gap": 1
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "popCard",
                   "statementId": "popCard"
                 },
                 {
@@ -245,7 +253,8 @@
                           "size": "sm"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "meanCard.0"
                       },
                       {
                         "type": "element",
@@ -254,7 +263,8 @@
                           "text": "The average of each sample of 5"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "meanCard.1"
                       },
                       {
                         "type": "element",
@@ -270,7 +280,8 @@
                                 "color": "muted"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "meanCard.3"
                             }
                           ],
                           "direction": null,
@@ -286,13 +297,15 @@
                           "justify": "center"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "meanCard.2"
                       }
                     ],
                     "gap": 1
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "meanCard",
                   "statementId": "meanCard"
                 }
               ],
@@ -301,7 +314,8 @@
               "gap": 4
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.1"
           },
           {
             "type": "element",
@@ -317,7 +331,8 @@
               "label": "Values per sample"
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.2"
           },
           {
             "type": "element",
@@ -336,7 +351,8 @@
                     "icon": "dices"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "buttons.0"
                 },
                 {
                   "type": "element",
@@ -347,7 +363,8 @@
                     "variant": "outline"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "buttons.1"
                 },
                 {
                   "type": "element",
@@ -361,7 +378,8 @@
                     "icon": "rotate-ccw"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "buttons.2"
                 }
               ],
               "gap": 2,
@@ -371,6 +389,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "buttons",
             "statementId": "buttons"
           },
           {
@@ -390,7 +409,8 @@
                           "text": "Samples"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "s1.0"
                       },
                       {
                         "type": "element",
@@ -400,7 +420,8 @@
                           "size": "xl"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "s1.1"
                       }
                     ],
                     "variant": "soft",
@@ -409,6 +430,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "s1",
                   "statementId": "s1"
                 },
                 {
@@ -423,7 +445,8 @@
                           "text": "Mean of the means"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "s2.0"
                       },
                       {
                         "type": "element",
@@ -433,7 +456,8 @@
                           "size": "xl"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "s2.1"
                       },
                       {
                         "type": "element",
@@ -442,7 +466,8 @@
                           "text": "Population: 0.25"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "s2.2"
                       }
                     ],
                     "variant": "soft",
@@ -451,6 +476,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "s2",
                   "statementId": "s2"
                 },
                 {
@@ -465,7 +491,8 @@
                           "text": "Spread of the means"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "s3.0"
                       },
                       {
                         "type": "element",
@@ -475,7 +502,8 @@
                           "size": "xl"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "s3.1"
                       },
                       {
                         "type": "element",
@@ -484,7 +512,8 @@
                           "text": "Theory, σ/√n: 0.127"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "s3.2"
                       }
                     ],
                     "variant": "soft",
@@ -493,6 +522,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "s3",
                   "statementId": "s3"
                 }
               ],
@@ -502,6 +532,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "stats",
             "statementId": "stats"
           },
           {
@@ -513,7 +544,8 @@
               "color": "muted"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.3"
           },
           {
             "type": "element",
@@ -545,7 +577,8 @@
                     "label": "What changes when the sample size grows?"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "quiz.0"
                 },
                 null
               ],
@@ -555,6 +588,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "quiz",
             "statementId": "quiz"
           }
         ],
@@ -564,6 +598,7 @@
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -599,7 +634,8 @@
                   "size": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.0"
               },
               {
                 "type": "element",
@@ -610,13 +646,15 @@
                   "color": "muted"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.1"
               }
             ],
             "gap": 1
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "head",
           "statementId": "head"
         },
         {
@@ -638,7 +676,8 @@
             ]
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -658,7 +697,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "popCard.0"
                     },
                     {
                       "type": "element",
@@ -667,7 +707,8 @@
                         "text": "The values we draw from"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "popCard.1"
                     },
                     {
                       "type": "element",
@@ -806,13 +847,15 @@
                         "height": 150
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "popCard.2"
                     }
                   ],
                   "gap": 1
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "popCard",
                 "statementId": "popCard"
               },
               {
@@ -828,7 +871,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "meanCard.0"
                     },
                     {
                       "type": "element",
@@ -837,7 +881,8 @@
                         "text": "The average of each sample of 5"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "meanCard.1"
                     },
                     {
                       "type": "element",
@@ -853,7 +898,8 @@
                               "color": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "meanCard.3"
                           }
                         ],
                         "direction": null,
@@ -869,13 +915,15 @@
                         "justify": "center"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "meanCard.2"
                     }
                   ],
                   "gap": 1
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "meanCard",
                 "statementId": "meanCard"
               }
             ],
@@ -884,7 +932,8 @@
             "gap": 4
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.1"
         },
         {
           "type": "element",
@@ -904,7 +953,8 @@
             "label": "Values per sample"
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.2"
         },
         {
           "type": "element",
@@ -923,7 +973,8 @@
                   "icon": "dices"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "buttons.0"
               },
               {
                 "type": "element",
@@ -934,7 +985,8 @@
                   "variant": "outline"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "buttons.1"
               },
               {
                 "type": "element",
@@ -948,7 +1000,8 @@
                   "icon": "rotate-ccw"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "buttons.2"
               }
             ],
             "gap": 2,
@@ -958,6 +1011,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "buttons",
           "statementId": "buttons"
         },
         {
@@ -977,7 +1031,8 @@
                         "text": "Samples"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "s1.0"
                     },
                     {
                       "type": "element",
@@ -987,7 +1042,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "s1.1"
                     }
                   ],
                   "variant": "soft",
@@ -996,6 +1052,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "s1",
                 "statementId": "s1"
               },
               {
@@ -1010,7 +1067,8 @@
                         "text": "Mean of the means"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "s2.0"
                     },
                     {
                       "type": "element",
@@ -1020,7 +1078,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "s2.1"
                     },
                     {
                       "type": "element",
@@ -1029,7 +1088,8 @@
                         "text": "Population: 0.25"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "s2.2"
                     }
                   ],
                   "variant": "soft",
@@ -1038,6 +1098,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "s2",
                 "statementId": "s2"
               },
               {
@@ -1052,7 +1113,8 @@
                         "text": "Spread of the means"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "s3.0"
                     },
                     {
                       "type": "element",
@@ -1062,7 +1124,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "s3.1"
                     },
                     {
                       "type": "element",
@@ -1071,7 +1134,8 @@
                         "text": "Theory, σ/√n: 0.127"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "s3.2"
                     }
                   ],
                   "variant": "soft",
@@ -1080,6 +1144,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "s3",
                 "statementId": "s3"
               }
             ],
@@ -1089,6 +1154,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "stats",
           "statementId": "stats"
         },
         {
@@ -1100,7 +1166,8 @@
             "color": "muted"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.3"
         },
         {
           "type": "element",
@@ -1136,7 +1203,8 @@
                   "label": "What changes when the sample size grows?"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "quiz.0"
               },
               null
             ],
@@ -1146,6 +1214,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "quiz",
           "statementId": "quiz"
         }
       ],
@@ -1155,6 +1224,7 @@
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -1211,7 +1281,8 @@
                         "size": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -1222,13 +1293,15 @@
                         "color": "muted"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 1
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -1246,7 +1319,8 @@
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -1266,7 +1340,8 @@
                               "size": "sm"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "popCard.0"
                           },
                           {
                             "type": "element",
@@ -1275,7 +1350,8 @@
                               "text": "The values we draw from"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "popCard.1"
                           },
                           {
                             "type": "element",
@@ -1329,12 +1405,14 @@
                               ]
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "popCard.2"
                           }
                         ]
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "popCard",
                       "statementId": "popCard"
                     }
                   ],
@@ -1343,7 +1421,8 @@
                   "gap": 4
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -1359,7 +1438,8 @@
                   "label": "Values per sample"
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -1370,7 +1450,8 @@
                   "color": "muted"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.3"
               }
             ],
             "variant": null,
@@ -1379,6 +1460,7 @@
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1422,7 +1504,8 @@
                         "size": "lg"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -1433,13 +1516,15 @@
                         "color": "muted"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 1
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -1457,7 +1542,8 @@
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -1477,7 +1563,8 @@
                               "size": "sm"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "popCard.0"
                           },
                           {
                             "type": "element",
@@ -1486,7 +1573,8 @@
                               "text": "The values we draw from"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "popCard.1"
                           },
                           {
                             "type": "element",
@@ -1625,13 +1713,15 @@
                               "height": 150
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "popCard.2"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "popCard",
                       "statementId": "popCard"
                     },
                     {
@@ -1647,7 +1737,8 @@
                               "size": "sm"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "meanCard.0"
                           },
                           {
                             "type": "element",
@@ -1656,7 +1747,8 @@
                               "text": "The average of each sample of 5"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "meanCard.1"
                           },
                           {
                             "type": "element",
@@ -1670,17 +1762,20 @@
                                     "text": "D"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "meanCard.3"
                                 }
                               ]
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "meanCard.2"
                           }
                         ]
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "meanCard",
                       "statementId": "meanCard"
                     }
                   ],
@@ -1689,7 +1784,8 @@
                   "gap": 4
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -1705,7 +1801,8 @@
                   "label": "Values per sample"
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -1716,7 +1813,8 @@
                   "color": "muted"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.3"
               }
             ],
             "variant": null,
@@ -1725,6 +1823,7 @@
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1767,7 +1866,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -1778,13 +1878,15 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 1
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -1802,7 +1904,8 @@
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -1822,7 +1925,8 @@
                               "size": "sm"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "popCard.0"
                           },
                           {
                             "type": "element",
@@ -1831,7 +1935,8 @@
                               "text": "The values we draw from"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "popCard.1"
                           },
                           {
                             "type": "element",
@@ -1970,13 +2075,15 @@
                               "height": 150
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "popCard.2"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "popCard",
                       "statementId": "popCard"
                     },
                     {
@@ -1992,7 +2099,8 @@
                               "size": "sm"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "meanCard.0"
                           },
                           {
                             "type": "element",
@@ -2001,7 +2109,8 @@
                               "text": "The average of each sample of 5"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "meanCard.1"
                           },
                           {
                             "type": "element",
@@ -2017,7 +2126,8 @@
                                     "color": "muted"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "meanCard.3"
                                 }
                               ],
                               "direction": null,
@@ -2033,13 +2143,15 @@
                               "justify": "center"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "meanCard.2"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "meanCard",
                       "statementId": "meanCard"
                     }
                   ],
@@ -2048,7 +2160,8 @@
                   "gap": 4
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -2064,7 +2177,8 @@
                   "label": "Values per sample"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -2083,7 +2197,8 @@
                         "icon": "dices"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "buttons.0"
                     },
                     {
                       "type": "element",
@@ -2094,7 +2209,8 @@
                         "variant": "outline"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "buttons.1"
                     },
                     {
                       "type": "element",
@@ -2108,7 +2224,8 @@
                         "icon": "rotate-ccw"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "buttons.2"
                     }
                   ],
                   "gap": 2,
@@ -2118,6 +2235,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "buttons",
                 "statementId": "buttons"
               },
               {
@@ -2137,7 +2255,8 @@
                               "text": "Samples"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s1.0"
                           },
                           {
                             "type": "element",
@@ -2147,7 +2266,8 @@
                               "size": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s1.1"
                           }
                         ],
                         "variant": "soft",
@@ -2156,6 +2276,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "s1",
                       "statementId": "s1"
                     },
                     {
@@ -2170,7 +2291,8 @@
                               "text": "Mean of the means"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s2.0"
                           },
                           {
                             "type": "element",
@@ -2180,7 +2302,8 @@
                               "size": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s2.1"
                           },
                           {
                             "type": "element",
@@ -2189,7 +2312,8 @@
                               "text": "Population: 0.25"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s2.2"
                           }
                         ],
                         "variant": "soft",
@@ -2198,6 +2322,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "s2",
                       "statementId": "s2"
                     },
                     {
@@ -2212,7 +2337,8 @@
                               "text": "Spread of the means"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s3.0"
                           },
                           {
                             "type": "element",
@@ -2222,7 +2348,8 @@
                               "size": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s3.1"
                           },
                           {
                             "type": "element",
@@ -2231,7 +2358,8 @@
                               "text": "Theory, σ/√n: 0.127"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "s3.2"
                           }
                         ],
                         "variant": "soft",
@@ -2240,6 +2368,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "s3",
                       "statementId": "s3"
                     }
                   ],
@@ -2249,6 +2378,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "stats",
                 "statementId": "stats"
               },
               {
@@ -2260,7 +2390,8 @@
                   "color": "muted"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.3"
               },
               {
                 "type": "element",
@@ -2292,7 +2423,8 @@
                         "label": "What changes when the sample size grows?"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "quiz.0"
                     },
                     null
                   ],
@@ -2302,6 +2434,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "quiz",
                 "statementId": "quiz"
               }
             ],
@@ -2311,6 +2444,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "6ae6bd37bca82abb0c018cea6e0352ab735a87459d3b96f313f055bd8d49710c",
   "parse": {
     "root": {
@@ -25,7 +25,8 @@
                           "size": "lg"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "head.1"
                       },
                       {
                         "type": "element",
@@ -36,20 +37,23 @@
                           "color": "muted"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "head.2"
                       }
                     ],
                     "gap": 1
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.0"
                 },
                 {
                   "type": "element",
                   "typeName": "Spacer",
                   "props": {},
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.3"
                 },
                 {
                   "type": "element",
@@ -63,7 +67,8 @@
                     "icon": "rotate-ccw"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.4"
                 }
               ],
               "gap": 3,
@@ -71,6 +76,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "head",
             "statementId": "head"
           },
           {
@@ -90,7 +96,8 @@
                           "text": "Balance in 30 years"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "k1.0"
                       },
                       {
                         "type": "element",
@@ -100,7 +107,8 @@
                           "size": "xl"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "k1.1"
                       }
                     ],
                     "variant": "soft",
@@ -109,6 +117,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "k1",
                   "statementId": "k1"
                 },
                 {
@@ -123,7 +132,8 @@
                           "text": "You put in"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "k2.0"
                       },
                       {
                         "type": "element",
@@ -133,7 +143,8 @@
                           "size": "xl"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "k2.1"
                       }
                     ],
                     "variant": "soft",
@@ -142,6 +153,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "k2",
                   "statementId": "k2"
                 },
                 {
@@ -156,7 +168,8 @@
                           "text": "Growth"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "k3.0"
                       },
                       {
                         "type": "element",
@@ -167,7 +180,8 @@
                           "color": "success"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "k3.1"
                       }
                     ],
                     "variant": "soft",
@@ -176,6 +190,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "k3",
                   "statementId": "k3"
                 }
               ],
@@ -185,6 +200,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "kpis",
             "statementId": "kpis"
           },
           {
@@ -358,6 +374,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "chart",
             "statementId": "chart"
           },
           {
@@ -374,7 +391,8 @@
                     "color": "muted"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "milestone.0"
                 },
                 {
                   "type": "element",
@@ -384,13 +402,15 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "milestone.1"
                 }
               ],
               "gap": 2
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "milestone",
             "statementId": "milestone"
           },
           {
@@ -413,7 +433,8 @@
                     "unit": "$"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "controls.0"
                 },
                 {
                   "type": "element",
@@ -430,7 +451,8 @@
                     "unit": "$"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "controls.1"
                 },
                 {
                   "type": "element",
@@ -447,7 +469,8 @@
                     "unit": " yrs"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "controls.2"
                 },
                 {
                   "type": "element",
@@ -464,7 +487,8 @@
                     "unit": "%"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "controls.3"
                 }
               ],
               "columns": 2,
@@ -473,6 +497,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "controls",
             "statementId": "controls"
           },
           {
@@ -484,7 +509,8 @@
               "color": "muted"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           }
         ],
         "variant": null,
@@ -493,6 +519,7 @@
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -534,7 +561,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     },
                     {
                       "type": "element",
@@ -545,20 +573,23 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.2"
                     }
                   ],
                   "gap": 1
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.0"
               },
               {
                 "type": "element",
                 "typeName": "Spacer",
                 "props": {},
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.3"
               },
               {
                 "type": "element",
@@ -572,7 +603,8 @@
                   "icon": "rotate-ccw"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.4"
               }
             ],
             "gap": 3,
@@ -580,6 +612,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "head",
           "statementId": "head"
         },
         {
@@ -599,7 +632,8 @@
                         "text": "Balance in 30 years"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "k1.0"
                     },
                     {
                       "type": "element",
@@ -609,7 +643,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "k1.1"
                     }
                   ],
                   "variant": "soft",
@@ -618,6 +653,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "k1",
                 "statementId": "k1"
               },
               {
@@ -632,7 +668,8 @@
                         "text": "You put in"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "k2.0"
                     },
                     {
                       "type": "element",
@@ -642,7 +679,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "k2.1"
                     }
                   ],
                   "variant": "soft",
@@ -651,6 +689,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "k2",
                 "statementId": "k2"
               },
               {
@@ -665,7 +704,8 @@
                         "text": "Growth"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "k3.0"
                     },
                     {
                       "type": "element",
@@ -676,7 +716,8 @@
                         "color": "success"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "k3.1"
                     }
                   ],
                   "variant": "soft",
@@ -685,6 +726,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "k3",
                 "statementId": "k3"
               }
             ],
@@ -694,6 +736,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "kpis",
           "statementId": "kpis"
         },
         {
@@ -867,6 +910,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "chart",
           "statementId": "chart"
         },
         {
@@ -883,7 +927,8 @@
                   "color": "muted"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "milestone.0"
               },
               {
                 "type": "element",
@@ -893,13 +938,15 @@
                   "size": "sm"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "milestone.1"
               }
             ],
             "gap": 2
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "milestone",
           "statementId": "milestone"
         },
         {
@@ -926,7 +973,8 @@
                   "unit": "$"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "controls.0"
               },
               {
                 "type": "element",
@@ -947,7 +995,8 @@
                   "unit": "$"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "controls.1"
               },
               {
                 "type": "element",
@@ -968,7 +1017,8 @@
                   "unit": " yrs"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "controls.2"
               },
               {
                 "type": "element",
@@ -989,7 +1039,8 @@
                   "unit": "%"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "controls.3"
               }
             ],
             "columns": 2,
@@ -998,6 +1049,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "controls",
           "statementId": "controls"
         },
         {
@@ -1009,7 +1061,8 @@
             "color": "muted"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         }
       ],
       "variant": null,
@@ -1018,6 +1071,7 @@
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -1079,7 +1133,8 @@
                               "size": "lg"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "head.1"
                           },
                           {
                             "type": "element",
@@ -1090,20 +1145,23 @@
                               "color": "muted"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "head.2"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.3"
                     },
                     {
                       "type": "element",
@@ -1117,7 +1175,8 @@
                         "icon": "rotate-ccw"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.4"
                     }
                   ],
                   "gap": 3,
@@ -1125,6 +1184,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -1144,7 +1204,8 @@
                               "text": "Balance in 30 years"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k1.0"
                           },
                           {
                             "type": "element",
@@ -1154,7 +1215,8 @@
                               "size": "xl"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k1.1"
                           }
                         ],
                         "variant": "soft",
@@ -1163,6 +1225,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "k1",
                       "statementId": "k1"
                     },
                     {
@@ -1177,7 +1240,8 @@
                               "text": "You put in"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k2.0"
                           },
                           {
                             "type": "element",
@@ -1187,7 +1251,8 @@
                               "size": "xl"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k2.1"
                           }
                         ],
                         "variant": "soft",
@@ -1196,6 +1261,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "k2",
                       "statementId": "k2"
                     },
                     {
@@ -1210,7 +1276,8 @@
                               "text": "Growth"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k3.0"
                           },
                           {
                             "type": "element",
@@ -1221,7 +1288,8 @@
                               "color": "success"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k3.1"
                           }
                         ],
                         "variant": "soft",
@@ -1230,6 +1298,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "k3",
                       "statementId": "k3"
                     }
                   ],
@@ -1239,6 +1308,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "kpis",
                 "statementId": "kpis"
               },
               {
@@ -1282,6 +1352,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "chart",
                 "statementId": "chart"
               },
               {
@@ -1293,7 +1364,8 @@
                   "color": "muted"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               }
             ],
             "variant": null,
@@ -1302,6 +1374,7 @@
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1345,7 +1418,8 @@
                               "size": "lg"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "head.1"
                           },
                           {
                             "type": "element",
@@ -1356,20 +1430,23 @@
                               "color": "muted"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "head.2"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.3"
                     },
                     {
                       "type": "element",
@@ -1383,7 +1460,8 @@
                         "icon": "rotate-ccw"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.4"
                     }
                   ],
                   "gap": 3,
@@ -1391,6 +1469,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -1410,7 +1489,8 @@
                               "text": "Balance in 30 years"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k1.0"
                           },
                           {
                             "type": "element",
@@ -1420,7 +1500,8 @@
                               "size": "xl"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k1.1"
                           }
                         ],
                         "variant": "soft",
@@ -1429,6 +1510,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "k1",
                       "statementId": "k1"
                     },
                     {
@@ -1443,7 +1525,8 @@
                               "text": "You put in"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k2.0"
                           },
                           {
                             "type": "element",
@@ -1453,7 +1536,8 @@
                               "size": "xl"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k2.1"
                           }
                         ],
                         "variant": "soft",
@@ -1462,6 +1546,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "k2",
                       "statementId": "k2"
                     },
                     {
@@ -1476,7 +1561,8 @@
                               "text": "Growth"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k3.0"
                           },
                           {
                             "type": "element",
@@ -1487,7 +1573,8 @@
                               "color": "success"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k3.1"
                           }
                         ],
                         "variant": "soft",
@@ -1496,6 +1583,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "k3",
                       "statementId": "k3"
                     }
                   ],
@@ -1505,6 +1593,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "kpis",
                 "statementId": "kpis"
               },
               {
@@ -1628,6 +1717,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "chart",
                 "statementId": "chart"
               },
               {
@@ -1639,7 +1729,8 @@
                   "color": "muted"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               }
             ],
             "variant": null,
@@ -1648,6 +1739,7 @@
           },
           "partial": true,
           "hasDynamicProps": false,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1691,7 +1783,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "head.1"
                           },
                           {
                             "type": "element",
@@ -1702,20 +1795,23 @@
                               "color": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "head.2"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.3"
                     },
                     {
                       "type": "element",
@@ -1729,7 +1825,8 @@
                         "icon": "rotate-ccw"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.4"
                     }
                   ],
                   "gap": 3,
@@ -1737,6 +1834,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -1756,7 +1854,8 @@
                               "text": "Balance in 30 years"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k1.0"
                           },
                           {
                             "type": "element",
@@ -1766,7 +1865,8 @@
                               "size": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k1.1"
                           }
                         ],
                         "variant": "soft",
@@ -1775,6 +1875,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "k1",
                       "statementId": "k1"
                     },
                     {
@@ -1789,7 +1890,8 @@
                               "text": "You put in"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k2.0"
                           },
                           {
                             "type": "element",
@@ -1799,7 +1901,8 @@
                               "size": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k2.1"
                           }
                         ],
                         "variant": "soft",
@@ -1808,6 +1911,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "k2",
                       "statementId": "k2"
                     },
                     {
@@ -1822,7 +1926,8 @@
                               "text": "Growth"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k3.0"
                           },
                           {
                             "type": "element",
@@ -1833,7 +1938,8 @@
                               "color": "success"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "k3.1"
                           }
                         ],
                         "variant": "soft",
@@ -1842,6 +1948,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "k3",
                       "statementId": "k3"
                     }
                   ],
@@ -1851,6 +1958,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "kpis",
                 "statementId": "kpis"
               },
               {
@@ -2024,6 +2132,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "chart",
                 "statementId": "chart"
               },
               {
@@ -2040,7 +2149,8 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "milestone.0"
                     },
                     {
                       "type": "element",
@@ -2050,13 +2160,15 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "milestone.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "milestone",
                 "statementId": "milestone"
               },
               {
@@ -2079,7 +2191,8 @@
                         "unit": "$"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "controls.0"
                     },
                     {
                       "type": "element",
@@ -2096,7 +2209,8 @@
                         "unit": "$"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "controls.1"
                     },
                     {
                       "type": "element",
@@ -2113,7 +2227,8 @@
                         "unit": " yrs"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "controls.2"
                     },
                     {
                       "type": "element",
@@ -2130,7 +2245,8 @@
                         "unit": "%"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "controls.3"
                     }
                   ],
                   "columns": 2,
@@ -2139,6 +2255,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "controls",
                 "statementId": "controls"
               },
               {
@@ -2150,7 +2267,8 @@
                   "color": "muted"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               }
             ],
             "variant": null,
@@ -2159,6 +2277,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

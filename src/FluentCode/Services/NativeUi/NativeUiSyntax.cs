@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Lexer, Pratt grammar and statement splitter ported from lang-core 1.1.0 (MIT).
+// Lexer, Pratt grammar and statement splitter ported from lang-core 1.4.1 (MIT).
 using System;
 using System.Collections.Generic;
 using System.Globalization;

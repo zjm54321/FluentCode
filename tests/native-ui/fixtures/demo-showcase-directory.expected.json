@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "0a52646da597de4c79c5067d33c19c5bc9cf172581d2b630849761d7a8030e85",
   "parse": {
     "root": {
@@ -30,7 +30,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.3"
                             },
                             {
                               "type": "element",
@@ -39,13 +40,15 @@
                                 "text": "带筛选的成员列表、完整详情、状态和行动入口"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.4"
                             }
                           ],
                           "gap": 1
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.2"
                       },
                       {
                         "type": "element",
@@ -56,7 +59,8 @@
                           "icon": "users"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.5"
                       }
                     ],
                     "gap": 3,
@@ -64,7 +68,8 @@
                     "justify": "between"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.1"
                 },
                 {
                   "type": "element",
@@ -89,7 +94,8 @@
                                       "size": "md"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "directory.1"
                                   },
                                   {
                                     "type": "element",
@@ -1210,7 +1216,8 @@
                                       "color": "neutral"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "directory.2"
                                   }
                                 ],
                                 "gap": 2,
@@ -1218,7 +1225,8 @@
                                 "justify": "between"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "directory.0"
                             },
                             {
                               "type": "element",
@@ -1236,7 +1244,8 @@
                                 "label": "团队筛选"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "directory.3"
                             },
                             {
                               "k": "Comp",
@@ -1825,6 +1834,7 @@
                                                       "v": "info"
                                                     }
                                                   ],
+                                                  "componentId": "directory.6",
                                                   "mappedProps": {
                                                     "name": {
                                                       "k": "Str",
@@ -1871,6 +1881,7 @@
                                                               "v": "semibold"
                                                             }
                                                           ],
+                                                          "componentId": "directory.8",
                                                           "mappedProps": {
                                                             "text": {
                                                               "k": "Member",
@@ -1906,6 +1917,7 @@
                                                               "field": "role"
                                                             }
                                                           ],
+                                                          "componentId": "directory.9",
                                                           "mappedProps": {
                                                             "text": {
                                                               "k": "Member",
@@ -1924,6 +1936,7 @@
                                                       "v": 1
                                                     }
                                                   ],
+                                                  "componentId": "directory.7",
                                                   "mappedProps": {
                                                     "children": {
                                                       "k": "Arr",
@@ -1952,6 +1965,7 @@
                                                               "v": "semibold"
                                                             }
                                                           ],
+                                                          "componentId": "directory.8",
                                                           "mappedProps": {
                                                             "text": {
                                                               "k": "Member",
@@ -1987,6 +2001,7 @@
                                                               "field": "role"
                                                             }
                                                           ],
+                                                          "componentId": "directory.9",
                                                           "mappedProps": {
                                                             "text": {
                                                               "k": "Member",
@@ -2010,6 +2025,7 @@
                                                   "k": "Comp",
                                                   "name": "Spacer",
                                                   "args": [],
+                                                  "componentId": "directory.10",
                                                   "mappedProps": {}
                                                 },
                                                 {
@@ -2029,6 +2045,7 @@
                                                       "v": "faint"
                                                     }
                                                   ],
+                                                  "componentId": "directory.11",
                                                   "mappedProps": {
                                                     "name": {
                                                       "k": "Str",
@@ -2051,6 +2068,7 @@
                                               "v": 3
                                             }
                                           ],
+                                          "componentId": "directory.5",
                                           "mappedProps": {
                                             "children": {
                                               "k": "Arr",
@@ -2072,6 +2090,7 @@
                                                       "v": "info"
                                                     }
                                                   ],
+                                                  "componentId": "directory.6",
                                                   "mappedProps": {
                                                     "name": {
                                                       "k": "Str",
@@ -2118,6 +2137,7 @@
                                                               "v": "semibold"
                                                             }
                                                           ],
+                                                          "componentId": "directory.8",
                                                           "mappedProps": {
                                                             "text": {
                                                               "k": "Member",
@@ -2153,6 +2173,7 @@
                                                               "field": "role"
                                                             }
                                                           ],
+                                                          "componentId": "directory.9",
                                                           "mappedProps": {
                                                             "text": {
                                                               "k": "Member",
@@ -2171,6 +2192,7 @@
                                                       "v": 1
                                                     }
                                                   ],
+                                                  "componentId": "directory.7",
                                                   "mappedProps": {
                                                     "children": {
                                                       "k": "Arr",
@@ -2199,6 +2221,7 @@
                                                               "v": "semibold"
                                                             }
                                                           ],
+                                                          "componentId": "directory.8",
                                                           "mappedProps": {
                                                             "text": {
                                                               "k": "Member",
@@ -2234,6 +2257,7 @@
                                                               "field": "role"
                                                             }
                                                           ],
+                                                          "componentId": "directory.9",
                                                           "mappedProps": {
                                                             "text": {
                                                               "k": "Member",
@@ -2257,6 +2281,7 @@
                                                   "k": "Comp",
                                                   "name": "Spacer",
                                                   "args": [],
+                                                  "componentId": "directory.10",
                                                   "mappedProps": {}
                                                 },
                                                 {
@@ -2276,6 +2301,7 @@
                                                       "v": "faint"
                                                     }
                                                   ],
+                                                  "componentId": "directory.11",
                                                   "mappedProps": {
                                                     "name": {
                                                       "k": "Str",
@@ -2312,6 +2338,7 @@
                                               "field": "location"
                                             }
                                           ],
+                                          "componentId": "directory.12",
                                           "mappedProps": {
                                             "text": {
                                               "k": "Member",
@@ -2395,6 +2422,7 @@
                                       "v": "md"
                                     }
                                   ],
+                                  "componentId": "directory.4",
                                   "mappedProps": {
                                     "children": {
                                       "k": "Arr",
@@ -2423,6 +2451,7 @@
                                                       "v": "info"
                                                     }
                                                   ],
+                                                  "componentId": "directory.6",
                                                   "mappedProps": {
                                                     "name": {
                                                       "k": "Str",
@@ -2469,6 +2498,7 @@
                                                               "v": "semibold"
                                                             }
                                                           ],
+                                                          "componentId": "directory.8",
                                                           "mappedProps": {
                                                             "text": {
                                                               "k": "Member",
@@ -2504,6 +2534,7 @@
                                                               "field": "role"
                                                             }
                                                           ],
+                                                          "componentId": "directory.9",
                                                           "mappedProps": {
                                                             "text": {
                                                               "k": "Member",
@@ -2522,6 +2553,7 @@
                                                       "v": 1
                                                     }
                                                   ],
+                                                  "componentId": "directory.7",
                                                   "mappedProps": {
                                                     "children": {
                                                       "k": "Arr",
@@ -2550,6 +2582,7 @@
                                                               "v": "semibold"
                                                             }
                                                           ],
+                                                          "componentId": "directory.8",
                                                           "mappedProps": {
                                                             "text": {
                                                               "k": "Member",
@@ -2585,6 +2618,7 @@
                                                               "field": "role"
                                                             }
                                                           ],
+                                                          "componentId": "directory.9",
                                                           "mappedProps": {
                                                             "text": {
                                                               "k": "Member",
@@ -2608,6 +2642,7 @@
                                                   "k": "Comp",
                                                   "name": "Spacer",
                                                   "args": [],
+                                                  "componentId": "directory.10",
                                                   "mappedProps": {}
                                                 },
                                                 {
@@ -2627,6 +2662,7 @@
                                                       "v": "faint"
                                                     }
                                                   ],
+                                                  "componentId": "directory.11",
                                                   "mappedProps": {
                                                     "name": {
                                                       "k": "Str",
@@ -2649,6 +2685,7 @@
                                               "v": 3
                                             }
                                           ],
+                                          "componentId": "directory.5",
                                           "mappedProps": {
                                             "children": {
                                               "k": "Arr",
@@ -2670,6 +2707,7 @@
                                                       "v": "info"
                                                     }
                                                   ],
+                                                  "componentId": "directory.6",
                                                   "mappedProps": {
                                                     "name": {
                                                       "k": "Str",
@@ -2716,6 +2754,7 @@
                                                               "v": "semibold"
                                                             }
                                                           ],
+                                                          "componentId": "directory.8",
                                                           "mappedProps": {
                                                             "text": {
                                                               "k": "Member",
@@ -2751,6 +2790,7 @@
                                                               "field": "role"
                                                             }
                                                           ],
+                                                          "componentId": "directory.9",
                                                           "mappedProps": {
                                                             "text": {
                                                               "k": "Member",
@@ -2769,6 +2809,7 @@
                                                       "v": 1
                                                     }
                                                   ],
+                                                  "componentId": "directory.7",
                                                   "mappedProps": {
                                                     "children": {
                                                       "k": "Arr",
@@ -2797,6 +2838,7 @@
                                                               "v": "semibold"
                                                             }
                                                           ],
+                                                          "componentId": "directory.8",
                                                           "mappedProps": {
                                                             "text": {
                                                               "k": "Member",
@@ -2832,6 +2874,7 @@
                                                               "field": "role"
                                                             }
                                                           ],
+                                                          "componentId": "directory.9",
                                                           "mappedProps": {
                                                             "text": {
                                                               "k": "Member",
@@ -2855,6 +2898,7 @@
                                                   "k": "Comp",
                                                   "name": "Spacer",
                                                   "args": [],
+                                                  "componentId": "directory.10",
                                                   "mappedProps": {}
                                                 },
                                                 {
@@ -2874,6 +2918,7 @@
                                                       "v": "faint"
                                                     }
                                                   ],
+                                                  "componentId": "directory.11",
                                                   "mappedProps": {
                                                     "name": {
                                                       "k": "Str",
@@ -2910,6 +2955,7 @@
                                               "field": "location"
                                             }
                                           ],
+                                          "componentId": "directory.12",
                                           "mappedProps": {
                                             "text": {
                                               "k": "Member",
@@ -3001,6 +3047,7 @@
                         },
                         "partial": false,
                         "hasDynamicProps": true,
+                        "componentId": "directory",
                         "statementId": "directory"
                       },
                       {
@@ -3022,7 +3069,8 @@
                                       "color": "purple"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "detail.1"
                                   },
                                   {
                                     "type": "element",
@@ -3078,7 +3126,8 @@
                                             "size": "lg"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": true
+                                          "hasDynamicProps": true,
+                                          "componentId": "detail.3"
                                         },
                                         {
                                           "type": "element",
@@ -3130,19 +3179,22 @@
                                             "color": "muted"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": true
+                                          "hasDynamicProps": true,
+                                          "componentId": "detail.4"
                                         }
                                       ],
                                       "gap": 1
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "detail.2"
                                   }
                                 ],
                                 "gap": 3
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "detail.0"
                             },
                             {
                               "type": "element",
@@ -3180,7 +3232,8 @@
                                       "icon": "users"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "detail.6"
                                   },
                                   {
                                     "type": "element",
@@ -3191,13 +3244,15 @@
                                       "icon": "check-circle"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "detail.7"
                                   }
                                 ],
                                 "gap": 2
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "detail.5"
                             },
                             {
                               "type": "element",
@@ -3252,7 +3307,8 @@
                                       }
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "detail.9"
                                   }
                                 ],
                                 "direction": "col",
@@ -3262,14 +3318,16 @@
                                 "radius": "md"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "detail.8"
                             },
                             {
                               "type": "element",
                               "typeName": "Divider",
                               "props": {},
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "detail.10"
                             },
                             {
                               "type": "element",
@@ -3326,7 +3384,8 @@
                                       "marker": "•"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "detail.12"
                                   },
                                   {
                                     "type": "element",
@@ -3337,7 +3396,8 @@
                                       "marker": "•"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "detail.13"
                                   },
                                   {
                                     "type": "element",
@@ -3348,13 +3408,15 @@
                                       "marker": "•"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "detail.14"
                                   }
                                 ],
                                 "marker": "none"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "detail.11"
                             },
                             {
                               "type": "element",
@@ -3375,7 +3437,8 @@
                                             "color": "info"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "location.1"
                                         },
                                         {
                                           "type": "element",
@@ -3385,13 +3448,15 @@
                                             "size": "sm"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": false
+                                          "hasDynamicProps": false,
+                                          "componentId": "location.2"
                                         }
                                       ],
                                       "gap": 2
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "location.0"
                                   }
                                 ],
                                 "content": [
@@ -3575,18 +3640,21 @@
                                             "icon": "map-pin"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": true
+                                          "hasDynamicProps": true,
+                                          "componentId": "location.4"
                                         }
                                       ],
                                       "route": false
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "location.3"
                                   }
                                 ]
                               },
                               "partial": false,
                               "hasDynamicProps": true,
+                              "componentId": "location",
                               "statementId": "location"
                             },
                             {
@@ -3638,7 +3706,8 @@
                                 }
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "detail.15"
                             },
                             {
                               "type": "element",
@@ -3804,7 +3873,8 @@
                                       "icon": "send"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "detail.17"
                                   },
                                   {
                                     "type": "element",
@@ -3940,13 +4010,15 @@
                                       "size": "md"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "detail.18"
                                   }
                                 ],
                                 "gap": 2
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "detail.16"
                             },
                             {
                               "type": "element",
@@ -3955,7 +4027,8 @@
                                 "text": "成员详情 · 点击左侧列表切换 · 不会自动发送邮件"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "detail.19"
                             }
                           ],
                           "variant": "outline",
@@ -3964,6 +4037,7 @@
                         },
                         "partial": false,
                         "hasDynamicProps": true,
+                        "componentId": "detail",
                         "statementId": "detail"
                       }
                     ],
@@ -3972,14 +4046,16 @@
                     "gap": 4
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.6"
                 },
                 {
                   "type": "element",
                   "typeName": "Divider",
                   "props": {},
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.7"
                 },
                 {
                   "type": "element",
@@ -3988,7 +4064,8 @@
                     "text": "目录筛选和选中状态独立保留；所有成员资料均为演示数据。"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.8"
                 }
               ],
               "variant": "outline",
@@ -3996,12 +4073,14 @@
               "gap": 3
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.0"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -4046,7 +4125,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.3"
                           },
                           {
                             "type": "element",
@@ -4055,13 +4135,15 @@
                               "text": "带筛选的成员列表、完整详情、状态和行动入口"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.4"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -4072,7 +4154,8 @@
                         "icon": "users"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.5"
                     }
                   ],
                   "gap": 3,
@@ -4080,7 +4163,8 @@
                   "justify": "between"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -4105,7 +4189,8 @@
                                     "size": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "directory.1"
                                 },
                                 {
                                   "type": "element",
@@ -4115,7 +4200,8 @@
                                     "color": "neutral"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "directory.2"
                                 }
                               ],
                               "gap": 2,
@@ -4123,7 +4209,8 @@
                               "justify": "between"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "directory.0"
                           },
                           {
                             "type": "element",
@@ -4145,7 +4232,8 @@
                               "label": "团队筛选"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "directory.3"
                           },
                           [
                             {
@@ -4167,7 +4255,8 @@
                                             "color": "info"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": true
+                                          "hasDynamicProps": true,
+                                          "componentId": "directory.6"
                                         },
                                         {
                                           "type": "element",
@@ -4184,7 +4273,8 @@
                                                   "weight": "semibold"
                                                 },
                                                 "partial": false,
-                                                "hasDynamicProps": true
+                                                "hasDynamicProps": true,
+                                                "componentId": "directory.8"
                                               },
                                               {
                                                 "type": "element",
@@ -4193,20 +4283,23 @@
                                                   "text": "产品设计师"
                                                 },
                                                 "partial": false,
-                                                "hasDynamicProps": true
+                                                "hasDynamicProps": true,
+                                                "componentId": "directory.9"
                                               }
                                             ],
                                             "gap": 1
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": true
+                                          "hasDynamicProps": true,
+                                          "componentId": "directory.7"
                                         },
                                         {
                                           "type": "element",
                                           "typeName": "Spacer",
                                           "props": {},
                                           "partial": false,
-                                          "hasDynamicProps": true
+                                          "hasDynamicProps": true,
+                                          "componentId": "directory.10"
                                         },
                                         {
                                           "type": "element",
@@ -4217,13 +4310,15 @@
                                             "color": "faint"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": true
+                                          "hasDynamicProps": true,
+                                          "componentId": "directory.11"
                                         }
                                       ],
                                       "gap": 3
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "directory.5"
                                   },
                                   {
                                     "type": "element",
@@ -4232,7 +4327,8 @@
                                       "text": "上海 · UTC+8"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "directory.12"
                                   }
                                 ],
                                 "action": {
@@ -4253,7 +4349,8 @@
                                 "radius": "md"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "directory.4"
                             },
                             {
                               "type": "element",
@@ -4274,7 +4371,8 @@
                                             "color": "info"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": true
+                                          "hasDynamicProps": true,
+                                          "componentId": "directory.6"
                                         },
                                         {
                                           "type": "element",
@@ -4291,7 +4389,8 @@
                                                   "weight": "semibold"
                                                 },
                                                 "partial": false,
-                                                "hasDynamicProps": true
+                                                "hasDynamicProps": true,
+                                                "componentId": "directory.8"
                                               },
                                               {
                                                 "type": "element",
@@ -4300,20 +4399,23 @@
                                                   "text": "前端工程师"
                                                 },
                                                 "partial": false,
-                                                "hasDynamicProps": true
+                                                "hasDynamicProps": true,
+                                                "componentId": "directory.9"
                                               }
                                             ],
                                             "gap": 1
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": true
+                                          "hasDynamicProps": true,
+                                          "componentId": "directory.7"
                                         },
                                         {
                                           "type": "element",
                                           "typeName": "Spacer",
                                           "props": {},
                                           "partial": false,
-                                          "hasDynamicProps": true
+                                          "hasDynamicProps": true,
+                                          "componentId": "directory.10"
                                         },
                                         {
                                           "type": "element",
@@ -4324,13 +4426,15 @@
                                             "color": "faint"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": true
+                                          "hasDynamicProps": true,
+                                          "componentId": "directory.11"
                                         }
                                       ],
                                       "gap": 3
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "directory.5"
                                   },
                                   {
                                     "type": "element",
@@ -4339,7 +4443,8 @@
                                       "text": "杭州 · UTC+8"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "directory.12"
                                   }
                                 ],
                                 "action": {
@@ -4360,7 +4465,8 @@
                                 "radius": "md"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "directory.4"
                             },
                             {
                               "type": "element",
@@ -4381,7 +4487,8 @@
                                             "color": "info"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": true
+                                          "hasDynamicProps": true,
+                                          "componentId": "directory.6"
                                         },
                                         {
                                           "type": "element",
@@ -4398,7 +4505,8 @@
                                                   "weight": "semibold"
                                                 },
                                                 "partial": false,
-                                                "hasDynamicProps": true
+                                                "hasDynamicProps": true,
+                                                "componentId": "directory.8"
                                               },
                                               {
                                                 "type": "element",
@@ -4407,20 +4515,23 @@
                                                   "text": "用户研究员"
                                                 },
                                                 "partial": false,
-                                                "hasDynamicProps": true
+                                                "hasDynamicProps": true,
+                                                "componentId": "directory.9"
                                               }
                                             ],
                                             "gap": 1
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": true
+                                          "hasDynamicProps": true,
+                                          "componentId": "directory.7"
                                         },
                                         {
                                           "type": "element",
                                           "typeName": "Spacer",
                                           "props": {},
                                           "partial": false,
-                                          "hasDynamicProps": true
+                                          "hasDynamicProps": true,
+                                          "componentId": "directory.10"
                                         },
                                         {
                                           "type": "element",
@@ -4431,13 +4542,15 @@
                                             "color": "faint"
                                           },
                                           "partial": false,
-                                          "hasDynamicProps": true
+                                          "hasDynamicProps": true,
+                                          "componentId": "directory.11"
                                         }
                                       ],
                                       "gap": 3
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "directory.5"
                                   },
                                   {
                                     "type": "element",
@@ -4446,7 +4559,8 @@
                                       "text": "伦敦 · UTC+0"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "directory.12"
                                   }
                                 ],
                                 "action": {
@@ -4467,7 +4581,8 @@
                                 "radius": "md"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "directory.4"
                             }
                           ]
                         ],
@@ -4475,6 +4590,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": true,
+                      "componentId": "directory",
                       "statementId": "directory"
                     },
                     {
@@ -4496,7 +4612,8 @@
                                     "color": "purple"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "detail.1"
                                 },
                                 {
                                   "type": "element",
@@ -4511,7 +4628,8 @@
                                           "size": "lg"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "detail.3"
                                       },
                                       {
                                         "type": "element",
@@ -4522,19 +4640,22 @@
                                           "color": "muted"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "detail.4"
                                       }
                                     ],
                                     "gap": 1
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "detail.2"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "detail.0"
                           },
                           {
                             "type": "element",
@@ -4550,7 +4671,8 @@
                                     "icon": "users"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "detail.6"
                                 },
                                 {
                                   "type": "element",
@@ -4561,13 +4683,15 @@
                                     "icon": "check-circle"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "detail.7"
                                 }
                               ],
                               "gap": 2
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "detail.5"
                           },
                           {
                             "type": "element",
@@ -4581,7 +4705,8 @@
                                     "text": "把复杂工作流变成清晰、可访问的产品体验。"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "detail.9"
                                 }
                               ],
                               "direction": "col",
@@ -4591,14 +4716,16 @@
                               "radius": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "detail.8"
                           },
                           {
                             "type": "element",
                             "typeName": "Divider",
                             "props": {},
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "detail.10"
                           },
                           {
                             "type": "element",
@@ -4614,7 +4741,8 @@
                                     "marker": "•"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "detail.12"
                                 },
                                 {
                                   "type": "element",
@@ -4625,7 +4753,8 @@
                                     "marker": "•"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "detail.13"
                                 },
                                 {
                                   "type": "element",
@@ -4636,13 +4765,15 @@
                                     "marker": "•"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "detail.14"
                                 }
                               ],
                               "marker": "none"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "detail.11"
                           },
                           {
                             "type": "element",
@@ -4663,7 +4794,8 @@
                                           "color": "info"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "location.1"
                                       },
                                       {
                                         "type": "element",
@@ -4673,13 +4805,15 @@
                                           "size": "sm"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "location.2"
                                       }
                                     ],
                                     "gap": 2
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "location.0"
                                 }
                               ],
                               "content": [
@@ -4699,18 +4833,21 @@
                                           "icon": "map-pin"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "location.4"
                                       }
                                     ],
                                     "route": false
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "location.3"
                                 }
                               ]
                             },
                             "partial": false,
                             "hasDynamicProps": true,
+                            "componentId": "location",
                             "statementId": "location"
                           },
                           {
@@ -4721,7 +4858,8 @@
                               "cite": "Maya Chen"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "detail.15"
                           },
                           {
                             "type": "element",
@@ -4750,7 +4888,8 @@
                                     "icon": "send"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "detail.17"
                                 },
                                 {
                                   "type": "element",
@@ -4770,13 +4909,15 @@
                                     "size": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "detail.18"
                                 }
                               ],
                               "gap": 2
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "detail.16"
                           },
                           {
                             "type": "element",
@@ -4785,7 +4926,8 @@
                               "text": "成员详情 · 点击左侧列表切换 · 不会自动发送邮件"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "detail.19"
                           }
                         ],
                         "variant": "outline",
@@ -4794,6 +4936,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": true,
+                      "componentId": "detail",
                       "statementId": "detail"
                     }
                   ],
@@ -4802,14 +4945,16 @@
                   "gap": 4
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.6"
               },
               {
                 "type": "element",
                 "typeName": "Divider",
                 "props": {},
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.7"
               },
               {
                 "type": "element",
@@ -4818,7 +4963,8 @@
                   "text": "目录筛选和选中状态独立保留；所有成员资料均为演示数据。"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.8"
               }
             ],
             "variant": "outline",
@@ -4826,12 +4972,14 @@
             "gap": 3
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.0"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -4914,7 +5062,8 @@
                         "size": "md"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "directory.1"
                     },
                     {
                       "type": "element",
@@ -6035,7 +6184,8 @@
                         "color": "neutral"
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "directory.2"
                     }
                   ],
                   "gap": 2,
@@ -6043,7 +6193,8 @@
                   "justify": "between"
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "directory.0"
               },
               {
                 "type": "element",
@@ -6061,7 +6212,8 @@
                   "label": "团队筛选"
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "directory.3"
               },
               {
                 "k": "Comp",
@@ -6650,6 +6802,7 @@
                                         "v": "info"
                                       }
                                     ],
+                                    "componentId": "directory.6",
                                     "mappedProps": {
                                       "name": {
                                         "k": "Str",
@@ -6696,6 +6849,7 @@
                                                 "v": "semibold"
                                               }
                                             ],
+                                            "componentId": "directory.8",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -6731,6 +6885,7 @@
                                                 "field": "role"
                                               }
                                             ],
+                                            "componentId": "directory.9",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -6749,6 +6904,7 @@
                                         "v": 1
                                       }
                                     ],
+                                    "componentId": "directory.7",
                                     "mappedProps": {
                                       "children": {
                                         "k": "Arr",
@@ -6777,6 +6933,7 @@
                                                 "v": "semibold"
                                               }
                                             ],
+                                            "componentId": "directory.8",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -6812,6 +6969,7 @@
                                                 "field": "role"
                                               }
                                             ],
+                                            "componentId": "directory.9",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -6835,6 +6993,7 @@
                                     "k": "Comp",
                                     "name": "Spacer",
                                     "args": [],
+                                    "componentId": "directory.10",
                                     "mappedProps": {}
                                   },
                                   {
@@ -6854,6 +7013,7 @@
                                         "v": "faint"
                                       }
                                     ],
+                                    "componentId": "directory.11",
                                     "mappedProps": {
                                       "name": {
                                         "k": "Str",
@@ -6876,6 +7036,7 @@
                                 "v": 3
                               }
                             ],
+                            "componentId": "directory.5",
                             "mappedProps": {
                               "children": {
                                 "k": "Arr",
@@ -6897,6 +7058,7 @@
                                         "v": "info"
                                       }
                                     ],
+                                    "componentId": "directory.6",
                                     "mappedProps": {
                                       "name": {
                                         "k": "Str",
@@ -6943,6 +7105,7 @@
                                                 "v": "semibold"
                                               }
                                             ],
+                                            "componentId": "directory.8",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -6978,6 +7141,7 @@
                                                 "field": "role"
                                               }
                                             ],
+                                            "componentId": "directory.9",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -6996,6 +7160,7 @@
                                         "v": 1
                                       }
                                     ],
+                                    "componentId": "directory.7",
                                     "mappedProps": {
                                       "children": {
                                         "k": "Arr",
@@ -7024,6 +7189,7 @@
                                                 "v": "semibold"
                                               }
                                             ],
+                                            "componentId": "directory.8",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -7059,6 +7225,7 @@
                                                 "field": "role"
                                               }
                                             ],
+                                            "componentId": "directory.9",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -7082,6 +7249,7 @@
                                     "k": "Comp",
                                     "name": "Spacer",
                                     "args": [],
+                                    "componentId": "directory.10",
                                     "mappedProps": {}
                                   },
                                   {
@@ -7101,6 +7269,7 @@
                                         "v": "faint"
                                       }
                                     ],
+                                    "componentId": "directory.11",
                                     "mappedProps": {
                                       "name": {
                                         "k": "Str",
@@ -7137,6 +7306,7 @@
                                 "field": "location"
                               }
                             ],
+                            "componentId": "directory.12",
                             "mappedProps": {
                               "text": {
                                 "k": "Member",
@@ -7220,6 +7390,7 @@
                         "v": "md"
                       }
                     ],
+                    "componentId": "directory.4",
                     "mappedProps": {
                       "children": {
                         "k": "Arr",
@@ -7248,6 +7419,7 @@
                                         "v": "info"
                                       }
                                     ],
+                                    "componentId": "directory.6",
                                     "mappedProps": {
                                       "name": {
                                         "k": "Str",
@@ -7294,6 +7466,7 @@
                                                 "v": "semibold"
                                               }
                                             ],
+                                            "componentId": "directory.8",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -7329,6 +7502,7 @@
                                                 "field": "role"
                                               }
                                             ],
+                                            "componentId": "directory.9",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -7347,6 +7521,7 @@
                                         "v": 1
                                       }
                                     ],
+                                    "componentId": "directory.7",
                                     "mappedProps": {
                                       "children": {
                                         "k": "Arr",
@@ -7375,6 +7550,7 @@
                                                 "v": "semibold"
                                               }
                                             ],
+                                            "componentId": "directory.8",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -7410,6 +7586,7 @@
                                                 "field": "role"
                                               }
                                             ],
+                                            "componentId": "directory.9",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -7433,6 +7610,7 @@
                                     "k": "Comp",
                                     "name": "Spacer",
                                     "args": [],
+                                    "componentId": "directory.10",
                                     "mappedProps": {}
                                   },
                                   {
@@ -7452,6 +7630,7 @@
                                         "v": "faint"
                                       }
                                     ],
+                                    "componentId": "directory.11",
                                     "mappedProps": {
                                       "name": {
                                         "k": "Str",
@@ -7474,6 +7653,7 @@
                                 "v": 3
                               }
                             ],
+                            "componentId": "directory.5",
                             "mappedProps": {
                               "children": {
                                 "k": "Arr",
@@ -7495,6 +7675,7 @@
                                         "v": "info"
                                       }
                                     ],
+                                    "componentId": "directory.6",
                                     "mappedProps": {
                                       "name": {
                                         "k": "Str",
@@ -7541,6 +7722,7 @@
                                                 "v": "semibold"
                                               }
                                             ],
+                                            "componentId": "directory.8",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -7576,6 +7758,7 @@
                                                 "field": "role"
                                               }
                                             ],
+                                            "componentId": "directory.9",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -7594,6 +7777,7 @@
                                         "v": 1
                                       }
                                     ],
+                                    "componentId": "directory.7",
                                     "mappedProps": {
                                       "children": {
                                         "k": "Arr",
@@ -7622,6 +7806,7 @@
                                                 "v": "semibold"
                                               }
                                             ],
+                                            "componentId": "directory.8",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -7657,6 +7842,7 @@
                                                 "field": "role"
                                               }
                                             ],
+                                            "componentId": "directory.9",
                                             "mappedProps": {
                                               "text": {
                                                 "k": "Member",
@@ -7680,6 +7866,7 @@
                                     "k": "Comp",
                                     "name": "Spacer",
                                     "args": [],
+                                    "componentId": "directory.10",
                                     "mappedProps": {}
                                   },
                                   {
@@ -7699,6 +7886,7 @@
                                         "v": "faint"
                                       }
                                     ],
+                                    "componentId": "directory.11",
                                     "mappedProps": {
                                       "name": {
                                         "k": "Str",
@@ -7735,6 +7923,7 @@
                                 "field": "location"
                               }
                             ],
+                            "componentId": "directory.12",
                             "mappedProps": {
                               "text": {
                                 "k": "Member",
@@ -7826,6 +8015,7 @@
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "directory",
           "statementId": "directory"
         },
         "meta": {
@@ -7891,7 +8081,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.3"
                                 },
                                 {
                                   "type": "element",
@@ -7900,13 +8091,15 @@
                                     "text": "带筛选的成员列表、完整详情、状态和行动入口"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -7917,7 +8110,8 @@
                               "icon": "users"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.5"
                           }
                         ],
                         "gap": 3,
@@ -7925,7 +8119,8 @@
                         "justify": "between"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -7950,7 +8145,8 @@
                                           "size": "md"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "directory.1"
                                       },
                                       {
                                         "type": "element",
@@ -9071,7 +9267,8 @@
                                           "color": "neutral"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "directory.2"
                                       }
                                     ],
                                     "gap": 2,
@@ -9079,7 +9276,8 @@
                                     "justify": "between"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "directory.0"
                                 },
                                 {
                                   "type": "element",
@@ -9097,7 +9295,8 @@
                                     "label": "团队筛选"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "directory.3"
                                 },
                                 {
                                   "k": "Comp",
@@ -9686,6 +9885,7 @@
                                                           "v": "info"
                                                         }
                                                       ],
+                                                      "componentId": "directory.6",
                                                       "mappedProps": {
                                                         "name": {
                                                           "k": "Str",
@@ -9732,6 +9932,7 @@
                                                                   "v": "semibold"
                                                                 }
                                                               ],
+                                                              "componentId": "directory.8",
                                                               "mappedProps": {
                                                                 "text": {
                                                                   "k": "Member",
@@ -9767,6 +9968,7 @@
                                                                   "field": "role"
                                                                 }
                                                               ],
+                                                              "componentId": "directory.9",
                                                               "mappedProps": {
                                                                 "text": {
                                                                   "k": "Member",
@@ -9785,6 +9987,7 @@
                                                           "v": 1
                                                         }
                                                       ],
+                                                      "componentId": "directory.7",
                                                       "mappedProps": {
                                                         "children": {
                                                           "k": "Arr",
@@ -9813,6 +10016,7 @@
                                                                   "v": "semibold"
                                                                 }
                                                               ],
+                                                              "componentId": "directory.8",
                                                               "mappedProps": {
                                                                 "text": {
                                                                   "k": "Member",
@@ -9848,6 +10052,7 @@
                                                                   "field": "role"
                                                                 }
                                                               ],
+                                                              "componentId": "directory.9",
                                                               "mappedProps": {
                                                                 "text": {
                                                                   "k": "Member",
@@ -9871,6 +10076,7 @@
                                                       "k": "Comp",
                                                       "name": "Spacer",
                                                       "args": [],
+                                                      "componentId": "directory.10",
                                                       "mappedProps": {}
                                                     },
                                                     {
@@ -9890,6 +10096,7 @@
                                                           "v": "faint"
                                                         }
                                                       ],
+                                                      "componentId": "directory.11",
                                                       "mappedProps": {
                                                         "name": {
                                                           "k": "Str",
@@ -9912,6 +10119,7 @@
                                                   "v": 3
                                                 }
                                               ],
+                                              "componentId": "directory.5",
                                               "mappedProps": {
                                                 "children": {
                                                   "k": "Arr",
@@ -9933,6 +10141,7 @@
                                                           "v": "info"
                                                         }
                                                       ],
+                                                      "componentId": "directory.6",
                                                       "mappedProps": {
                                                         "name": {
                                                           "k": "Str",
@@ -9979,6 +10188,7 @@
                                                                   "v": "semibold"
                                                                 }
                                                               ],
+                                                              "componentId": "directory.8",
                                                               "mappedProps": {
                                                                 "text": {
                                                                   "k": "Member",
@@ -10014,6 +10224,7 @@
                                                                   "field": "role"
                                                                 }
                                                               ],
+                                                              "componentId": "directory.9",
                                                               "mappedProps": {
                                                                 "text": {
                                                                   "k": "Member",
@@ -10032,6 +10243,7 @@
                                                           "v": 1
                                                         }
                                                       ],
+                                                      "componentId": "directory.7",
                                                       "mappedProps": {
                                                         "children": {
                                                           "k": "Arr",
@@ -10060,6 +10272,7 @@
                                                                   "v": "semibold"
                                                                 }
                                                               ],
+                                                              "componentId": "directory.8",
                                                               "mappedProps": {
                                                                 "text": {
                                                                   "k": "Member",
@@ -10095,6 +10308,7 @@
                                                                   "field": "role"
                                                                 }
                                                               ],
+                                                              "componentId": "directory.9",
                                                               "mappedProps": {
                                                                 "text": {
                                                                   "k": "Member",
@@ -10118,6 +10332,7 @@
                                                       "k": "Comp",
                                                       "name": "Spacer",
                                                       "args": [],
+                                                      "componentId": "directory.10",
                                                       "mappedProps": {}
                                                     },
                                                     {
@@ -10137,6 +10352,7 @@
                                                           "v": "faint"
                                                         }
                                                       ],
+                                                      "componentId": "directory.11",
                                                       "mappedProps": {
                                                         "name": {
                                                           "k": "Str",
@@ -10173,6 +10389,7 @@
                                                   "field": "location"
                                                 }
                                               ],
+                                              "componentId": "directory.12",
                                               "mappedProps": {
                                                 "text": {
                                                   "k": "Member",
@@ -10256,6 +10473,7 @@
                                           "v": "md"
                                         }
                                       ],
+                                      "componentId": "directory.4",
                                       "mappedProps": {
                                         "children": {
                                           "k": "Arr",
@@ -10284,6 +10502,7 @@
                                                           "v": "info"
                                                         }
                                                       ],
+                                                      "componentId": "directory.6",
                                                       "mappedProps": {
                                                         "name": {
                                                           "k": "Str",
@@ -10330,6 +10549,7 @@
                                                                   "v": "semibold"
                                                                 }
                                                               ],
+                                                              "componentId": "directory.8",
                                                               "mappedProps": {
                                                                 "text": {
                                                                   "k": "Member",
@@ -10365,6 +10585,7 @@
                                                                   "field": "role"
                                                                 }
                                                               ],
+                                                              "componentId": "directory.9",
                                                               "mappedProps": {
                                                                 "text": {
                                                                   "k": "Member",
@@ -10383,6 +10604,7 @@
                                                           "v": 1
                                                         }
                                                       ],
+                                                      "componentId": "directory.7",
                                                       "mappedProps": {
                                                         "children": {
                                                           "k": "Arr",
@@ -10411,6 +10633,7 @@
                                                                   "v": "semibold"
                                                                 }
                                                               ],
+                                                              "componentId": "directory.8",
                                                               "mappedProps": {
                                                                 "text": {
                                                                   "k": "Member",
@@ -10446,6 +10669,7 @@
                                                                   "field": "role"
                                                                 }
                                                               ],
+                                                              "componentId": "directory.9",
                                                               "mappedProps": {
                                                                 "text": {
                                                                   "k": "Member",
@@ -10469,6 +10693,7 @@
                                                       "k": "Comp",
                                                       "name": "Spacer",
                                                       "args": [],
+                                                      "componentId": "directory.10",
                                                       "mappedProps": {}
                                                     },
                                                     {
@@ -10488,6 +10713,7 @@
                                                           "v": "faint"
                                                         }
                                                       ],
+                                                      "componentId": "directory.11",
                                                       "mappedProps": {
                                                         "name": {
                                                           "k": "Str",
@@ -10510,6 +10736,7 @@
                                                   "v": 3
                                                 }
                                               ],
+                                              "componentId": "directory.5",
                                               "mappedProps": {
                                                 "children": {
                                                   "k": "Arr",
@@ -10531,6 +10758,7 @@
                                                           "v": "info"
                                                         }
                                                       ],
+                                                      "componentId": "directory.6",
                                                       "mappedProps": {
                                                         "name": {
                                                           "k": "Str",
@@ -10577,6 +10805,7 @@
                                                                   "v": "semibold"
                                                                 }
                                                               ],
+                                                              "componentId": "directory.8",
                                                               "mappedProps": {
                                                                 "text": {
                                                                   "k": "Member",
@@ -10612,6 +10841,7 @@
                                                                   "field": "role"
                                                                 }
                                                               ],
+                                                              "componentId": "directory.9",
                                                               "mappedProps": {
                                                                 "text": {
                                                                   "k": "Member",
@@ -10630,6 +10860,7 @@
                                                           "v": 1
                                                         }
                                                       ],
+                                                      "componentId": "directory.7",
                                                       "mappedProps": {
                                                         "children": {
                                                           "k": "Arr",
@@ -10658,6 +10889,7 @@
                                                                   "v": "semibold"
                                                                 }
                                                               ],
+                                                              "componentId": "directory.8",
                                                               "mappedProps": {
                                                                 "text": {
                                                                   "k": "Member",
@@ -10693,6 +10925,7 @@
                                                                   "field": "role"
                                                                 }
                                                               ],
+                                                              "componentId": "directory.9",
                                                               "mappedProps": {
                                                                 "text": {
                                                                   "k": "Member",
@@ -10716,6 +10949,7 @@
                                                       "k": "Comp",
                                                       "name": "Spacer",
                                                       "args": [],
+                                                      "componentId": "directory.10",
                                                       "mappedProps": {}
                                                     },
                                                     {
@@ -10735,6 +10969,7 @@
                                                           "v": "faint"
                                                         }
                                                       ],
+                                                      "componentId": "directory.11",
                                                       "mappedProps": {
                                                         "name": {
                                                           "k": "Str",
@@ -10771,6 +11006,7 @@
                                                   "field": "location"
                                                 }
                                               ],
+                                              "componentId": "directory.12",
                                               "mappedProps": {
                                                 "text": {
                                                   "k": "Member",
@@ -10862,6 +11098,7 @@
                             },
                             "partial": false,
                             "hasDynamicProps": true,
+                            "componentId": "directory",
                             "statementId": "directory"
                           },
                           {
@@ -10883,7 +11120,8 @@
                                           "color": "purple"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "detail.1"
                                       },
                                       {
                                         "type": "element",
@@ -10939,7 +11177,8 @@
                                                 "size": "lg"
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": true
+                                              "hasDynamicProps": true,
+                                              "componentId": "detail.3"
                                             },
                                             {
                                               "type": "element",
@@ -10991,19 +11230,22 @@
                                                 "color": "muted"
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": true
+                                              "hasDynamicProps": true,
+                                              "componentId": "detail.4"
                                             }
                                           ],
                                           "gap": 1
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "detail.2"
                                       }
                                     ],
                                     "gap": 3
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "detail.0"
                                 },
                                 {
                                   "type": "element",
@@ -11041,7 +11283,8 @@
                                           "icon": "users"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "detail.6"
                                       },
                                       {
                                         "type": "element",
@@ -11052,13 +11295,15 @@
                                           "icon": "check-circle"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "detail.7"
                                       }
                                     ],
                                     "gap": 2
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "detail.5"
                                 },
                                 {
                                   "type": "element",
@@ -11113,7 +11358,8 @@
                                           }
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "detail.9"
                                       }
                                     ],
                                     "direction": "col",
@@ -11123,14 +11369,16 @@
                                     "radius": "md"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "detail.8"
                                 },
                                 {
                                   "type": "element",
                                   "typeName": "Divider",
                                   "props": {},
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "detail.10"
                                 },
                                 {
                                   "type": "element",
@@ -11187,7 +11435,8 @@
                                           "marker": "•"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "detail.12"
                                       },
                                       {
                                         "type": "element",
@@ -11198,7 +11447,8 @@
                                           "marker": "•"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "detail.13"
                                       },
                                       {
                                         "type": "element",
@@ -11209,13 +11459,15 @@
                                           "marker": "•"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "detail.14"
                                       }
                                     ],
                                     "marker": "none"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "detail.11"
                                 },
                                 {
                                   "type": "element",
@@ -11236,7 +11488,8 @@
                                                 "color": "info"
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "location.1"
                                             },
                                             {
                                               "type": "element",
@@ -11246,13 +11499,15 @@
                                                 "size": "sm"
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": false
+                                              "hasDynamicProps": false,
+                                              "componentId": "location.2"
                                             }
                                           ],
                                           "gap": 2
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "location.0"
                                       }
                                     ],
                                     "content": [
@@ -11436,18 +11691,21 @@
                                                 "icon": "map-pin"
                                               },
                                               "partial": false,
-                                              "hasDynamicProps": true
+                                              "hasDynamicProps": true,
+                                              "componentId": "location.4"
                                             }
                                           ],
                                           "route": false
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "location.3"
                                       }
                                     ]
                                   },
                                   "partial": false,
                                   "hasDynamicProps": true,
+                                  "componentId": "location",
                                   "statementId": "location"
                                 },
                                 {
@@ -11499,7 +11757,8 @@
                                     }
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "detail.15"
                                 },
                                 {
                                   "type": "element",
@@ -11665,7 +11924,8 @@
                                           "icon": "send"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "detail.17"
                                       },
                                       {
                                         "type": "element",
@@ -11801,13 +12061,15 @@
                                           "size": "md"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "detail.18"
                                       }
                                     ],
                                     "gap": 2
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "detail.16"
                                 },
                                 {
                                   "type": "element",
@@ -11816,7 +12078,8 @@
                                     "text": "成员详情 · 点击左侧列表切换 · 不会自动发送邮件"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "detail.19"
                                 }
                               ],
                               "variant": "outline",
@@ -11825,6 +12088,7 @@
                             },
                             "partial": false,
                             "hasDynamicProps": true,
+                            "componentId": "detail",
                             "statementId": "detail"
                           }
                         ],
@@ -11833,14 +12097,16 @@
                         "gap": 4
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
                       "typeName": "Divider",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.7"
                     },
                     {
                       "type": "element",
@@ -11849,7 +12115,8 @@
                         "text": "目录筛选和选中状态独立保留；所有成员资料均为演示数据。"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.8"
                     }
                   ],
                   "variant": "outline",
@@ -11857,12 +12124,14 @@
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

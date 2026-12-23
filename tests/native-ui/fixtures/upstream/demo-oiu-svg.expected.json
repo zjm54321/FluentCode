@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "2cbfbe79cbe1ed1ff2a16f15e2c8c87d593b55d50df50b04625c8f285353ca96",
   "parse": {
     "root": {
@@ -15,7 +15,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -45,7 +46,8 @@
               "color": "muted"
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.1"
           },
           {
             "type": "element",
@@ -63,6 +65,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "chain",
                   "statementId": "chain"
                 },
                 {
@@ -82,7 +85,8 @@
                           "strokeWidth": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "front.0"
                       },
                       {
                         "type": "element",
@@ -96,7 +100,8 @@
                           "strokeWidth": 4
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "front.1"
                       },
                       {
                         "type": "element",
@@ -108,7 +113,8 @@
                           "fill": "ink"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "front.2"
                       }
                     ],
                     "transform": {
@@ -134,6 +140,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": true,
+                  "componentId": "front",
                   "statementId": "front"
                 },
                 {
@@ -153,7 +160,8 @@
                           "strokeWidth": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "rear.0"
                       },
                       {
                         "type": "element",
@@ -167,7 +175,8 @@
                           "strokeWidth": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "rear.1"
                       },
                       {
                         "type": "element",
@@ -179,7 +188,8 @@
                           "fill": "ink"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "rear.2"
                       }
                     ],
                     "transform": {
@@ -213,6 +223,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": true,
+                  "componentId": "rear",
                   "statementId": "rear"
                 },
                 {
@@ -299,6 +310,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": true,
+                  "componentId": "readout",
                   "statementId": "readout"
                 }
               ],
@@ -306,6 +318,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "drawing",
             "statementId": "drawing"
           },
           {
@@ -323,7 +336,8 @@
               "unit": "°"
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.2"
           },
           {
             "type": "element",
@@ -345,7 +359,8 @@
                     "rx": 8
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "shapes.0"
                 },
                 {
                   "type": "element",
@@ -358,7 +373,8 @@
                     "fill": "success"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "shapes.1"
                 },
                 {
                   "type": "element",
@@ -368,7 +384,8 @@
                     "fill": "warning"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "shapes.2"
                 },
                 {
                   "type": "element",
@@ -379,7 +396,8 @@
                     "strokeWidth": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "shapes.3"
                 },
                 {
                   "type": "element",
@@ -393,7 +411,8 @@
                     "anchor": "middle"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "shapes.4"
                 }
               ],
               "viewBox": "0 0 320 80",
@@ -402,12 +421,14 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "shapes",
             "statementId": "shapes"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -436,7 +457,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -447,7 +469,8 @@
             "color": "muted"
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.1"
         },
         {
           "type": "element",
@@ -465,6 +488,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "chain",
                 "statementId": "chain"
               },
               {
@@ -484,7 +508,8 @@
                         "strokeWidth": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "front.0"
                     },
                     {
                       "type": "element",
@@ -498,7 +523,8 @@
                         "strokeWidth": 4
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "front.1"
                     },
                     {
                       "type": "element",
@@ -510,13 +536,15 @@
                         "fill": "ink"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "front.2"
                     }
                   ],
                   "transform": "rotate(40 90 80)"
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "front",
                 "statementId": "front"
               },
               {
@@ -536,7 +564,8 @@
                         "strokeWidth": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "rear.0"
                     },
                     {
                       "type": "element",
@@ -550,7 +579,8 @@
                         "strokeWidth": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "rear.1"
                     },
                     {
                       "type": "element",
@@ -562,13 +592,15 @@
                         "fill": "ink"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "rear.2"
                     }
                   ],
                   "transform": "rotate(100 240 80)"
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "rear",
                 "statementId": "rear"
               },
               {
@@ -584,6 +616,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "readout",
                 "statementId": "readout"
               }
             ],
@@ -591,6 +624,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "drawing",
           "statementId": "drawing"
         },
         {
@@ -612,7 +646,8 @@
             "unit": "°"
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.2"
         },
         {
           "type": "element",
@@ -634,7 +669,8 @@
                   "rx": 8
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "shapes.0"
               },
               {
                 "type": "element",
@@ -647,7 +683,8 @@
                   "fill": "success"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "shapes.1"
               },
               {
                 "type": "element",
@@ -657,7 +694,8 @@
                   "fill": "warning"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "shapes.2"
               },
               {
                 "type": "element",
@@ -668,7 +706,8 @@
                   "strokeWidth": 3
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "shapes.3"
               },
               {
                 "type": "element",
@@ -682,7 +721,8 @@
                   "anchor": "middle"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "shapes.4"
               }
             ],
             "viewBox": "0 0 320 80",
@@ -691,12 +731,14 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "shapes",
           "statementId": "shapes"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -748,7 +790,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -778,7 +821,8 @@
                   "color": "muted"
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -793,6 +837,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "chain",
                       "statementId": "chain"
                     }
                   ],
@@ -800,6 +845,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "drawing",
                 "statementId": "drawing"
               },
               {
@@ -817,12 +863,14 @@
                   "unit": "°"
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.2"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -860,7 +908,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -890,7 +939,8 @@
                   "color": "muted"
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -908,6 +958,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "chain",
                       "statementId": "chain"
                     },
                     {
@@ -927,7 +978,8 @@
                               "strokeWidth": 3
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "front.0"
                           },
                           {
                             "type": "element",
@@ -941,7 +993,8 @@
                               "strokeWidth": 4
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "front.1"
                           },
                           {
                             "type": "element",
@@ -953,7 +1006,8 @@
                               "fill": "ink"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "front.2"
                           }
                         ],
                         "transform": {
@@ -979,6 +1033,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": true,
+                      "componentId": "front",
                       "statementId": "front"
                     },
                     {
@@ -998,7 +1053,8 @@
                               "strokeWidth": 3
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "rear.0"
                           },
                           {
                             "type": "element",
@@ -1012,7 +1068,8 @@
                               "strokeWidth": 3
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "rear.1"
                           },
                           {
                             "type": "element",
@@ -1024,7 +1081,8 @@
                               "fill": "ink"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "rear.2"
                           }
                         ],
                         "transform": {
@@ -1058,6 +1116,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": true,
+                      "componentId": "rear",
                       "statementId": "rear"
                     }
                   ],
@@ -1065,6 +1124,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "drawing",
                 "statementId": "drawing"
               },
               {
@@ -1082,12 +1142,14 @@
                   "unit": "°"
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.2"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1137,7 +1199,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -1167,7 +1230,8 @@
                   "color": "muted"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -1185,6 +1249,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "chain",
                       "statementId": "chain"
                     },
                     {
@@ -1204,7 +1269,8 @@
                               "strokeWidth": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "front.0"
                           },
                           {
                             "type": "element",
@@ -1218,7 +1284,8 @@
                               "strokeWidth": 4
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "front.1"
                           },
                           {
                             "type": "element",
@@ -1230,7 +1297,8 @@
                               "fill": "ink"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "front.2"
                           }
                         ],
                         "transform": {
@@ -1256,6 +1324,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": true,
+                      "componentId": "front",
                       "statementId": "front"
                     },
                     {
@@ -1275,7 +1344,8 @@
                               "strokeWidth": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "rear.0"
                           },
                           {
                             "type": "element",
@@ -1289,7 +1359,8 @@
                               "strokeWidth": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "rear.1"
                           },
                           {
                             "type": "element",
@@ -1301,7 +1372,8 @@
                               "fill": "ink"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "rear.2"
                           }
                         ],
                         "transform": {
@@ -1335,6 +1407,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": true,
+                      "componentId": "rear",
                       "statementId": "rear"
                     },
                     {
@@ -1421,6 +1494,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": true,
+                      "componentId": "readout",
                       "statementId": "readout"
                     }
                   ],
@@ -1428,6 +1502,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "drawing",
                 "statementId": "drawing"
               },
               {
@@ -1445,7 +1520,8 @@
                   "unit": "°"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.2"
               },
               {
                 "type": "element",
@@ -1467,7 +1543,8 @@
                         "rx": 8
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "shapes.0"
                     },
                     {
                       "type": "element",
@@ -1480,7 +1557,8 @@
                         "fill": "success"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "shapes.1"
                     },
                     {
                       "type": "element",
@@ -1490,7 +1568,8 @@
                         "fill": "warning"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "shapes.2"
                     },
                     {
                       "type": "element",
@@ -1501,7 +1580,8 @@
                         "strokeWidth": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "shapes.3"
                     },
                     {
                       "type": "element",
@@ -1515,7 +1595,8 @@
                         "anchor": "middle"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "shapes.4"
                     }
                   ],
                   "viewBox": "0 0 320 80",
@@ -1524,12 +1605,14 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "shapes",
                 "statementId": "shapes"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

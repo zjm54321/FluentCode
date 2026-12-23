@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "184051ac8c3e17e0efccef9b6be286ec4802b4d2e7c4859fb80d1981045b310f",
   "parse": {
     "root": {
@@ -15,7 +15,8 @@
               "size": "lg"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -26,7 +27,8 @@
               "color": "muted"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.1"
           },
           {
             "type": "element",
@@ -51,7 +53,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "p1.1"
                             },
                             {
                               "type": "element",
@@ -63,7 +66,8 @@
                                 "weight": "medium"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "p1.2"
                             },
                             {
                               "type": "element",
@@ -72,14 +76,16 @@
                                 "text": "24-inch planter"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "p1.3"
                             }
                           ],
                           "gap": 1,
                           "align": "center"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "p1.0"
                       }
                     ],
                     "action": {
@@ -114,6 +120,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": true,
+                  "componentId": "p1",
                   "statementId": "p1"
                 },
                 {
@@ -134,7 +141,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "p2.1"
                             },
                             {
                               "type": "element",
@@ -146,7 +154,8 @@
                                 "weight": "medium"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "p2.2"
                             },
                             {
                               "type": "element",
@@ -155,14 +164,16 @@
                                 "text": "Pot + trellis"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "p2.3"
                             }
                           ],
                           "gap": 1,
                           "align": "center"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "p2.0"
                       }
                     ],
                     "action": {
@@ -197,6 +208,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": true,
+                  "componentId": "p2",
                   "statementId": "p2"
                 },
                 {
@@ -217,7 +229,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "p3.1"
                             },
                             {
                               "type": "element",
@@ -229,7 +242,8 @@
                                 "weight": "medium"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "p3.2"
                             },
                             {
                               "type": "element",
@@ -238,14 +252,16 @@
                                 "text": "12-inch pot"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "p3.3"
                             }
                           ],
                           "gap": 1,
                           "align": "center"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "p3.0"
                       }
                     ],
                     "action": {
@@ -280,6 +296,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": true,
+                  "componentId": "p3",
                   "statementId": "p3"
                 },
                 {
@@ -300,7 +317,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "p4.1"
                             },
                             {
                               "type": "element",
@@ -312,7 +330,8 @@
                                 "weight": "medium"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "p4.2"
                             },
                             {
                               "type": "element",
@@ -321,14 +340,16 @@
                                 "text": "1 to 2 small pots"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "p4.3"
                             }
                           ],
                           "gap": 1,
                           "align": "center"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "p4.0"
                       }
                     ],
                     "action": {
@@ -363,6 +384,7 @@
                   },
                   "partial": false,
                   "hasDynamicProps": true,
+                  "componentId": "p4",
                   "statementId": "p4"
                 }
               ],
@@ -372,6 +394,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "grid",
             "statementId": "grid"
           },
           {
@@ -388,7 +411,8 @@
                     "color": "warning"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "detail.0"
                 },
                 {
                   "type": "element",
@@ -417,19 +441,22 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "detail.1"
                 }
               ],
               "gap": 2
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "detail",
             "statementId": "detail"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -458,7 +485,8 @@
             "size": "lg"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -469,7 +497,8 @@
             "color": "muted"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.1"
         },
         {
           "type": "element",
@@ -494,7 +523,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p1.1"
                           },
                           {
                             "type": "element",
@@ -506,7 +536,8 @@
                               "weight": "medium"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p1.2"
                           },
                           {
                             "type": "element",
@@ -515,14 +546,16 @@
                               "text": "24-inch planter"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p1.3"
                           }
                         ],
                         "gap": 1,
                         "align": "center"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "p1.0"
                     }
                   ],
                   "action": {
@@ -544,6 +577,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "p1",
                 "statementId": "p1"
               },
               {
@@ -564,7 +598,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p2.1"
                           },
                           {
                             "type": "element",
@@ -576,7 +611,8 @@
                               "weight": "medium"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p2.2"
                           },
                           {
                             "type": "element",
@@ -585,14 +621,16 @@
                               "text": "Pot + trellis"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p2.3"
                           }
                         ],
                         "gap": 1,
                         "align": "center"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "p2.0"
                     }
                   ],
                   "action": {
@@ -614,6 +652,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "p2",
                 "statementId": "p2"
               },
               {
@@ -634,7 +673,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p3.1"
                           },
                           {
                             "type": "element",
@@ -646,7 +686,8 @@
                               "weight": "medium"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p3.2"
                           },
                           {
                             "type": "element",
@@ -655,14 +696,16 @@
                               "text": "12-inch pot"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p3.3"
                           }
                         ],
                         "gap": 1,
                         "align": "center"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "p3.0"
                     }
                   ],
                   "action": {
@@ -684,6 +727,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "p3",
                 "statementId": "p3"
               },
               {
@@ -704,7 +748,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p4.1"
                           },
                           {
                             "type": "element",
@@ -716,7 +761,8 @@
                               "weight": "medium"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p4.2"
                           },
                           {
                             "type": "element",
@@ -725,14 +771,16 @@
                               "text": "1 to 2 small pots"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p4.3"
                           }
                         ],
                         "gap": 1,
                         "align": "center"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "p4.0"
                     }
                   ],
                   "action": {
@@ -754,6 +802,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "p4",
                 "statementId": "p4"
               }
             ],
@@ -763,6 +812,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "grid",
           "statementId": "grid"
         },
         {
@@ -779,7 +829,8 @@
                   "color": "warning"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "detail.0"
               },
               {
                 "type": "element",
@@ -789,19 +840,22 @@
                   "size": "sm"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "detail.1"
               }
             ],
             "gap": 2
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "detail",
           "statementId": "detail"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -853,7 +907,8 @@
                   "size": "lg"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -864,7 +919,8 @@
                   "color": "muted"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -889,7 +945,8 @@
                                     "size": "lg"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p1.1"
                                 },
                                 {
                                   "type": "element",
@@ -901,7 +958,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p1.2"
                                 },
                                 {
                                   "type": "element",
@@ -910,14 +968,16 @@
                                     "text": "24-inch planter"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p1.3"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p1.0"
                           }
                         ],
                         "action": {
@@ -937,6 +997,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": true,
+                      "componentId": "p1",
                       "statementId": "p1"
                     }
                   ],
@@ -946,12 +1007,14 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "grid",
                 "statementId": "grid"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -989,7 +1052,8 @@
                   "size": "lg"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -1000,7 +1064,8 @@
                   "color": "muted"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -1025,7 +1090,8 @@
                                     "size": "lg"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p1.1"
                                 },
                                 {
                                   "type": "element",
@@ -1037,7 +1103,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p1.2"
                                 },
                                 {
                                   "type": "element",
@@ -1046,14 +1113,16 @@
                                     "text": "24-inch planter"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p1.3"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p1.0"
                           }
                         ],
                         "action": {
@@ -1088,6 +1157,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": true,
+                      "componentId": "p1",
                       "statementId": "p1"
                     },
                     {
@@ -1108,7 +1178,8 @@
                                     "size": "lg"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p2.1"
                                 },
                                 {
                                   "type": "element",
@@ -1120,7 +1191,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p2.2"
                                 },
                                 {
                                   "type": "element",
@@ -1129,14 +1201,16 @@
                                     "text": "Pot + trellis"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p2.3"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p2.0"
                           }
                         ],
                         "action": {
@@ -1171,6 +1245,7 @@
                       },
                       "partial": true,
                       "hasDynamicProps": true,
+                      "componentId": "p2",
                       "statementId": "p2"
                     },
                     {
@@ -1191,7 +1266,8 @@
                                     "size": "lg"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p3.1"
                                 },
                                 {
                                   "type": "element",
@@ -1203,7 +1279,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p3.2"
                                 },
                                 {
                                   "type": "element",
@@ -1212,19 +1289,22 @@
                                     "text": "12-inch pot"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p3.3"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p3.0"
                           }
                         ]
                       },
                       "partial": true,
                       "hasDynamicProps": false,
+                      "componentId": "p3",
                       "statementId": "p3"
                     }
                   ],
@@ -1234,12 +1314,14 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "grid",
                 "statementId": "grid"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1275,7 +1357,8 @@
                   "size": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -1286,7 +1369,8 @@
                   "color": "muted"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -1311,7 +1395,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p1.1"
                                 },
                                 {
                                   "type": "element",
@@ -1323,7 +1408,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p1.2"
                                 },
                                 {
                                   "type": "element",
@@ -1332,14 +1418,16 @@
                                     "text": "24-inch planter"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p1.3"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p1.0"
                           }
                         ],
                         "action": {
@@ -1374,6 +1462,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": true,
+                      "componentId": "p1",
                       "statementId": "p1"
                     },
                     {
@@ -1394,7 +1483,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p2.1"
                                 },
                                 {
                                   "type": "element",
@@ -1406,7 +1496,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p2.2"
                                 },
                                 {
                                   "type": "element",
@@ -1415,14 +1506,16 @@
                                     "text": "Pot + trellis"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p2.3"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p2.0"
                           }
                         ],
                         "action": {
@@ -1457,6 +1550,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": true,
+                      "componentId": "p2",
                       "statementId": "p2"
                     },
                     {
@@ -1477,7 +1571,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p3.1"
                                 },
                                 {
                                   "type": "element",
@@ -1489,7 +1584,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p3.2"
                                 },
                                 {
                                   "type": "element",
@@ -1498,14 +1594,16 @@
                                     "text": "12-inch pot"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p3.3"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p3.0"
                           }
                         ],
                         "action": {
@@ -1540,6 +1638,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": true,
+                      "componentId": "p3",
                       "statementId": "p3"
                     },
                     {
@@ -1560,7 +1659,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p4.1"
                                 },
                                 {
                                   "type": "element",
@@ -1572,7 +1672,8 @@
                                     "weight": "medium"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p4.2"
                                 },
                                 {
                                   "type": "element",
@@ -1581,14 +1682,16 @@
                                     "text": "1 to 2 small pots"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "p4.3"
                                 }
                               ],
                               "gap": 1,
                               "align": "center"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "p4.0"
                           }
                         ],
                         "action": {
@@ -1623,6 +1726,7 @@
                       },
                       "partial": false,
                       "hasDynamicProps": true,
+                      "componentId": "p4",
                       "statementId": "p4"
                     }
                   ],
@@ -1632,6 +1736,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "grid",
                 "statementId": "grid"
               },
               {
@@ -1648,7 +1753,8 @@
                         "color": "warning"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "detail.0"
                     },
                     {
                       "type": "element",
@@ -1677,19 +1783,22 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "detail.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "detail",
                 "statementId": "detail"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "7047eb0b529855d67eb8c0636c07e51707c1caf390280f8fcd2e0cec81d543a3",
   "parse": {
     "root": {
@@ -20,7 +20,8 @@
                     "size": "xl"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.0"
                 },
                 {
                   "type": "element",
@@ -31,13 +32,15 @@
                     "color": "muted"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "head.1"
                 }
               ],
               "gap": 2
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "head",
             "statementId": "head"
           },
           {
@@ -53,7 +56,8 @@
                     "color": "info"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "meta.0"
                 },
                 {
                   "type": "element",
@@ -63,7 +67,8 @@
                     "color": "success"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "meta.1"
                 },
                 {
                   "type": "element",
@@ -73,7 +78,8 @@
                     "color": "purple"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "meta.2"
                 }
               ],
               "gap": 2,
@@ -83,6 +89,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "meta",
             "statementId": "meta"
           },
           {
@@ -97,7 +104,8 @@
                     "text": "Brake type"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "setup.0"
                 },
                 {
                   "type": "element",
@@ -114,7 +122,8 @@
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "setup.1"
                 }
               ],
               "gap": 3,
@@ -124,6 +133,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "setup",
             "statementId": "setup"
           },
           {
@@ -138,7 +148,8 @@
                     "text": "You will need"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "tools.0"
                 },
                 {
                   "type": "element",
@@ -153,7 +164,8 @@
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "tools.1"
                 }
               ],
               "variant": "soft",
@@ -162,6 +174,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "tools",
             "statementId": "tools"
           },
           {
@@ -172,7 +185,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "type": "element",
@@ -193,14 +207,16 @@
                           "color": "muted"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "progress.1"
                       },
                       {
                         "type": "element",
                         "typeName": "Spacer",
                         "props": {},
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "progress.2"
                       },
                       {
                         "type": "element",
@@ -214,13 +230,15 @@
                           "icon": "rotate-ccw"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "progress.3"
                       }
                     ],
                     "gap": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "progress.0"
                 },
                 {
                   "type": "element",
@@ -242,7 +260,8 @@
                           "height": 6
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "progress.5"
                       }
                     ],
                     "direction": null,
@@ -255,13 +274,15 @@
                     "height": 6
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "progress.4"
                 }
               ],
               "gap": 2
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "progress",
             "statementId": "progress"
           },
           {
@@ -288,7 +309,8 @@
                                 "color": "faint"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "checklist.2"
                             },
                             {
                               "type": "element",
@@ -307,7 +329,8 @@
                                       "lineThrough": false
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "checklist.4"
                                   },
                                   {
                                     "type": "element",
@@ -316,20 +339,23 @@
                                       "text": "Cut the zip ties, remove the packaging and lay the parts out: front wheel, pedals marked L and R, saddle and reflectors."
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "checklist.5"
                                   }
                                 ],
                                 "gap": 1
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "checklist.3"
                             }
                           ],
                           "gap": 3,
                           "align": "start"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "checklist.1"
                       }
                     ],
                     "action": null,
@@ -337,7 +363,8 @@
                     "padding": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "checklist.0"
                 },
                 {
                   "type": "element",
@@ -358,7 +385,8 @@
                                 "color": "faint"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "checklist.8"
                             },
                             {
                               "type": "element",
@@ -377,7 +405,8 @@
                                       "lineThrough": false
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "checklist.10"
                                   },
                                   {
                                     "type": "element",
@@ -386,20 +415,23 @@
                                       "text": "Seat the stem, line the bars up with the front wheel and tighten the bolts evenly, a little at a time."
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "checklist.11"
                                   }
                                 ],
                                 "gap": 1
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "checklist.9"
                             }
                           ],
                           "gap": 3,
                           "align": "start"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "checklist.7"
                       }
                     ],
                     "action": null,
@@ -407,7 +439,8 @@
                     "padding": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "checklist.6"
                 },
                 {
                   "type": "element",
@@ -428,7 +461,8 @@
                                 "color": "faint"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "checklist.14"
                             },
                             {
                               "type": "element",
@@ -447,7 +481,8 @@
                                       "lineThrough": false
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "checklist.16"
                                   },
                                   {
                                     "type": "element",
@@ -456,20 +491,23 @@
                                       "text": "Seat the axle fully in the fork, then close the quick release or tighten both axle nuts. Spin it: it should run straight."
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "checklist.17"
                                   }
                                 ],
                                 "gap": 1
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "checklist.15"
                             }
                           ],
                           "gap": 3,
                           "align": "start"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "checklist.13"
                       }
                     ],
                     "action": null,
@@ -477,7 +515,8 @@
                     "padding": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "checklist.12"
                 },
                 {
                   "type": "element",
@@ -498,7 +537,8 @@
                                 "color": "faint"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "checklist.20"
                             },
                             {
                               "type": "element",
@@ -517,7 +557,8 @@
                                       "lineThrough": false
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "checklist.22"
                                   },
                                   {
                                     "type": "element",
@@ -526,20 +567,23 @@
                                       "text": "The right pedal threads clockwise, the left anticlockwise. Start both by hand, then snug them with the 15 mm wrench."
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "checklist.23"
                                   }
                                 ],
                                 "gap": 1
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "checklist.21"
                             }
                           ],
                           "gap": 3,
                           "align": "start"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "checklist.19"
                       }
                     ],
                     "action": null,
@@ -547,7 +591,8 @@
                     "padding": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "checklist.18"
                 },
                 {
                   "type": "element",
@@ -568,7 +613,8 @@
                                 "color": "faint"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "checklist.26"
                             },
                             {
                               "type": "element",
@@ -587,7 +633,8 @@
                                       "lineThrough": false
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "checklist.28"
                                   },
                                   {
                                     "type": "element",
@@ -596,20 +643,23 @@
                                       "text": "Insert the seat post at least to its minimum insertion mark, set the height below and tighten the clamp."
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "checklist.29"
                                   }
                                 ],
                                 "gap": 1
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "checklist.27"
                             }
                           ],
                           "gap": 3,
                           "align": "start"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "checklist.25"
                       }
                     ],
                     "action": null,
@@ -617,7 +667,8 @@
                     "padding": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "checklist.24"
                 },
                 {
                   "type": "element",
@@ -638,7 +689,8 @@
                                 "color": "faint"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "checklist.32"
                             },
                             {
                               "type": "element",
@@ -657,7 +709,8 @@
                                       "lineThrough": false
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "checklist.34"
                                   },
                                   {
                                     "type": "element",
@@ -666,20 +719,23 @@
                                       "text": "Hook the cable noodle into the V-brake arms and center the pads on the rim, not the tire. The wheel should lock before the lever reaches the grip."
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "checklist.35"
                                   }
                                 ],
                                 "gap": 1
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "checklist.33"
                             }
                           ],
                           "gap": 3,
                           "align": "start"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "checklist.31"
                       }
                     ],
                     "action": null,
@@ -687,7 +743,8 @@
                     "padding": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "checklist.30"
                 },
                 {
                   "type": "element",
@@ -708,7 +765,8 @@
                                 "color": "faint"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "checklist.38"
                             },
                             {
                               "type": "element",
@@ -727,7 +785,8 @@
                                       "lineThrough": false
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "checklist.40"
                                   },
                                   {
                                     "type": "element",
@@ -736,20 +795,23 @@
                                       "text": "Pump to the pressure printed on the sidewall and check the bead sits evenly all round."
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "checklist.41"
                                   }
                                 ],
                                 "gap": 1
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "checklist.39"
                             }
                           ],
                           "gap": 3,
                           "align": "start"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "checklist.37"
                       }
                     ],
                     "action": null,
@@ -757,7 +819,8 @@
                     "padding": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "checklist.36"
                 },
                 {
                   "type": "element",
@@ -778,7 +841,8 @@
                                 "color": "faint"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "checklist.44"
                             },
                             {
                               "type": "element",
@@ -797,7 +861,8 @@
                                       "lineThrough": false
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "checklist.46"
                                   },
                                   {
                                     "type": "element",
@@ -806,20 +871,23 @@
                                       "text": "Check every bolt, fit the reflectors and the bell, and test the brakes at walking pace."
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "checklist.47"
                                   }
                                 ],
                                 "gap": 1
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "checklist.45"
                             }
                           ],
                           "gap": 3,
                           "align": "start"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "checklist.43"
                       }
                     ],
                     "action": null,
@@ -827,13 +895,15 @@
                     "padding": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "checklist.42"
                 }
               ],
               "gap": 1
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "checklist",
             "statementId": "checklist"
           },
           {
@@ -844,7 +914,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.1"
           },
           {
             "type": "element",
@@ -865,7 +936,8 @@
                           "radius": "lg"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "r1.0"
                       },
                       {
                         "type": "element",
@@ -874,13 +946,15 @@
                           "text": "Front wheel seated in the fork"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "r1.1"
                       }
                     ],
                     "gap": 1
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "r1",
                   "statementId": "r1"
                 },
                 {
@@ -897,7 +971,8 @@
                           "radius": "lg"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "r2.0"
                       },
                       {
                         "type": "element",
@@ -906,13 +981,15 @@
                           "text": "Pedals: right clockwise, left anticlockwise"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "r2.1"
                       }
                     ],
                     "gap": 1
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "r2",
                   "statementId": "r2"
                 },
                 {
@@ -929,7 +1006,8 @@
                           "radius": "lg"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "r3.0"
                       },
                       {
                         "type": "element",
@@ -938,13 +1016,15 @@
                           "text": "Brake pads meet the rim squarely"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "r3.1"
                       }
                     ],
                     "gap": 1
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "r3",
                   "statementId": "r3"
                 },
                 {
@@ -961,7 +1041,8 @@
                           "radius": "lg"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "r4.0"
                       },
                       {
                         "type": "element",
@@ -970,13 +1051,15 @@
                           "text": "Never above the minimum insertion mark"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "r4.1"
                       }
                     ],
                     "gap": 1
                   },
                   "partial": false,
                   "hasDynamicProps": false,
+                  "componentId": "r4",
                   "statementId": "r4"
                 }
               ],
@@ -986,6 +1069,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "refs",
             "statementId": "refs"
           },
           {
@@ -1001,7 +1085,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "fit.0"
                 },
                 {
                   "type": "element",
@@ -1015,7 +1100,8 @@
                     "type": "number"
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "fit.1"
                 },
                 {
                   "type": "element",
@@ -1025,7 +1111,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "fit.2"
                 }
               ],
               "variant": "soft",
@@ -1034,6 +1121,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "fit",
             "statementId": "fit"
           },
           {
@@ -1055,7 +1143,8 @@
                           "color": "success"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "safety.1"
                       },
                       {
                         "type": "element",
@@ -1065,14 +1154,16 @@
                           "size": "sm"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "safety.2"
                       }
                     ],
                     "gap": 2,
                     "align": "start"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "safety.0"
                 }
               ],
               "direction": null,
@@ -1083,12 +1174,14 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "safety",
             "statementId": "safety"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -1123,7 +1216,8 @@
                   "size": "xl"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.0"
               },
               {
                 "type": "element",
@@ -1134,13 +1228,15 @@
                   "color": "muted"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "head.1"
               }
             ],
             "gap": 2
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "head",
           "statementId": "head"
         },
         {
@@ -1156,7 +1252,8 @@
                   "color": "info"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "meta.0"
               },
               {
                 "type": "element",
@@ -1166,7 +1263,8 @@
                   "color": "success"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "meta.1"
               },
               {
                 "type": "element",
@@ -1176,7 +1274,8 @@
                   "color": "purple"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "meta.2"
               }
             ],
             "gap": 2,
@@ -1186,6 +1285,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "meta",
           "statementId": "meta"
         },
         {
@@ -1200,7 +1300,8 @@
                   "text": "Brake type"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "setup.0"
               },
               {
                 "type": "element",
@@ -1221,7 +1322,8 @@
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "setup.1"
               }
             ],
             "gap": 3,
@@ -1231,6 +1333,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "setup",
           "statementId": "setup"
         },
         {
@@ -1245,7 +1348,8 @@
                   "text": "You will need"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "tools.0"
               },
               {
                 "type": "element",
@@ -1260,7 +1364,8 @@
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "tools.1"
               }
             ],
             "variant": "soft",
@@ -1269,6 +1374,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "tools",
           "statementId": "tools"
         },
         {
@@ -1279,7 +1385,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -1300,14 +1407,16 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "progress.1"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "progress.2"
                     },
                     {
                       "type": "element",
@@ -1321,13 +1430,15 @@
                         "icon": "rotate-ccw"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "progress.3"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "progress.0"
               },
               {
                 "type": "element",
@@ -1349,7 +1460,8 @@
                         "height": 6
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "progress.5"
                     }
                   ],
                   "direction": null,
@@ -1362,13 +1474,15 @@
                   "height": 6
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "progress.4"
               }
             ],
             "gap": 2
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "progress",
           "statementId": "progress"
         },
         {
@@ -1395,7 +1509,8 @@
                               "color": "faint"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.2"
                           },
                           {
                             "type": "element",
@@ -1414,7 +1529,8 @@
                                     "lineThrough": false
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.4"
                                 },
                                 {
                                   "type": "element",
@@ -1423,20 +1539,23 @@
                                     "text": "Cut the zip ties, remove the packaging and lay the parts out: front wheel, pedals marked L and R, saddle and reflectors."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.5"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.3"
                           }
                         ],
                         "gap": 3,
                         "align": "start"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.1"
                     }
                   ],
                   "action": null,
@@ -1444,7 +1563,8 @@
                   "padding": 3
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "checklist.0"
               },
               {
                 "type": "element",
@@ -1465,7 +1585,8 @@
                               "color": "faint"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.8"
                           },
                           {
                             "type": "element",
@@ -1484,7 +1605,8 @@
                                     "lineThrough": false
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.10"
                                 },
                                 {
                                   "type": "element",
@@ -1493,20 +1615,23 @@
                                     "text": "Seat the stem, line the bars up with the front wheel and tighten the bolts evenly, a little at a time."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.11"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.9"
                           }
                         ],
                         "gap": 3,
                         "align": "start"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.7"
                     }
                   ],
                   "action": null,
@@ -1514,7 +1639,8 @@
                   "padding": 3
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "checklist.6"
               },
               {
                 "type": "element",
@@ -1535,7 +1661,8 @@
                               "color": "faint"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.14"
                           },
                           {
                             "type": "element",
@@ -1554,7 +1681,8 @@
                                     "lineThrough": false
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.16"
                                 },
                                 {
                                   "type": "element",
@@ -1563,20 +1691,23 @@
                                     "text": "Seat the axle fully in the fork, then close the quick release or tighten both axle nuts. Spin it: it should run straight."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.17"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.15"
                           }
                         ],
                         "gap": 3,
                         "align": "start"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.13"
                     }
                   ],
                   "action": null,
@@ -1584,7 +1715,8 @@
                   "padding": 3
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "checklist.12"
               },
               {
                 "type": "element",
@@ -1605,7 +1737,8 @@
                               "color": "faint"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.20"
                           },
                           {
                             "type": "element",
@@ -1624,7 +1757,8 @@
                                     "lineThrough": false
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.22"
                                 },
                                 {
                                   "type": "element",
@@ -1633,20 +1767,23 @@
                                     "text": "The right pedal threads clockwise, the left anticlockwise. Start both by hand, then snug them with the 15 mm wrench."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.23"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.21"
                           }
                         ],
                         "gap": 3,
                         "align": "start"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.19"
                     }
                   ],
                   "action": null,
@@ -1654,7 +1791,8 @@
                   "padding": 3
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "checklist.18"
               },
               {
                 "type": "element",
@@ -1675,7 +1813,8 @@
                               "color": "faint"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.26"
                           },
                           {
                             "type": "element",
@@ -1694,7 +1833,8 @@
                                     "lineThrough": false
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.28"
                                 },
                                 {
                                   "type": "element",
@@ -1703,20 +1843,23 @@
                                     "text": "Insert the seat post at least to its minimum insertion mark, set the height below and tighten the clamp."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.29"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.27"
                           }
                         ],
                         "gap": 3,
                         "align": "start"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.25"
                     }
                   ],
                   "action": null,
@@ -1724,7 +1867,8 @@
                   "padding": 3
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "checklist.24"
               },
               {
                 "type": "element",
@@ -1745,7 +1889,8 @@
                               "color": "faint"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.32"
                           },
                           {
                             "type": "element",
@@ -1764,7 +1909,8 @@
                                     "lineThrough": false
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.34"
                                 },
                                 {
                                   "type": "element",
@@ -1773,20 +1919,23 @@
                                     "text": "Hook the cable noodle into the V-brake arms and center the pads on the rim, not the tire. The wheel should lock before the lever reaches the grip."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.35"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.33"
                           }
                         ],
                         "gap": 3,
                         "align": "start"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.31"
                     }
                   ],
                   "action": null,
@@ -1794,7 +1943,8 @@
                   "padding": 3
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "checklist.30"
               },
               {
                 "type": "element",
@@ -1815,7 +1965,8 @@
                               "color": "faint"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.38"
                           },
                           {
                             "type": "element",
@@ -1834,7 +1985,8 @@
                                     "lineThrough": false
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.40"
                                 },
                                 {
                                   "type": "element",
@@ -1843,20 +1995,23 @@
                                     "text": "Pump to the pressure printed on the sidewall and check the bead sits evenly all round."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.41"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.39"
                           }
                         ],
                         "gap": 3,
                         "align": "start"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.37"
                     }
                   ],
                   "action": null,
@@ -1864,7 +2019,8 @@
                   "padding": 3
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "checklist.36"
               },
               {
                 "type": "element",
@@ -1885,7 +2041,8 @@
                               "color": "faint"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.44"
                           },
                           {
                             "type": "element",
@@ -1904,7 +2061,8 @@
                                     "lineThrough": false
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.46"
                                 },
                                 {
                                   "type": "element",
@@ -1913,20 +2071,23 @@
                                     "text": "Check every bolt, fit the reflectors and the bell, and test the brakes at walking pace."
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.47"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.45"
                           }
                         ],
                         "gap": 3,
                         "align": "start"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.43"
                     }
                   ],
                   "action": null,
@@ -1934,13 +2095,15 @@
                   "padding": 3
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "checklist.42"
               }
             ],
             "gap": 1
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "checklist",
           "statementId": "checklist"
         },
         {
@@ -1951,7 +2114,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.1"
         },
         {
           "type": "element",
@@ -1972,7 +2136,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "r1.0"
                     },
                     {
                       "type": "element",
@@ -1981,13 +2146,15 @@
                         "text": "Front wheel seated in the fork"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "r1.1"
                     }
                   ],
                   "gap": 1
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "r1",
                 "statementId": "r1"
               },
               {
@@ -2004,7 +2171,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "r2.0"
                     },
                     {
                       "type": "element",
@@ -2013,13 +2181,15 @@
                         "text": "Pedals: right clockwise, left anticlockwise"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "r2.1"
                     }
                   ],
                   "gap": 1
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "r2",
                 "statementId": "r2"
               },
               {
@@ -2036,7 +2206,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "r3.0"
                     },
                     {
                       "type": "element",
@@ -2045,13 +2216,15 @@
                         "text": "Brake pads meet the rim squarely"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "r3.1"
                     }
                   ],
                   "gap": 1
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "r3",
                 "statementId": "r3"
               },
               {
@@ -2068,7 +2241,8 @@
                         "radius": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "r4.0"
                     },
                     {
                       "type": "element",
@@ -2077,13 +2251,15 @@
                         "text": "Never above the minimum insertion mark"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "r4.1"
                     }
                   ],
                   "gap": 1
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "r4",
                 "statementId": "r4"
               }
             ],
@@ -2093,6 +2269,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "refs",
           "statementId": "refs"
         },
         {
@@ -2108,7 +2285,8 @@
                   "size": "sm"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "fit.0"
               },
               {
                 "type": "element",
@@ -2126,7 +2304,8 @@
                   "type": "number"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "fit.1"
               },
               {
                 "type": "element",
@@ -2136,7 +2315,8 @@
                   "size": "sm"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "fit.2"
               }
             ],
             "variant": "soft",
@@ -2145,6 +2325,7 @@
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "fit",
           "statementId": "fit"
         },
         {
@@ -2166,7 +2347,8 @@
                         "color": "success"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "safety.1"
                     },
                     {
                       "type": "element",
@@ -2176,14 +2358,16 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "safety.2"
                     }
                   ],
                   "gap": 2,
                   "align": "start"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "safety.0"
               }
             ],
             "direction": null,
@@ -2194,12 +2378,14 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "safety",
           "statementId": "safety"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -2256,7 +2442,8 @@
                         "size": "xl"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -2267,13 +2454,15 @@
                         "color": "muted"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -2289,7 +2478,8 @@
                         "color": "info"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "meta.0"
                     },
                     {
                       "type": "element",
@@ -2299,7 +2489,8 @@
                         "color": "success"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "meta.1"
                     },
                     {
                       "type": "element",
@@ -2309,7 +2500,8 @@
                         "color": "purple"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "meta.2"
                     }
                   ],
                   "gap": 2,
@@ -2319,6 +2511,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "meta",
                 "statementId": "meta"
               },
               {
@@ -2333,7 +2526,8 @@
                         "text": "Brake type"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "setup.0"
                     },
                     {
                       "type": "element",
@@ -2350,7 +2544,8 @@
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "setup.1"
                     }
                   ],
                   "gap": 3,
@@ -2360,6 +2555,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "setup",
                 "statementId": "setup"
               },
               {
@@ -2374,7 +2570,8 @@
                         "text": "You will need"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tools.0"
                     },
                     {
                       "type": "element",
@@ -2389,7 +2586,8 @@
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tools.1"
                     }
                   ],
                   "variant": "soft",
@@ -2398,6 +2596,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "tools",
                 "statementId": "tools"
               },
               {
@@ -2408,7 +2607,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -2429,14 +2629,16 @@
                               "color": "muted"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "progress.1"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "progress.2"
                           },
                           {
                             "type": "element",
@@ -2450,13 +2652,15 @@
                               "icon": "rotate-ccw"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "progress.3"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "progress.0"
                     },
                     {
                       "type": "element",
@@ -2478,7 +2682,8 @@
                               "height": 6
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "progress.5"
                           }
                         ],
                         "direction": null,
@@ -2491,13 +2696,15 @@
                         "height": 6
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "progress.4"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "progress",
                 "statementId": "progress"
               },
               {
@@ -2524,7 +2731,8 @@
                                     "color": "faint"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.2"
                                 },
                                 {
                                   "type": "element",
@@ -2543,7 +2751,8 @@
                                           "lineThrough": false
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.4"
                                       },
                                       {
                                         "type": "element",
@@ -2552,20 +2761,23 @@
                                           "text": "Cut the zip ties, remove the packaging and lay the parts out: front wheel, pedals marked L and R, saddle and reflectors."
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.5"
                                       }
                                     ],
                                     "gap": 1
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.3"
                                 }
                               ],
                               "gap": 3,
                               "align": "start"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.1"
                           }
                         ],
                         "action": null,
@@ -2573,7 +2785,8 @@
                         "padding": 3
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.0"
                     },
                     {
                       "type": "element",
@@ -2594,7 +2807,8 @@
                                     "color": "faint"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.8"
                                 },
                                 {
                                   "type": "element",
@@ -2608,27 +2822,32 @@
                                           "text": "2. Fit the handlebars"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.10"
                                       }
                                     ]
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.9"
                                 }
                               ]
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.7"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.6"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "checklist",
                 "statementId": "checklist"
               },
               {
@@ -2639,12 +2858,14 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -2686,7 +2907,8 @@
                         "size": "xl"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -2697,13 +2919,15 @@
                         "color": "muted"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -2719,7 +2943,8 @@
                         "color": "info"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "meta.0"
                     },
                     {
                       "type": "element",
@@ -2729,7 +2954,8 @@
                         "color": "success"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "meta.1"
                     },
                     {
                       "type": "element",
@@ -2739,7 +2965,8 @@
                         "color": "purple"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "meta.2"
                     }
                   ],
                   "gap": 2,
@@ -2749,6 +2976,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "meta",
                 "statementId": "meta"
               },
               {
@@ -2763,7 +2991,8 @@
                         "text": "Brake type"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "setup.0"
                     },
                     {
                       "type": "element",
@@ -2780,7 +3009,8 @@
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "setup.1"
                     }
                   ],
                   "gap": 3,
@@ -2790,6 +3020,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "setup",
                 "statementId": "setup"
               },
               {
@@ -2804,7 +3035,8 @@
                         "text": "You will need"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tools.0"
                     },
                     {
                       "type": "element",
@@ -2819,7 +3051,8 @@
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tools.1"
                     }
                   ],
                   "variant": "soft",
@@ -2828,6 +3061,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "tools",
                 "statementId": "tools"
               },
               {
@@ -2838,7 +3072,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -2859,14 +3094,16 @@
                               "color": "muted"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "progress.1"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "progress.2"
                           },
                           {
                             "type": "element",
@@ -2880,13 +3117,15 @@
                               "icon": "rotate-ccw"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "progress.3"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "progress.0"
                     },
                     {
                       "type": "element",
@@ -2908,7 +3147,8 @@
                               "height": 6
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "progress.5"
                           }
                         ],
                         "direction": null,
@@ -2921,13 +3161,15 @@
                         "height": 6
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "progress.4"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "progress",
                 "statementId": "progress"
               },
               {
@@ -2954,7 +3196,8 @@
                                     "color": "faint"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.2"
                                 },
                                 {
                                   "type": "element",
@@ -2973,7 +3216,8 @@
                                           "lineThrough": false
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.4"
                                       },
                                       {
                                         "type": "element",
@@ -2982,20 +3226,23 @@
                                           "text": "Cut the zip ties, remove the packaging and lay the parts out: front wheel, pedals marked L and R, saddle and reflectors."
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.5"
                                       }
                                     ],
                                     "gap": 1
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.3"
                                 }
                               ],
                               "gap": 3,
                               "align": "start"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.1"
                           }
                         ],
                         "action": null,
@@ -3003,7 +3250,8 @@
                         "padding": 3
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.0"
                     },
                     {
                       "type": "element",
@@ -3024,7 +3272,8 @@
                                     "color": "faint"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.8"
                                 },
                                 {
                                   "type": "element",
@@ -3043,7 +3292,8 @@
                                           "lineThrough": false
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.10"
                                       },
                                       {
                                         "type": "element",
@@ -3052,20 +3302,23 @@
                                           "text": "Seat the stem, line the bars up with the front wheel and tighten the bolts evenly, a little at a time."
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.11"
                                       }
                                     ],
                                     "gap": 1
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.9"
                                 }
                               ],
                               "gap": 3,
                               "align": "start"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.7"
                           }
                         ],
                         "action": null,
@@ -3073,7 +3326,8 @@
                         "padding": 3
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.6"
                     },
                     {
                       "type": "element",
@@ -3094,7 +3348,8 @@
                                     "color": "faint"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.14"
                                 },
                                 {
                                   "type": "element",
@@ -3113,7 +3368,8 @@
                                           "lineThrough": false
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.16"
                                       },
                                       {
                                         "type": "element",
@@ -3122,20 +3378,23 @@
                                           "text": "Seat the axle fully in the fork, then close the quick release or tighten both axle nuts. Spin it: it should run straight."
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.17"
                                       }
                                     ],
                                     "gap": 1
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.15"
                                 }
                               ],
                               "gap": 3,
                               "align": "start"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.13"
                           }
                         ],
                         "action": null,
@@ -3143,7 +3402,8 @@
                         "padding": 3
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.12"
                     },
                     {
                       "type": "element",
@@ -3164,7 +3424,8 @@
                                     "color": "faint"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.20"
                                 },
                                 {
                                   "type": "element",
@@ -3183,7 +3444,8 @@
                                           "lineThrough": false
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.22"
                                       },
                                       {
                                         "type": "element",
@@ -3192,20 +3454,23 @@
                                           "text": "The right pedal threads clockwise, the left anticlockwise. Start both by hand, then snug them with the 15 mm wrench."
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.23"
                                       }
                                     ],
                                     "gap": 1
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.21"
                                 }
                               ],
                               "gap": 3,
                               "align": "start"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.19"
                           }
                         ],
                         "action": null,
@@ -3213,7 +3478,8 @@
                         "padding": 3
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.18"
                     },
                     {
                       "type": "element",
@@ -3234,7 +3500,8 @@
                                     "color": "faint"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.26"
                                 },
                                 {
                                   "type": "element",
@@ -3253,7 +3520,8 @@
                                           "lineThrough": false
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.28"
                                       },
                                       {
                                         "type": "element",
@@ -3262,20 +3530,23 @@
                                           "text": "Insert the seat post at least to its minimum insertion mark, set the height below and tighten the clamp."
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.29"
                                       }
                                     ],
                                     "gap": 1
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.27"
                                 }
                               ],
                               "gap": 3,
                               "align": "start"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.25"
                           }
                         ],
                         "action": null,
@@ -3283,7 +3554,8 @@
                         "padding": 3
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.24"
                     },
                     {
                       "type": "element",
@@ -3304,7 +3576,8 @@
                                     "color": "faint"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.32"
                                 },
                                 {
                                   "type": "element",
@@ -3323,7 +3596,8 @@
                                           "lineThrough": false
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.34"
                                       },
                                       {
                                         "type": "element",
@@ -3332,20 +3606,23 @@
                                           "text": "Hook the cable noodle into the V-brake arms and center the pads on the rim, not the tire. The wheel should lock before the lever reaches the grip."
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.35"
                                       }
                                     ],
                                     "gap": 1
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.33"
                                 }
                               ],
                               "gap": 3,
                               "align": "start"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.31"
                           }
                         ],
                         "action": null,
@@ -3353,7 +3630,8 @@
                         "padding": 3
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.30"
                     },
                     {
                       "type": "element",
@@ -3374,7 +3652,8 @@
                                     "color": "faint"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.38"
                                 },
                                 {
                                   "type": "element",
@@ -3392,27 +3671,32 @@
                                           "italic": false
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.40"
                                       }
                                     ]
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.39"
                                 }
                               ]
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.37"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.36"
                     }
                   ]
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "checklist",
                 "statementId": "checklist"
               },
               {
@@ -3423,12 +3707,14 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -3470,7 +3756,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.0"
                     },
                     {
                       "type": "element",
@@ -3481,13 +3768,15 @@
                         "color": "muted"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "head.1"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "head",
                 "statementId": "head"
               },
               {
@@ -3503,7 +3792,8 @@
                         "color": "info"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "meta.0"
                     },
                     {
                       "type": "element",
@@ -3513,7 +3803,8 @@
                         "color": "success"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "meta.1"
                     },
                     {
                       "type": "element",
@@ -3523,7 +3814,8 @@
                         "color": "purple"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "meta.2"
                     }
                   ],
                   "gap": 2,
@@ -3533,6 +3825,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "meta",
                 "statementId": "meta"
               },
               {
@@ -3547,7 +3840,8 @@
                         "text": "Brake type"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "setup.0"
                     },
                     {
                       "type": "element",
@@ -3564,7 +3858,8 @@
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "setup.1"
                     }
                   ],
                   "gap": 3,
@@ -3574,6 +3869,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "setup",
                 "statementId": "setup"
               },
               {
@@ -3588,7 +3884,8 @@
                         "text": "You will need"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tools.0"
                     },
                     {
                       "type": "element",
@@ -3603,7 +3900,8 @@
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "tools.1"
                     }
                   ],
                   "variant": "soft",
@@ -3612,6 +3910,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "tools",
                 "statementId": "tools"
               },
               {
@@ -3622,7 +3921,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -3643,14 +3943,16 @@
                               "color": "muted"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "progress.1"
                           },
                           {
                             "type": "element",
                             "typeName": "Spacer",
                             "props": {},
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "progress.2"
                           },
                           {
                             "type": "element",
@@ -3664,13 +3966,15 @@
                               "icon": "rotate-ccw"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "progress.3"
                           }
                         ],
                         "gap": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "progress.0"
                     },
                     {
                       "type": "element",
@@ -3692,7 +3996,8 @@
                               "height": 6
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "progress.5"
                           }
                         ],
                         "direction": null,
@@ -3705,13 +4010,15 @@
                         "height": 6
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "progress.4"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "progress",
                 "statementId": "progress"
               },
               {
@@ -3738,7 +4045,8 @@
                                     "color": "faint"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.2"
                                 },
                                 {
                                   "type": "element",
@@ -3757,7 +4065,8 @@
                                           "lineThrough": false
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.4"
                                       },
                                       {
                                         "type": "element",
@@ -3766,20 +4075,23 @@
                                           "text": "Cut the zip ties, remove the packaging and lay the parts out: front wheel, pedals marked L and R, saddle and reflectors."
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.5"
                                       }
                                     ],
                                     "gap": 1
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.3"
                                 }
                               ],
                               "gap": 3,
                               "align": "start"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.1"
                           }
                         ],
                         "action": null,
@@ -3787,7 +4099,8 @@
                         "padding": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.0"
                     },
                     {
                       "type": "element",
@@ -3808,7 +4121,8 @@
                                     "color": "faint"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.8"
                                 },
                                 {
                                   "type": "element",
@@ -3827,7 +4141,8 @@
                                           "lineThrough": false
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.10"
                                       },
                                       {
                                         "type": "element",
@@ -3836,20 +4151,23 @@
                                           "text": "Seat the stem, line the bars up with the front wheel and tighten the bolts evenly, a little at a time."
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.11"
                                       }
                                     ],
                                     "gap": 1
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.9"
                                 }
                               ],
                               "gap": 3,
                               "align": "start"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.7"
                           }
                         ],
                         "action": null,
@@ -3857,7 +4175,8 @@
                         "padding": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.6"
                     },
                     {
                       "type": "element",
@@ -3878,7 +4197,8 @@
                                     "color": "faint"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.14"
                                 },
                                 {
                                   "type": "element",
@@ -3897,7 +4217,8 @@
                                           "lineThrough": false
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.16"
                                       },
                                       {
                                         "type": "element",
@@ -3906,20 +4227,23 @@
                                           "text": "Seat the axle fully in the fork, then close the quick release or tighten both axle nuts. Spin it: it should run straight."
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.17"
                                       }
                                     ],
                                     "gap": 1
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.15"
                                 }
                               ],
                               "gap": 3,
                               "align": "start"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.13"
                           }
                         ],
                         "action": null,
@@ -3927,7 +4251,8 @@
                         "padding": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.12"
                     },
                     {
                       "type": "element",
@@ -3948,7 +4273,8 @@
                                     "color": "faint"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.20"
                                 },
                                 {
                                   "type": "element",
@@ -3967,7 +4293,8 @@
                                           "lineThrough": false
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.22"
                                       },
                                       {
                                         "type": "element",
@@ -3976,20 +4303,23 @@
                                           "text": "The right pedal threads clockwise, the left anticlockwise. Start both by hand, then snug them with the 15 mm wrench."
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.23"
                                       }
                                     ],
                                     "gap": 1
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.21"
                                 }
                               ],
                               "gap": 3,
                               "align": "start"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.19"
                           }
                         ],
                         "action": null,
@@ -3997,7 +4327,8 @@
                         "padding": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.18"
                     },
                     {
                       "type": "element",
@@ -4018,7 +4349,8 @@
                                     "color": "faint"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.26"
                                 },
                                 {
                                   "type": "element",
@@ -4037,7 +4369,8 @@
                                           "lineThrough": false
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.28"
                                       },
                                       {
                                         "type": "element",
@@ -4046,20 +4379,23 @@
                                           "text": "Insert the seat post at least to its minimum insertion mark, set the height below and tighten the clamp."
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.29"
                                       }
                                     ],
                                     "gap": 1
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.27"
                                 }
                               ],
                               "gap": 3,
                               "align": "start"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.25"
                           }
                         ],
                         "action": null,
@@ -4067,7 +4403,8 @@
                         "padding": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.24"
                     },
                     {
                       "type": "element",
@@ -4088,7 +4425,8 @@
                                     "color": "faint"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.32"
                                 },
                                 {
                                   "type": "element",
@@ -4107,7 +4445,8 @@
                                           "lineThrough": false
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.34"
                                       },
                                       {
                                         "type": "element",
@@ -4116,20 +4455,23 @@
                                           "text": "Hook the cable noodle into the V-brake arms and center the pads on the rim, not the tire. The wheel should lock before the lever reaches the grip."
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.35"
                                       }
                                     ],
                                     "gap": 1
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.33"
                                 }
                               ],
                               "gap": 3,
                               "align": "start"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.31"
                           }
                         ],
                         "action": null,
@@ -4137,7 +4479,8 @@
                         "padding": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.30"
                     },
                     {
                       "type": "element",
@@ -4158,7 +4501,8 @@
                                     "color": "faint"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.38"
                                 },
                                 {
                                   "type": "element",
@@ -4177,7 +4521,8 @@
                                           "lineThrough": false
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.40"
                                       },
                                       {
                                         "type": "element",
@@ -4186,20 +4531,23 @@
                                           "text": "Pump to the pressure printed on the sidewall and check the bead sits evenly all round."
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.41"
                                       }
                                     ],
                                     "gap": 1
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.39"
                                 }
                               ],
                               "gap": 3,
                               "align": "start"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.37"
                           }
                         ],
                         "action": null,
@@ -4207,7 +4555,8 @@
                         "padding": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.36"
                     },
                     {
                       "type": "element",
@@ -4228,7 +4577,8 @@
                                     "color": "faint"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.44"
                                 },
                                 {
                                   "type": "element",
@@ -4247,7 +4597,8 @@
                                           "lineThrough": false
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.46"
                                       },
                                       {
                                         "type": "element",
@@ -4256,20 +4607,23 @@
                                           "text": "Check every bolt, fit the reflectors and the bell, and test the brakes at walking pace."
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "checklist.47"
                                       }
                                     ],
                                     "gap": 1
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "checklist.45"
                                 }
                               ],
                               "gap": 3,
                               "align": "start"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "checklist.43"
                           }
                         ],
                         "action": null,
@@ -4277,13 +4631,15 @@
                         "padding": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "checklist.42"
                     }
                   ],
                   "gap": 1
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "checklist",
                 "statementId": "checklist"
               },
               {
@@ -4294,7 +4650,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -4315,7 +4672,8 @@
                               "radius": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "r1.0"
                           },
                           {
                             "type": "element",
@@ -4324,13 +4682,15 @@
                               "text": "Front wheel seated in the fork"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "r1.1"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "r1",
                       "statementId": "r1"
                     },
                     {
@@ -4347,7 +4707,8 @@
                               "radius": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "r2.0"
                           },
                           {
                             "type": "element",
@@ -4356,13 +4717,15 @@
                               "text": "Pedals: right clockwise, left anticlockwise"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "r2.1"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "r2",
                       "statementId": "r2"
                     },
                     {
@@ -4379,7 +4742,8 @@
                               "radius": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "r3.0"
                           },
                           {
                             "type": "element",
@@ -4388,13 +4752,15 @@
                               "text": "Brake pads meet the rim squarely"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "r3.1"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "r3",
                       "statementId": "r3"
                     },
                     {
@@ -4411,7 +4777,8 @@
                               "radius": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "r4.0"
                           },
                           {
                             "type": "element",
@@ -4420,13 +4787,15 @@
                               "text": "Never above the minimum insertion mark"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "r4.1"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
                       "hasDynamicProps": false,
+                      "componentId": "r4",
                       "statementId": "r4"
                     }
                   ],
@@ -4436,6 +4805,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "refs",
                 "statementId": "refs"
               },
               {
@@ -4451,7 +4821,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "fit.0"
                     },
                     {
                       "type": "element",
@@ -4465,7 +4836,8 @@
                         "type": "number"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "fit.1"
                     },
                     {
                       "type": "element",
@@ -4475,7 +4847,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "fit.2"
                     }
                   ],
                   "variant": "soft",
@@ -4484,6 +4857,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "fit",
                 "statementId": "fit"
               },
               {
@@ -4505,7 +4879,8 @@
                               "color": "success"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "safety.1"
                           },
                           {
                             "type": "element",
@@ -4515,14 +4890,16 @@
                               "size": "sm"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "safety.2"
                           }
                         ],
                         "gap": 2,
                         "align": "start"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "safety.0"
                     }
                   ],
                   "direction": null,
@@ -4533,12 +4910,14 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "safety",
                 "statementId": "safety"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

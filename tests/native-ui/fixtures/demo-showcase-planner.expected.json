@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "52c1c958eb490553e0c940a24891f8775e2cbb6f38324ef81e2cc23f2d1544c7",
   "parse": {
     "root": {
@@ -30,7 +30,8 @@
                                 "size": "lg"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.3"
                             },
                             {
                               "type": "element",
@@ -39,13 +40,15 @@
                                 "text": "调整人数、天数和住宿；图表、明细与总价实时联动"
                               },
                               "partial": false,
-                              "hasDynamicProps": false
+                              "hasDynamicProps": false,
+                              "componentId": "root.4"
                             }
                           ],
                           "gap": 1
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.2"
                       },
                       {
                         "type": "element",
@@ -56,7 +59,8 @@
                           "icon": "calculator"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.5"
                       }
                     ],
                     "gap": 3,
@@ -64,7 +68,8 @@
                     "justify": "between"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.1"
                 },
                 {
                   "type": "element",
@@ -105,7 +110,8 @@
                                 ]
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "root.8"
                             },
                             {
                               "type": "element",
@@ -120,7 +126,8 @@
                                 "placeholder": "2"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "root.9"
                             },
                             {
                               "type": "element",
@@ -151,7 +158,8 @@
                                 "variant": "cards"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "root.10"
                             },
                             {
                               "type": "element",
@@ -164,13 +172,15 @@
                                 "label": "加入博物馆通票 · ¥180 / 人"
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "root.11"
                             }
                           ],
                           "gap": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.7"
                       },
                       {
                         "type": "element",
@@ -189,7 +199,8 @@
                                       "text": "预计总预算"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": false
+                                    "hasDynamicProps": false,
+                                    "componentId": "root.14"
                                   },
                                   {
                                     "type": "element",
@@ -424,7 +435,8 @@
                                       "size": "2xl"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "root.15"
                                   },
                                   {
                                     "type": "element",
@@ -676,7 +688,8 @@
                                       "icon": "users"
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "root.16"
                                   },
                                   {
                                     "type": "element",
@@ -712,7 +725,8 @@
                                       }
                                     },
                                     "partial": false,
-                                    "hasDynamicProps": true
+                                    "hasDynamicProps": true,
+                                    "componentId": "root.17"
                                   }
                                 ],
                                 "variant": "soft",
@@ -720,7 +734,8 @@
                                 "gap": 3
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "root.13"
                             },
                             {
                               "type": "element",
@@ -841,7 +856,8 @@
                                 "height": 180
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "root.18"
                             },
                             {
                               "type": "element",
@@ -957,13 +973,15 @@
                                 ]
                               },
                               "partial": false,
-                              "hasDynamicProps": true
+                              "hasDynamicProps": true,
+                              "componentId": "root.19"
                             }
                           ],
                           "gap": 3
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.12"
                       }
                     ],
                     "columns": 2,
@@ -971,7 +989,8 @@
                     "gap": 4
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.6"
                 },
                 {
                   "type": "element",
@@ -986,7 +1005,8 @@
                     "rows": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.20"
                 },
                 {
                   "type": "element",
@@ -1294,7 +1314,8 @@
                           "icon": "sparkles"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.22"
                       },
                       {
                         "type": "element",
@@ -1333,13 +1354,15 @@
                           "icon": "rotate-ccw"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.23"
                       }
                     ],
                     "gap": 3
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.21"
                 },
                 {
                   "type": "element",
@@ -1348,7 +1371,8 @@
                     "text": "演示预算不包含机票；输入只用于这张卡片的计算与显式提交。"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.24"
                 }
               ],
               "variant": "outline",
@@ -1356,12 +1380,14 @@
               "gap": 3
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.0"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -1409,7 +1435,8 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.3"
                           },
                           {
                             "type": "element",
@@ -1418,13 +1445,15 @@
                               "text": "调整人数、天数和住宿；图表、明细与总价实时联动"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.4"
                           }
                         ],
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -1435,7 +1464,8 @@
                         "icon": "calculator"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.5"
                     }
                   ],
                   "gap": 3,
@@ -1443,7 +1473,8 @@
                   "justify": "between"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -1488,7 +1519,8 @@
                               ]
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.8"
                           },
                           {
                             "type": "element",
@@ -1507,7 +1539,8 @@
                               "placeholder": "2"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.9"
                           },
                           {
                             "type": "element",
@@ -1542,7 +1575,8 @@
                               "variant": "cards"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.10"
                           },
                           {
                             "type": "element",
@@ -1559,13 +1593,15 @@
                               "label": "加入博物馆通票 · ¥180 / 人"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.11"
                           }
                         ],
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.7"
                     },
                     {
                       "type": "element",
@@ -1584,7 +1620,8 @@
                                     "text": "预计总预算"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.14"
                                 },
                                 {
                                   "type": "element",
@@ -1594,7 +1631,8 @@
                                     "size": "2xl"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.15"
                                 },
                                 {
                                   "type": "element",
@@ -1605,7 +1643,8 @@
                                     "icon": "users"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.16"
                                 },
                                 {
                                   "type": "element",
@@ -1614,7 +1653,8 @@
                                     "text": "4 天 · 2 人 · 含住宿、餐饮和活动"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.17"
                                 }
                               ],
                               "variant": "soft",
@@ -1622,7 +1662,8 @@
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.13"
                           },
                           {
                             "type": "element",
@@ -1653,7 +1694,8 @@
                               "height": 180
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.18"
                           },
                           {
                             "type": "element",
@@ -1679,13 +1721,15 @@
                               ]
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.19"
                           }
                         ],
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.12"
                     }
                   ],
                   "columns": 2,
@@ -1693,7 +1737,8 @@
                   "gap": 4
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.6"
               },
               {
                 "type": "element",
@@ -1712,7 +1757,8 @@
                   "rows": 2
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.20"
               },
               {
                 "type": "element",
@@ -1745,7 +1791,8 @@
                         "icon": "sparkles"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.22"
                     },
                     {
                       "type": "element",
@@ -1772,13 +1819,15 @@
                         "icon": "rotate-ccw"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.23"
                     }
                   ],
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.21"
               },
               {
                 "type": "element",
@@ -1787,7 +1836,8 @@
                   "text": "演示预算不包含机票；输入只用于这张卡片的计算与显式提交。"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.24"
               }
             ],
             "variant": "outline",
@@ -1795,12 +1845,14 @@
             "gap": 3
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.0"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -1867,7 +1919,8 @@
                                     "size": "lg"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.3"
                                 },
                                 {
                                   "type": "element",
@@ -1876,13 +1929,15 @@
                                     "text": "调整人数、天数和住宿；图表、明细与总价实时联动"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -1893,7 +1948,8 @@
                               "icon": "calculator"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.5"
                           }
                         ],
                         "gap": 3,
@@ -1901,7 +1957,8 @@
                         "justify": "between"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -1942,7 +1999,8 @@
                                     ]
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.8"
                                 },
                                 {
                                   "type": "element",
@@ -1954,27 +2012,32 @@
                                     }
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.9"
                                 }
                               ]
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.7"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.6"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -2032,7 +2095,8 @@
                                     "size": "lg"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.3"
                                 },
                                 {
                                   "type": "element",
@@ -2041,13 +2105,15 @@
                                     "text": "调整人数、天数和住宿；图表、明细与总价实时联动"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -2058,7 +2124,8 @@
                               "icon": "calculator"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.5"
                           }
                         ],
                         "gap": 3,
@@ -2066,7 +2133,8 @@
                         "justify": "between"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -2107,7 +2175,8 @@
                                     ]
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.8"
                                 },
                                 {
                                   "type": "element",
@@ -2122,7 +2191,8 @@
                                     "placeholder": "2"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.9"
                                 },
                                 {
                                   "type": "element",
@@ -2153,7 +2223,8 @@
                                     "variant": "cards"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.10"
                                 },
                                 {
                                   "type": "element",
@@ -2166,13 +2237,15 @@
                                     "label": "加入博物馆通票 · ¥180 / 人"
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.11"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.7"
                           },
                           {
                             "type": "element",
@@ -2191,7 +2264,8 @@
                                           "text": "预计总预算"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "root.14"
                                       },
                                       {
                                         "type": "element",
@@ -2426,7 +2500,8 @@
                                           "size": "2xl"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "root.15"
                                       },
                                       {
                                         "type": "element",
@@ -2678,7 +2753,8 @@
                                           "icon": "users"
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "root.16"
                                       },
                                       {
                                         "type": "element",
@@ -2714,7 +2790,8 @@
                                           }
                                         },
                                         "partial": true,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "root.17"
                                       }
                                     ],
                                     "variant": "soft",
@@ -2722,7 +2799,8 @@
                                     "gap": 3
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.13"
                                 },
                                 {
                                   "type": "element",
@@ -2790,27 +2868,32 @@
                                     ]
                                   },
                                   "partial": true,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.18"
                                 }
                               ]
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.12"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.6"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -2862,7 +2945,8 @@
                                     "size": "lg"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.3"
                                 },
                                 {
                                   "type": "element",
@@ -2871,13 +2955,15 @@
                                     "text": "调整人数、天数和住宿；图表、明细与总价实时联动"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": false
+                                  "hasDynamicProps": false,
+                                  "componentId": "root.4"
                                 }
                               ],
                               "gap": 1
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -2888,7 +2974,8 @@
                               "icon": "calculator"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.5"
                           }
                         ],
                         "gap": 3,
@@ -2896,7 +2983,8 @@
                         "justify": "between"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -2937,7 +3025,8 @@
                                     ]
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.8"
                                 },
                                 {
                                   "type": "element",
@@ -2952,7 +3041,8 @@
                                     "placeholder": "2"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.9"
                                 },
                                 {
                                   "type": "element",
@@ -2983,7 +3073,8 @@
                                     "variant": "cards"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.10"
                                 },
                                 {
                                   "type": "element",
@@ -2996,13 +3087,15 @@
                                     "label": "加入博物馆通票 · ¥180 / 人"
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.11"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.7"
                           },
                           {
                             "type": "element",
@@ -3021,7 +3114,8 @@
                                           "text": "预计总预算"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": false
+                                        "hasDynamicProps": false,
+                                        "componentId": "root.14"
                                       },
                                       {
                                         "type": "element",
@@ -3256,7 +3350,8 @@
                                           "size": "2xl"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "root.15"
                                       },
                                       {
                                         "type": "element",
@@ -3508,7 +3603,8 @@
                                           "icon": "users"
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "root.16"
                                       },
                                       {
                                         "type": "element",
@@ -3544,7 +3640,8 @@
                                           }
                                         },
                                         "partial": false,
-                                        "hasDynamicProps": true
+                                        "hasDynamicProps": true,
+                                        "componentId": "root.17"
                                       }
                                     ],
                                     "variant": "soft",
@@ -3552,7 +3649,8 @@
                                     "gap": 3
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.13"
                                 },
                                 {
                                   "type": "element",
@@ -3673,7 +3771,8 @@
                                     "height": 180
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.18"
                                 },
                                 {
                                   "type": "element",
@@ -3789,13 +3888,15 @@
                                     ]
                                   },
                                   "partial": false,
-                                  "hasDynamicProps": true
+                                  "hasDynamicProps": true,
+                                  "componentId": "root.19"
                                 }
                               ],
                               "gap": 3
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.12"
                           }
                         ],
                         "columns": 2,
@@ -3803,7 +3904,8 @@
                         "gap": 4
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -3818,7 +3920,8 @@
                         "rows": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.20"
                     },
                     {
                       "type": "element",
@@ -4126,7 +4229,8 @@
                               "icon": "sparkles"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.22"
                           },
                           {
                             "type": "element",
@@ -4165,13 +4269,15 @@
                               "icon": "rotate-ccw"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.23"
                           }
                         ],
                         "gap": 3
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.21"
                     },
                     {
                       "type": "element",
@@ -4180,7 +4286,8 @@
                         "text": "演示预算不包含机票；输入只用于这张卡片的计算与显式提交。"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.24"
                     }
                   ],
                   "variant": "outline",
@@ -4188,12 +4295,14 @@
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

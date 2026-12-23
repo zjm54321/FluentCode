@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Pure evaluator, reactive bindings and action plans ported from lang-core 1.1.0 (MIT).
+// Pure evaluator, reactive bindings and action plans ported from lang-core 1.4.1 (MIT).
 // No file, network, reflection, script, HTML or tool-execution capability is available to a card.
 using System;
 using System.Collections.Generic;
@@ -139,7 +139,7 @@ internal sealed class NativeUiEvaluator
                 : schemaAware ? _getState(ast.N) : ast;
             else props[key] = Evaluate(ast, schemaAware, depth + 1);
         }
-        var element = new NativeUiElement(node.N, props);
+        var element = new NativeUiElement(node.N, props, ComponentId: node.ComponentId);
         return schemaAware ? Element(element, depth + 1) : element;
     }
     private NativeUiActionPlan Action(NativeUiAst node, int depth)

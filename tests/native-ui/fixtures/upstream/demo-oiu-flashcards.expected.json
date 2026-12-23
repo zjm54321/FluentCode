@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "8805c831e516cc052bfcb51c368e26adecc298db85cdb28b66ec494982c37c50",
   "parse": {
     "root": {
@@ -16,6 +16,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "title",
             "statementId": "title"
           },
           {
@@ -31,7 +32,8 @@
                     "size": "sm"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "intro.0"
                 },
                 " Tap a card to see the English, then try the quiz."
               ],
@@ -40,6 +42,7 @@
             },
             "partial": false,
             "hasDynamicProps": false,
+            "componentId": "intro",
             "statementId": "intro"
           },
           {
@@ -291,6 +294,7 @@
                                 "v": "2xl"
                               }
                             ],
+                            "componentId": "cards.1",
                             "mappedProps": {
                               "text": {
                                 "k": "Member",
@@ -323,6 +327,7 @@
                                 "v": "lg"
                               }
                             ],
+                            "componentId": "cards.2",
                             "mappedProps": {
                               "text": {
                                 "k": "Member",
@@ -360,6 +365,7 @@
                                 "v": "md"
                               }
                             ],
+                            "componentId": "cards.3",
                             "mappedProps": {
                               "text": {
                                 "k": "Member",
@@ -388,6 +394,7 @@
                                 "field": "es"
                               }
                             ],
+                            "componentId": "cards.4",
                             "mappedProps": {
                               "text": {
                                 "k": "Member",
@@ -402,6 +409,7 @@
                         ]
                       }
                     ],
+                    "componentId": "cards.0",
                     "mappedProps": {
                       "front": {
                         "k": "Arr",
@@ -423,6 +431,7 @@
                                 "v": "2xl"
                               }
                             ],
+                            "componentId": "cards.1",
                             "mappedProps": {
                               "text": {
                                 "k": "Member",
@@ -455,6 +464,7 @@
                                 "v": "lg"
                               }
                             ],
+                            "componentId": "cards.2",
                             "mappedProps": {
                               "text": {
                                 "k": "Member",
@@ -492,6 +502,7 @@
                                 "v": "md"
                               }
                             ],
+                            "componentId": "cards.3",
                             "mappedProps": {
                               "text": {
                                 "k": "Member",
@@ -520,6 +531,7 @@
                                 "field": "es"
                               }
                             ],
+                            "componentId": "cards.4",
                             "mappedProps": {
                               "text": {
                                 "k": "Member",
@@ -541,6 +553,7 @@
             },
             "partial": false,
             "hasDynamicProps": true,
+            "componentId": "cards",
             "statementId": "cards"
           },
           {
@@ -551,7 +564,8 @@
               "size": "md"
             },
             "partial": false,
-            "hasDynamicProps": false
+            "hasDynamicProps": false,
+            "componentId": "root.0"
           },
           {
             "k": "Ternary",
@@ -614,6 +628,7 @@
                                   }
                                 }
                               ],
+                              "componentId": "quiz.2",
                               "mappedProps": {
                                 "text": {
                                   "k": "BinOp",
@@ -649,6 +664,7 @@
                               "k": "Comp",
                               "name": "Spacer",
                               "args": [],
+                              "componentId": "quiz.3",
                               "mappedProps": {}
                             },
                             {
@@ -672,6 +688,7 @@
                                   "v": "info"
                                 }
                               ],
+                              "componentId": "quiz.4",
                               "mappedProps": {
                                 "text": {
                                   "k": "BinOp",
@@ -698,6 +715,7 @@
                           "v": 2
                         }
                       ],
+                      "componentId": "quiz.1",
                       "mappedProps": {
                         "children": {
                           "k": "Arr",
@@ -735,6 +753,7 @@
                                   }
                                 }
                               ],
+                              "componentId": "quiz.2",
                               "mappedProps": {
                                 "text": {
                                   "k": "BinOp",
@@ -770,6 +789,7 @@
                               "k": "Comp",
                               "name": "Spacer",
                               "args": [],
+                              "componentId": "quiz.3",
                               "mappedProps": {}
                             },
                             {
@@ -793,6 +813,7 @@
                                   "v": "info"
                                 }
                               ],
+                              "componentId": "quiz.4",
                               "mappedProps": {
                                 "text": {
                                   "k": "BinOp",
@@ -1017,6 +1038,7 @@
                           "v": "lg"
                         }
                       ],
+                      "componentId": "quiz.5",
                       "mappedProps": {
                         "text": {
                           "k": "BinOp",
@@ -1665,6 +1687,7 @@
                                   "v": "outline"
                                 }
                               ],
+                              "componentId": "quiz.7",
                               "mappedProps": {
                                 "label": {
                                   "k": "Ref",
@@ -1949,6 +1972,7 @@
                           "v": true
                         }
                       ],
+                      "componentId": "quiz.6",
                       "mappedProps": {
                         "children": {
                           "k": "Comp",
@@ -2399,6 +2423,7 @@
                                   "v": "outline"
                                 }
                               ],
+                              "componentId": "quiz.7",
                               "mappedProps": {
                                 "label": {
                                   "k": "Ref",
@@ -2718,6 +2743,7 @@
                             }
                           }
                         ],
+                        "componentId": "quiz.8",
                         "mappedProps": {
                           "text": {
                             "k": "BinOp",
@@ -2748,6 +2774,7 @@
                   "v": 3
                 }
               ],
+              "componentId": "quiz.0",
               "mappedProps": {
                 "children": {
                   "k": "Arr",
@@ -2792,6 +2819,7 @@
                                   }
                                 }
                               ],
+                              "componentId": "quiz.2",
                               "mappedProps": {
                                 "text": {
                                   "k": "BinOp",
@@ -2827,6 +2855,7 @@
                               "k": "Comp",
                               "name": "Spacer",
                               "args": [],
+                              "componentId": "quiz.3",
                               "mappedProps": {}
                             },
                             {
@@ -2850,6 +2879,7 @@
                                   "v": "info"
                                 }
                               ],
+                              "componentId": "quiz.4",
                               "mappedProps": {
                                 "text": {
                                   "k": "BinOp",
@@ -2876,6 +2906,7 @@
                           "v": 2
                         }
                       ],
+                      "componentId": "quiz.1",
                       "mappedProps": {
                         "children": {
                           "k": "Arr",
@@ -2913,6 +2944,7 @@
                                   }
                                 }
                               ],
+                              "componentId": "quiz.2",
                               "mappedProps": {
                                 "text": {
                                   "k": "BinOp",
@@ -2948,6 +2980,7 @@
                               "k": "Comp",
                               "name": "Spacer",
                               "args": [],
+                              "componentId": "quiz.3",
                               "mappedProps": {}
                             },
                             {
@@ -2971,6 +3004,7 @@
                                   "v": "info"
                                 }
                               ],
+                              "componentId": "quiz.4",
                               "mappedProps": {
                                 "text": {
                                   "k": "BinOp",
@@ -3195,6 +3229,7 @@
                           "v": "lg"
                         }
                       ],
+                      "componentId": "quiz.5",
                       "mappedProps": {
                         "text": {
                           "k": "BinOp",
@@ -3843,6 +3878,7 @@
                                   "v": "outline"
                                 }
                               ],
+                              "componentId": "quiz.7",
                               "mappedProps": {
                                 "label": {
                                   "k": "Ref",
@@ -4127,6 +4163,7 @@
                           "v": true
                         }
                       ],
+                      "componentId": "quiz.6",
                       "mappedProps": {
                         "children": {
                           "k": "Comp",
@@ -4577,6 +4614,7 @@
                                   "v": "outline"
                                 }
                               ],
+                              "componentId": "quiz.7",
                               "mappedProps": {
                                 "label": {
                                   "k": "Ref",
@@ -4896,6 +4934,7 @@
                             }
                           }
                         ],
+                        "componentId": "quiz.8",
                         "mappedProps": {
                           "text": {
                             "k": "BinOp",
@@ -4982,6 +5021,7 @@
                           "v": "lg"
                         }
                       ],
+                      "componentId": "quiz.10",
                       "mappedProps": {
                         "text": {
                           "k": "Ternary",
@@ -5056,6 +5096,7 @@
                           }
                         }
                       ],
+                      "componentId": "quiz.11",
                       "mappedProps": {
                         "text": {
                           "k": "Ternary",
@@ -5134,6 +5175,7 @@
                           "v": "rotate-ccw"
                         }
                       ],
+                      "componentId": "quiz.12",
                       "mappedProps": {
                         "label": {
                           "k": "Str",
@@ -5199,6 +5241,7 @@
                   "v": 3
                 }
               ],
+              "componentId": "quiz.9",
               "mappedProps": {
                 "children": {
                   "k": "Arr",
@@ -5251,6 +5294,7 @@
                           "v": "lg"
                         }
                       ],
+                      "componentId": "quiz.10",
                       "mappedProps": {
                         "text": {
                           "k": "Ternary",
@@ -5325,6 +5369,7 @@
                           }
                         }
                       ],
+                      "componentId": "quiz.11",
                       "mappedProps": {
                         "text": {
                           "k": "Ternary",
@@ -5403,6 +5448,7 @@
                           "v": "rotate-ccw"
                         }
                       ],
+                      "componentId": "quiz.12",
                       "mappedProps": {
                         "label": {
                           "k": "Str",
@@ -5488,12 +5534,14 @@
               }
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.1"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -5525,6 +5573,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "title",
           "statementId": "title"
         },
         {
@@ -5540,7 +5589,8 @@
                   "size": "sm"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "intro.0"
               },
               " Tap a card to see the English, then try the quiz."
             ],
@@ -5549,6 +5599,7 @@
           },
           "partial": false,
           "hasDynamicProps": false,
+          "componentId": "intro",
           "statementId": "intro"
         },
         {
@@ -5569,7 +5620,8 @@
                         "size": "2xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.1"
                     },
                     {
                       "type": "element",
@@ -5579,7 +5631,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.2"
                     }
                   ],
                   "back": [
@@ -5591,7 +5644,8 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.3"
                     },
                     {
                       "type": "element",
@@ -5600,12 +5654,14 @@
                         "text": "la cuchara"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.4"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "cards.0"
               },
               {
                 "type": "element",
@@ -5620,7 +5676,8 @@
                         "size": "2xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.1"
                     },
                     {
                       "type": "element",
@@ -5630,7 +5687,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.2"
                     }
                   ],
                   "back": [
@@ -5642,7 +5700,8 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.3"
                     },
                     {
                       "type": "element",
@@ -5651,12 +5710,14 @@
                         "text": "el cuchillo"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.4"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "cards.0"
               },
               {
                 "type": "element",
@@ -5671,7 +5732,8 @@
                         "size": "2xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.1"
                     },
                     {
                       "type": "element",
@@ -5681,7 +5743,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.2"
                     }
                   ],
                   "back": [
@@ -5693,7 +5756,8 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.3"
                     },
                     {
                       "type": "element",
@@ -5702,12 +5766,14 @@
                         "text": "el tenedor"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.4"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "cards.0"
               },
               {
                 "type": "element",
@@ -5722,7 +5788,8 @@
                         "size": "2xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.1"
                     },
                     {
                       "type": "element",
@@ -5732,7 +5799,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.2"
                     }
                   ],
                   "back": [
@@ -5744,7 +5812,8 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.3"
                     },
                     {
                       "type": "element",
@@ -5753,12 +5822,14 @@
                         "text": "la sartén"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.4"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "cards.0"
               },
               {
                 "type": "element",
@@ -5773,7 +5844,8 @@
                         "size": "2xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.1"
                     },
                     {
                       "type": "element",
@@ -5783,7 +5855,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.2"
                     }
                   ],
                   "back": [
@@ -5795,7 +5868,8 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.3"
                     },
                     {
                       "type": "element",
@@ -5804,12 +5878,14 @@
                         "text": "la olla"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.4"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "cards.0"
               },
               {
                 "type": "element",
@@ -5824,7 +5900,8 @@
                         "size": "2xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.1"
                     },
                     {
                       "type": "element",
@@ -5834,7 +5911,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.2"
                     }
                   ],
                   "back": [
@@ -5846,7 +5924,8 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.3"
                     },
                     {
                       "type": "element",
@@ -5855,12 +5934,14 @@
                         "text": "el horno"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.4"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "cards.0"
               },
               {
                 "type": "element",
@@ -5875,7 +5956,8 @@
                         "size": "2xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.1"
                     },
                     {
                       "type": "element",
@@ -5885,7 +5967,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.2"
                     }
                   ],
                   "back": [
@@ -5897,7 +5980,8 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.3"
                     },
                     {
                       "type": "element",
@@ -5906,12 +5990,14 @@
                         "text": "la nevera"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.4"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "cards.0"
               },
               {
                 "type": "element",
@@ -5926,7 +6012,8 @@
                         "size": "2xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.1"
                     },
                     {
                       "type": "element",
@@ -5936,7 +6023,8 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.2"
                     }
                   ],
                   "back": [
@@ -5948,7 +6036,8 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.3"
                     },
                     {
                       "type": "element",
@@ -5957,18 +6046,21 @@
                         "text": "el vaso"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "cards.4"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "cards.0"
               }
             ],
             "itemWidth": 180
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "cards",
           "statementId": "cards"
         },
         {
@@ -5979,7 +6071,8 @@
             "size": "md"
           },
           "partial": false,
-          "hasDynamicProps": false
+          "hasDynamicProps": false,
+          "componentId": "root.0"
         },
         {
           "type": "element",
@@ -5998,14 +6091,16 @@
                         "text": "Question 1 of 4"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "quiz.2"
                     },
                     {
                       "type": "element",
                       "typeName": "Spacer",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "quiz.3"
                     },
                     {
                       "type": "element",
@@ -6015,13 +6110,15 @@
                         "color": "info"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "quiz.4"
                     }
                   ],
                   "gap": 2
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "quiz.1"
               },
               {
                 "type": "element",
@@ -6031,7 +6128,8 @@
                   "size": "lg"
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "quiz.5"
               },
               {
                 "type": "element",
@@ -6277,7 +6375,8 @@
                         "variant": "outline"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "quiz.7"
                     },
                     {
                       "type": "element",
@@ -6518,7 +6617,8 @@
                         "variant": "outline"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "quiz.7"
                     },
                     {
                       "type": "element",
@@ -6759,7 +6859,8 @@
                         "variant": "outline"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "quiz.7"
                     }
                   ],
                   "gap": 2,
@@ -6768,7 +6869,8 @@
                   "wrap": true
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "quiz.6"
               },
               null
             ],
@@ -6777,7 +6879,8 @@
             "gap": 3
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "quiz.0"
         },
         {
           "type": "element",
@@ -6786,12 +6889,14 @@
             "when": false
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.1"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -6844,6 +6949,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "title",
                 "statementId": "title"
               },
               {
@@ -6859,7 +6965,8 @@
                         "size": "sm"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "intro.0"
                     },
                     " Tap a card to see the English, then try the quiz."
                   ],
@@ -6868,6 +6975,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "intro",
                 "statementId": "intro"
               },
               {
@@ -6878,7 +6986,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "type": "element",
@@ -6898,12 +7007,14 @@
                   }
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -6944,6 +7055,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "title",
                 "statementId": "title"
               },
               {
@@ -6959,7 +7071,8 @@
                         "size": "sm"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "intro.0"
                     },
                     " Tap a card to see the English, then try the quiz."
                   ],
@@ -6968,6 +7081,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": false,
+                "componentId": "intro",
                 "statementId": "intro"
               },
               {
@@ -7219,6 +7333,7 @@
                                     "v": "2xl"
                                   }
                                 ],
+                                "componentId": "cards.1",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Member",
@@ -7251,6 +7366,7 @@
                                     "v": "lg"
                                   }
                                 ],
+                                "componentId": "cards.2",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Member",
@@ -7288,6 +7404,7 @@
                                     "v": "md"
                                   }
                                 ],
+                                "componentId": "cards.3",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Member",
@@ -7316,6 +7433,7 @@
                                     "field": "es"
                                   }
                                 ],
+                                "componentId": "cards.4",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Member",
@@ -7330,6 +7448,7 @@
                             ]
                           }
                         ],
+                        "componentId": "cards.0",
                         "mappedProps": {
                           "front": {
                             "k": "Arr",
@@ -7351,6 +7470,7 @@
                                     "v": "2xl"
                                   }
                                 ],
+                                "componentId": "cards.1",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Member",
@@ -7383,6 +7503,7 @@
                                     "v": "lg"
                                   }
                                 ],
+                                "componentId": "cards.2",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Member",
@@ -7420,6 +7541,7 @@
                                     "v": "md"
                                   }
                                 ],
+                                "componentId": "cards.3",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Member",
@@ -7448,6 +7570,7 @@
                                     "field": "es"
                                   }
                                 ],
+                                "componentId": "cards.4",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Member",
@@ -7469,6 +7592,7 @@
                 },
                 "partial": true,
                 "hasDynamicProps": true,
+                "componentId": "cards",
                 "statementId": "cards"
               },
               {
@@ -7479,7 +7603,8 @@
                   "size": "md"
                 },
                 "partial": true,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "k": "Ternary",
@@ -7542,6 +7667,7 @@
                                       }
                                     }
                                   ],
+                                  "componentId": "quiz.2",
                                   "mappedProps": {
                                     "text": {
                                       "k": "BinOp",
@@ -7577,17 +7703,20 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "quiz.3",
                                   "mappedProps": {}
                                 },
                                 {
                                   "k": "Comp",
                                   "name": "Badge",
                                   "args": [],
+                                  "componentId": "quiz.4",
                                   "mappedProps": {}
                                 }
                               ]
                             }
                           ],
+                          "componentId": "quiz.1",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -7625,6 +7754,7 @@
                                       }
                                     }
                                   ],
+                                  "componentId": "quiz.2",
                                   "mappedProps": {
                                     "text": {
                                       "k": "BinOp",
@@ -7660,12 +7790,14 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "quiz.3",
                                   "mappedProps": {}
                                 },
                                 {
                                   "k": "Comp",
                                   "name": "Badge",
                                   "args": [],
+                                  "componentId": "quiz.4",
                                   "mappedProps": {}
                                 }
                               ]
@@ -7675,6 +7807,7 @@
                       ]
                     }
                   ],
+                  "componentId": "quiz.0",
                   "mappedProps": {
                     "children": {
                       "k": "Arr",
@@ -7719,6 +7852,7 @@
                                       }
                                     }
                                   ],
+                                  "componentId": "quiz.2",
                                   "mappedProps": {
                                     "text": {
                                       "k": "BinOp",
@@ -7754,17 +7888,20 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "quiz.3",
                                   "mappedProps": {}
                                 },
                                 {
                                   "k": "Comp",
                                   "name": "Badge",
                                   "args": [],
+                                  "componentId": "quiz.4",
                                   "mappedProps": {}
                                 }
                               ]
                             }
                           ],
+                          "componentId": "quiz.1",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -7802,6 +7939,7 @@
                                       }
                                     }
                                   ],
+                                  "componentId": "quiz.2",
                                   "mappedProps": {
                                     "text": {
                                       "k": "BinOp",
@@ -7837,12 +7975,14 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "quiz.3",
                                   "mappedProps": {}
                                 },
                                 {
                                   "k": "Comp",
                                   "name": "Badge",
                                   "args": [],
+                                  "componentId": "quiz.4",
                                   "mappedProps": {}
                                 }
                               ]
@@ -7875,12 +8015,14 @@
                   }
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -7919,6 +8061,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "title",
                 "statementId": "title"
               },
               {
@@ -7934,7 +8077,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "intro.0"
                     },
                     " Tap a card to see the English, then try the quiz."
                   ],
@@ -7943,6 +8087,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": false,
+                "componentId": "intro",
                 "statementId": "intro"
               },
               {
@@ -8194,6 +8339,7 @@
                                     "v": "2xl"
                                   }
                                 ],
+                                "componentId": "cards.1",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Member",
@@ -8226,6 +8372,7 @@
                                     "v": "lg"
                                   }
                                 ],
+                                "componentId": "cards.2",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Member",
@@ -8263,6 +8410,7 @@
                                     "v": "md"
                                   }
                                 ],
+                                "componentId": "cards.3",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Member",
@@ -8291,6 +8439,7 @@
                                     "field": "es"
                                   }
                                 ],
+                                "componentId": "cards.4",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Member",
@@ -8305,6 +8454,7 @@
                             ]
                           }
                         ],
+                        "componentId": "cards.0",
                         "mappedProps": {
                           "front": {
                             "k": "Arr",
@@ -8326,6 +8476,7 @@
                                     "v": "2xl"
                                   }
                                 ],
+                                "componentId": "cards.1",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Member",
@@ -8358,6 +8509,7 @@
                                     "v": "lg"
                                   }
                                 ],
+                                "componentId": "cards.2",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Member",
@@ -8395,6 +8547,7 @@
                                     "v": "md"
                                   }
                                 ],
+                                "componentId": "cards.3",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Member",
@@ -8423,6 +8576,7 @@
                                     "field": "es"
                                   }
                                 ],
+                                "componentId": "cards.4",
                                 "mappedProps": {
                                   "text": {
                                     "k": "Member",
@@ -8444,6 +8598,7 @@
                 },
                 "partial": false,
                 "hasDynamicProps": true,
+                "componentId": "cards",
                 "statementId": "cards"
               },
               {
@@ -8454,7 +8609,8 @@
                   "size": "md"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.0"
               },
               {
                 "k": "Ternary",
@@ -8517,6 +8673,7 @@
                                       }
                                     }
                                   ],
+                                  "componentId": "quiz.2",
                                   "mappedProps": {
                                     "text": {
                                       "k": "BinOp",
@@ -8552,6 +8709,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "quiz.3",
                                   "mappedProps": {}
                                 },
                                 {
@@ -8575,6 +8733,7 @@
                                       "v": "info"
                                     }
                                   ],
+                                  "componentId": "quiz.4",
                                   "mappedProps": {
                                     "text": {
                                       "k": "BinOp",
@@ -8601,6 +8760,7 @@
                               "v": 2
                             }
                           ],
+                          "componentId": "quiz.1",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -8638,6 +8798,7 @@
                                       }
                                     }
                                   ],
+                                  "componentId": "quiz.2",
                                   "mappedProps": {
                                     "text": {
                                       "k": "BinOp",
@@ -8673,6 +8834,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "quiz.3",
                                   "mappedProps": {}
                                 },
                                 {
@@ -8696,6 +8858,7 @@
                                       "v": "info"
                                     }
                                   ],
+                                  "componentId": "quiz.4",
                                   "mappedProps": {
                                     "text": {
                                       "k": "BinOp",
@@ -8920,6 +9083,7 @@
                               "v": "lg"
                             }
                           ],
+                          "componentId": "quiz.5",
                           "mappedProps": {
                             "text": {
                               "k": "BinOp",
@@ -9568,6 +9732,7 @@
                                       "v": "outline"
                                     }
                                   ],
+                                  "componentId": "quiz.7",
                                   "mappedProps": {
                                     "label": {
                                       "k": "Ref",
@@ -9852,6 +10017,7 @@
                               "v": true
                             }
                           ],
+                          "componentId": "quiz.6",
                           "mappedProps": {
                             "children": {
                               "k": "Comp",
@@ -10302,6 +10468,7 @@
                                       "v": "outline"
                                     }
                                   ],
+                                  "componentId": "quiz.7",
                                   "mappedProps": {
                                     "label": {
                                       "k": "Ref",
@@ -10621,6 +10788,7 @@
                                 }
                               }
                             ],
+                            "componentId": "quiz.8",
                             "mappedProps": {
                               "text": {
                                 "k": "BinOp",
@@ -10651,6 +10819,7 @@
                       "v": 3
                     }
                   ],
+                  "componentId": "quiz.0",
                   "mappedProps": {
                     "children": {
                       "k": "Arr",
@@ -10695,6 +10864,7 @@
                                       }
                                     }
                                   ],
+                                  "componentId": "quiz.2",
                                   "mappedProps": {
                                     "text": {
                                       "k": "BinOp",
@@ -10730,6 +10900,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "quiz.3",
                                   "mappedProps": {}
                                 },
                                 {
@@ -10753,6 +10924,7 @@
                                       "v": "info"
                                     }
                                   ],
+                                  "componentId": "quiz.4",
                                   "mappedProps": {
                                     "text": {
                                       "k": "BinOp",
@@ -10779,6 +10951,7 @@
                               "v": 2
                             }
                           ],
+                          "componentId": "quiz.1",
                           "mappedProps": {
                             "children": {
                               "k": "Arr",
@@ -10816,6 +10989,7 @@
                                       }
                                     }
                                   ],
+                                  "componentId": "quiz.2",
                                   "mappedProps": {
                                     "text": {
                                       "k": "BinOp",
@@ -10851,6 +11025,7 @@
                                   "k": "Comp",
                                   "name": "Spacer",
                                   "args": [],
+                                  "componentId": "quiz.3",
                                   "mappedProps": {}
                                 },
                                 {
@@ -10874,6 +11049,7 @@
                                       "v": "info"
                                     }
                                   ],
+                                  "componentId": "quiz.4",
                                   "mappedProps": {
                                     "text": {
                                       "k": "BinOp",
@@ -11098,6 +11274,7 @@
                               "v": "lg"
                             }
                           ],
+                          "componentId": "quiz.5",
                           "mappedProps": {
                             "text": {
                               "k": "BinOp",
@@ -11746,6 +11923,7 @@
                                       "v": "outline"
                                     }
                                   ],
+                                  "componentId": "quiz.7",
                                   "mappedProps": {
                                     "label": {
                                       "k": "Ref",
@@ -12030,6 +12208,7 @@
                               "v": true
                             }
                           ],
+                          "componentId": "quiz.6",
                           "mappedProps": {
                             "children": {
                               "k": "Comp",
@@ -12480,6 +12659,7 @@
                                       "v": "outline"
                                     }
                                   ],
+                                  "componentId": "quiz.7",
                                   "mappedProps": {
                                     "label": {
                                       "k": "Ref",
@@ -12799,6 +12979,7 @@
                                 }
                               }
                             ],
+                            "componentId": "quiz.8",
                             "mappedProps": {
                               "text": {
                                 "k": "BinOp",
@@ -12885,6 +13066,7 @@
                               "v": "lg"
                             }
                           ],
+                          "componentId": "quiz.10",
                           "mappedProps": {
                             "text": {
                               "k": "Ternary",
@@ -12959,6 +13141,7 @@
                               }
                             }
                           ],
+                          "componentId": "quiz.11",
                           "mappedProps": {
                             "text": {
                               "k": "Ternary",
@@ -13037,6 +13220,7 @@
                               "v": "rotate-ccw"
                             }
                           ],
+                          "componentId": "quiz.12",
                           "mappedProps": {
                             "label": {
                               "k": "Str",
@@ -13102,6 +13286,7 @@
                       "v": 3
                     }
                   ],
+                  "componentId": "quiz.9",
                   "mappedProps": {
                     "children": {
                       "k": "Arr",
@@ -13154,6 +13339,7 @@
                               "v": "lg"
                             }
                           ],
+                          "componentId": "quiz.10",
                           "mappedProps": {
                             "text": {
                               "k": "Ternary",
@@ -13228,6 +13414,7 @@
                               }
                             }
                           ],
+                          "componentId": "quiz.11",
                           "mappedProps": {
                             "text": {
                               "k": "Ternary",
@@ -13306,6 +13493,7 @@
                               "v": "rotate-ccw"
                             }
                           ],
+                          "componentId": "quiz.12",
                           "mappedProps": {
                             "label": {
                               "k": "Str",
@@ -13391,12 +13579,14 @@
                   }
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.1"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {

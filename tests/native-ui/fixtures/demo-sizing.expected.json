@@ -1,5 +1,5 @@
 {
-  "parserVersion": "1.1.0",
+  "parserVersion": "1.4.1",
   "sha256": "34222987580eb5aa5cc6441f2624519dd7c672d1fc4f9241f6eb45d4fb1f67af",
   "parse": {
     "root": {
@@ -25,7 +25,8 @@
                           "size": "md"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.2"
                       },
                       {
                         "type": "element",
@@ -36,7 +37,8 @@
                           "icon": "grid"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.3"
                       }
                     ],
                     "gap": 2,
@@ -44,7 +46,8 @@
                     "justify": "between"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.1"
                 },
                 {
                   "type": "element",
@@ -53,7 +56,8 @@
                     "text": "size 明确指定时优先；不指定时按钮高 32，键盘里的按键高 40。"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.4"
                 },
                 {
                   "type": "element",
@@ -62,7 +66,8 @@
                     "text": "Button · sm 24 / md 32 / lg 40"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.5"
                 },
                 {
                   "type": "element",
@@ -101,7 +106,8 @@
                           "size": "sm"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.7"
                       },
                       {
                         "type": "element",
@@ -135,7 +141,8 @@
                           "size": "md"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.8"
                       },
                       {
                         "type": "element",
@@ -169,12 +176,14 @@
                           "size": "lg"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.9"
                       }
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.6"
                 },
                 {
                   "type": "element",
@@ -183,7 +192,8 @@
                     "text": "IconButton · sm 24 / md 32 / lg 40"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.10"
                 },
                 {
                   "type": "element",
@@ -222,7 +232,8 @@
                           "size": "sm"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.12"
                       },
                       {
                         "type": "element",
@@ -256,7 +267,8 @@
                           "size": "md"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.13"
                       },
                       {
                         "type": "element",
@@ -278,19 +290,22 @@
                           "size": "lg"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.14"
                       }
                     ]
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.11"
                 },
                 {
                   "type": "element",
                   "typeName": "Divider",
                   "props": {},
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.15"
                 },
                 {
                   "type": "element",
@@ -299,7 +314,8 @@
                     "text": "键盘 · 按键固定高 40 px，宽度随列"
                   },
                   "partial": false,
-                  "hasDynamicProps": false
+                  "hasDynamicProps": false,
+                  "componentId": "root.16"
                 },
                 {
                   "type": "element",
@@ -328,7 +344,8 @@
                           "variant": "outline"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.18"
                       },
                       {
                         "type": "element",
@@ -352,7 +369,8 @@
                           "variant": "outline"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.19"
                       },
                       {
                         "type": "element",
@@ -376,7 +394,8 @@
                           "variant": "outline"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.20"
                       },
                       {
                         "type": "element",
@@ -408,7 +427,8 @@
                           "variant": "soft"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.21"
                       },
                       {
                         "type": "element",
@@ -432,7 +452,8 @@
                           "variant": "outline"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.22"
                       },
                       {
                         "type": "element",
@@ -456,7 +477,8 @@
                           "variant": "outline"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.23"
                       },
                       {
                         "type": "element",
@@ -480,7 +502,8 @@
                           "variant": "outline"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.24"
                       },
                       {
                         "type": "element",
@@ -512,7 +535,8 @@
                           "variant": "solid"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.25"
                       }
                     ],
                     "columns": 4,
@@ -520,7 +544,8 @@
                     "gap": 2
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.17"
                 },
                 {
                   "type": "element",
@@ -534,7 +559,8 @@
                           "text": "当前结果"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.27"
                       },
                       {
                         "type": "element",
@@ -555,7 +581,8 @@
                           "size": "xl"
                         },
                         "partial": false,
-                        "hasDynamicProps": true
+                        "hasDynamicProps": true,
+                        "componentId": "root.28"
                       },
                       {
                         "type": "element",
@@ -564,7 +591,8 @@
                           "text": "浅色与深色均保留对比；soft 比深色卡片略亮。"
                         },
                         "partial": false,
-                        "hasDynamicProps": false
+                        "hasDynamicProps": false,
+                        "componentId": "root.29"
                       }
                     ],
                     "variant": "soft",
@@ -572,7 +600,8 @@
                     "gap": 1
                   },
                   "partial": false,
-                  "hasDynamicProps": true
+                  "hasDynamicProps": true,
+                  "componentId": "root.26"
                 }
               ],
               "variant": "outline",
@@ -580,12 +609,14 @@
               "gap": 3
             },
             "partial": false,
-            "hasDynamicProps": true
+            "hasDynamicProps": true,
+            "componentId": "root.0"
           }
         ]
       },
       "partial": false,
       "hasDynamicProps": true,
+      "componentId": "root",
       "statementId": "root"
     },
     "meta": {
@@ -624,7 +655,8 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.2"
                     },
                     {
                       "type": "element",
@@ -635,7 +667,8 @@
                         "icon": "grid"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.3"
                     }
                   ],
                   "gap": 2,
@@ -643,7 +676,8 @@
                   "justify": "between"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.1"
               },
               {
                 "type": "element",
@@ -652,7 +686,8 @@
                   "text": "size 明确指定时优先；不指定时按钮高 32，键盘里的按键高 40。"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.4"
               },
               {
                 "type": "element",
@@ -661,7 +696,8 @@
                   "text": "Button · sm 24 / md 32 / lg 40"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.5"
               },
               {
                 "type": "element",
@@ -698,7 +734,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.7"
                     },
                     {
                       "type": "element",
@@ -730,7 +767,8 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.8"
                     },
                     {
                       "type": "element",
@@ -762,12 +800,14 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.9"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.6"
               },
               {
                 "type": "element",
@@ -776,7 +816,8 @@
                   "text": "IconButton · sm 24 / md 32 / lg 40"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.10"
               },
               {
                 "type": "element",
@@ -813,7 +854,8 @@
                         "size": "sm"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.12"
                     },
                     {
                       "type": "element",
@@ -845,7 +887,8 @@
                         "size": "md"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.13"
                     },
                     {
                       "type": "element",
@@ -867,19 +910,22 @@
                         "size": "lg"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.14"
                     }
                   ]
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.11"
               },
               {
                 "type": "element",
                 "typeName": "Divider",
                 "props": {},
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.15"
               },
               {
                 "type": "element",
@@ -888,7 +934,8 @@
                   "text": "键盘 · 按键固定高 40 px，宽度随列"
                 },
                 "partial": false,
-                "hasDynamicProps": false
+                "hasDynamicProps": false,
+                "componentId": "root.16"
               },
               {
                 "type": "element",
@@ -915,7 +962,8 @@
                         "variant": "outline"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.18"
                     },
                     {
                       "type": "element",
@@ -937,7 +985,8 @@
                         "variant": "outline"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.19"
                     },
                     {
                       "type": "element",
@@ -959,7 +1008,8 @@
                         "variant": "outline"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.20"
                     },
                     {
                       "type": "element",
@@ -989,7 +1039,8 @@
                         "variant": "soft"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.21"
                     },
                     {
                       "type": "element",
@@ -1011,7 +1062,8 @@
                         "variant": "outline"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.22"
                     },
                     {
                       "type": "element",
@@ -1033,7 +1085,8 @@
                         "variant": "outline"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.23"
                     },
                     {
                       "type": "element",
@@ -1055,7 +1108,8 @@
                         "variant": "outline"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.24"
                     },
                     {
                       "type": "element",
@@ -1085,7 +1139,8 @@
                         "variant": "solid"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.25"
                     }
                   ],
                   "columns": 4,
@@ -1093,7 +1148,8 @@
                   "gap": 2
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.17"
               },
               {
                 "type": "element",
@@ -1107,7 +1163,8 @@
                         "text": "当前结果"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.27"
                     },
                     {
                       "type": "element",
@@ -1117,7 +1174,8 @@
                         "size": "xl"
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.28"
                     },
                     {
                       "type": "element",
@@ -1126,7 +1184,8 @@
                         "text": "浅色与深色均保留对比；soft 比深色卡片略亮。"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.29"
                     }
                   ],
                   "variant": "soft",
@@ -1134,7 +1193,8 @@
                   "gap": 1
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.26"
               }
             ],
             "variant": "outline",
@@ -1142,12 +1202,14 @@
             "gap": 3
           },
           "partial": false,
-          "hasDynamicProps": true
+          "hasDynamicProps": true,
+          "componentId": "root.0"
         }
       ]
     },
     "partial": false,
     "hasDynamicProps": true,
+    "componentId": "root",
     "statementId": "root"
   },
   "streaming": [
@@ -1209,7 +1271,8 @@
                               "size": "md"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -1220,7 +1283,8 @@
                               "icon": "grid"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.3"
                           }
                         ],
                         "gap": 2,
@@ -1228,7 +1292,8 @@
                         "justify": "between"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -1237,7 +1302,8 @@
                         "text": "size 明确指定时优先；不指定时按钮高 32，键盘里的按键高 40。"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.4"
                     },
                     {
                       "type": "element",
@@ -1246,7 +1312,8 @@
                         "text": "Button · sm 24 / md 32 / lg 40"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.5"
                     },
                     {
                       "type": "element",
@@ -1285,7 +1352,8 @@
                               "size": "sm"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.7"
                           },
                           {
                             "type": "element",
@@ -1319,7 +1387,8 @@
                               "size": "md"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.8"
                           },
                           {
                             "type": "element",
@@ -1353,22 +1422,26 @@
                               "size": "lg"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.9"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.6"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1411,7 +1484,8 @@
                               "size": "md"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -1422,7 +1496,8 @@
                               "icon": "grid"
                             },
                             "partial": true,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.3"
                           }
                         ],
                         "gap": 2,
@@ -1430,7 +1505,8 @@
                         "justify": "between"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -1439,7 +1515,8 @@
                         "text": "size 明确指定时优先；不指定时按钮高 32，键盘里的按键高 40。"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.4"
                     },
                     {
                       "type": "element",
@@ -1448,7 +1525,8 @@
                         "text": "Button · sm 24 / md 32 / lg 40"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.5"
                     },
                     {
                       "type": "element",
@@ -1487,7 +1565,8 @@
                               "size": "sm"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.7"
                           },
                           {
                             "type": "element",
@@ -1521,7 +1600,8 @@
                               "size": "md"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.8"
                           },
                           {
                             "type": "element",
@@ -1555,12 +1635,14 @@
                               "size": "lg"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.9"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -1569,7 +1651,8 @@
                         "text": "IconButton · sm 24 / md 32 / lg 40"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.10"
                     },
                     {
                       "type": "element",
@@ -1608,7 +1691,8 @@
                               "size": "sm"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.12"
                           },
                           {
                             "type": "element",
@@ -1642,7 +1726,8 @@
                               "size": "md"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.13"
                           },
                           {
                             "type": "element",
@@ -1664,19 +1749,22 @@
                               "size": "lg"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.14"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.11"
                     },
                     {
                       "type": "element",
                       "typeName": "Divider",
                       "props": {},
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.15"
                     },
                     {
                       "type": "element",
@@ -1685,7 +1773,8 @@
                         "text": "键盘 · 按键固定高 40 px，宽度随列"
                       },
                       "partial": true,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.16"
                     },
                     {
                       "type": "element",
@@ -1714,7 +1803,8 @@
                               "variant": "outline"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.18"
                           },
                           {
                             "type": "element",
@@ -1738,22 +1828,26 @@
                               "variant": "outline"
                             },
                             "partial": true,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.19"
                           }
                         ]
                       },
                       "partial": true,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.17"
                     }
                   ]
                 },
                 "partial": true,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": true,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
@@ -1798,7 +1892,8 @@
                               "size": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.2"
                           },
                           {
                             "type": "element",
@@ -1809,7 +1904,8 @@
                               "icon": "grid"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.3"
                           }
                         ],
                         "gap": 2,
@@ -1817,7 +1913,8 @@
                         "justify": "between"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.1"
                     },
                     {
                       "type": "element",
@@ -1826,7 +1923,8 @@
                         "text": "size 明确指定时优先；不指定时按钮高 32，键盘里的按键高 40。"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.4"
                     },
                     {
                       "type": "element",
@@ -1835,7 +1933,8 @@
                         "text": "Button · sm 24 / md 32 / lg 40"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.5"
                     },
                     {
                       "type": "element",
@@ -1874,7 +1973,8 @@
                               "size": "sm"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.7"
                           },
                           {
                             "type": "element",
@@ -1908,7 +2008,8 @@
                               "size": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.8"
                           },
                           {
                             "type": "element",
@@ -1942,12 +2043,14 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.9"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.6"
                     },
                     {
                       "type": "element",
@@ -1956,7 +2059,8 @@
                         "text": "IconButton · sm 24 / md 32 / lg 40"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.10"
                     },
                     {
                       "type": "element",
@@ -1995,7 +2099,8 @@
                               "size": "sm"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.12"
                           },
                           {
                             "type": "element",
@@ -2029,7 +2134,8 @@
                               "size": "md"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.13"
                           },
                           {
                             "type": "element",
@@ -2051,19 +2157,22 @@
                               "size": "lg"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.14"
                           }
                         ]
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.11"
                     },
                     {
                       "type": "element",
                       "typeName": "Divider",
                       "props": {},
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.15"
                     },
                     {
                       "type": "element",
@@ -2072,7 +2181,8 @@
                         "text": "键盘 · 按键固定高 40 px，宽度随列"
                       },
                       "partial": false,
-                      "hasDynamicProps": false
+                      "hasDynamicProps": false,
+                      "componentId": "root.16"
                     },
                     {
                       "type": "element",
@@ -2101,7 +2211,8 @@
                               "variant": "outline"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.18"
                           },
                           {
                             "type": "element",
@@ -2125,7 +2236,8 @@
                               "variant": "outline"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.19"
                           },
                           {
                             "type": "element",
@@ -2149,7 +2261,8 @@
                               "variant": "outline"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.20"
                           },
                           {
                             "type": "element",
@@ -2181,7 +2294,8 @@
                               "variant": "soft"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.21"
                           },
                           {
                             "type": "element",
@@ -2205,7 +2319,8 @@
                               "variant": "outline"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.22"
                           },
                           {
                             "type": "element",
@@ -2229,7 +2344,8 @@
                               "variant": "outline"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.23"
                           },
                           {
                             "type": "element",
@@ -2253,7 +2369,8 @@
                               "variant": "outline"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.24"
                           },
                           {
                             "type": "element",
@@ -2285,7 +2402,8 @@
                               "variant": "solid"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.25"
                           }
                         ],
                         "columns": 4,
@@ -2293,7 +2411,8 @@
                         "gap": 2
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.17"
                     },
                     {
                       "type": "element",
@@ -2307,7 +2426,8 @@
                               "text": "当前结果"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.27"
                           },
                           {
                             "type": "element",
@@ -2328,7 +2448,8 @@
                               "size": "xl"
                             },
                             "partial": false,
-                            "hasDynamicProps": true
+                            "hasDynamicProps": true,
+                            "componentId": "root.28"
                           },
                           {
                             "type": "element",
@@ -2337,7 +2458,8 @@
                               "text": "浅色与深色均保留对比；soft 比深色卡片略亮。"
                             },
                             "partial": false,
-                            "hasDynamicProps": false
+                            "hasDynamicProps": false,
+                            "componentId": "root.29"
                           }
                         ],
                         "variant": "soft",
@@ -2345,7 +2467,8 @@
                         "gap": 1
                       },
                       "partial": false,
-                      "hasDynamicProps": true
+                      "hasDynamicProps": true,
+                      "componentId": "root.26"
                     }
                   ],
                   "variant": "outline",
@@ -2353,12 +2476,14 @@
                   "gap": 3
                 },
                 "partial": false,
-                "hasDynamicProps": true
+                "hasDynamicProps": true,
+                "componentId": "root.0"
               }
             ]
           },
           "partial": false,
           "hasDynamicProps": true,
+          "componentId": "root",
           "statementId": "root"
         },
         "meta": {
