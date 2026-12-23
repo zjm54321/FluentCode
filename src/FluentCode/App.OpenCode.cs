@@ -86,7 +86,13 @@ public partial class App
     private void OnAppSettingsChanged(object? sender, AppSettingsChangedEventArgs args)
     {
         lock (_integrationSync)
-            _openCodeWorkMonitor?.SetEnabled(_settingsService?.Current?.PreventSleepWhileOpenCodeWorks ?? true);
+        {
+            if (_openCodeWorkMonitor is { } work && (_settingsService?.Current ?? args.Settings) is { } current)
+            {
+                work.SetEnabled(current.PreventSleepWhileOpenCodeWorks);
+                ApplyAutomationWakePolicy(work, current);
+            }
+        }
         if (_settingsService?.Current is { } saved) _ = RemoveStoredSshSecretAsync(saved);
         PostToApp(() => RequestOpenCodeConfiguration(_settingsService?.Current));
     }
@@ -213,6 +219,8 @@ public partial class App
                 { recoveryOwner?.Cancellation.Dispose(); client.Dispose(); return; }
                 var work = new OpenCodeWorkMonitor(client, new WindowsSystemSleepGuard(),
                     (_settingsService?.Current ?? settings).PreventSleepWhileOpenCodeWorks);
+                work.StatusChanged += OnAutomationWakeStatusChanged;
+                ApplyAutomationWakePolicy(work, _settingsService?.Current ?? settings);
                 _openCodeWorkMonitor = work;
                 monitor = new OpenCodeNotificationMonitor(_completionNotifications, new(endpoint, client))
                 { GlobalEventSink = work };
@@ -310,6 +318,7 @@ public partial class App
     // Release the power request and stop SSE synchronously with revocation; drain before disposing the client.
     private void StopOpenCodeMonitorsLocked()
     {
+        if (_openCodeWorkMonitor is { } work) work.StatusChanged -= OnAutomationWakeStatusChanged;
         _openCodeWorkMonitor?.Dispose();
         _openCodeMonitor?.Dispose();
     }

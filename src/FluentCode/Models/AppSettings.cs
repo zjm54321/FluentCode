@@ -120,6 +120,23 @@ public sealed record AppSettings
     /// <summary>OpenCode 有任务在运行时阻止 Windows 自动睡眠；旧设置默认开启。</summary>
     public bool PreventSleepWhileOpenCodeWorks { get; init; } = true;
 
+    /// <summary>Use S3 wake timers for long scheduled automations; never changes Windows power policy.</summary>
+    public bool AutomationWakeFromSleepEnabled { get; init; } = true;
+
+    private readonly int _automationShortKeepAwakeMinutes = 3;
+    public int AutomationShortKeepAwakeMinutes
+    {
+        get => _automationShortKeepAwakeMinutes;
+        init => _automationShortKeepAwakeMinutes = Math.Clamp(value, 0, 30);
+    }
+
+    private readonly int _automationPreWakeSeconds = 45;
+    public int AutomationPreWakeSeconds
+    {
+        get => _automationPreWakeSeconds;
+        init => _automationPreWakeSeconds = Math.Clamp(value, 15, 180);
+    }
+
     /// <summary>应用内“减少动画”：只能在系统“动画效果”开启时进一步关闭动效，不能强制开启；默认关闭（跟随系统）。</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool ReduceMotion { get; init; }

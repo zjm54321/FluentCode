@@ -36,6 +36,8 @@ internal static partial class Program
     private static readonly HashSet<string> OtherBases = new(StringComparer.Ordinal)
     {
         "EventArgs", "Exception", "IOException", "AggregateException", "Stream", "MemoryStream", "ReadOnlyCollection", "TableViewColumn", "FlexPanel",
+        // BCL timer wait wrapper and System.Text.Json converters have no XAML styling contract.
+        "WaitHandle", "JsonConverter",
     };
 
     /// <summary>The classes whose base class is not declared in the sources, not on a list, and not made known to XAML by markup.</summary>
@@ -78,6 +80,8 @@ internal static partial class Program
                 + "internal sealed class Peer(Tile owner) : FrameworkElementAutomationPeer(owner), System.IDisposable { public void Dispose() { } }\n"
                 + "internal sealed class Changed(int value) : System.EventArgs { internal int Value => value; }\n"
                 + "internal sealed class Names : System.Collections.ObjectModel.ReadOnlyCollection<string> { internal Names() : base([]) { } }\n"
+                + "internal sealed class TimerSignal : System.Threading.WaitHandle { }\n"
+                + "internal sealed class UtcConverter : System.Text.Json.Serialization.JsonConverter<System.DateTimeOffset> { }\n"
                 + "internal sealed class Lease : System.IDisposable { public void Dispose() { } }\n"
                 + "internal readonly record struct Extent(double Width) : System.IEquatable<Extent>;\n"
                 + "internal interface IFlip : System.IDisposable { }\n"),

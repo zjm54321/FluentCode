@@ -15,6 +15,14 @@ using static FluentCode.Services.OpenCode.OpenCodeRuntimeLog;
 
 static partial class Checks
 {
+    // Older-server fixtures remain isolated from the new optional capability probe.
+    private sealed class LegacyWorkHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+            => request.RequestUri!.AbsolutePath == "/api/experimental/automation"
+                ? Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)) : send(request, token);
+    }
+
     private sealed class SleepObservation : ISystemSleepGuard
     {
         private int _resets;
@@ -137,7 +145,7 @@ static partial class Checks
             var clock = new ObservationClock();
             var guard = new SleepObservation();
             int jobReads = 0;
-            using var http = new HttpClient(new Handler(async (request, token) =>
+            using var http = new HttpClient(new LegacyWorkHandler(async (request, token) =>
             {
                 if (request.RequestUri!.AbsolutePath == "/api/session/active") return ActiveWork(true);
                 Interlocked.Increment(ref jobReads);
@@ -158,7 +166,7 @@ static partial class Checks
     {
         var clock = new ObservationClock();
         int jobReads = 0, activeReads = 0;
-        using var http = new HttpClient(new Handler((request, _) =>
+        using var http = new HttpClient(new LegacyWorkHandler((request, _) =>
         {
             string path = request.RequestUri!.PathAndQuery;
             if (path == "/api/session/active")
@@ -178,7 +186,7 @@ static partial class Checks
         Check(activeReads == 1 && jobReads == 1 && guard.Required, "running jobs skip the PTY endpoint");
         foreach (string kind in new[] { "shell", "subagent", "image", "video", "codemode", "future-kind" })
         {
-            using var kindHttp = new HttpClient(new Handler((_, _) =>
+            using var kindHttp = new HttpClient(new LegacyWorkHandler((_, _) =>
                 Task.FromResult(Json(new { data = new[] { new { kind, status = "running" } } }))));
             using var kindClient = Client(kindHttp);
             Check(await kindClient.HasRunningJobsAsync(default) == true, "running status counts independently of kind: " + kind);
@@ -194,7 +202,7 @@ static partial class Checks
             var clock = new ObservationClock();
             var guard = new SleepObservation();
             int unsupportedReads = 0, supportedReads = 0, activeReads = 0, available = 0;
-            using var http = new HttpClient(new Handler((request, _) =>
+            using var http = new HttpClient(new LegacyWorkHandler((request, _) =>
             {
                 string path = request.RequestUri!.AbsolutePath;
                 if (path == "/api/session/active")
@@ -238,7 +246,7 @@ static partial class Checks
             var clock = new ObservationClock();
             var guard = new SleepObservation();
             int jobs = 0, ptys = 0, available = 0;
-            using var http = new HttpClient(new Handler((request, _) =>
+            using var http = new HttpClient(new LegacyWorkHandler((request, _) =>
             {
                 string path = request.RequestUri!.AbsolutePath;
                 if (path == "/api/session/active") return Task.FromResult(ActiveWork(false));
@@ -284,7 +292,7 @@ static partial class Checks
             var clock = new ObservationClock();
             var guard = new SleepObservation();
             int ptyReads = 0;
-            using var http = new HttpClient(new Handler((request, _) =>
+            using var http = new HttpClient(new LegacyWorkHandler((request, _) =>
             {
                 string path = request.RequestUri!.AbsolutePath;
                 if (path == "/api/session/active") return Task.FromResult(ActiveWork(false));
@@ -319,7 +327,7 @@ static partial class Checks
             var clock = new ObservationClock();
             var guard = new SleepObservation();
             int active = 1, ptyReads = 0;
-            using var http = new HttpClient(new Handler((request, _) =>
+            using var http = new HttpClient(new LegacyWorkHandler((request, _) =>
             {
                 if (request.RequestUri!.AbsolutePath == "/api/session/active")
                     return Task.FromResult(ActiveWork(Volatile.Read(ref active) == 1));
@@ -354,7 +362,7 @@ static partial class Checks
         var guard = new SleepObservation();
         var stream = new ObservationSse(() => { });
         int ptyReads = 0, subscriptions = 0;
-        using var http = new HttpClient(new Handler((request, _) =>
+        using var http = new HttpClient(new LegacyWorkHandler((request, _) =>
         {
             switch (request.RequestUri!.PathAndQuery)
             {
@@ -388,7 +396,7 @@ static partial class Checks
             await Eventually(() => guard.Resets == expected, "PTY event reaches global reconciliation: " + type);
             Check(ptyReads == expected && subscriptions == 1 && guard.Required, "PTY hint uses shared SSE and fresh HTTP, not event payload");
         }
-        Check(!OpenCodeWorkMonitor.ChangesWork("automation.updated"), "automation is not part of the sleep guard");
+        Check(OpenCodeWorkMonitor.ChangesWork("automation.updated"), "automation updates wake the sleep guard");
     }
 
     private static async Task GlobalWorkPollFailureLog()
@@ -402,7 +410,7 @@ static partial class Checks
             var clock = new ObservationClock();
             var guard = new SleepObservation();
             int mode = 0, activeReads = 0;
-            using var http = new HttpClient(new Handler((request, _) =>
+            using var http = new HttpClient(new LegacyWorkHandler((request, _) =>
             {
                 int snapshot = Volatile.Read(ref mode);
                 if (request.RequestUri!.AbsolutePath == "/api/session/active")
@@ -444,7 +452,7 @@ static partial class Checks
         var streams = Channel.CreateUnbounded<ObservationSse>();
         int subscriptions = 0, activeReads = 0, jobReads = 0;
         int foreground = 1, background = 0;
-        using var http = new HttpClient(new Handler((request, _) =>
+        using var http = new HttpClient(new LegacyWorkHandler((request, _) =>
         {
             switch (request.RequestUri!.PathAndQuery)
             {
@@ -515,7 +523,7 @@ static partial class Checks
         var clock = new ObservationClock();
         var guard = new SleepObservation();
         int running = 1, idleReads = 0;
-        using var http = new HttpClient(new Handler((request, _) =>
+        using var http = new HttpClient(new LegacyWorkHandler((request, _) =>
         {
             if (request.RequestUri!.AbsolutePath == "/api/session/active")
                 return Task.FromResult(ActiveWork(Volatile.Read(ref running) == 1));
@@ -561,7 +569,7 @@ static partial class Checks
             var failed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var late = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
             int running = 1, activeReads = 0;
-            using var http = new HttpClient(new Handler((request, _) =>
+            using var http = new HttpClient(new LegacyWorkHandler((request, _) =>
             {
                 if (request.RequestUri!.AbsolutePath == "/api/session/active")
                 {
@@ -639,7 +647,7 @@ static partial class Checks
         var blockedRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var shutdownRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         int mode = 0, activeReads = 0, idleReads = 0;
-        using var http = new HttpClient(new Handler(async (request, token) =>
+        using var http = new HttpClient(new LegacyWorkHandler(async (request, token) =>
         {
             var snapshot = Volatile.Read(ref mode);
             if (request.RequestUri!.AbsolutePath == "/api/session/active")

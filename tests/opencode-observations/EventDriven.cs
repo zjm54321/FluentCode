@@ -30,6 +30,7 @@ static partial class Checks
     {
         private readonly object _sync = new();
         private DateTimeOffset _now = DateTimeOffset.UtcNow;
+        internal ObservationClock(DateTimeOffset? start = null) { if (start is { } time) _now = time; }
         private readonly List<ClockTimer> _timers = [];
         public override DateTimeOffset GetUtcNow() { lock (_sync) return _now; }
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;

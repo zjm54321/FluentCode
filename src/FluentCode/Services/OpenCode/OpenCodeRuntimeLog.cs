@@ -16,6 +16,7 @@ internal sealed class OpenCodeRuntimeLog
         Diagnostic, HandledException, Status, Timeout, TransportFailed, InvalidResponse, Disconnected, RefreshFailed, HelloFailed,
         HoldAcquired, HoldReleased, PollFailed, PowerCreateRequestFailed, PowerSetRequestFailed, PowerClearRequestFailed, ResetIdleFailed,
         UiFreeze, UiRecovered,
+        WakeTimerArmed, WakeTimerFired, WakeTimerCancelled, WakeTimerFailed,
     }
     internal enum SleepReleaseReason { Idle, PollFailed, Disabled, Disposed }
 
@@ -44,7 +45,8 @@ internal sealed class OpenCodeRuntimeLog
         {
             if (_resolve is null) return;
             var label = kind == Event.Diagnostic ? SafeDiagnostic(diagnostic) : kind.ToString();
-            var level = error ? "ERROR" : kind is Event.HoldAcquired or Event.HoldReleased or Event.UiRecovered ? "INFO" : "WARN";
+            var level = error ? "ERROR" : kind is Event.HoldAcquired or Event.HoldReleased or Event.UiRecovered
+                or Event.WakeTimerArmed or Event.WakeTimerFired or Event.WakeTimerCancelled ? "INFO" : "WARN";
             var line = string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.UtcNow:O} level={level} source={source} message={label}");
             if (hresult is { } hr) line += FormattableString.Invariant($" hresult=0x{hr:X8}");
             if (status is >= 100 and <= 599) line += FormattableString.Invariant($" status={status}");
@@ -70,6 +72,9 @@ internal sealed class OpenCodeRuntimeLog
     private static string SafeEndpoint(string? endpoint) => endpoint switch
     {
         "api/location" or "api/session" or "api/session/active" or "api/experimental/job"
+            or "api/experimental/automation" or "api/experimental/automation/{automationID}"
+            or "api/experimental/automation/{automationID}/pause" or "api/experimental/automation/{automationID}/resume"
+            or "api/experimental/automation/{automationID}/run"
             or "api/experimental/persistent-pty" or "api/agent" or "api/command" or "api/skill"
             or "api/model" or "api/model/default" or "api/config" or "api/mcp" or "api/plugin"
             or "api/info" or "api/event" or "api/project" or "api/fs/list" or "api/fs/find" or "api/pair"

@@ -42,6 +42,7 @@ public sealed partial class SettingsView
         AutomationProperties.SetAutomationId(_preventSleepToggle, "SettingsPreventSleepWhileOpenCodeWorks");
         AutomationProperties.SetName(_preventSleepToggle, preventSleepTitle);
         _preventSleepToggle.Toggled += OnPreventSleepToggled;
+        BuildAutomationWakeControls();
         var panel = new StackPanel { Spacing = 24 };
         panel.Children.Add(SettingsCards.Group(null,
             launchAtStartupCard,
@@ -49,7 +50,14 @@ public sealed partial class SettingsView
                 "开机自启后不弹出主窗口，仍在后台拉起服务、监听通知并防睡眠", _startInTrayOnAutoStartToggle),
             SettingsCards.Card("\uE7E8", "关闭窗口后在后台运行", "可从通知区域图标重新打开", _runInBackgroundToggle),
             SettingsCards.Card("\uE7E8", preventSleepTitle,
-                "有任务在跑时，Windows 不会自动睡眠，屏幕仍可自动关闭。关掉开关立即生效。", _preventSleepToggle)));
+                "有任务在跑时，Windows 不会自动睡眠，屏幕仍可自动关闭。关掉开关立即生效。", _preventSleepToggle),
+            SettingsCards.Card("\uE823", "自动化定时自动唤醒（S3 唤醒定时器）",
+                "短定时保持不睡，长定时允许系统进入 S3 睡眠并到点自动唤醒（仅作用于定时任务，不涵盖外部事件触发）", _automationWakeToggle),
+            SettingsCards.Card("\uE823", "短定时保持唤醒阈值（分钟）",
+                "距执行时间不超过此阈值时保持唤醒；默认 3 分钟，0 表示只在到点后保持。", _automationShortMinutes),
+            SettingsCards.Card("\uE823", "提前唤醒缓冲（秒）",
+                "长定时提前唤醒，为 OpenCode 恢复连接和启动任务预留时间；默认 45 秒。", _automationPreWakeSeconds)));
+        panel.Children.Add(_automationWakeNote);
         panel.Children.Add(BuildLinkChipsSection());
         return panel;
     }
@@ -159,6 +167,7 @@ public sealed partial class SettingsView
         {
             _preventSleepToggle.IsOn = _settings.PreventSleepWhileOpenCodeWorks;
             _preventSleepToggle.IsEnabled = true;
+            ApplyAutomationWakeToUi();
         }
     }
 }

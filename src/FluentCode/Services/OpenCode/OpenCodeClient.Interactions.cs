@@ -197,11 +197,17 @@ public sealed partial class OpenCodeClient
 
     private static string GetEndpointTemplate(string path)
     {
-        if (path is "api/location" or "api/session" or "api/session/active" or "api/experimental/job"
+        if (path is "api/location" or "api/session" or "api/session/active" or "api/experimental/job" or "api/experimental/automation"
             or "api/experimental/persistent-pty" or "api/agent" or "api/command" or "api/skill"
             or "api/model" or "api/model/default" or "api/config" or "api/mcp" or "api/plugin"
             or "api/info" or "api/event" or "api/project" or "api/fs/list" or "api/fs/find" or "api/pair") return path;
         var segments = path.Split('/');
+        if (segments.Length is 4 or 5 && segments[0] == "api" && segments[1] == "experimental" && segments[2] == "automation")
+        {
+            const string automation = "api/experimental/automation/{automationID}";
+            if (segments.Length == 4) return automation;
+            return segments[4] is "pause" or "resume" or "run" ? automation + "/" + segments[4] : "api/request";
+        }
         if (segments.Length == 3 && segments[0] == "api" && segments[1] == "session") return "api/session/{sessionID}";
         if (segments.Length < 4 || segments[0] != "api" || segments[1] != "session") return "api/request";
         var resource = segments[3];

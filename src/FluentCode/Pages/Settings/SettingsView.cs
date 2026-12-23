@@ -233,6 +233,7 @@ public sealed partial class SettingsView : UserControl
         }
 
         _settingsService.Changed += OnServiceChanged;
+        SubscribeAutomationWake();
         OpenCodeCuaAppGrantStore.Shared.RememberedChanged += OnComputerUseGrantsChanged;
         RefreshComputerUseGrants();
         _subscribed = true;
@@ -246,6 +247,7 @@ public sealed partial class SettingsView : UserControl
         }
 
         _settingsService.Changed -= OnServiceChanged;
+        UnsubscribeAutomationWake();
         OpenCodeCuaAppGrantStore.Shared.RememberedChanged -= OnComputerUseGrantsChanged;
         _subscribed = false;
     }
@@ -292,6 +294,7 @@ public sealed partial class SettingsView : UserControl
         {
             _runInBackgroundToggle.IsOn = _settings.RunInBackground;
             _preventSleepToggle.IsOn = _settings.PreventSleepWhileOpenCodeWorks;
+            ApplyAutomationWakeToUi();
             _startInTrayOnAutoStartToggle.IsOn = _settings.StartInTrayOnAutoStart;
             ApplyMotionToUi();
             ApplyLinkChipsToUi();

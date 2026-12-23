@@ -11,7 +11,8 @@ using FluentCode.Services.Notifications;
 using FluentCode.Services.OpenCode;
 using FluentCode.Services.Taskbar;
 
-await Checks.Run();
+if (args.Contains("--automations-only")) await Checks.RunAutomations();
+else await Checks.Run();
 static partial class Checks
 {
     private static int assertions;

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using FluentCode.Services.Background;
 using FluentCode.Services.Configuration;
+using FluentCode.Models;
 
 namespace FluentCode;
 
@@ -10,6 +11,24 @@ public partial class App
     private readonly BackgroundWindowLifetime _backgroundLifetime = new();
     private TrayIcon? _trayIcon;
     private bool _previousRunInBackground;
+
+    public AutomationWakeStatus AutomationWakeStatus
+    {
+        get
+        {
+            lock (_integrationSync)
+                return _openCodeWorkMonitor?.AutomationWakeStatus ?? new(AutomationWakeMode.Unavailable);
+        }
+    }
+    public event EventHandler? AutomationWakeStatusChanged;
+
+    private static void ApplyAutomationWakePolicy(OpenCodeWorkMonitor work, AppSettings settings)
+        => work.UpdateAutomationWakePolicy(settings.AutomationWakeFromSleepEnabled,
+            TimeSpan.FromMinutes(settings.AutomationShortKeepAwakeMinutes),
+            TimeSpan.FromSeconds(settings.AutomationPreWakeSeconds));
+
+    private void OnAutomationWakeStatusChanged(object? sender, EventArgs args)
+        => PostToApp(() => RaiseAppEvent(AutomationWakeStatusChanged, EventArgs.Empty));
 
     private void InitializeBackgroundMode(MainWindow window)
     {

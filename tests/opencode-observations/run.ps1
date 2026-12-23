@@ -1,5 +1,5 @@
 # Real production core, injected HTTP/native facade only; installed references, no restore/new packages.
-param([string]$EvidenceRoot)
+param([string]$EvidenceRoot, [switch]$AutomationOnly)
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $dotnet = (Get-Command dotnet.exe).Source
@@ -38,7 +38,9 @@ foreach ($area in @('Notifications', 'OpenCode')) {
     $args += Get-ChildItem "$repo/src/FluentCode/Services/$area/*.cs" | Where-Object Name -NE 'OpenCodePairingService.cs' | ForEach-Object { '"' + $_.FullName + '"' }
 }
 foreach ($file in @('TaskbarStatus.cs', 'TaskbarStateAggregator.cs', 'TaskbarStateAggregator.Sessions.cs')) { $args += '"' + "$repo/src/FluentCode/Services/Taskbar/$file" + '"' }
-foreach ($file in @('OpenCodeWorkMonitor.cs', 'WindowsSystemSleepGuard.cs')) { $args += '"' + "$repo/src/FluentCode/Services/Background/$file" + '"' }
+foreach ($file in @('OpenCodeWorkMonitor.cs', 'WindowsSystemSleepGuard.cs', 'WindowsWakeTimerScheduler.cs')) { $args += '"' + "$repo/src/FluentCode/Services/Background/$file" + '"' }
+$args += Get-ChildItem "$repo/src/FluentCode/Models/*.cs" | ForEach-Object { '"' + $_.FullName + '"' }
+$args += '"' + "$repo/src/FluentCode/Services/Appearance/AppFontSettings.cs" + '"'
 $args += Get-ChildItem "$PSScriptRoot/*.cs" | ForEach-Object { '"' + $_.FullName + '"' }
 foreach ($file in @('App.OpenCode.Observations.cs', 'App.OpenCode.Diagnostics.cs', 'App.OpenCode.SessionState.cs', 'App.OpenCode.Foreground.cs')) { $args += '"' + "$repo/src/FluentCode/$file" + '"' }
 $rsp = Join-Path $output 'compile.rsp'
@@ -46,6 +48,6 @@ $args | Set-Content -Encoding UTF8 $rsp
 & $dotnet exec "$($sdk.FullName)/Roslyn/bincore/csc.dll" "@$rsp"
 if ($LASTEXITCODE -ne 0) { throw "Core compile failed: $LASTEXITCODE" }
 '{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'Observations.runtimeconfig.json')
-& $dotnet $assembly
+if ($AutomationOnly) { & $dotnet $assembly --automations-only } else { & $dotnet $assembly }
 if ($LASTEXITCODE -ne 0) { throw "Core tests failed: $LASTEXITCODE" }
 Write-Output "Evidence directory: $output"

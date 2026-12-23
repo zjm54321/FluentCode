@@ -30,6 +30,7 @@ RUNNERS = (
     'message-pagination/run.ps1',
     'opencode-view-ack/run.ps1',
     'opencode-observations/run.ps1',
+    'opencode-automations/run.ps1',
     'notification-form/run.ps1',
     'opencode-composer/run.ps1',
     'opencode-composer-hookup/run.ps1',
