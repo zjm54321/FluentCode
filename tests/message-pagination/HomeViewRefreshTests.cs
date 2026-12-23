@@ -128,18 +128,21 @@ internal static partial class Program
         var newer = Session("ses_new", "needle archive", 1, 2000);
         var snapshot = new OpenCodeHomeSnapshot(1, projects, [active, older], ArchivedSessions: [older, newer, active]);
         var view = new OpenCodeHomeView();
-        var selections = 0; var moreActive = 0; var moreArchive = 0; var rereads = 0;
+        var selections = 0; var moreActive = 0; var moreArchive = 0; var rereads = 0; var automations = 0;
+        view.AutomationsRequested += (_, _) => automations++;
         view.ArchivedSelected += (_, e) => { selections++; Check(e.Project is null, "archive selection echoes no active project"); };
         view.LoadMore += (_, _) => moreActive++;
         view.LoadMoreArchived += (_, _) => moreArchive++;
         view.RefreshArchived += (_, _) => rereads++;
         view.TestSnapshot(snapshot);
         string Title(ListViewItem item) => ((TextBlock)((StackPanel)((Grid)item.Content!).Children[1]).Children[0]).Text;
-        Check(view.TestNavigation.Take(2).Select(Title).SequenceEqual(new[] { "全部项目", "已归档" })
+        Check(view.TestNavigation.Take(3).Select(Title).SequenceEqual(new[] { "全部项目", "已归档", "自动化" })
             && view.TestNavigation[1].AutomationId == "OpenCodeHomeArchived"
-            && view.TestNavigation[1].AutomationName == "已归档", "wide top-level all/archive navigation has stable accessible identity");
-        Check(view.TestChips.Length == 6 && view.TestChips.Take(2).Select(chip => chip.Content).SequenceEqual(new[] { "全部", "已归档" })
-            && view.TestChips[1].AutomationId == "OpenCodeHomeArchivedChip", "narrow chips pin all/archive before at most four projects");
+            && view.TestNavigation[1].AutomationName == "已归档"
+            && view.TestNavigation[2].AutomationId == "OpenCodeHomeAutomations", "wide top-level all/archive/automation navigation has stable accessible identity");
+        Check(view.TestChips.Length == 7 && view.TestChips.Take(3).Select(chip => chip.Content).SequenceEqual(new[] { "全部", "已归档", "自动化" })
+            && view.TestChips[1].AutomationId == "OpenCodeHomeArchivedChip"
+            && view.TestChips[2].AutomationId == "OpenCodeHomeAutomationsChip", "narrow chips pin all/archive/automation before at most four projects");
         Check(view.TestArchivedCount == "" && view.TestFooter is null && view.TestRowIds.SequenceEqual(new[] { "ses_active" }),
             "unloaded archive badge is blank and active view has no archived rows or footer");
         view.TestSelectProject(key);
@@ -149,6 +152,12 @@ internal static partial class Program
         Check(view.TestSearchPlaceholder == "搜索已归档会话、项目或 session ID" && view.TestSessionsName == "已归档会话",
             "archive center search and list expose dedicated accessible names");
         view.TestSnapshot(snapshot with { Revision = 2, ArchivedLoaded = true });
+        view.TestChips[2].RaiseClick();
+        Check(automations == 1 && view.IsArchivedSelected && view.TestChips[2].IsChecked == false,
+            "automation chip opens workbench once without changing archive filters");
+        view.TestSelectNavigation(2);
+        Check(automations == 2 && view.IsArchivedSelected && selections == 1,
+            "wide automation navigation restores original project selection without resetting filters");
         Check(view.TestArchivedCount == "3" && view.TestChips.Count(chip => chip.IsChecked == true) == 1 && view.TestChips[1].IsChecked == true,
             "loaded archive badge updates and archive is the sole selected chip");
         var archiveChip = view.TestChips[1];
@@ -184,7 +193,7 @@ internal static partial class Program
         archiveChip.RaiseClick();
         Check(view.IsArchivedSelected && archiveChip.IsChecked == true && selections == priorSelections + 1,
             "clicking selected archive chip cannot uncheck or refetch it");
-        view.TestSelectNavigation(2);
+        view.TestSelectNavigation(3);
         Check(!view.IsArchivedSelected && view.SelectedProject == key && view.TestRowIds.SequenceEqual(new[] { "ses_active" }),
             "project selection switches back to active-only rows");
         archiveChip.RaiseClick();

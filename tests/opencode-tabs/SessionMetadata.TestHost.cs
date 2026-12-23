@@ -42,6 +42,7 @@ public sealed partial class OpenCodePage
         return binding is not null;
     }
     private void RefreshPersistentPtyScope(OpenCodeInsightsBinding? binding, string? directory) { }
+    private void BindRightAutomations(OpenCodeInsightsBinding? binding) { }
     private void ClearRightPanelCopyHint() { }
     private void RefreshRightPanelFooter() => ComposerOverviewDirectory = _rightPanelMetadata.Session?.Directory;
     internal string? ComposerOverviewDirectory;

@@ -303,7 +303,7 @@ namespace FluentCode.Pages.OpenCode
     public sealed partial class OpenCodeHomeView : UserControl
     {
         private const string AttentionKey = "attention", PinnedKey = "pinned", AllProjectsTag = "all-projects", ArchivedViewTag = "archived-view",
-            LoadingMoreKey = "load-more:loading", LoadMoreFailedKey = "load-more:failed";
+            AutomationsViewTag = "automations-view", LoadingMoreKey = "load-more:loading", LoadMoreFailedKey = "load-more:failed";
         private OpenCodeHomeSnapshot _snapshot = new(0, [], []);
         private IReadOnlyList<string> _pinnedSessionIds = Array.Empty<string>();
         private readonly ListView _sessions = new();
@@ -328,6 +328,7 @@ namespace FluentCode.Pages.OpenCode
         private ListViewItem? _allProjectsItem;
         private TextBlock? _archivedCount;
         private ListViewItem? _archivedItem;
+        private ListViewItem? _automationsItem;
         private readonly ScrollViewer _listScroller = new();
         private DateTime _calendarDay = DateTime.Today;
         private string _calendarZone = TimeZoneInfo.Local.Id;
@@ -336,6 +337,7 @@ namespace FluentCode.Pages.OpenCode
         public event EventHandler<OpenCodeHomeContextEventArgs>? AddProject;
         public event EventHandler<OpenCodeHomeContextEventArgs>? ProjectSelected;
         public event EventHandler<OpenCodeHomeContextEventArgs>? ArchivedSelected;
+        public event EventHandler? AutomationsRequested;
         public event EventHandler<OpenCodeHomeContextEventArgs>? LoadMore;
         public event EventHandler<OpenCodeHomeContextEventArgs>? LoadMoreArchived;
         public event EventHandler<OpenCodeHomeContextEventArgs>? RefreshArchived;

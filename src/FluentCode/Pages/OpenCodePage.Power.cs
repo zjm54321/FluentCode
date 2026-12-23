@@ -21,5 +21,8 @@ public sealed partial class OpenCodePage
             _pollTimer?.Stop();
         }
         _browserStrip?.SetHostVisible(visible && _pageActive);
+        UpdateAutomationVisibility();
+        if (visible && CanRefreshAutomations()) _ = RefreshAutomationsAsync();
+        if (visible && CanRefreshRightAutomations()) _ = RefreshRightAutomationsAsync();
     }
 }

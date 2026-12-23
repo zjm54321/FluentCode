@@ -29,7 +29,8 @@ public sealed partial class OpenCodePage
             var contextual = chosen.Id.StartsWith("session.", StringComparison.Ordinal)
                 && chosen.Id is not ("session.new" or "session.home")
                 || chosen.Id.StartsWith("composer.", StringComparison.Ordinal)
-                || chosen.Id.StartsWith("view.", StringComparison.Ordinal);
+                || chosen.Id.StartsWith("view.", StringComparison.Ordinal)
+                || chosen.Id.StartsWith("automation.", StringComparison.Ordinal);
             if (contextual && (!ReferenceEquals(source, _source) || generation != _pageGeneration
                 || sessionGeneration != _sessionGeneration || !ReferenceEquals(selectedTab, SessionTabs.SelectedItem))) return;
             var current = CreateCommandPaletteCatalog().FirstOrDefault(item => item.Id == chosen.Id && item.Title == chosen.Title);
@@ -48,12 +49,12 @@ public sealed partial class OpenCodePage
     {
         var tab = SessionTabs.SelectedItem is TabViewItem { Tag: string id } item
             && _sessionTabs.TryGetValue(id, out var entry) && ReferenceEquals(item, entry.Item) ? entry : null;
-        var session = _pageActive && !_homeActive && !_newSessionDraftActive && !IsSettingsTabSelected
+        var session = _pageActive && !_homeActive && !_newSessionDraftActive && !IsSettingsTabSelected && !IsAutomationsTabSelected
             && !_sessionMissing && tab is not null && tab.SessionId == _selectedSessionId && tab.SessionId == _activeTabSessionId;
         OpenCodeSessionInfo? info = null;
         if (session && TryGetSessionInfo(tab!.SessionId, out var known)) info = known;
         var snapshot = _composerController?.Snapshot;
-        var composer = _pageActive && !IsSettingsTabSelected && !_homeActive && !_sessionMissing
+        var composer = _pageActive && !IsSettingsTabSelected && !IsAutomationsTabSelected && !_homeActive && !_sessionMissing
             && snapshot is { IsActive: true } && (session || _newSessionDraftActive);
         var canEdit = composer && SessionControlCardCanEdit() && !HasPendingNativeAction() && !_blankPickerPending;
         var selectedModel = _newSessionDraftActive ? _blankPreferences?.Model : _agentSelector.CurrentModel;
@@ -139,6 +140,14 @@ public sealed partial class OpenCodePage
             OpenContextDetails();
             OpenBillionSettingsPane(); // Makes the same usage/context surface visible on narrow layouts.
         });
+        Action("automation.open", ShowAutomationsTab);
+        handlers.Add("automation.create", async () =>
+        {
+            var sessionId = session ? tab?.SessionId : null;
+            var directory = session ? _messageBinding?.Directory : _newSessionDraftActive ? _blankPreferences?.Directory : _homeView.SelectedProject?.Directory ?? _homeDefaultDirectory;
+            ShowAutomationsTab();
+            await CreateAutomationAsync(sessionId, directory);
+        });
         Action("app.settings", () => ((Application.Current as App)?.OpenCodeOwnerWindow as MainWindow)?.OpenSettingsPage());
         handlers.Add("app.refresh", RefreshSessionsAsync);
         return OpenCodeCommandPalette.CreateCatalog(c, handlers);
@@ -164,6 +173,7 @@ public sealed partial class OpenCodePage
         if (!_pageActive || _commandPalettePending && !fromPalette
             || SessionTabs.SelectedItem is not TabViewItem tab || !tab.IsClosable || ReferenceEquals(tab, HomeTab)) return;
         if (ReferenceEquals(tab, _settingsTab)) CloseSettingsTab();
+        else if (ReferenceEquals(tab, _automationsTab)) CloseAutomationsTab();
         else if (TryGetRetiredDraftTab(tab, out _)) CloseRetiredDraftTab(tab);
         else if (TryGetBlankTab(tab, out _)) CloseNewSessionTab(tab);
         else if (tab.Tag is string id && _sessionTabs.TryGetValue(id, out var entry) && ReferenceEquals(entry.Item, tab))

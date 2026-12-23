@@ -14,6 +14,7 @@ public sealed partial class OpenCodePage
 {
     private bool _testHomeRefreshEnabled;
     private void RefreshHomeChrome() { }
+    private void UpdateAutomationVisibility() { } // Automation workbench timer is independent of Home paging.
     private Task LoadHomeCatalogAsync() { _homeCatalogPending = false; return Task.CompletedTask; } // Settings/project-directory UI boundary.
     private Task TogglePinSessionAsync(string sessionId) => Task.CompletedTask; // Local settings action is tested by opencode-tabs/connection.
     partial void OnHostUiVisibilityChanged(bool visible)

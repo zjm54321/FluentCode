@@ -60,6 +60,15 @@ public sealed partial class OpenCodePage
     /// </summary>
     private void PlayLayoutEntrance(string? state)
     {
+        if (IsSettingsTabSelected || IsAutomationsTabSelected)
+        {
+            // Silent accepted navigation can change the covered layout. Retain its NEW visibility,
+            // not the snapshot from when the utility tab first opened.
+            _utilityHomeVisibility = state == "HomeLayout" ? Visibility.Visible : Visibility.Collapsed;
+            _utilityLayoutVisibility = state == "HomeLayout" ? Visibility.Collapsed : Visibility.Visible;
+            ApplyUtilitySurfaces();
+            return;
+        }
         // A hidden surface cannot rely on a Composition batch completing. Invalidate it
         // synchronously on every transition, including reduce-motion and rapid tab switches.
         FluentMotion.Settle(HomePageHost);
@@ -87,10 +96,12 @@ public sealed partial class OpenCodePage
 
     private void EnsureHomeSurfaceVisible()
     {
+        if (IsSettingsTabSelected || IsAutomationsTabSelected) { ApplyUtilitySurfaces(); return; }
         FluentMotion.Settle(HomePageHost);
         HomePageHost.Opacity = 1;
         HomePageHost.Visibility = Visibility.Visible;
         SettingsTabHost.Visibility = Visibility.Collapsed;
+        AutomationsTabHost.Visibility = Visibility.Collapsed;
     }
 
     // InfoBar collapses itself when IsOpen turns false (and NoticeDismissal relies on the CloseButton close reason),

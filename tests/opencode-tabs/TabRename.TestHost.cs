@@ -295,6 +295,7 @@ namespace FluentCode.Pages
         private readonly TabSelection SessionTabs = new();
         private sealed class TabSelection { internal TabViewItem? SelectedItem; }
         private readonly TabViewItem? _settingsTab = null;
+        private bool IsAutomationsTabSelected => false;
         private bool _hostWindowVisible => true;
         private bool _sessionMissing => false;
         private const string SessionReconnectTitle = "正在重新连接 OpenCode";

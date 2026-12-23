@@ -14,7 +14,7 @@ internal static class CommandPaletteTests
         "session.fork-message", "session.archive", "session.copy-id", "session.copy-link", "session.delete", "session.stop",
         "tab.next", "tab.previous", "tab.close", "tab.close-others", "composer.focus", "composer.model", "composer.variant",
         "composer.agent", "composer.shell", "composer.attach", "view.sidebar", "view.pty", "view.browser",
-        "view.connection", "view.insights", "app.settings", "app.refresh",
+        "view.connection", "view.insights", "automation.open", "automation.create", "app.settings", "app.refresh",
     };
     private static readonly OpenCodeCommandPaletteContext Root = new()
     {
@@ -51,7 +51,8 @@ internal static class CommandPaletteTests
         foreach (var (query, id) in new[] { ("固定", "session.pin"), ("重命名", "session.rename"), ("分叉", "session.fork"),
             ("FORK", "session.fork-message"), ("pin", "session.pin"), ("tab", "tab.next"), ("model", "composer.model"),
             ("模型", "composer.model"), ("mcp", "view.connection"), ("pty", "view.pty"), ("browser", "view.browser"),
-            ("settings", "app.settings"), ("归档", "session.archive"), ("GPT Sol", "composer.model") })
+            ("settings", "app.settings"), ("归档", "session.archive"), ("GPT Sol", "composer.model"),
+            ("自动化", "automation.open"), ("AUTOMATIONS", "automation.open"), ("新建自动化", "automation.create") })
             Check(Has(OpenCodeCommandPalette.FilterAndRank(items, query), id), "alias/title/detail " + query);
         Check(OpenCodeCommandPalette.FilterAndRank(items, "fork 消息").Single().Id == "session.fork-message", "multi-token across fields");
         Check(OpenCodeCommandPalette.FilterAndRank(items, "zzzzzzzzz").Count == 0, "no match");
@@ -93,7 +94,7 @@ internal static class CommandPaletteTests
         var home = Catalog(new() { SourceReady = true, TabCount = 3, Connection = true });
         foreach (var id in new[] { "session.new", "session.home", "tab.next", "tab.previous", "app.settings", "app.refresh", "view.connection" })
             Check(Has(home, id), "home action " + id);
-        Check(home.Count == 7 && !Has(home, "tab.close"), "Home not closable / no hidden session actions");
+        Check(home.Count == 9 && Has(home, "automation.open") && Has(home, "automation.create") && !Has(home, "tab.close"), "Home not closable / automation entries available");
         var blank = Catalog(new() { SourceReady = true, Composer = true, ChooseModel = true, ChooseAgent = true,
             ChooseVariant = true, Shell = true, Attach = true, ClosableTab = true, TabCount = 2 });
         foreach (var id in new[] { "composer.focus", "composer.model", "composer.agent", "composer.variant", "composer.shell", "composer.attach", "tab.close" })
@@ -105,11 +106,11 @@ internal static class CommandPaletteTests
         Check(Catalog(Root with { SidebarOpen = true }).Single(i => i.Id == "view.sidebar").Title == "隐藏右侧信息栏", "sidebar label");
         var calls = new List<string>();
         var all = Catalog(Root with { Stop = true }, calls.Add);
-        Check(all.Count == 29 && all.Select(i => i.Id).Distinct().Count() == 29, "complete unique real catalog");
+        Check(all.Count == 31 && all.Select(i => i.Id).Distinct().Count() == 31, "complete unique real catalog");
         foreach (var command in all) command.Invoke().GetAwaiter().GetResult();
         Check(calls.SequenceEqual(Ids), "every included action executes its own handler exactly once");
         Check(OpenCodeCommandPalette.CreateCatalog(Root, new Dictionary<string, Func<Task>>()).Count == 0, "no invented fallback handlers");
-        foreach (var excluded in new[] { "automation", "worktree", "branch", "review", "export", "transcript-search", "project-tree",
+        foreach (var excluded in new[] { "worktree", "branch", "review", "export", "transcript-search", "project-tree",
             "provider", "lsp", "plugin", "skill", "updater", "zoom", "voice", "compact" })
             Check(!all.Any(item => item.Id.Contains(excluded, StringComparison.OrdinalIgnoreCase)), "excluded/unwired command " + excluded);
     }
@@ -159,5 +160,8 @@ internal static class CommandPaletteTests
         Check(window.Contains("VirtualKey.W") && window.Contains("CloseCommandPaletteTab()") && window.Contains("CycleCommandPaletteTab(-1)"), "displayed tab shortcuts registered");
         Check(!dialog.Contains("Colors.") && !dialog.Contains("FromArgb"), "theme-native colors");
         Check(!Read("src/FluentCode/Pages/OpenCode/OpenCodeCommandPalette.cs").Contains("Microsoft.UI"), "pure engine has zero WinUI dependencies");
+        Check(page.Contains("Action(\"automation.open\", ShowAutomationsTab)") && page.Contains("await CreateAutomationAsync(sessionId, directory)"),
+            "automation workbench and session-prefilled create handlers");
+        Check(home.Contains("OpenCodeHomeAutomationsChip") && home.Contains("OpenCodeHomeAutomations"), "wide and narrow home automation entrances");
     }
 }

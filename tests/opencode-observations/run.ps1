@@ -41,6 +41,7 @@ foreach ($file in @('TaskbarStatus.cs', 'TaskbarStateAggregator.cs', 'TaskbarSta
 foreach ($file in @('OpenCodeWorkMonitor.cs', 'WindowsSystemSleepGuard.cs', 'WindowsWakeTimerScheduler.cs')) { $args += '"' + "$repo/src/FluentCode/Services/Background/$file" + '"' }
 $args += Get-ChildItem "$repo/src/FluentCode/Models/*.cs" | ForEach-Object { '"' + $_.FullName + '"' }
 $args += '"' + "$repo/src/FluentCode/Services/Appearance/AppFontSettings.cs" + '"'
+$args += '"' + "$repo/src/FluentCode/Pages/OpenCode/OpenCodeAutomationPresentation.cs" + '"'
 $args += Get-ChildItem "$PSScriptRoot/*.cs" | ForEach-Object { '"' + $_.FullName + '"' }
 foreach ($file in @('App.OpenCode.Observations.cs', 'App.OpenCode.Diagnostics.cs', 'App.OpenCode.SessionState.cs', 'App.OpenCode.Foreground.cs')) { $args += '"' + "$repo/src/FluentCode/$file" + '"' }
 $rsp = Join-Path $output 'compile.rsp'
@@ -48,6 +49,7 @@ $args | Set-Content -Encoding UTF8 $rsp
 & $dotnet exec "$($sdk.FullName)/Roslyn/bincore/csc.dll" "@$rsp"
 if ($LASTEXITCODE -ne 0) { throw "Core compile failed: $LASTEXITCODE" }
 '{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.0"}}}' | Set-Content -Encoding UTF8 (Join-Path $output 'Observations.runtimeconfig.json')
+$env:FC_AUTOMATIONS_REPO = $repo
 if ($AutomationOnly) { & $dotnet $assembly --automations-only } else { & $dotnet $assembly }
 if ($LASTEXITCODE -ne 0) { throw "Core tests failed: $LASTEXITCODE" }
 Write-Output "Evidence directory: $output"

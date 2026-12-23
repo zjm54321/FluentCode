@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using FluentCode.Pages.OpenCode;
 using FluentCode.Services.OpenCode;
 using Microsoft.UI.Dispatching;
@@ -14,10 +15,31 @@ public sealed partial class OpenCodePage
     private OpenCodeInsightsBinding? _rightPanelMetadataOwner;
     private SessionControlState? _rightPanelSessionState;
     private OpenCodeInsightsBinding? _rightPanelDisplayedOwner;
+    private OpenCodeRightPanelAutomationsSection? _rightAutomationsSection;
+    private OpenCodeInsightsBinding? _rightAutomationsOwner;
+    private OpenCodeInsightsBinding? _rightAutomationsFlight;
+    private IReadOnlyList<OpenCodeAutomationInfo> _rightAutomationItems = Array.Empty<OpenCodeAutomationInfo>();
+    private bool _rightAutomationsLoaded;
+    private bool _rightAutomationsUnsupported;
+    private DateTimeOffset _rightAutomationsNextRead;
 
     private void InitializeRightPanelMetadata()
     {
         _rightPanelMetadata = new();
+        InitializeAutomations();
+        _rightAutomationsSection = new();
+        RightPanelAutomationsSlot.Children.Add(_rightAutomationsSection);
+        _rightAutomationsSection.CreateRequested += async () =>
+        {
+            if (_rightAutomationsOwner is not { } owner || !IsCurrentInsightsBinding(owner)) return;
+            await CreateAutomationAsync(owner.SessionId, _messageBinding?.Directory);
+        };
+        _rightAutomationsSection.WorkbenchRequested += ShowAutomationsTab;
+        _rightAutomationsSection.OperationRequested += (item, operation) =>
+        {
+            if (_rightAutomationsOwner is { } owner && IsCurrentInsightsBinding(owner))
+                _ = HandleAutomationAsync(item, operation);
+        };
         RightPanelHeaderSlot.Children.Add(_rightPanelMetadata.Header);
         RightPanelDirectorySlot.Children.Add(_rightPanelMetadata.Directory);
         RightPanelFooterSlot.Children.Add(_rightPanelMetadata.Footer);
@@ -83,10 +105,72 @@ public sealed partial class OpenCodePage
             owner is not null && _sessionTitleVersions.ContainsKey(owner.SessionId)
                 ? _sessionTitles.GetValueOrDefault(owner.SessionId) : _rightPanelSessionState?.Title ?? known?.Title, directory);
         view.RenderSession(session);
+        BindRightAutomations(owner);
         RightPanelHeaderSlot.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
         // Bottom-right card: read-only current directory above the OpenCode version row.
         RightPanelDirectorySlot.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
         RefreshRightPanelFooter();
+    }
+
+    private bool CanRefreshRightAutomations() => _pageActive && _hostWindowVisible && SourceReady
+        && !_homeActive && !_newSessionDraftActive && !_utilitySurfaceShown && InsightsPane.IsPaneOpen
+        && _rightAutomationsOwner is { } owner && IsCurrentInsightsBinding(owner);
+
+    private void BindRightAutomations(OpenCodeInsightsBinding? owner)
+    {
+        if (_rightAutomationsOwner != owner)
+        {
+            ResetRightAutomations();
+            _rightAutomationsOwner = owner;
+        }
+        RightPanelAutomationsSlot.Visibility = owner is not null && SourceReady && !_rightAutomationsUnsupported
+            ? Visibility.Visible : Visibility.Collapsed;
+        UpdateAutomationVisibility();
+        if (CanRefreshRightAutomations() && !_rightAutomationsLoaded) _ = RefreshRightAutomationsAsync();
+    }
+
+    private void ResetRightAutomations()
+    {
+        _rightAutomationsOwner = null; _rightAutomationsFlight = null;
+        _rightAutomationsLoaded = false; _rightAutomationsUnsupported = false;
+        _rightAutomationItems = Array.Empty<OpenCodeAutomationInfo>(); _rightAutomationsNextRead = DateTimeOffset.MinValue;
+        _rightAutomationsSection?.Render(_rightAutomationItems);
+        RightPanelAutomationsSlot.Visibility = Visibility.Collapsed;
+    }
+
+    private void InvalidateRightAutomations()
+    { _rightAutomationsLoaded = false; _rightAutomationsNextRead = DateTimeOffset.MinValue; }
+
+    private async Task RefreshRightAutomationsAsync()
+    {
+        if (!CanRefreshRightAutomations() || _automationBusy || _rightAutomationsOwner is not { } owner
+            || _rightAutomationsFlight == owner || DateTimeOffset.UtcNow < _rightAutomationsNextRead) return;
+        _rightAutomationsFlight = owner;
+        using var token = CreateOperationToken(owner.Source);
+        bool Current() => !token.IsCancellationRequested && _rightAutomationsOwner == owner && IsCurrentInsightsBinding(owner)
+            && CanRefreshRightAutomations();
+        try
+        {
+            var items = await owner.Client.ListAutomationsAsync(sessionId: owner.SessionId, ct: token.Token);
+            if (!Current()) return;
+            _rightAutomationItems = items; _rightAutomationsLoaded = true; _rightAutomationsUnsupported = false;
+            _rightAutomationsSection?.Render(items);
+            RightPanelAutomationsSlot.Visibility = Visibility.Visible;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception error)
+        {
+            if (!Current()) return;
+            _rightAutomationsLoaded = true;
+            if (error is OpenCodeApiException { StatusCode: 403 or 404 })
+            { _rightAutomationsUnsupported = true; RightPanelAutomationsSlot.Visibility = Visibility.Collapsed; }
+            else _rightAutomationsSection?.ShowError(OpenCodeAutomationPresentation.Failure(error));
+        }
+        finally
+        {
+            if (_rightAutomationsFlight == owner) _rightAutomationsFlight = null;
+            if (_rightAutomationsOwner == owner) _rightAutomationsNextRead = DateTimeOffset.UtcNow.AddSeconds(_rightAutomationsUnsupported ? 60 : 15);
+        }
     }
 
     partial void SetComposerConnectedDot(bool connected);

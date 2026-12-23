@@ -126,6 +126,7 @@ public sealed partial class OpenCodePage
         // Infinite scroll: the view asks near the bottom of the list (or when the first page does not fill it).
         _homeView.LoadMore += async (_, e) => { if (HomeEventCurrent(e.Revision, e.Project)) await LoadMoreHomeSessionsAsync(); };
         _homeView.ArchivedSelected += async (_, e) => await SelectHomeArchivedAsync(e.Revision, e.Project);
+        _homeView.AutomationsRequested += (_, _) => ShowAutomationsTab();
         _homeView.LoadMoreArchived += async (_, e) => { if (HomeEventCurrent(e.Revision, e.Project)) await LoadArchivedSessionsAsync(); };
         _homeView.RefreshArchived += async (_, e) => { if (HomeEventCurrent(e.Revision, e.Project)) await LoadArchivedSessionsAsync(refresh: true); };
         // Native events drive metadata/status changes. Visibility/reconnect repair the volatile
@@ -157,6 +158,7 @@ public sealed partial class OpenCodePage
         UpdateHomeRefreshVisibility();
         if (!_homeRefreshVisible) return;
         RefreshHomeChrome();
+        UpdateAutomationVisibility();
         _homeView.RefreshCalendar(); // Calendar rollovers have no server event.
         if (_homeCatalogPending) _ = LoadHomeCatalogAsync();
         StartHomeRefreshIfDue();

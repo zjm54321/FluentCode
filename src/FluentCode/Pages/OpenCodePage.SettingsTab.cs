@@ -21,8 +21,6 @@ public sealed partial class OpenCodePage
     private object? _settingsUnderItem;
     private bool _settingsSurfaceShown;
     private bool _settingsClosing;
-    private Visibility _browserOverlayVisibilityBeforeSettings = Visibility.Collapsed;
-    private Visibility _ptyOverlayVisibilityBeforeSettings = Visibility.Collapsed;
 
     /// <summary>宿主提供的设置内容（每次打开设置标签时新建一次）。</summary>
     internal Func<FrameworkElement>? SettingsContentFactory { get; set; }
@@ -114,21 +112,13 @@ public sealed partial class OpenCodePage
     private void SetSettingsSurface(bool shown)
     {
         _settingsSurfaceShown = shown;
-        SettingsTabHost.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
-        SessionPane.Visibility = shown ? Visibility.Collapsed : Visibility.Visible;
-        UpdateViewAcknowledgementVisibility(!shown && HostAttentionVisible);
+        ApplyUtilitySurfaces();
         if (shown)
         {
-            _browserOverlayVisibilityBeforeSettings = BrowserOverlayHost.Visibility;
-            _ptyOverlayVisibilityBeforeSettings = PersistentPtyOverlayHost.Visibility;
-            BrowserOverlayHost.Visibility = Visibility.Collapsed;
-            PersistentPtyOverlayHost.Visibility = Visibility.Collapsed;
             SessionTitleChanged?.Invoke("设置");
         }
         else
         {
-            BrowserOverlayHost.Visibility = _browserOverlayVisibilityBeforeSettings;
-            PersistentPtyOverlayHost.Visibility = _ptyOverlayVisibilityBeforeSettings;
             SessionTitleChanged?.Invoke(CurrentSessionTitle);
         }
     }
@@ -175,9 +165,15 @@ public sealed partial class OpenCodePage
     /// <summary>外部导航（通知 / 跳转）前调用：设置标签保持打开，但先回到被覆盖的标签，使会话内容可见。</summary>
     internal void RevealSessionSurface()
     {
+        if (IsAutomationsTabSelected)
+        {
+            var automationTarget = _automationsUnderItem is { } item && SessionTabs.TabItems.Contains(item) ? item : HomeTab;
+            SessionTabs.SelectedItem = automationTarget;
+        }
         if (!IsSettingsTabSelected) return;
         var target = _settingsUnderItem is { } under && SessionTabs.TabItems.Contains(under) ? under : HomeTab;
         SessionTabs.SelectedItem = target;
+        if (IsAutomationsTabSelected) RevealSessionSurface();
     }
 
     /// <summary>欢迎页连接成功后进入首页标签（设置标签若仍打开则保留）。</summary>

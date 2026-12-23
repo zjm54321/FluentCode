@@ -20,6 +20,10 @@ static partial class Checks
         {
             ("eight endpoints, auth, escaped IDs and PATCH wire values", AutomationEndpoints),
             ("timestamps, raw JSON, variants and sanitized protocol/API errors", AutomationDtosAndErrors),
+            ("pure automation formatting, filtering and search", AutomationPresentation),
+            ("create form validation and request variants", AutomationForms),
+            ("minimal in-place PATCH, clear/reset flags and event preservation", AutomationPatch),
+            ("automation UI theme, dispatcher, lifecycle and admission guards", AutomationUiGuards),
             ("settings defaults and clamps", AutomationSettings),
             ("running/short/long/event/paused scheduling policy", AutomationScheduling),
             ("120-second grace, active takeover and idle rearm", AutomationGrace),

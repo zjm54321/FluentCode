@@ -67,6 +67,8 @@ public sealed class OpenCodeHomeView : UserControl
     private const string PinnedKey = "pinned";
     private const string AllProjectsTag = "all-projects";
     private const string ArchivedViewTag = "archived-view";
+    private const string AutomationsViewTag = "automations-view";
+    private ListViewItem? _automationsItem;
     private const string LoadingMoreKey = "load-more:loading";
     private const string LoadMoreFailedKey = "load-more:failed";
 
@@ -147,6 +149,7 @@ public sealed class OpenCodeHomeView : UserControl
     public event EventHandler<OpenCodeHomeSearchEventArgs>? Search;
     public event EventHandler<OpenCodeHomeContextEventArgs>? LoadMore;
     public event EventHandler<OpenCodeHomeContextEventArgs>? ArchivedSelected;
+    public event EventHandler? AutomationsRequested;
     public event EventHandler<OpenCodeHomeContextEventArgs>? LoadMoreArchived;
     public event EventHandler<OpenCodeHomeContextEventArgs>? RefreshArchived;
     public event EventHandler<OpenCodeHomeSessionActionEventArgs>? SessionActionRequested;
@@ -475,7 +478,12 @@ public sealed class OpenCodeHomeView : UserControl
                 _archivedCount = archivedCount;
                 SetIdentity(archivedItem, "OpenCodeHomeArchived", "已归档");
             }
-            var desired = new List<ListViewItem> { _allProjectsItem, _archivedItem };
+            if (_automationsItem is null)
+            {
+                _automationsItem = ProjectItem(AutomationsViewTag, "自动化", null, "\uE823").Item;
+                SetIdentity(_automationsItem, "OpenCodeHomeAutomations", "自动化工作台");
+            }
+            var desired = new List<ListViewItem> { _allProjectsItem, _archivedItem, _automationsItem };
             var keys = new HashSet<OpenCodeHomeProjectKey>();
             foreach (var project in DistinctProjects())
             {
@@ -599,7 +607,7 @@ public sealed class OpenCodeHomeView : UserControl
             if (visible.Count == 4) visible.RemoveAt(3);
             visible.Add(selected);
         }
-        var desired = new List<(string Text, object Tag)> { ("全部", AllProjectsTag), ("已归档", ArchivedViewTag) };
+        var desired = new List<(string Text, object Tag)> { ("全部", AllProjectsTag), ("已归档", ArchivedViewTag), ("自动化", AutomationsViewTag) };
         desired.AddRange(visible.Select(project => (ProjectName(project), (object)project.Key)));
         for (var index = 0; index < desired.Count; index++)
         {
@@ -646,8 +654,10 @@ public sealed class OpenCodeHomeView : UserControl
         var chip = new ToggleButton { Tag = tag, CornerRadius = new CornerRadius(15), MinHeight = 30, Padding = new Thickness(12, 4, 12, 5) };
         if (tag is OpenCodeHomeProjectKey key) ToolTipService.SetToolTip(chip, key.Directory);
         if (Equals(tag, ArchivedViewTag)) SetIdentity(chip, "OpenCodeHomeArchivedChip", "已归档");
+        if (Equals(tag, AutomationsViewTag)) SetIdentity(chip, "OpenCodeHomeAutomationsChip", "自动化工作台");
         chip.Click += (_, _) =>
         {
+            if (Equals(tag, AutomationsViewTag)) { chip.IsChecked = false; AutomationsRequested?.Invoke(this, EventArgs.Empty); return; }
             if (!IsSelectedTag(tag))
             {
                 if (Equals(tag, ArchivedViewTag)) SelectArchived();
@@ -692,6 +702,13 @@ public sealed class OpenCodeHomeView : UserControl
     private void OnProjectSelectionChanged()
     {
         if (_refreshing) return;
+        if (_projects.SelectedItem is ListViewItem { Tag: AutomationsViewTag })
+        {
+            _refreshing = true;
+            try { _projects.SelectedItem = SelectedItemFor(SelectedProject); } finally { _refreshing = false; }
+            AutomationsRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
         if (_projects.SelectedItem is ListViewItem { Tag: ArchivedViewTag }) SelectArchived();
         else if (_projects.SelectedItem is ListViewItem { Tag: OpenCodeHomeProject project }) SelectProject(project.Key, notify: true);
         else if (_projects.SelectedItem is ListViewItem { Tag: AllProjectsTag }) SelectProject(null, notify: true);
