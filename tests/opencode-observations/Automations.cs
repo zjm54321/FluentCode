@@ -245,9 +245,12 @@ static partial class Checks
         internal async Task Poll()
         {
             int before = ActiveReads;
-            Clock.Advance(OpenCodeWorkMonitor.EventCoalesce);
             Work.Observe("automation.updated");
-            await Eventually(() => ActiveReads > before && !Clock.At(OpenCodeWorkMonitor.ReadTimeout), "automation poll settles");
+            await Eventually(() =>
+            {
+                if (Clock.At(OpenCodeWorkMonitor.EventCoalesce)) Clock.Advance(OpenCodeWorkMonitor.EventCoalesce);
+                return ActiveReads > before && !Clock.At(OpenCodeWorkMonitor.ReadTimeout);
+            }, "automation poll settles");
         }
         public async ValueTask DisposeAsync() { await Work.DisposeAsync(); _client.Dispose(); _http.Dispose(); }
     }
