@@ -97,6 +97,28 @@ internal static partial class GenericProbe
     private static FrameworkElement Caption(string text) => new() { Value = text };
 }
 
+internal sealed partial class HomeProjectionProbe
+{
+    private bool _homeActive, _homeQueued, _homeProjectionDirty;
+    private bool _pageActive = true;
+    internal int Captures, Projections;
+    private readonly QueueHost DispatcherQueue = new();
+    private void UpdateHomeRefreshVisibility() { }
+    private void CaptureHomeActionRoots() => Captures++;
+    private void RefreshHomeProjection() => Projections++;
+    internal bool Dirty => _homeProjectionDirty;
+    internal int Queued => DispatcherQueue.Actions.Count;
+    internal void Queue() => QueueHomeProjection();
+    internal void Show() { _homeActive = true; QueueHomeProjection(); DispatcherQueue.Drain(); }
+    internal void Hide() => _homeActive = false;
+    private sealed class QueueHost
+    {
+        internal readonly Queue<System.Action> Actions = new();
+        internal bool TryEnqueue(System.Action action) { Actions.Enqueue(action); return true; }
+        internal void Drain() { while (Actions.TryDequeue(out var next)) next(); }
+    }
+}
+
 namespace FluentCode.Services.OpenCode
 {
     // Instruction-file transport is outside these tests; fail if anything tries to enter it.

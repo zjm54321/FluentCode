@@ -182,4 +182,29 @@ internal static partial class Program
         }
         finally { OpenCodeSessionOpenLog.Shared.Configure(null, null); }
     }
+
+    private static async Task PrefetchLargeTail()
+    {
+        var (backend, page, client) = PrefetchFixture("ses_T1", "ses_T2"); using var owned = client;
+        backend.Rows["ses_T2"] = Enumerable.Range(0, 30).Select(i => Live(new string('x', 350000))
+            with { Id = "m" + (i + 1), Time = new() { Created = i + 1 } }).Reverse().ToList();
+        page.TestPrefetchTabs = true;
+        await page.TestSwitchAsync("ses_T1", "/T1");
+        var ids = page.TestKeptIds("ses_T2");
+        Check(page.TestKeptKind("ses_T2") == "tail" && ids.EndsWith("m30", StringComparison.Ordinal)
+            && ids.Split(',').Length is > 0 and < 30 && page.TestCachedBytes <= 48L * KeptMiB,
+            "large prefetched page keeps a bounded newest contiguous tail instead of rejecting the tab");
+        var stream = page.TestBeginLiveEvents();
+        for (var i = 0; i < 13; i++)
+        {
+            PrefetchRun(page, stream, "ses_T2", "execution.started", "execution.succeeded", "idle");
+            await page.TestGrownAsync();
+            Check(page.TestKeptKind("ses_T2") == "tail" && page.TestKeptIds("ses_T2") == ids
+                && page.TestCachedBytes <= 48L * KeptMiB, "large-tail background refresh remains cached " + i);
+        }
+        var held = backend.Hold("ses_T2", false);
+        var returning = page.TestSwitchAsync("ses_T2", "/T2");
+        Check(page.TestPreview && page.TestEmptyText == "", "large-tail tab still opens immediately from cache after thirteen refreshes");
+        held.Result.SetResult(backend.State("ses_T2")); await returning;
+    }
 }

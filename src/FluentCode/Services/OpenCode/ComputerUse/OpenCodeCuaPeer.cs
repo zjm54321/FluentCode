@@ -32,6 +32,7 @@ internal sealed class OpenCodeCuaPeer : IAsyncDisposable
     private readonly bool _allowSystemInput;
     private readonly Func<CancellationToken, Task<IOpenCodeCuaNativeRuntime>> _startRuntime;
     private readonly CancellationTokenSource _stop;
+    private readonly Func<CancellationToken, Task>? _waitForAttach;
     private readonly Channel<long> _epochs = Channel.CreateBounded<long>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest });
     private Attempt? _attempt;
     private Task _run = Task.CompletedTask;
@@ -44,7 +45,8 @@ internal sealed class OpenCodeCuaPeer : IAsyncDisposable
     internal OpenCodeCuaPeer(OpenCodeClient client, string sessionId, string directory, OpenCodeCuaEventFeed feed,
         OpenCodeCuaAppGrantStore grants,
         Func<string, OpenCodeCuaAppIdentity, CancellationToken, Task<OpenCodeCuaGrantDecision>>? consent,
-        bool allowSystemInput, Func<CancellationToken, Task<IOpenCodeCuaNativeRuntime>> startRuntime, CancellationToken lifetime)
+        bool allowSystemInput, Func<CancellationToken, Task<IOpenCodeCuaNativeRuntime>> startRuntime, CancellationToken lifetime,
+        Func<CancellationToken, Task>? waitForAttach = null)
     {
         SessionId = sessionId;
         Directory = directory;
@@ -55,6 +57,7 @@ internal sealed class OpenCodeCuaPeer : IAsyncDisposable
         _allowSystemInput = allowSystemInput;
         _startRuntime = startRuntime;
         _stop = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+        _waitForAttach = waitForAttach;
     }
 
     internal string SessionId { get; }
@@ -151,6 +154,8 @@ internal sealed class OpenCodeCuaPeer : IAsyncDisposable
     private async Task RunAttemptAsync(Attempt attempt)
     {
         var ct = attempt.Stop.Token;
+        if (_waitForAttach is not null) await _waitForAttach(ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
         OpenCodeRuntimeLog.Peer(OpenCodeRuntimeLog.Source.Cua, "attaching");
         var leaseStart = Stopwatch.GetTimestamp();
         var attachment = await _rpc.AttachAsync(SessionId, ct, ClientInstanceId, _previousConnectionId).ConfigureAwait(false);

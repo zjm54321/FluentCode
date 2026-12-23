@@ -33,7 +33,26 @@ internal static class TabStatusTests
         HeaderGeometryAndSourceContracts(args[0]);
         DesktopControlTransitions();
         DesktopControlMotion();
+        UnchangedStateSkipsWrites();
         Console.WriteLine($"PASS {_checks} v3 tab classification, glyph/collapse, ItemStatus/change-event and finite-header geometry/source checks; inert WinUI only, no native rendering or Narrator audio.");
+    }
+
+    private static void UnchangedStateSkipsWrites()
+    {
+        var page = new OpenCodePage();
+        var state = Idle() with { Working = true, Retry = Retry };
+        var tab = page.Tab("ses_skip", "title", state);
+        var title = page.Title("ses_skip");
+        var writes = title.TextWrites;
+        var peer = tab.Peer = new FrameworkElementAutomationPeer();
+        var tooltip = tab.ToolTip;
+        page.Tab("ses_skip", "title", state with { });
+        Check(title.TextWrites == writes && peer.Changes.Count == 0 && ReferenceEquals(tooltip, tab.ToolTip),
+            "unchanged visual signature writes no text/automation/tooltip");
+        page.Tab("ses_skip", "title", state with { Retry = Retry with { Message = "new reason" } });
+        Check(title.TextWrites == writes + 1 && tab.ToolTip!.ToString()!.Contains("new reason"), "retry detail invalidates signature");
+        page.Tab("ses_skip", "renamed", state, desktopControlActive: true);
+        Check(title.Text == "renamed" && tab.ItemStatus == "正在操控桌面", "title/desktop transitions invalidate signature");
     }
 
     private static void DesktopControlTransitions()

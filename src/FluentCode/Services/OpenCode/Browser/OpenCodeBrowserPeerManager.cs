@@ -23,6 +23,7 @@ public sealed class OpenCodeBrowserPeerManager : IAsyncDisposable
     private Func<string, IOpenCodeBrowserSessionBackend>? _backendFactory;
     private bool _disposed;
     private string? _selectedSessionId;
+    private readonly OpenCodePeerAttachPacer _attachPacer = new();
 
     public OpenCodeBrowserPeerManager(OpenCodeClient client, IOpenCodeBrowserEventFeed feed,
         Func<string, IOpenCodeBrowserSessionBackend>? backendFactory = null, CancellationToken lifetime = default)
@@ -63,6 +64,7 @@ public sealed class OpenCodeBrowserPeerManager : IAsyncDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         _selectedSessionId = sessionId;
+        _attachPacer.Select(sessionId);
         ReconcilePeers();
     }
 
@@ -104,7 +106,8 @@ public sealed class OpenCodeBrowserPeerManager : IAsyncDisposable
         if (_backendFactory is null || _peers.ContainsKey(sessionId)) return;
         var backend = _backendFactory(sessionId);
         if (backend.SessionId != sessionId) throw new ArgumentException("浏览器后端所属会话不匹配。");
-        var peer = new OpenCodeBrowserPeer(_client, directory, _feed, backend, lifetime: _lifetime);
+        var peer = new OpenCodeBrowserPeer(_client, directory, _feed, backend, lifetime: _lifetime,
+            waitForAttach: ct => _attachPacer.WaitAsync(sessionId, ct));
         _peers.Add(sessionId, peer);
         peer.AvailabilityChanged += OnAvailabilityChanged;
         peer.Start();

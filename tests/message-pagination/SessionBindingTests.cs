@@ -271,7 +271,8 @@ internal static partial class Program
         await page.TestSwitchAsync("ses_huge", "/huge");
         Check(page.TestRetainedRows.Count == 601, "cache row budget never truncates active/live pagination window");
         await page.TestSwitchAsync("ses_B", "/B"); var large = backend.Hold("ses_huge", false); var again = page.TestSwitchAsync("ses_huge", "/huge");
-        Check(page.TestEmptyText == "正在加载消息…", "oversized live window is not retained as a cache slot");
+        Check(page.TestEmptyText == "" && page.TestRetainedRows.Count == 600,
+            "oversized live window returns its contiguous newest 600-row tail while authoritative refresh is held");
         large.Result.SetResult(backend.State("ses_huge")); await again;
         backend.Rows["ses_bytes"] = new() { Live(new string('x', 6 * 1024 * 1024 + 1)) };
         await page.TestSwitchAsync("ses_bytes", "/bytes"); await page.TestSwitchAsync("ses_B", "/B");

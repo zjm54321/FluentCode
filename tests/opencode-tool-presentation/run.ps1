@@ -23,6 +23,9 @@ $hover = Extract-Method 'OpenCodeToolGroupView.cs' 'UpdateChevronAffordance'
 $generic = Extract-Method 'OpenCodeToolDetailContent.cs' 'BuildGeneric'
 $homeLayout = Extract-Method 'OpenCodeHomeView.cs' 'ApplyLayout'
 $homeSettingsLayout = Extract-Method 'OpenCodeHomeView.cs' 'ApplySettingsButtonLayout'
+$homePageSource = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCodePage.Home.cs")
+$homeQueue = [regex]::Matches($homePageSource, '(?ms)^    private void QueueHomeProjection\(\)\r?\n    \{.*?^    \}')
+if ($homeQueue.Count -ne 1) { throw 'Missing/ambiguous Home projection queue.' }
 $homeSource = [IO.File]::ReadAllText((Join-Path "$repo/src/FluentCode/Pages/OpenCode" 'OpenCodeHomeView.cs'))
 $homeGeometry = [regex]::Match($homeSource, '(?ms)^    internal const double SideCardWidth\b.*?^    internal const double WideThreshold[^\r\n]*')
 if (!$homeGeometry.Success) { throw 'Missing production home geometry constants.' }
@@ -35,6 +38,7 @@ $extracted = Join-Path $output 'ViewMethods.cs'
     "internal sealed partial class HoverProbe {`n$hover`n}"
     "internal static partial class GenericProbe {`n$generic`n}"
     "internal sealed partial class HomeLayoutProbe {`n$($homeGeometry.Value)`n$homeLayout`n$homeSettingsLayout`n}"
+    "internal sealed partial class HomeProjectionProbe {`n$($homeQueue[0].Value)`n}"
 ) -join "`n") | Set-Content -Encoding UTF8 $extracted
 $groupText = [IO.File]::ReadAllText("$repo/src/FluentCode/Pages/OpenCode/OpenCodeToolGroupView.cs")
 $activity = [regex]::Match($groupText, '(?ms)^    internal static OpenCodeWorkingActivity WorkingActivity\([^\r\n]*\)\r?\n    \{.*?^    \}')

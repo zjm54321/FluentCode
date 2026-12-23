@@ -18,7 +18,8 @@ namespace FluentCode.Motion
     internal static class ActionFeedback
     {
         internal static void Announce(object anchor, string text) { }
-        internal static void AnimateOut(object anchor, Action completed) => completed(); // Explicit reduced-motion/native boundary.
+        internal static bool HoldRowExit;
+        internal static void AnimateOut(object anchor, Action completed) { if (!HoldRowExit) completed(); }
     }
 }
 
@@ -44,6 +45,8 @@ namespace Microsoft.UI.Xaml.Controls
     public class Button : ContentControl
     {
         public bool IsEnabled { get; set; }
+        public event EventHandler? Click;
+        internal void RaiseClick() => Click?.Invoke(this, EventArgs.Empty);
     }
 
     public class TextBlock : Microsoft.UI.Xaml.FrameworkElement
@@ -90,10 +93,20 @@ namespace Microsoft.UI.Xaml.Controls
 namespace Microsoft.UI.Dispatching
 {
     public enum DispatcherQueuePriority { Normal }
-    public sealed class DispatcherQueueTimer { }
+    public sealed class DispatcherQueueTimer
+    {
+        public bool IsRepeating { get; set; }
+        public TimeSpan Interval { get; set; }
+        public event Action<DispatcherQueueTimer, object>? Tick;
+        private bool _running;
+        public void Start() => _running = true;
+        public void Stop() => _running = false;
+        internal void Fire() { if (_running) Tick?.Invoke(this, new()); }
+    }
     public sealed class DispatcherQueue
     {
         public bool HasThreadAccess => true;
+        public DispatcherQueueTimer CreateTimer() => new();
         internal bool Deferred;
         private readonly Queue<Action> _pending = new();
         public bool TryEnqueue(DispatcherQueuePriority priority, Action callback) { _pending.Enqueue(callback); return true; }

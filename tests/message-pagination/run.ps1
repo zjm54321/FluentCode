@@ -141,7 +141,7 @@ foreach ($extraction in $extractions) {
     $text = [IO.File]::ReadAllText((Production-Path $extraction.Path))
     foreach ($name in $extraction.Names) {
         $matches = [regex]::Matches($text, ('(?m)^    (?:private|internal|partial) [^\r\n]*\b' + $name + '\('))
-        if ($BaseRegression -and $matches.Count -eq 0 -and $name -in @('HomeChromeTimer_Tick', 'CanRefreshHome', 'SelectHomeArchivedAsync', 'UpdateHomeRefreshVisibility', 'RequestHomeCatchUp',
+     if ($BaseRegression -and $matches.Count -eq 0 -and $name -in @('HomeChromeTimer_Tick', 'CanRefreshHome', 'SelectHomeArchivedAsync', 'UpdateHomeRefreshVisibility', 'RequestHomeCatchUp',
             'StartHomeRefreshIfDue', 'HomeEventStreamConnected', 'RefreshHomeLiveAsync', 'OnHomeEventStreamConnected', 'OnHomeActiveSessionsAccepted', 'OnHomeSessionBecameInactive', 'MarkHomeMetadataDirty', 'MarkHomeCatalogDirty', 'OnHomeCatalogEvent', 'AcceptHomeCatalogRefresh',
             'OnMessageHistoryGrown', 'OwnsHomeOperationRecovery', 'ApplyHomeAcceptedOperation', 'ShowHomeOperationRecovery', 'RereadHomeSessionOperationAsync')) { continue } # New helpers are not injected into the wave base.
         if ($matches.Count -ne 1) { throw "Missing/ambiguous production member: $name" }
@@ -207,8 +207,10 @@ $homeView = [IO.File]::ReadAllText((Production-Path "$repo/src/FluentCode/Pages/
 $navigationMembers = @('RebuildChips', 'Chip', 'IsSelectedTag', 'OnChipKeyDown', 'SelectProject', 'SelectArchived', 'RefreshSelection', 'OnProjectSelectionChanged')
 $viewMembers = foreach ($name in (@('SetSnapshot', 'RefreshCalendar', 'RefreshProjectBadges', 'RebuildProjects', 'DistinctProjects', 'ProjectName', 'ProjectItem', 'SelectedItemFor', 'RefreshSessions', 'PreserveSessionViewport', 'IsSessionFocus',
     'RefreshSessionsCore', 'HeaderItem', 'TailItem', 'SessionKey', 'ItemKey', 'SessionItem', 'UpdateSessionItem', 'CreateSessionMenu', 'GroupLabel', 'ToneLabel', 'Dot', 'Label', 'SetIdentity',
-    'AllowRowExits', 'OnListScrolled', 'MaybeLoadMore', 'RequestMore', 'Context') + $navigationMembers)) {
+    'AllowRowExits', 'CompletePendingRowExits', 'ResetTransientFiltersOnHomeReturn', 'ClearTransientFilters',
+    'OnListScrolled', 'MaybeLoadMore', 'RequestMore', 'Context') + $navigationMembers)) {
     if ($BaseRegression -and $name -in $navigationMembers) { continue } # Historical base uses SelectorBar and overloaded selection; unrelated native seam.
+    if ($BaseRegression -and $name -in @('CompletePendingRowExits', 'ResetTransientFiltersOnHomeReturn', 'ClearTransientFilters')) { continue }
     $match = [regex]::Matches($homeView, ('(?m)^    (?:private|internal|public) [^\r\n=]*\b' + $name + '\('))
     if ($BaseRegression -and $match.Count -eq 0 -and $name -in @('RefreshCalendar', 'PreserveSessionViewport', 'IsSessionFocus', 'RefreshSessionsCore', 'UpdateSessionItem',
         'RefreshArchivedSessions')) { continue }
@@ -218,7 +220,13 @@ $viewMembers = foreach ($name in (@('SetSnapshot', 'RefreshCalendar', 'RefreshPr
         else { [regex]::Match($homeView.Substring($start), '(?ms)\A.*?=>[^;]*;') }
     if (!$block.Success) { throw "Unsupported production Home view member: $name" }; $block.Value
 }
-if ($BaseRegression) { $viewMembers += 'private void RebuildChips() { }' }
+if ($BaseRegression) {
+    $viewMembers += 'private void RebuildChips() { }'
+    # New return-action seams do not exist in the historical base and are never invoked
+    # by --base-home counterexamples; leave its original projection/selection untouched.
+    $viewMembers += 'internal void ResetTransientFiltersOnHomeReturn() { }'
+    $viewMembers += 'private void ClearTransientFilters() { }'
+}
 $viewTypes = foreach ($name in @('OpenCodeHomeContextEventArgs', 'OpenCodeHomeInfiniteScroll')) {
     $type = [regex]::Matches($homeView, ('(?ms)^(?:public sealed|internal static) class ' + $name + '.*?^\}'))
     if ($type.Count -ne 1) { throw "Missing/ambiguous production Home view type: $name" }; $type[0].Value

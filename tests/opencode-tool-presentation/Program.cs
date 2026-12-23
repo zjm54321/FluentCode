@@ -473,8 +473,31 @@ internal static partial class Program
 
     private static void HomeSettingsLayouts(string repo)
     {
+        var projection = new HomeProjectionProbe();
+        for (var i = 0; i < 30; i++) projection.Queue();
+        Check(projection.Dirty && projection.Queued == 0 && projection.Projections == 0 && projection.Captures == 30,
+            "hidden Home events retain lightweight action bookkeeping but never enqueue visual projection");
+        projection.Show();
+        Check(projection.Projections == 1 && projection.Queued == 0, "Home return coalesces hidden events into one projection");
+        projection.Hide(); projection.Queue();
+        Check(projection.Projections == 1 && projection.Dirty && projection.Queued == 0, "later hidden status still defers projection");
         var home = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/OpenCodeHomeView.cs"));
         var page = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCodePage.Home.cs"));
+        Check(page.IndexOf("if (!_homeActive) { _homeProjectionDirty = true; return; }", StringComparison.Ordinal)
+            < page.IndexOf("_homeView.SetSnapshot(new(++_homeRevision", StringComparison.Ordinal)
+            && page.Contains("RememberHomeProject(directory, _homeProjects.GetValueOrDefault(directory)?.DisplayName, info.ProjectId)"),
+            "hidden projection returns before snapshot while catalog still maintains blank-picker projects");
+        Check(!page.Contains("if (!_homeProjectionDirty) return;")
+            && page.Contains("if (_pageActive && _homeProjectionDirty) RefreshHomeProjection();"),
+            "visible direct metadata/pin projection remains immediate while queued duplicates coalesce");
+        var settingsRepair = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCodePage.SettingsTab.cs"));
+        var motionRepair = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCodePage.Motion.cs"));
+        Check(settingsRepair.Contains("if (ReferenceEquals(selected, HomeTab))") && settingsRepair.Contains("EnsureHomeSurfaceVisible();")
+            && motionRepair.Contains("HomePageHost.Opacity = 1;") && motionRepair.Contains("HomePageHost.Visibility = Visibility.Visible;")
+            && motionRepair.Contains("SettingsTabHost.Visibility = Visibility.Collapsed;") && motionRepair.Contains("FluentMotion.Settle(HomePageHost);"),
+            "Settings/Home rapid return synchronously repairs visible opaque Home surface");
+        Check(motionRepair.Contains("else HomePageHost.Visibility = Visibility.Collapsed;"),
+            "leaving Home clears repaired local visibility so Home cannot cover the conversation");
         var settings = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCodePage.SettingsTab.cs"));
         Check(home.Contains("Grid.SetColumn(_settingsHost, 2)", StringComparison.Ordinal)
             && home.Contains("searchRow.Children.Add(_settingsHost)", StringComparison.Ordinal)

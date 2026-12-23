@@ -46,6 +46,7 @@ internal static partial class Program
         BlankTabRebuild();
         RefreshedWindowProjection();
         KeptWindowMemory();
+        await LargeNewestTailRetention();
         AcceptanceCost();
         await DenseCachedSwitch(args[0]);
         Console.WriteLine($"PASS: session-return + child-chat lifecycle, {_assertions} assertions; real linked page glue/navigation/client/ancestry/gate/ACK helper; fake HTTP/inert UI.");

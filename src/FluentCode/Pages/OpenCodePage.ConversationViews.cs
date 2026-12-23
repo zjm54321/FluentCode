@@ -97,6 +97,9 @@ public sealed partial class OpenCodePage
         AutomationProperties.SetAutomationId(scratch, string.Empty);
         MessageHost.Children.Remove(scratch);
         _conversationView = retained.View;
+        // Establish newest-row intent before visibility/constraints can request layout.
+        _conversationView.PrepareFollowToBottom(MessageScroll,
+            () => IsSameMessageBinding(window.Binding.SessionId, window.Binding.Directory));
         _conversationView.Visibility = Visibility.Visible;
         AutomationProperties.SetAutomationId(_conversationView, "OpenCodeMessageList");
         _conversationView.ActivateViewport(MessageScroll);

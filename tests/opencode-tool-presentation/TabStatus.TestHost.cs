@@ -136,7 +136,9 @@ namespace Microsoft.UI.Xaml.Controls
     public sealed class ColumnDefinition { public GridLength Width { get; set; } }
     public sealed class TextBlock : FrameworkElement
     {
-        public string Text { get; set; } = "";
+        private string _text = "";
+        internal int TextWrites;
+        public string Text { get => _text; set { _text = value; TextWrites++; } }
         public TextWrapping TextWrapping { get; set; }
         public TextTrimming TextTrimming { get; set; }
     }

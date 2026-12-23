@@ -15,6 +15,7 @@ $sources+="$repo/src/FluentCode/Pages/OpenCodePage.BrowserChildren.cs"
 $sources+="$PSScriptRoot/ChildPeerHost.cs"
 $sources+="$PSScriptRoot/ChildPeerTests.cs"
 $sources+="$repo/src/FluentCode/Services/OpenCode/OpenCodeRuntimeLog.cs"
+$sources+="$repo/src/FluentCode/Services/OpenCode/OpenCodePeerAttachPacer.cs"
 $sources+="$repo/src/FluentCode/Services/OpenCode/OpenCodeBrowserTransportErrors.cs"
 $transport=[IO.File]::ReadAllText("$repo/src/FluentCode/Services/OpenCode/OpenCodeClient.Browser.cs")
 $rpcException=Join-Path $EvidenceRoot 'BrowserRpcException.cs'
@@ -27,7 +28,7 @@ $sources+="$repo/src/FluentCode/Pages/OpenCode/OpenCodeBrowserSelectionViewport.
 $sources+="$PSScriptRoot/Program.cs"
 $lifetimeMembers = @()
 foreach ($group in @(
-    @{ File = 'Services/OpenCode/Browser/OpenCodeBrowserWorkspace.cs'; Class = 'internal static partial class BrowserMoveProbe'; Names = @('Move') },
+    @{ File = 'Services/OpenCode/Browser/OpenCodeBrowserWorkspace.cs'; Class = 'internal static partial class BrowserMoveProbe'; Names = @('Move', 'DetachSurface') },
     @{ File = 'Pages/OpenCode/OpenCodeWorkingIndicator.cs'; Class = 'internal sealed partial class IndicatorVisibilityProbe'; Names = @('WatchVisibility', 'AncestorsVisible', 'UnwatchVisibility') })) {
     $source = [IO.File]::ReadAllText("$repo/src/FluentCode/$($group.File)")
     $methods = foreach ($name in $group.Names) {

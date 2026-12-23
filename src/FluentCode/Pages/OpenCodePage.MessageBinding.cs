@@ -156,13 +156,24 @@ public sealed partial class OpenCodePage
         TrimMessageWindows();
     }
 
-    /// <summary>The newest page alone: older rows dropped, cursor chain not established, no gap. null when even that is too large.</summary>
+    /// <summary>A contiguous newest tail within the unchanged per-session budget; never skip an oversized newest row.</summary>
     private MessageWindow? TailOfMessageWindow(MessageWindow window)
     {
         long bytes = 0;
-        foreach (var message in window.Latest) bytes += _conversationView.EstimateMessageBytes(message);
-        return window.Tail || window.Latest.Count > RetainedMessageRows || bytes > RetainedMessageBytes ? null
-            : window with { Older = new(), Next = null, Chain = MessagePaginationChainState.None,
+        if (window.Tail) return null; // Total-budget trimming must make progress.
+        var start = window.Latest.Count;
+        while (start > 0 && window.Latest.Count - start < RetainedMessageRows)
+        {
+            var message = window.Latest[start - 1];
+            if (message?.Id is not { Length: > 0 }) break;
+            var size = _conversationView.EstimateMessageBytes(message);
+            if (size > RetainedMessageBytes - bytes) break;
+            bytes += size;
+            start--;
+        }
+        if (start == window.Latest.Count) return null;
+        var latest = start == 0 ? window.Latest : window.Latest.GetRange(start, window.Latest.Count - start);
+        return window with { Older = new(), Latest = latest, Next = null, Chain = MessagePaginationChainState.None,
                 Used = new(StringComparer.Ordinal), Warning = false, Gap = false, Bytes = bytes, Tail = true };
     }
 
@@ -251,7 +262,8 @@ public sealed partial class OpenCodePage
             _conversationView.RestoreMeasuredHeights(window.Heights);
             _conversationView.ApplyMessages(visibleHistory);
         }
-        else _conversationView.RefreshViewport(MessageScroll);
+        // A warm tree already has its realized rows. FollowToBottom schedules one frame
+        // below; don't synchronously realize/measure it at the previous tab's offset first.
         ScrollToBottom(animated: false); // A return opens at the newest row, in the frame that shows the rows.
         RecordRetainedSwitchApply(started, visibleHistory.Count, DescribeKeptWindows(), window.Tail, viewHit);
         NotifyViewAcknowledgementRendered(visibleHistory, HostAttentionVisible);

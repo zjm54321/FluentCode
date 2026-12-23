@@ -36,6 +36,8 @@ public sealed partial class OpenCodePage
         internal TabViewItem Item { get; } = item;
         internal TextBlock Title { get; } = title;
         internal OpenCodeTabStatusSlot Status { get; } = status;
+        internal (string Title, SessionIndicatorTone Tone, bool Unknown, bool? Working, bool Unread,
+            bool Pending, int Children, int? Attempt, string? RetryMessage, bool Desktop, bool Archived, bool Pinned)? AppliedState { get; set; }
     }
 
     private readonly Dictionary<string, SessionTabEntry> _sessionTabs = new(StringComparer.Ordinal);
@@ -687,14 +689,22 @@ public sealed partial class OpenCodePage
     private void ApplySessionTabState(SessionTabEntry entry)
     {
         if (TryGetSessionInfo(entry.SessionId, out var info)) entry.IsArchived = info.IsArchived;
-        if (entry.SessionId == _activeTabSessionId) SessionTitleChanged?.Invoke(CurrentSessionTitle);
         if (_sessionTitles.TryGetValue(entry.SessionId, out var known)) entry.LastTitle = known;
         var title = entry.LastTitle ?? entry.SessionId;
         _sessionTabStates.TryGetValue(entry.SessionId, out var state);
         var tone = ClassifySessionIndicator(state);
+        var desktop = IsDesktopControlActive(entry.SessionId);
+        var pinned = IsSessionPinned(entry.SessionId);
+        var signature = (title, tone, state is null, state?.Working, state?.IsUnread == true,
+            state?.PendingAction == true, state?.BackgroundChildCount ?? 0, state?.Retry?.Attempt,
+            state?.Retry?.Message, desktop, entry.IsArchived, pinned);
+        if (entry.AppliedState == signature) return;
+        var titleChanged = entry.AppliedState?.Title != title;
+        entry.AppliedState = signature;
+        if (titleChanged && entry.SessionId == _activeTabSessionId) SessionTitleChanged?.Invoke(CurrentSessionTitle);
 
         entry.Title.Text = title;
-        entry.Status.DesktopControlActive = IsDesktopControlActive(entry.SessionId);
+        entry.Status.DesktopControlActive = desktop;
         entry.Status.Show(tone switch
         {
             SessionIndicatorTone.Working => OpenCodeTabStatusGlyph.Working,
@@ -723,7 +733,6 @@ public sealed partial class OpenCodePage
         };
         if (entry.Status.DesktopControlActive) status = "正在操控桌面" + (state?.PendingAction == true ? "，需要你处理" : "");
         if (entry.IsArchived) status = "已归档，" + status;
-        var pinned = IsSessionPinned(entry.SessionId);
         if (pinned) status = "已固定，" + status;
         AutomationProperties.SetName(entry.Item, title + "（" + entry.SessionId + "）" + (entry.IsArchived ? "，已归档" : "") + (pinned ? "，已固定" : ""));
         AutomationProperties.SetHelpText(entry.Item, status);

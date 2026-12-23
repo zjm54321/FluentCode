@@ -54,6 +54,7 @@ public sealed partial class OpenCodePage
     {
         if (_browserPeerManager is { } manager && BrowserSessionDirectory(sessionId) is { } directory)
         {
+            manager.SelectSession(_homeActive ? null : _activeTabSessionId);
             _browserSessionDirectories[sessionId] = directory;
             manager.OpenSession(sessionId, directory, IsBrowserChildSession(sessionId));
         }

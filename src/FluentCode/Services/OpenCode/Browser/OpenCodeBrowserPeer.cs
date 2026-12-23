@@ -39,6 +39,7 @@ public sealed class OpenCodeBrowserPeer : IAsyncDisposable
     private readonly TimeSpan _commandTimeout;
     private readonly Func<int, TimeSpan> _backoff;
     private readonly CancellationTokenSource _stop;
+    private readonly Func<CancellationToken, Task>? _waitForAttach;
     private readonly Channel<Signal> _signals = Channel.CreateUnbounded<Signal>(new UnboundedChannelOptions { SingleReader = true });
     private readonly List<Task> _cleanup = new();
     private Task? _run;
@@ -77,13 +78,14 @@ public sealed class OpenCodeBrowserPeer : IAsyncDisposable
 
     public OpenCodeBrowserPeer(OpenCodeClient client, string directory, IOpenCodeBrowserEventFeed feed,
         IOpenCodeBrowserSessionBackend backend, TimeSpan? commandTimeout = null, Func<int, TimeSpan>? backoff = null,
-        CancellationToken lifetime = default)
+        CancellationToken lifetime = default, Func<CancellationToken, Task>? waitForAttach = null)
     {
         _client = client;
         _directory = directory;
         _feed = feed;
         _backend = backend;
         _stop = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+        _waitForAttach = waitForAttach;
         _commandTimeout = commandTimeout ?? TimeSpan.FromSeconds(60);
         _backoff = backoff ?? (retry => TimeSpan.FromSeconds(Math.Min(1 << Math.Min(retry, 4), 15)));
     }
@@ -194,7 +196,6 @@ public sealed class OpenCodeBrowserPeer : IAsyncDisposable
     {
         var owner = new Attempt(Guid.NewGuid().ToString("N"), _stop.Token);
         _attempt = owner;
-        OpenCodeRuntimeLog.Peer(OpenCodeRuntimeLog.Source.Browser, "attaching");
         SetAvailability(!_attempted ? OpenCodeBrowserAvailability.Attaching : OpenCodeBrowserAvailability.Reconnecting);
         _attempted = true;
         owner.Workers.Add(HoldAttachmentAsync(owner, owner.Stop.Token));
@@ -204,6 +205,9 @@ public sealed class OpenCodeBrowserPeer : IAsyncDisposable
     {
         try
         {
+            if (_waitForAttach is not null) await _waitForAttach(ct);
+            ct.ThrowIfCancellationRequested();
+            OpenCodeRuntimeLog.Peer(OpenCodeRuntimeLog.Source.Browser, "attaching");
             var reason = await _client.BrowserAttachAsync(_directory, SessionId, owner.ConnectionId, ct);
             _signals.Writer.TryWrite(new("ended", Owner: owner, Value: reason));
         }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -133,8 +134,15 @@ public sealed class OpenCodeBrowserWorkspace : IOpenCodeBrowserWorkspace, IDispo
     {
         _ui.VerifyAccess();
         if (_disposed || page is not OpenCodeBrowserPage owned || owned.Closed || !_pages.Contains(owned)) throw new OpenCodeBrowserException("not_found", "页面不属于此会话");
-        HideOverlay(); Shown = owned; FocusedTabId = owned.Id;
-        Move(owned.Surface, _shownHost); _pages.Remove(owned); _pages.Insert(0, owned);
+        HideOverlay();
+        if (!Move(owned.Surface, _shownHost))
+        {
+            owned.SetInputEnabled(false);
+            Move(owned.Surface, _hiddenHost);
+            return; // Never publish a shown/input-enabled page that failed to attach.
+        }
+        Shown = owned; FocusedTabId = owned.Id;
+        _pages.Remove(owned); _pages.Insert(0, owned);
         owned.SetInputEnabled(true);
         OverlayChanged?.Invoke(this, EventArgs.Empty); PagesChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -154,24 +162,43 @@ public sealed class OpenCodeBrowserWorkspace : IOpenCodeBrowserWorkspace, IDispo
         OverlayChanged?.Invoke(this, EventArgs.Empty);
         PagesChanged?.Invoke(this, EventArgs.Empty);
     }
-    private static void Move(Grid surface, Grid to)
+    private static bool Move(Grid surface, Grid to)
     {
-        if (to.Children.Contains(surface)) return;
-        var logical = surface.Parent as Panel;
-        var visual = VisualTreeHelper.GetParent(surface) as Panel;
-        logical?.Children.Remove(surface);
-        if (!ReferenceEquals(logical, visual)) visual?.Children.Remove(surface);
-        if (!to.Children.Contains(surface)) to.Children.Add(surface);
+        try
+        {
+            if (to.Children.Contains(surface)) return true;
+            if (!DetachSurface(surface)) return false;
+            if (!to.Children.Contains(surface)) to.Children.Add(surface);
+            return to.Children.Contains(surface);
+        }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException)
+        {
+            System.Diagnostics.Debug.WriteLine("Browser surface move failed: " + ex.GetType().Name);
+            return false;
+        }
+    }
+    private static bool DetachSurface(Grid surface)
+    {
+        try
+        {
+            var logical = surface.Parent as Panel;
+            var visual = VisualTreeHelper.GetParent(surface) as Panel;
+            logical?.Children.Remove(surface);
+            if (!ReferenceEquals(logical, visual)) visual?.Children.Remove(surface);
+            return true;
+        }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException)
+        {
+            System.Diagnostics.Debug.WriteLine("Browser surface detach failed: " + ex.GetType().Name);
+            return false;
+        }
     }
     private void Remove(OpenCodeBrowserPage page)
     {
         if (!_pages.Contains(page)) return;
         if (ReferenceEquals(Shown, page)) HideOverlay();
         _pages.Remove(page); if (FocusedTabId == page.Id) FocusedTabId = null;
-        var logical = page.Surface.Parent as Panel;
-        var visual = VisualTreeHelper.GetParent(page.Surface) as Panel;
-        logical?.Children.Remove(page.Surface);
-        if (!ReferenceEquals(logical, visual)) visual?.Children.Remove(page.Surface);
+        DetachSurface(page.Surface);
         page.DisposePage();
         _retiring.RemoveAll(task => task.IsCompletedSuccessfully); _retiring.Add(page.Disposal);
         PagesChanged?.Invoke(this, EventArgs.Empty);

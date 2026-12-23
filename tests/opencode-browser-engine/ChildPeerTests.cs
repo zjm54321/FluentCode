@@ -15,6 +15,25 @@ internal static class ChildPeerTests
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var ct = timeout.Token;
+        var pacedFeed = new OpenCodeBrowserEventFeed(); pacedFeed.SetConnected(true);
+        var pacedClient = new OpenCodeClient(pacedFeed);
+        await using (var paced = new OpenCodeBrowserPeerManager(pacedClient, pacedFeed, id => new Backend(id)))
+        {
+            paced.SelectSession("selected");
+            for (var i = 0; i < 6; i++) paced.OpenSession("background-" + i, "/background/" + i);
+            paced.OpenSession("selected", "/selected");
+            check(pacedClient.AttachOrder.TryPeek(out var first) && first == "selected" && pacedClient.AttachOrder.Count == 1,
+                "selected browser attaches immediately ahead of queued background tabs");
+            await Until(() => pacedClient.AttachOrder.Count == 7, ct);
+            check(Enumerable.Range(0, 6).All(i => pacedClient.AttachCounts["background-" + i] == 1),
+                "paced background browser tabs all eventually attach exactly once");
+            pacedFeed.SetConnected(false); pacedFeed.SetConnected(true);
+            await Until(() => pacedClient.AttachCounts["selected"] == 2, ct);
+            check(pacedClient.AttachCounts.Where(pair => pair.Key != "selected").All(pair => pair.Value == 1),
+                "reconnect prioritizes selected tab and paces existing peers too");
+            await Until(() => pacedClient.AttachOrder.Count == 14, ct);
+            check(pacedClient.AttachCounts.Values.All(count => count == 2), "reconnect eventually reattaches every background tab");
+        }
         var retryFeed = new OpenCodeBrowserEventFeed();
         retryFeed.SetConnected(true);
         var retryClient = new OpenCodeClient(retryFeed);
@@ -34,6 +53,7 @@ internal static class ChildPeerTests
         Backend Factory(string id) => backends.TryGetValue(id, out var backend) ? backend : backends[id] = new(id);
         await using var manager = new OpenCodeBrowserPeerManager(client, feed, Factory);
         manager.OpenSession("root", "/root");
+        await Ready(manager, "root", ct);
         manager.SelectSession("child-open");
         manager.OpenSession("child-open", "/child", isChild: true);
         check(manager.GetPeer("child-open") is null && !backends.ContainsKey("child-open"), "selecting a non-running child does not attach or construct a backend");

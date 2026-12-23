@@ -161,6 +161,61 @@ internal static partial class Program
         }
     }
 
+    private static async Task LargeNewestTailRetention()
+    {
+        using var fixture = new Fixture("large-newest-tail");
+        await fixture.Page.Switch("ses_root");
+        var page = fixture.Page;
+        const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        FieldInfo Field(string name) => page.GetType().GetField(name, Flags)!;
+        object? Call(string name, params object?[] args) => page.GetType().GetMethods(Flags)
+            .Single(method => method.Name == name && method.GetParameters().Length == args.Length).Invoke(page, args);
+        var binding = Field("_messageBinding").GetValue(page)!;
+        var directory = (string)binding.GetType().GetProperty("Directory")!.GetValue(binding)!;
+        var messages = Enumerable.Range(0, 30).Select(i => new OpenCodeMessage
+        { Id = "msg_large_" + i, Type = "user", Text = new string('x', 350000) }).ToList();
+        Field("_latestMessages").SetValue(page, messages);
+        Field("_olderMessages").SetValue(page, new System.Collections.Generic.List<OpenCodeMessage>());
+        Field("_messageWindowAccepted").SetValue(page, true);
+        Field("_messageHistoryBoundaryKnown").SetValue(page, true);
+        Field("_messageHistoryNeedsState").SetValue(page, false);
+        Call("UpdateMessageWindowBudget");
+        Call("RetainMessageWindow");
+        var kept = (IList)Field("_retainedMessageWindows").GetValue(page)!;
+        Check(kept.Count == 1, "large newest 30-row page retains a window rather than rejecting the whole session");
+        var slot = kept[0]!;
+        object Value(string name) => slot.GetType().GetProperty(name)!.GetValue(slot)!;
+        var tail = (System.Collections.Generic.List<OpenCodeMessage>)Value("Latest");
+        Check(tail.Count is > 0 and < 30 && tail[^1].Id == messages[^1].Id
+            && tail.Select(message => message.Id).SequenceEqual(messages.TakeLast(tail.Count).Select(message => message.Id)),
+            "large page retains contiguous newest budget-fitting rows without skipping");
+        Check((long)Value("Bytes") <= 12L * 1024 * 1024 && (bool)Value("Tail")
+            && ((IList)Value("Older")).Count == 0, "tail stays within original 12MiB budget and drops old cursor chain");
+        for (var i = 0; i < 13; i++)
+        {
+            Call("BeginSessionMessageBinding", "ses_root", directory);
+            Check(Field("_messageWindowPreview").GetValue(page) is not null,
+                "large-tail repeated return " + i + " hits retained rows");
+            Call("RetainMessageWindow");
+            kept = (IList)Field("_retainedMessageWindows").GetValue(page)!;
+            Check(kept.Count == 1, "large-tail repeated return keeps one bounded window " + i);
+        }
+        Check(page.MessageWindowSerializationCount == 0, "large tail transfer does not serialize message buffers");
+        for (var i = 0; i < 6; i++)
+        {
+            Call("BeginSessionMessageBinding", "ses_budget_" + i, "/budget/" + i);
+            Field("_latestMessages").SetValue(page, messages);
+            Field("_messageWindowAccepted").SetValue(page, true);
+            Field("_messageHistoryBoundaryKnown").SetValue(page, true);
+            Field("_messageHistoryNeedsState").SetValue(page, false);
+            Call("UpdateMessageWindowBudget");
+            Call("RetainMessageWindow");
+        }
+        kept = (IList)Field("_retainedMessageWindows").GetValue(page)!;
+        var total = kept.Cast<object>().Sum(window => (long)window.GetType().GetProperty("Bytes")!.GetValue(window)!);
+        Check(total <= 48L * 1024 * 1024, "multiple large tails respect unchanged 48MiB total and trimming terminates");
+    }
+
     private static void RefreshedWindowProjection()
     {
         var view = new OpenCodeConversationView();

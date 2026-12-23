@@ -25,6 +25,7 @@ public sealed partial class OpenCodePage
     private long _homeRevision;
     private bool _homeActive = true;
     private bool _homeQueued;
+    private bool _homeProjectionDirty = true;
     private bool _homeCatalogLoading;
     private string? _homeMessage;
     private string? _homeProjectMessage;
@@ -58,6 +59,8 @@ public sealed partial class OpenCodePage
         {
             var info = _sessionItems[id] = ProjectSessionMetadata(_sessionItems[id]);
             _sessionTitles[id] = string.IsNullOrWhiteSpace(info.Title) ? "未命名会话" : info.Title;
+            if (IsRootSession(info) && info.Location?.Directory is { Length: > 0 } directory)
+                RememberHomeProject(directory, _homeProjects.GetValueOrDefault(directory)?.DisplayName, info.ProjectId);
             if (_sessionTabs.TryGetValue(id, out var tab)) ApplySessionTabState(tab);
         }
         QueueHomeProjection();
@@ -69,7 +72,12 @@ public sealed partial class OpenCodePage
     {
         OnComputerUseTabsChanged();
         foreach (var id in _archivedSessionItems.Keys.ToArray())
+        {
             _archivedSessionItems[id] = ProjectSessionMetadata(_archivedSessionItems[id]);
+            var info = _archivedSessionItems[id];
+            if (IsRootSession(info) && info.Location?.Directory is { Length: > 0 } directory)
+                RememberHomeProject(directory, _homeProjects.GetValueOrDefault(directory)?.DisplayName, info.ProjectId);
+        }
         QueueHomeProjection();
         OnTabCatalogChanged();
     }
@@ -447,7 +455,10 @@ public sealed partial class OpenCodePage
         InvalidateViewAcknowledgement();
         if (!TryPrepareDraftSlotNavigation()) { RestoreDraftSlotTabSelection(); return; }
         _reconnectActiveTabSessionId = null;
+        var returning = !_homeActive;
         _homeActive = true;
+        // Invalidate exits whose Composition completion was lost while Home was hidden.
+        _homeView.AllowRowExits(false);
         UpdateArchivedSessionBanner();
         _newSessionDraftActive = false;
         _activeBlankSlotId = null;
@@ -460,7 +471,15 @@ public sealed partial class OpenCodePage
         _activeTabSessionId = null;
         DismissSidebarDrawers();
         VisualStateManager.GoToState(this, "HomeLayout", false);
-        RequestHomeCatchUp();
+        EnsureHomeSurfaceVisible();
+        // Publish the latest catalog before deciding whether the old filters still have rows.
+        _homeProjectionDirty = true;
+        RefreshHomeProjection();
+        if (returning) _homeView.ResetTransientFiltersOnHomeReturn();
+        var alreadyVisible = _homeRefreshVisible;
+        UpdateHomeRefreshVisibility(); // Becoming visible requests catch-up itself.
+        if (alreadyVisible) RequestHomeCatchUp(); // Repeated Home click also clears failed-read backoff.
+        if (_sessionItems.Count == 0 && SourceReady && !_homeCatalogLoading) _ = LoadHomeCatalogAsync();
         QueueHomeProjection();
     }
 
@@ -575,7 +594,8 @@ public sealed partial class OpenCodePage
         _homeSessionsMessage = null;
         _homeLoadMoreFailure = null;
         _homeArchivedSessions.Clear();
-        _homeView.SetSnapshot(new(_homeRevision, Array.Empty<OpenCodeHomeProject>(), Array.Empty<OpenCodeHomeSession>()));
+        _homeProjectionDirty = true;
+        if (_homeActive) _homeView.SetSnapshot(new(_homeRevision, Array.Empty<OpenCodeHomeProject>(), Array.Empty<OpenCodeHomeSession>()));
     }
 
     private void BeginHomeSource()
@@ -655,9 +675,11 @@ public sealed partial class OpenCodePage
     {
         UpdateHomeRefreshVisibility(); // Power's visible/hidden state replay reaches this existing hook.
         CaptureHomeActionRoots();
+        _homeProjectionDirty = true;
+        if (!_homeActive) return;
         if (_homeQueued) return;
         _homeQueued = true;
-        DispatcherQueue.TryEnqueue(() => { _homeQueued = false; if (_pageActive) RefreshHomeProjection(); });
+        DispatcherQueue.TryEnqueue(() => { _homeQueued = false; if (_pageActive && _homeProjectionDirty) RefreshHomeProjection(); });
     }
 
     private static OpenCodeHomeStatus? CreateHomeStatus(OpenCodeSessionUiState? state, OpenCodeSessionInfo info)
@@ -665,6 +687,16 @@ public sealed partial class OpenCodePage
 
     private void RefreshHomeProjection()
     {
+        // The blank tab's project picker shares this lightweight directory inventory.
+        if (SourceReady)
+            foreach (var info in _sessionItems.Values.Concat(_archivedSessionItems.Values))
+                if (IsRootSession(info) && info.Location?.Directory is { Length: > 0 } directory
+                    && (!_homeProjects.TryGetValue(directory, out var project)
+                        || info.ProjectId is { Length: > 0 } && project.ProjectId != info.ProjectId))
+                    RememberHomeProject(directory, project?.DisplayName, info.ProjectId);
+        if (!_homeActive) { _homeProjectionDirty = true; return; }
+        // Metadata/pin actions call directly; visible direct calls must always publish.
+        _homeProjectionDirty = false;
         _homeView.AllowRowExits(_homeActive);
         var rows = new List<OpenCodeHomeSession>();
         var archivedRows = new List<OpenCodeHomeSession>();
@@ -768,6 +800,7 @@ public sealed partial class OpenCodePage
                 new(source.Identity, directory, validated.Project?.Id, validated.Project?.Name)), ct);
             if (!OwnsHome(source, client, runtime)) return;
             RememberHomeProject(directory, validated.Project?.Name, validated.Project?.Id);
+            _homeProjectionDirty = true;
             RefreshHomeProjection();
             _homeView.SetSelectedProject(new(runtime, directory));
         }

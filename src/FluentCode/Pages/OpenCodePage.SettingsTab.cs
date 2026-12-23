@@ -101,6 +101,12 @@ public sealed partial class OpenCodePage
         SetSettingsSurface(false);
         var under = _settingsUnderItem;
         _settingsUnderItem = null;
+        // Home must run its catch-up/filter repair even when Settings covered that same tab.
+        if (ReferenceEquals(selected, HomeTab))
+        {
+            EnsureHomeSurfaceVisible();
+            return false;
+        }
         // 回到进入设置前的同一标签：页面状态本就对应它，不重新激活（不触发会话切换或草稿守卫）。
         return ReferenceEquals(selected, under);
     }

@@ -34,7 +34,21 @@ namespace Microsoft.UI.Xaml
 }
 namespace Microsoft.UI.Xaml.Controls
 {
-    public class Panel : UIElement { public List<UIElement> Children { get; } = new(); }
+    public sealed class ElementCollection : System.Collections.ObjectModel.Collection<UIElement>
+    {
+        internal bool ThrowAdd, ThrowRemove;
+        protected override void InsertItem(int index, UIElement item)
+        {
+            if (ThrowAdd) throw new COMException("invalid visual parent");
+            base.InsertItem(index, item);
+        }
+        protected override void RemoveItem(int index)
+        {
+            if (ThrowRemove) throw new COMException("detach failed");
+            base.RemoveItem(index);
+        }
+    }
+    public class Panel : UIElement { public ElementCollection Children { get; } = new(); }
     public class Grid : Panel { }
     public class TextBlock : UIElement { public bool IsLoaded { get; set; } }
 }
@@ -65,7 +79,8 @@ internal sealed partial class IndicatorVisibilityProbe
 }
 internal static partial class BrowserMoveProbe
 {
-    internal static void Run(Grid surface, Grid to) => Move(surface, to);
+    internal static bool Run(Grid surface, Grid to) => Move(surface, to);
+    internal static bool Detach(Grid surface) => DetachSurface(surface);
 }
 
 internal static class NativeLifetimeTests
@@ -94,6 +109,13 @@ internal static class NativeLifetimeTests
             "both differing logical and visual owners detached");
         BrowserMoveProbe.Run(surface, target);
         Check(target.Children.Count == 1, "repeat Move never double-adds");
+        var failing = new Grid(); failing.Children.ThrowAdd = true;
+        Check(!BrowserMoveProbe.Run(new(), failing) && failing.Children.Count == 0, "COM Add failure is contained without duplicate ownership");
+        surface.ThrowParent = true;
+        Check(!BrowserMoveProbe.Run(surface, new()) && !BrowserMoveProbe.Detach(surface), "COM parent failure is contained by move and removal");
+        surface.ThrowParent = false; surface.Parent = target; surface.VisualParent = target;
+        target.Children.ThrowRemove = true;
+        Check(!BrowserMoveProbe.Detach(surface) && target.Children.Count == 1, "COM detach failure preserves existing owner and returns failure");
 
         var indicator = new IndicatorVisibilityProbe();
         indicator.Label.ThrowParent = true;

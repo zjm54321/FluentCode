@@ -60,11 +60,18 @@ public sealed partial class OpenCodePage
     /// </summary>
     private void PlayLayoutEntrance(string? state)
     {
+        // A hidden surface cannot rely on a Composition batch completing. Invalidate it
+        // synchronously on every transition, including reduce-motion and rapid tab switches.
+        FluentMotion.Settle(HomePageHost);
+        if (state == "HomeLayout") EnsureHomeSurfaceVisible();
+        else HomePageHost.Visibility = Visibility.Collapsed;
         if (!FluentMotion.Enabled) return;
         switch (state)
         {
             case "HomeLayout":
-                FluentMotion.SlideFadeIn(HomePageHost, new Vector3(0, 8, 0));
+                // Keep Home readable in its first frame; never fade the whole catalog from zero.
+                FluentMotion.Animate(HomePageHost, 1, 1, new Vector3(0, 8, 0), Vector3.Zero,
+                    null, 1, FluentMotion.Normal, FluentMotionTokens.Decelerate);
                 break;
             case "SessionLayout":
                 FluentMotion.SlideFadeIn(SessionLayoutRoot, new Vector3(0, 8, 0));
@@ -76,6 +83,14 @@ public sealed partial class OpenCodePage
                 FluentMotion.SlideFadeIn(ComposerCell, new Vector3(0, 12, 0), FluentMotion.Slow, step * 2);
                 break;
         }
+    }
+
+    private void EnsureHomeSurfaceVisible()
+    {
+        FluentMotion.Settle(HomePageHost);
+        HomePageHost.Opacity = 1;
+        HomePageHost.Visibility = Visibility.Visible;
+        SettingsTabHost.Visibility = Visibility.Collapsed;
     }
 
     // InfoBar collapses itself when IsOpen turns false (and NoticeDismissal relies on the CloseButton close reason),

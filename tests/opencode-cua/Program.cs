@@ -27,8 +27,33 @@ internal static class Program
         await ConsentAsync(args[1]);
         await PeersAsync(args[1]);
         await TransientPeerAsync(args[1]);
+        await AttachPacingAsync();
         SourceGuards(args[0]);
         Console.WriteLine($"PASS opencode-cua: {_assertions} assertions; no desktop input, no external server, no second SSE.");
+    }
+
+    private static async Task AttachPacingAsync()
+    {
+        using var ct = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var pacer = new OpenCodePeerAttachPacer();
+        pacer.Select("active");
+        var first = pacer.WaitAsync("background-1", ct.Token);
+        var second = pacer.WaitAsync("background-2", ct.Token);
+        Check(!first.IsCompleted && !second.IsCompleted && pacer.WaitAsync("active", ct.Token).IsCompletedSuccessfully,
+            "active attach starts before queued background attaches");
+        await first;
+        Check(!second.IsCompleted, "background starts are spaced, not a synchronous burst");
+        await second;
+        Check(first.IsCompletedSuccessfully && second.IsCompletedSuccessfully, "all background tabs eventually attach");
+        var promote = pacer.WaitAsync("promoted", ct.Token);
+        pacer.Select("promoted");
+        await promote;
+        Check(promote.IsCompletedSuccessfully, "selection promotes a waiting background tab immediately");
+        using var canceled = new CancellationTokenSource();
+        var closed = pacer.WaitAsync("closed", canceled.Token);
+        canceled.Cancel();
+        try { await closed; throw new InvalidOperationException("closed attach was not cancelled"); }
+        catch (OperationCanceledException) { Check(true, "closed/source-revoked delayed attach cancels without starting"); }
     }
 
     internal static void Check(bool condition, string name)

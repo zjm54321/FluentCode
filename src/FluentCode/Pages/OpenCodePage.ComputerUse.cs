@@ -78,7 +78,8 @@ public sealed partial class OpenCodePage
             else
                 tabs.Add(new(id, null, null)); // Keep the tab identity without granting attach eligibility.
         var settings = _homeSettings.Current ?? new AppSettings();
-        _cuaPeerManager.SyncTabs(tabs, settings.OpenCodeCuaEnabled, settings.OpenCodeCuaAllowSystemInput);
+        _cuaPeerManager.SyncTabs(tabs, settings.OpenCodeCuaEnabled, settings.OpenCodeCuaAllowSystemInput,
+            _homeActive ? null : _activeTabSessionId);
         RefreshComputerUseStatus();
     }
 

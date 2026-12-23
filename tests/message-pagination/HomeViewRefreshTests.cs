@@ -33,6 +33,34 @@ internal static partial class Program
         Check(!view.IsArchivedSelected && view.TestFooter is null, "same-query refresh retains active mode without an archived footer");
         view.TestSearch("different");
         Check(!view.IsArchivedSelected && view.TestRowIds.Length == 0, "different active search does not select archive");
+        Check(view.TestClearFilters.Visibility == Visibility.Visible, "zero-row search exposes clear-filter action");
+        view.TestClearFilters.RaiseClick();
+        Check(view.TestQuery == "" && view.TestRowIds.SequenceEqual(new[] { "ses_timestamp" }), "clear action restores all active sessions");
+        view.TestSearch("timestamp");
+        view.TestReturnHome();
+        Check(view.TestQuery == "timestamp", "Home return preserves a matching intentional search");
+        view.TestSearch("missing");
+        view.TestReturnHome();
+        Check(view.TestQuery == "" && view.TestRowIds.Length == 1, "Home return clears stale zero-row search");
+        view.TestSelectNavigation(1);
+        view.TestReturnHome();
+        Check(!view.IsArchivedSelected && view.SelectedProject is null && view.TestRowIds.Length == 1, "empty archive return repairs to all active");
+        var emptyProject = new OpenCodeHomeProjectKey("home-source", "/empty");
+        view.TestSnapshot(new(4, [new(project, "project"), new(emptyProject, "empty")], [session]));
+        view.TestSelectProject(emptyProject);
+        Check(view.TestClearFilters.Visibility == Visibility.Visible, "zero-row project exposes clear action");
+        view.TestReturnHome();
+        Check(view.SelectedProject is null && view.TestRowIds.Length == 1, "Home return clears empty project");
+        FluentCode.Motion.ActionFeedback.HoldRowExit = true;
+        try
+        {
+            view.TestSnapshot(new(5, [], []));
+            Check(view.TestRowIds.Length == 1, "exit can wait for native animation");
+            view.TestFinishExits();
+            view.TestSnapshot(new(6, [new(project, "project")], [session]));
+            Check(view.TestRowIds.Length == 1, "missing Composition callback cannot wedge later snapshots");
+        }
+        finally { FluentCode.Motion.ActionFeedback.HoldRowExit = false; }
     }
 
 #if !HOME_BASE_REGRESSION
@@ -142,7 +170,7 @@ internal static partial class Program
         view.TestSearch("ses_old");
         Check(view.TestRowIds.SequenceEqual(new[] { "ses_old" }), "archive search matches session ID");
         view.TestSearch("not found");
-        Check(view.TestRowIds.Length == 0 && view.TestMessage == "没有匹配的已加载归档会话", "archive search-empty status is clear");
+        Check(view.TestRowIds.Length == 0 && view.TestMessage.Contains("清除筛选") && view.TestClearFilters.Visibility == Visibility.Visible, "archive search-empty status is actionable");
         view.TestSearch("");
         view.TestSelectNavigation(0);
         Check(!view.IsArchivedSelected && view.SelectedProject is null && view.TestRowIds.SequenceEqual(new[] { "ses_active" }) && view.TestFooter is null,
@@ -183,7 +211,8 @@ internal static partial class Program
         view.TestRetry!.RaiseClick();
         Check(rereads == 1 && moreActive == 0, "archive first-load reread routes to RefreshArchived");
         view.TestSnapshot(snapshot with { Revision = 9, ArchivedSessions = [], ArchivedLoaded = true });
-        Check(view.TestMessage == "暂无已归档会话" && view.TestArchivedCount == "0" && view.TestRetry is null, "empty loaded archive shows zero badge and empty status");
+        Check(view.TestMessage.Contains("清除筛选") && view.TestClearFilters.Visibility == Visibility.Visible
+            && view.TestArchivedCount == "0" && view.TestRetry is null, "empty loaded archive shows zero badge and clear-filter action");
         view.TestSelectNavigation(0);
         view.TestSnapshot(snapshot with { Revision = 10, HasMoreSessions = true });
         view.TestScroll(800, 100, 1000);

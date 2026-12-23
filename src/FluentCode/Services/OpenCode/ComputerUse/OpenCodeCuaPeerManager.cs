@@ -21,14 +21,16 @@ internal sealed class OpenCodeCuaPeerManager(
     private readonly Dictionary<string, OpenCodeCuaPeer> _peers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Task<bool>> _retiring = new(StringComparer.Ordinal);
     private readonly HashSet<string> _emergencyStopped = new(StringComparer.Ordinal);
+    private readonly OpenCodePeerAttachPacer _attachPacer = new();
     private bool _allowSystemInput, _disposed;
 
     internal event EventHandler? StatusChanged;
     internal OpenCodeCuaPeer? GetPeer(string sessionId) => _peers.GetValueOrDefault(sessionId);
 
-    internal void SyncTabs(IEnumerable<OpenCodeCuaTab> openTabs, bool enabled, bool allowSystemInput)
+    internal void SyncTabs(IEnumerable<OpenCodeCuaTab> openTabs, bool enabled, bool allowSystemInput, string? selectedSessionId = null)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        _attachPacer.Select(selectedSessionId);
         var inventory = openTabs.ToArray();
         var desired = enabled
             ? inventory.Where(tab => tab.ParentId is null && !string.IsNullOrWhiteSpace(tab.Directory))
@@ -45,7 +47,7 @@ internal sealed class OpenCodeCuaPeerManager(
         {
             if (_peers.ContainsKey(tab.SessionId) || _emergencyStopped.Contains(tab.SessionId)) continue;
             var peer = new OpenCodeCuaPeer(client, tab.SessionId, tab.Directory!, feed, grants, consent,
-                allowSystemInput, startRuntime, lifetime);
+                allowSystemInput, startRuntime, lifetime, ct => _attachPacer.WaitAsync(tab.SessionId, ct));
             _peers.Add(tab.SessionId, peer);
             peer.StatusChanged += OnStatusChanged;
             peer.Start(_retiring.GetValueOrDefault(tab.SessionId) ?? predecessor ?? Task.CompletedTask);

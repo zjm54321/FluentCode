@@ -139,9 +139,13 @@ public sealed partial class OpenCodePage
                 window = kept! with { Older = loaded, Latest = page, Bytes = loaded.Sum(message => _conversationView.EstimateMessageBytes(message)) + bytes };
                 if (window.Bytes > RetainedMessageBytes || loaded.Count + page.Count > RetainedMessageRows) window = TailOfMessageWindow(window);
             }
-            else if (bytes <= RetainedMessageBytes)
+            else
             {
-                window = new(binding, new(), page, null, MessagePaginationChainState.None, new(StringComparer.Ordinal), false, false, bytes, Tail: true);
+                window = new(binding, new(), page, null, MessagePaginationChainState.None, new(StringComparer.Ordinal), false, false, bytes);
+                // Background refresh follows the same tail policy as a user leaving a large
+                // session. Otherwise it removes the tail on every settled-run refresh.
+                window = bytes > RetainedMessageBytes || page.Count > RetainedMessageRows
+                    ? TailOfMessageWindow(window) : window with { Tail = true };
             }
         }
 

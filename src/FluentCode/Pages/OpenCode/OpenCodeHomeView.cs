@@ -76,6 +76,7 @@ public sealed class OpenCodeHomeView : UserControl
     private readonly ListView _sessions = new() { SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = true };
     private readonly AutoSuggestBox _search = new() { PlaceholderText = "搜索会话、项目或 session ID", QueryIcon = new SymbolIcon(Symbol.Find), HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly TextBlock _message = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly Button _clearFilters = new() { Content = "查看全部会话", Visibility = Visibility.Collapsed };
     private readonly ProgressRing _loading = new() { Width = 16, Height = 16, Visibility = Visibility.Collapsed };
     private readonly Border _leftCard = Card();
     private readonly Border _connectionCard = Card();
@@ -107,11 +108,13 @@ public sealed class OpenCodeHomeView : UserControl
     private readonly HashSet<ListViewItem> _removingSessions = new();
     private bool _allowRowExits;
     private int _rowExitGeneration;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _rowExitTimer;
 
     internal void AllowRowExits(bool allow)
     {
         _allowRowExits = allow;
         if (allow) return;
+        _rowExitTimer?.Stop();
         _rowExitGeneration++;
         foreach (var item in _removingSessions)
         {
@@ -119,6 +122,17 @@ public sealed class OpenCodeHomeView : UserControl
             item.IsHitTestVisible = true;
         }
         _removingSessions.Clear();
+    }
+
+    private void CompletePendingRowExits()
+    {
+        _rowExitTimer?.Stop();
+        var allow = _allowRowExits;
+        var pending = _removingSessions.ToArray();
+        AllowRowExits(false);
+        foreach (var item in pending) _sessions.Items.Remove(item);
+        AllowRowExits(allow);
+        RefreshSessions();
     }
     private ScrollViewer? _listScroller;
     private (double Offset, double Viewport, double Extent) _scroll;
@@ -253,6 +267,9 @@ public sealed class OpenCodeHomeView : UserControl
         status.Children.Add(_loading);
         status.Children.Add(_message);
         footer.Children.Add(status);
+        SetIdentity(_clearFilters, "OpenCodeHomeClearFilters", "清除筛选，查看全部会话");
+        _clearFilters.Click += (_, _) => ClearTransientFilters();
+        footer.Children.Add(_clearFilters);
         // Infinite scroll: no "load more" button. The list's own ScrollViewer drives the next-page request.
         _sessions.Loaded += (_, _) => AttachListScroller();
         Grid.SetRow(footer, 3);
@@ -405,6 +422,22 @@ public sealed class OpenCodeHomeView : UserControl
     }
 
     public void SetSelectedProject(OpenCodeHomeProjectKey? project) => SelectProject(project, notify: false);
+
+    /// <summary>Keep useful Home searches, but repair stale zero-row filters after visiting another tab.</summary>
+    internal void ResetTransientFiltersOnHomeReturn()
+    {
+        var rows = OpenCodeHomeProjection.Rows(_snapshot, SelectedProject, _search.Text,
+            DateTimeOffset.UtcNow, TimeZoneInfo.Local, IsArchivedSelected, _pinnedSessionIds);
+        if (rows.Count == 0 && HasTransientFilters) ClearTransientFilters();
+    }
+
+    private bool HasTransientFilters => IsArchivedSelected || SelectedProject is not null || !string.IsNullOrWhiteSpace(_search.Text);
+
+    private void ClearTransientFilters()
+    {
+        _search.Text = string.Empty;
+        SelectProject(null, notify: true);
+    }
 
     internal void FocusSearch() => _search.Focus(FocusState.Programmatic);
 
@@ -813,9 +846,26 @@ public sealed class OpenCodeHomeView : UserControl
                     _sessions.Items.Remove(item);
                     _removingSessions.Remove(item);
                 });
-                if (_removingSessions.Count == 0) DispatcherQueue.TryEnqueue(RefreshSessions);
+                if (_removingSessions.Count == 0)
+                {
+                    _rowExitTimer?.Stop();
+                    DispatcherQueue.TryEnqueue(RefreshSessions);
+                }
             });
-        if (removed.Length > 0) return;
+        if (removed.Length > 0 && _removingSessions.Count > 0)
+        {
+            // A replaced/cancelled Composition animation need not deliver its callback.
+            // Bound that wait so live snapshots can never wedge reconciliation forever.
+            if (_rowExitTimer is null)
+            {
+                _rowExitTimer = DispatcherQueue.CreateTimer();
+                _rowExitTimer.IsRepeating = false;
+                _rowExitTimer.Interval = TimeSpan.FromSeconds(1);
+                _rowExitTimer.Tick += (_, _) => CompletePendingRowExits();
+            }
+            _rowExitTimer.Start();
+            return;
+        }
         // Reconcile native item containers instead of clearing them on every SSE/status snapshot.
         // Equal rows retain their content/focus; pagination appends without resetting the list scroll.
         var desired = new List<(object Key, OpenCodeHomeSessionRow? Row)>();
@@ -889,6 +939,13 @@ public sealed class OpenCodeHomeView : UserControl
             : _snapshot.StatusMessage ?? (rows.Count > 0 || _snapshot.IsLoadingMore ? string.Empty
             : _snapshot.IsLoading ? "正在加载会话…" : _search.Text.Length > 0 ? "没有匹配的已加载会话" : "暂无已加载会话");
         _message.Visibility = _message.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        var emptyFiltered = rows.Count == 0 && HasTransientFilters;
+        _clearFilters.Visibility = emptyFiltered ? Visibility.Visible : Visibility.Collapsed;
+        if (emptyFiltered && !catalogLoading && (IsArchivedSelected ? _snapshot.ArchivedMessage : _snapshot.StatusMessage) is null)
+        {
+            _message.Text = "当前筛选下没有会话。清除筛选可查看全部已加载会话。";
+            _message.Visibility = Visibility.Visible;
+        }
     }
 
     private ListViewItem HeaderItem(object key)

@@ -30,6 +30,7 @@ $sources += @(
 ) | ForEach-Object { Join-Path "$repo/src/FluentCode/Services/Notifications" $_ }
 $sources += Get-ChildItem "$repo/src/FluentCode/Services/OpenCode/ComputerUse/*.cs" | Sort-Object FullName | ForEach-Object FullName
 $sources += "$repo/src/FluentCode/Services/Configuration/AppDataPaths.cs"
+$sources += "$repo/src/FluentCode/Services/OpenCode/OpenCodePeerAttachPacer.cs"
 $sources += Get-ChildItem "$PSScriptRoot/*.cs" | Sort-Object FullName | ForEach-Object FullName
 $assembly = Join-Path $output 'CuaTests.dll'
 $arguments = @('/nologo', '/target:exe', '/langversion:latest', '/nullable:enable', '/warnaserror+', ('/out:"' + $assembly + '"'))

@@ -171,8 +171,8 @@ namespace Microsoft.UI.Xaml.Controls
     public class FontIcon : FrameworkElement { public string Glyph { get; set; } = ""; public double FontSize { get; set; } }
     public class HyperlinkButton : Button
     {
-        public event EventHandler? Click;
-        internal void RaiseClick() => Click?.Invoke(this, EventArgs.Empty);
+        public new event EventHandler? Click;
+        internal new void RaiseClick() => Click?.Invoke(this, EventArgs.Empty);
     }
     public class AutoSuggestBox : Control { public string Text { get; set; } = ""; public string PlaceholderText { get; set; } = ""; }
     public class MenuFlyout : FlyoutBase { public Collection<object> Items { get; } = new(); }
@@ -180,8 +180,8 @@ namespace Microsoft.UI.Xaml.Controls
     {
         public string Text { get; set; } = "";
         public FontIcon? Icon { get; set; }
-        public event EventHandler? Click;
-        internal void RaiseClick() => Click?.Invoke(this, EventArgs.Empty);
+        public new event EventHandler? Click;
+        internal new void RaiseClick() => Click?.Invoke(this, EventArgs.Empty);
     }
     public class MenuFlyoutSeparator { }
     public class ListViewItem : ContentControl
@@ -245,8 +245,8 @@ namespace Microsoft.UI.Xaml.Controls.Primitives
     public class ToggleButton : Button
     {
         public bool? IsChecked { get; set; }
-        public event EventHandler? Click;
-        internal void RaiseClick() { IsChecked = !IsChecked; Click?.Invoke(this, EventArgs.Empty); }
+        public new event EventHandler? Click;
+        internal new void RaiseClick() { IsChecked = !IsChecked; Click?.Invoke(this, EventArgs.Empty); }
         internal bool RaiseKey(Windows.System.VirtualKey key)
         {
             var args = new Microsoft.UI.Xaml.Input.KeyRoutedEventArgs { Key = key };
@@ -310,6 +310,8 @@ namespace FluentCode.Pages.OpenCode
         private readonly ListView _projects = new();
         private readonly AutoSuggestBox _search = new();
         private readonly TextBlock _message = new();
+        private readonly Button _clearFilters = new();
+        private bool HasTransientFilters => IsArchivedSelected || SelectedProject is not null || !string.IsNullOrWhiteSpace(_search.Text);
         private readonly ProgressRing _loading = new();
         private readonly StackPanel _chips = new();
         private readonly Button _projectOverflow = new();
@@ -317,6 +319,7 @@ namespace FluentCode.Pages.OpenCode
         private readonly HashSet<ListViewItem> _removingSessions = new(), _openSessionMenus = new();
         private bool _allowRowExits, _reconcilingSessions, _refreshing;
         private int _rowExitGeneration = 0;
+        private Microsoft.UI.Dispatching.DispatcherQueueTimer? _rowExitTimer = null;
         private long _requestedRevision = -1;
         private (double Offset, double Viewport, double Extent) _scroll;
         private readonly Dictionary<object, TextBlock> _headerCounts = new();
@@ -348,6 +351,7 @@ namespace FluentCode.Pages.OpenCode
             _chips.KeyDown += (sender, args) => GetType().GetMethod("OnChipKeyDown",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(this, new object[] { sender, args });
             _allowRowExits = true;
+            _clearFilters.Click += (_, _) => ClearTransientFilters();
         }
         internal void TestSnapshot(OpenCodeHomeSnapshot snapshot, IReadOnlyList<string>? pinnedSessionIds = null)
         {
@@ -373,6 +377,10 @@ namespace FluentCode.Pages.OpenCode
         internal object? TestFooter => _sessions.Footer;
         internal string TestArchivedCount => _archivedCount?.Text ?? "";
         internal string TestMessage => _message.Text;
+        internal Button TestClearFilters => _clearFilters;
+        internal string TestQuery => _search.Text;
+        internal void TestReturnHome() => ResetTransientFiltersOnHomeReturn();
+        internal void TestFinishExits() => _rowExitTimer?.Fire();
         internal bool TestLoading => _loading.IsActive;
         internal string TestSearchPlaceholder => _search.PlaceholderText;
         internal string? TestSessionsName => _sessions.AutomationName;

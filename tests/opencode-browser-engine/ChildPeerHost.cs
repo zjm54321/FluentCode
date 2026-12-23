@@ -21,9 +21,11 @@ namespace FluentCode.Services.OpenCode
         internal readonly ConcurrentDictionary<string, OpenCodeBrowserCommand> Commands = new();
         internal readonly ConcurrentDictionary<string, OpenCodeBrowserOutcome> Results = new();
         internal readonly ConcurrentQueue<int> AttachFailures = new();
+        internal readonly ConcurrentQueue<string> AttachOrder = new();
         public async Task<string> BrowserAttachAsync(string directory, string session, string connection, CancellationToken ct)
         {
             AttachCounts.AddOrUpdate(session, 1, (_, count) => count + 1);
+            AttachOrder.Enqueue(session);
             if (AttachFailures.TryDequeue(out var status)) throw new OpenCodeBrowserRpcException(status, null);
             Connections[session] = connection; Directories[session] = directory;
             Publish(directory, connection, "attached");
