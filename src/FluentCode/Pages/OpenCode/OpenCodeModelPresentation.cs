@@ -13,6 +13,7 @@ internal static class OpenCodeModelPresentation
     internal static string VariantLabel(string? id) => id?.ToLowerInvariant() switch
     {
         null => "默认",
+        "default" => "默认",
         "none" => "无",
         "minimal" => "极低",
         "low" => "低",
@@ -20,8 +21,16 @@ internal static class OpenCodeModelPresentation
         "high" => "高",
         "extra high" or "extra_high" or "extra-high" or "xhigh" => "极高",
         "max" => "最高",
+        "persistent" => "持续深入",
         _ => id,
     };
+
+    internal static string VariantLabel(string? id, OpenCodeModelInfo? model)
+        => VariantLabel(id, model?.DefaultVariant, model?.Variants?.Select(v => v.Id!).ToArray());
+
+    internal static string VariantLabel(string? id, string? defaultVariant, IReadOnlyList<string>? variants)
+        => id is null or "default" && defaultVariant is not null && variants?.Contains(defaultVariant, System.StringComparer.Ordinal) == true
+            ? "默认（" + VariantLabel(defaultVariant) + "）" : VariantLabel(id);
 
     internal static bool VariantAvailable(OpenCodeModelInfo? model, string? id)
         => model is not null && model.Enabled != false && (id is null || (model.Variants?.Any(v => v.Id == id) ?? false));

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -68,6 +69,8 @@ internal sealed record OpenCodeAsyncCompletion(
     string? ImagePath = null,
     string? Model = null)
 {
+    internal IReadOnlyList<string> ImagePaths { get; init; } = Array.Empty<string>();
+    internal IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
     /// <summary>状态表示没有成功结束（error / failed / killed / timeout / cancelled / interrupted）。</summary>
     public bool IsFailure => State.ToLowerInvariant() is "error" or "failed" or "killed" or "timeout" or "cancelled" or "canceled" or "interrupted" or "aborted";
 
@@ -127,7 +130,10 @@ internal sealed record OpenCodeTimelineRowContent(
     string? AgentName = null,
     bool IsEscalation = false,
     string? ImagePath = null,
-    string? GlyphOverride = null);
+    string? GlyphOverride = null)
+{
+    internal IReadOnlyList<string> ImagePaths { get; init; } = Array.Empty<string>();
+}
 
 /// <summary>
 /// 时间线“处理过程”分组与紧凑提示行的纯展示算法（F4 / F5 / F8）：耗时文案、分组摘要、
@@ -494,6 +500,7 @@ internal static class OpenCodeStepRunPresentation
         var stem = MetadataString(metadata, "path") ?? string.Empty;
         string? saved = null;
         string? model = null;
+        IReadOnlyList<string> savedImages = Array.Empty<string>();
         if (kind == OpenCodeAsyncCompletionKind.Image && state == "completed" && matchingJob
             && TryParseSavedImage(body.Trim(), out var path, out var reference) && stem.Length > 0
             && path.Length > stem.Length && path.StartsWith(stem, StringComparison.Ordinal)
@@ -502,10 +509,59 @@ internal static class OpenCodeStepRunPresentation
             saved = path;
             model = reference;
         }
+        else if (kind == OpenCodeAsyncCompletionKind.Image && state == "completed" && matchingJob
+            && TryParseSavedImages(body, stem, out var multiple, out var imageModel))
+        {
+            savedImages = multiple;
+            saved = multiple[0];
+            model = imageModel;
+        }
 
         completion = new OpenCodeAsyncCompletion(kind, job, state, FileNameOf(saved ?? stem), null,
-            wrapped ? body.Trim() : string.Empty, null, null, saved, model);
+            wrapped ? body.Trim() : string.Empty, null, null, saved, model)
+        {
+            ImagePaths = savedImages,
+            Warnings = kind == OpenCodeAsyncCompletionKind.Image && matchingJob
+                ? body.Split('\n').Where(line => line.StartsWith("Note: ", StringComparison.Ordinal)).Select(line => line[6..].Trim()).ToArray()
+                : Array.Empty<string>(),
+        };
         return true;
+    }
+
+    // v2.6.7 writes stem.ext, stem-1.ext, … and lists the exact saved paths. Do not invent a missing path.
+    internal static bool TryParseSavedImages(string body, string stem, out IReadOnlyList<string> paths, out string model)
+    {
+        paths = Array.Empty<string>(); model = string.Empty;
+        const string prefix = "Image request finished. Saved ";
+        var line = body.Split('\n', 2)[0].TrimEnd('\r');
+        var marker = line.IndexOf(" images: ", StringComparison.Ordinal);
+        var modelStart = line.LastIndexOf(" (", StringComparison.Ordinal);
+        if (stem.Length == 0 || !line.StartsWith(prefix, StringComparison.Ordinal) || marker <= prefix.Length
+            || modelStart <= marker || !line.EndsWith(").", StringComparison.Ordinal)
+            || !int.TryParse(line[prefix.Length..marker], NumberStyles.None, CultureInfo.InvariantCulture, out var count) || count < 2)
+            return false;
+        var remaining = line[(marker + 9)..modelStart];
+        var reference = line[(modelStart + 2)..^2];
+        var found = new List<string>();
+        // Each iteration consumes literal text, so even unexpected counts cannot cause unbounded work.
+        for (var i = 0; i < count; i++)
+        {
+            var expected = stem + (i == 0 ? "" : "-" + i.ToString(CultureInfo.InvariantCulture));
+            if (!remaining.StartsWith(expected, StringComparison.Ordinal)) return false;
+            var extensionEnd = remaining.IndexOf(", ", expected.Length, StringComparison.Ordinal);
+            var path = extensionEnd < 0 ? remaining : remaining[..extensionEnd];
+            if (!TryParseSavedImage("Image request finished. Saved image: " + path + " (" + reference + ").", out var verified, out _)
+                || verified.LastIndexOf('.') != expected.Length) return false;
+            found.Add(verified);
+            if (i == count - 1)
+            {
+                if (extensionEnd >= 0) return false;
+                paths = found; model = reference; return true;
+            }
+            if (extensionEnd < 0) return false;
+            remaining = remaining[(extensionEnd + 2)..];
+        }
+        return false;
     }
 
     /// <summary>
@@ -621,9 +677,11 @@ internal static class OpenCodeStepRunPresentation
                 break;
             case OpenCodeAsyncCompletionKind.Image:
                 Add("文件", completion.ImagePath ?? completion.Target, OpenCodeToolPropertyKind.Code);
+                foreach (var path in completion.ImagePaths.Skip(1)) Add("文件", path, OpenCodeToolPropertyKind.Code);
                 Add("模型", OpenCodeDisplayText.Line(completion.Model), OpenCodeToolPropertyKind.Text);
                 Add("状态", stateText, OpenCodeToolPropertyKind.Text);
                 Add("任务 id", completion.Key, OpenCodeToolPropertyKind.Code);
+                foreach (var warning in completion.Warnings) Add("提示", warning, OpenCodeToolPropertyKind.Text);
                 break;
             default:
                 Add("任务", completion.Target, OpenCodeToolPropertyKind.Text);
@@ -648,7 +706,7 @@ internal static class OpenCodeStepRunPresentation
             DetailMarkdown: completion.Kind is OpenCodeAsyncCompletionKind.Subagent or OpenCodeAsyncCompletionKind.Task or OpenCodeAsyncCompletionKind.Pty,
             LinkText: completion.ChildSessionId is { Length: > 0 } ? "打开子会话" : null,
             ImagePath: completion.ImagePath,
-            GlyphOverride: image ? ImageGlyph : null);
+            GlyphOverride: image ? ImageGlyph : null) { ImagePaths = completion.ImagePaths };
     }
 
     /// <summary>V2 parent notice: “Designer 已完成 · 任务”，结果正文只留在详情中。</summary>

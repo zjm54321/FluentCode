@@ -41,6 +41,7 @@ internal static partial class Program
     private static void ImageNoticeAndTool(string repo)
     {
         var before = _checks;
+        Parity267(repo);
         CurrentBackgroundResults();
 
         // ---- notice: recognised by metadata, never by text ----
@@ -360,6 +361,75 @@ internal static partial class Program
             OpenCodeStepRunPresentation.TryReadAsyncCompletion(ImageNotice(body: "Image request finished."), out var value);
             return value;
         }
+    }
+
+    private static void Parity267(string repo)
+    {
+        var model = JsonSerializer.Deserialize<OpenCodeModelInfo>("""
+            {"id":"m","enabled":true,"variants":[{"id":"persistent"},{"id":"high"}],
+             "experimental":{"defaultVariant":"persistent","future":true}}
+            """)!;
+        Check(model.DefaultVariant == "persistent" && OpenCodeModelPresentation.VariantLabel("persistent") == "持续深入",
+            "v267.persistent-label-and-nested-defaultVariant");
+        Check(OpenCodeModelPresentation.VariantLabel(null, model) == "默认（持续深入）"
+            && OpenCodeModelPresentation.VariantLabel("high", model) == "高", "v267.default-effort-only-without-override");
+        Check(OpenCodeModelPresentation.VariantLabel(null, model with { Experimental = new() { DefaultVariant = "unknown" } }) == "默认",
+            "v267.unavailable-default-is-not-invented");
+        var picker = new OpenCodeModelPickerState(new("s", new[] { new OpenCodeModelPickerRow("p", "m", "M", null, true,
+            new[] { "persistent", "high" }, null, model.DefaultVariant) }, new OpenCodeModelCurrent.Unknown(), null, null));
+        Check(picker.SelectModel("p", "m") && picker.SelectVariant(null) && picker.SelectedVariant is null,
+            "v267.default-display-keeps-null-selection");
+
+        var sessions = new[] { new OpenCodeSessionInfo { Id = "ses_child", ParentId = "ses_root", Agent = "fixer" },
+            new OpenCodeSessionInfo { Id = "ses_grand", ParentId = "ses_child", Agent = "fixer" },
+            new OpenCodeSessionInfo { Id = "ses_great", ParentId = "ses_grand", Agent = "fixer" },
+            new OpenCodeSessionInfo { Id = "ses_root", ParentId = "ses_grand", Agent = "fixer" } };
+        var agents = new[] { new OpenCodeAgentInfo { Id = "fixer", Name = "Fixer", Mode = "subagent" } };
+        var live = new Dictionary<string, OpenCodeTreeStatus> { ["ses_grand"] = OpenCodeTreeStatus.Running };
+        var tree = OpenCodeAgentTreeProjection.Agents(agents, sessions, "ses_root", live).Single();
+        Check(tree.Children.Single().Id == "ses_child" && tree.Children.Single().Children.Single().Id == "ses_grand"
+            && tree.Children.Single().Children.Single().Children.Count == 0, "v267.two-level-projection-bounded");
+        Check(OpenCodeAgentTreeProjection.VisibleAgents(new[] { tree }, false).Count == 1
+            && OpenCodeAgentTreeProjection.VisibleInstances(tree.Children, false).Count == 1,
+            "v267.running-grandchild-keeps-its-parent-visible");
+        Check(OpenCodeAgentTreeProjection.RunningCount(tree.Children) == 1
+            && OpenCodeAgentTreeProjection.InstanceCount(tree.Children) == 2
+            && tree.Children[0].Children[0].AgentId == "fixer", "v267.counts-and-identity-include-grandchildren");
+        Check(OpenCodeAgentTreeProjection.Agents(agents, sessions, "ses_child", live).Single().Children.Single().Id == "ses_grand",
+            "v267.drill-down-projects-childs-own-tree");
+        var cycle = OpenCodeAgentTreeProjection.Agents(agents, new[] { sessions[0],
+            sessions[3] with { ParentId = "ses_child" } }, "ses_root", live).Single().Children.Single();
+        Check(cycle.Children.Count == 0, "v267.projection-visited-set-removes-root-cycle");
+
+        var paths = Enumerable.Range(0, 16).Select(i => ImageStem + (i == 0 ? "" : "-" + i) + ".png").ToArray();
+        var body = "Image request finished. Saved 16 images: " + string.Join(", ", paths) + " (" + ImageModel + ").\n"
+            + "Note: provider warning.\nUse the read tool on these paths to view the images.";
+        var message = ImageNotice(body: body) with
+        {
+            Text = "<background-result kind=\"image\" id=\"" + ImageJob + "\" state=\"completed\">\n" + body + "\n</background-result>",
+            Metadata = JsonSerializer.SerializeToElement(new { source = "generate_image", jobID = ImageJob,
+                state = "completed", path = ImageStem, warnings = new[] { "optional" } }),
+        };
+        Check(OpenCodeStepRunPresentation.TryReadAsyncCompletion(message, out var completion)
+            && completion.ImagePaths.SequenceEqual(paths) && completion.Warnings.Single() == "provider warning.",
+            "v267.all-16-output-images-and-warning-notice");
+        var row = OpenCodeStepRunPresentation.DescribeAsyncCompletion(completion);
+        Check(row.ImagePaths.SequenceEqual(paths) && row.Properties.Count(p => p.Key == "文件") == 16
+            && row.Properties.Any(p => p.Key == "提示"), "v267.notice-projection-keeps-all-images-and-warnings");
+        var call = OpenCodeToolRowPresentation.Build(ImageCall() with { Name = "generate_image" }, completion);
+        Check(call.ResultImagePaths.SequenceEqual(paths) && call.ResultImagePath == paths[0], "v267.tool-result-keeps-all-images");
+        Check(!OpenCodeStepRunPresentation.TryParseSavedImages(body.Replace("-1.png", "-wrong.png"), ImageStem, out _, out _),
+            "v267.multi-output-requires-verified-stem-no-guessed-path");
+        var detail = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/OpenCodeToolDetailImages.cs"));
+        var chip = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/OpenCodeTimelineChipView.cs"));
+        Check(detail.Contains("foreach (var imagePath in model.ResultImagePaths)", StringComparison.Ordinal)
+            && chip.Contains("foreach (var path in _content.ImagePaths)", StringComparison.Ordinal),
+            "v267.both-native-preview-paths-render-every-output");
+        var page = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCodePage.AgentTree.cs"));
+        Check(page.Contains("maxDepth: 2", StringComparison.Ordinal)
+            && page.Contains("OpenCodeSessionAncestry.IsAncestorAsync(binding.Client, id, binding.SessionId, ct)", StringComparison.Ordinal)
+            && !page.Contains("do not load its own agent tree", StringComparison.Ordinal),
+            "v267.tree-load-and-navigation-wiring");
     }
 
     private static void CurrentBackgroundResults()

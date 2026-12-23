@@ -17,13 +17,13 @@ internal static class OpenCodeVariantPickerDialog
         if (row is null || anchor is null) return cancelled;
         var state = new OpenCodeModelPickerState(presentation);
         state.SelectModel(row.ProviderId, row.ModelId);
-        var original = presentation.Current switch { OpenCodeModelCurrent.Explicit e => e.Key.Variant, _ => null };
+        var original = presentation.Current switch { OpenCodeModelCurrent.Explicit e when e.Key.Variant != "default" => e.Key.Variant, _ => null };
         state.SelectVariant(original);
         var list = new ListView { SelectionMode = ListViewSelectionMode.Single, IsItemClickEnabled = true,
             Width = 168, MaxHeight = System.Math.Max(32, owner.Size.Height - 80) };
         AutomationProperties.SetAutomationId(list, "OpenCodeStrengthPickerOptions");
         AutomationProperties.SetName(list, "推理强度");
-        list.Items.Add(new ListViewItem { Content = OpenCodeModelPresentation.VariantLabel(null), Tag = null, MinHeight = 34 });
+        list.Items.Add(new ListViewItem { Content = OpenCodeModelPresentation.VariantLabel(null, row.DefaultVariant, row.Variants), Tag = null, MinHeight = 34 });
         foreach (var variant in row.Variants)
             list.Items.Add(new ListViewItem { Content = OpenCodeModelPresentation.VariantLabel(variant), Tag = variant, MinHeight = 34 });
         list.SelectedIndex = original is null ? 0 : -1;

@@ -11,7 +11,7 @@ internal static class CommandPaletteTests
     private static readonly string[] Ids =
     {
         "session.new", "session.home", "session.locate", "session.pin", "session.rename", "session.fork",
-        "session.fork-message", "session.archive", "session.copy-id", "session.copy-link", "session.delete", "session.stop",
+        "session.fork-message", "session.archive", "session.copy-id", "session.copy-link", "session.export-markdown", "session.export-json", "session.delete", "session.stop",
         "tab.next", "tab.previous", "tab.close", "tab.close-others", "composer.focus", "composer.model", "composer.variant",
         "composer.agent", "composer.shell", "composer.attach", "view.sidebar", "view.pty", "view.browser",
         "view.connection", "view.insights", "automation.open", "automation.create", "app.settings", "app.refresh",
@@ -106,11 +106,14 @@ internal static class CommandPaletteTests
         Check(Catalog(Root with { SidebarOpen = true }).Single(i => i.Id == "view.sidebar").Title == "隐藏右侧信息栏", "sidebar label");
         var calls = new List<string>();
         var all = Catalog(Root with { Stop = true }, calls.Add);
-        Check(all.Count == 31 && all.Select(i => i.Id).Distinct().Count() == 31, "complete unique real catalog");
+        Check(all.Count == 33 && all.Select(i => i.Id).Distinct().Count() == 33, "complete unique real catalog");
+        Check(Has(child, "session.export-markdown") && Has(child, "session.export-json"), "child session export entries");
+        Check(!Has(home, "session.export-markdown") && !Has(blank, "session.export-json"), "export only for a session tab");
+        Check(!Has(Catalog(Root with { SourceReady = false }), "session.export-json"), "export requires ready source");
         foreach (var command in all) command.Invoke().GetAwaiter().GetResult();
         Check(calls.SequenceEqual(Ids), "every included action executes its own handler exactly once");
         Check(OpenCodeCommandPalette.CreateCatalog(Root, new Dictionary<string, Func<Task>>()).Count == 0, "no invented fallback handlers");
-        foreach (var excluded in new[] { "worktree", "branch", "review", "export", "transcript-search", "project-tree",
+        foreach (var excluded in new[] { "worktree", "branch", "review", "transcript-search", "project-tree",
             "provider", "lsp", "plugin", "skill", "updater", "zoom", "voice", "compact" })
             Check(!all.Any(item => item.Id.Contains(excluded, StringComparison.OrdinalIgnoreCase)), "excluded/unwired command " + excluded);
     }

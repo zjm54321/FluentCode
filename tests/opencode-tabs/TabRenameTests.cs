@@ -124,7 +124,7 @@ internal static class TabRenameTests
         using var f = new Fixture();
         var menu = f.Page.AddTab("ses_target");
         var commands = menu.Open().Where(command => command is not null).Select(command => command!).ToArray();
-        Check(commands.Select(command => command.Label).SequenceEqual(new[] { "重命名", "关闭", "在首页查看会话", "固定会话", "归档此会话", "关闭其他标签" }),
+        Check(commands.Select(command => command.Label).SequenceEqual(new[] { "重命名", "关闭", "在首页查看会话", "固定会话", "归档此会话", "导出为 Markdown…", "导出为 JSON…", "关闭其他标签" }),
             "tab menu preserves existing items");
         Check(commands[0] is { Glyph: "\uE8AC", Accelerator: "F2", Row: true, Enabled: true }, "rename row carries the real F2 hint");
         f.Page.EditMetadata("ses_target", parent: "ses_parent");

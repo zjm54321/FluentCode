@@ -18,9 +18,13 @@ internal static partial class OpenCodeToolDetailContent
         var sources = OpenCodeToolImageResolver.Sources(model.State, model.ToolName, model.Target);
         // A file the row's own strict parse named (finished image job, restored original): same reader, same limits.
         if (model.ResultImagePath is not { Length: > 0 } path || SavedImageSource(path) is not { } saved) return sources;
-        foreach (var source in sources) if (source.Reference == path) return sources;
-        var all = new List<OpenCodeToolImageSource>(sources.Count + 1) { saved };
+        var all = new List<OpenCodeToolImageSource>(sources.Count + 1);
+        var duplicate = false;
+        foreach (var source in sources) if (source.Reference == path) duplicate = true;
+        if (!duplicate) all.Add(saved);
         all.AddRange(sources);
+        foreach (var imagePath in model.ResultImagePaths)
+            if (!all.Exists(source => source.Reference == imagePath) && SavedImageSource(imagePath) is { } image) all.Add(image);
         return all;
     }
 

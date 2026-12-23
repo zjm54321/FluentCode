@@ -229,6 +229,14 @@ internal sealed class OpenCodeTimelineChipView : IOpenCodeDetailContentSource
                     BrowserImageScope = OpenCodeImageContext.Find(_chip),
                 }, automationId: "OpenCodeImageNoticePicture"));
         }
+        foreach (var path in _content.ImagePaths)
+            if (!_disposed && path != _content.ImagePath && OpenCodeToolDetailContent.SavedImageSource(path) is { } source)
+                panel.Children.Add(OpenCodeToolDetailContent.BuildImage("image-notice:" + path, source,
+                    new OpenCodeToolDetailOptions
+                    {
+                        Compact = OpenCodeToolDetailPopup.Shared.Mode == OpenCodeDetailPopupMode.Preview,
+                        BrowserImageScope = OpenCodeImageContext.Find(_chip),
+                    }, automationId: "OpenCodeImageNoticePicture"));
 
         if (_content.Properties.Count > 0)
         {

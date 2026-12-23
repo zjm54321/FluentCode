@@ -35,9 +35,9 @@ internal sealed class OpenCodeAgentTreeView : UserControl
     internal OpenCodeAgentTreeView()
     {
         Content = (FrameworkElement)XamlReader.Load("""
-            <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            <Grid RowDefinitions="Auto,*" RowSpacing="8" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-            <Border x:Name="Card" Padding="8,8,8,8" Translation="0,0,16">
+            <Border x:Name="Card" Grid.Row="1" Padding="8,8,8,8" Translation="0,0,16">
               <Border.Shadow>
                 <ThemeShadow />
               </Border.Shadow>
@@ -166,9 +166,9 @@ internal sealed class OpenCodeAgentTreeView : UserControl
                 </ScrollViewer>
               </Grid>
             </Border>
-            <Button x:Name="ParentReturn" Content="返回主智能体" Visibility="Collapsed"
+            <Button x:Name="ParentReturn" Content="返回上级智能体" Visibility="Collapsed"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,10"
-                    AutomationProperties.Name="返回主智能体" />
+                    AutomationProperties.Name="返回上级智能体" />
             </Grid>
             """);
         var root = (FrameworkElement)Content;
@@ -229,7 +229,7 @@ internal sealed class OpenCodeAgentTreeView : UserControl
 
     internal void ShowParentReturn(bool enabled)
     {
-        _card.Visibility = Visibility.Collapsed;
+        _card.Visibility = Visibility.Visible;
         _parentReturn.Visibility = Visibility.Visible;
         _parentReturn.IsEnabled = enabled;
     }
@@ -247,10 +247,21 @@ internal sealed class OpenCodeAgentTreeView : UserControl
             var name = OpenCodeAgentIcons.DisplayName(agent.Name);
             var children = OpenCodeAgentTreeProjection.VisibleInstances(agent.Children, _showAll);
             var rows = children.Select(instance => Row(instance.Title, instance.Model, instance.Status, instance, agent)).ToArray();
-            var working = agent.Children.Count(c => c.Status == OpenCodeTreeStatus.Running);
+            var working = OpenCodeAgentTreeProjection.RunningCount(agent.Children);
             Group("agent:" + agent.Id, name, OpenCodeAgentIcons.Glyph(agent.Id),
-                OpenCodeAgentTreeProjection.CountLabel(working, agent.Children.Count, _showAll), rows,
+                OpenCodeAgentTreeProjection.CountLabel(working, OpenCodeAgentTreeProjection.InstanceCount(agent.Children), _showAll), rows,
                 agent.Children.Count == 0, name, agent.Color, agent.Id);
+            var group = _groups["agent:" + agent.Id];
+            for (var i = 0; i < children.Count; i++)
+            {
+                foreach (var nested in OpenCodeAgentTreeProjection.VisibleInstances(children[i].Children, _showAll))
+                    group.Children[i].Children.Add(new TreeViewNode
+                    {
+                        Content = Row(nested.Title, nested.Model, nested.Status, nested,
+                            _agents.FirstOrDefault(a => a.Id == nested.AgentId)),
+                    });
+                group.Children[i].IsExpanded = true;
+            }
         }
         var shells = OpenCodeAgentTreeProjection.VisibleShells(_shells, _showAll);
         if (shells.Count > 0)

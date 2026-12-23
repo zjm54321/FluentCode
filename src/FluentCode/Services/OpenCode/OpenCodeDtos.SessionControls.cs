@@ -17,6 +17,7 @@ public sealed record SessionControlModelRef(
 public sealed record SessionControlModel(string Id, string ModelId, string ProviderId, string Name, bool Enabled,
     ImmutableArray<string> Variants, string Fingerprint)
 {
+    public string? DefaultVariant { get; init; }
     public bool Offers(SessionControlModelRef model) => Enabled && Id == model.Id && ProviderId == model.ProviderId
         // The server canonicalizes an omitted/base selection to "default" in session state;
         // catalogs need not list that sentinel among their named variants.
@@ -175,7 +176,10 @@ internal static class SessionControlJson
             if (value.TryGetProperty(optional, out var item)) Text(item);
         if (value.TryGetProperty("compatibility", out var compatibility)) Object(compatibility);
         ModelMetadata(value);
-        return new(reference.Id, modelId, reference.ProviderId, name, enabled, variants.ToImmutable(), Fingerprint(value));
+        var defaultVariant = value.TryGetProperty("experimental", out var experimental)
+            ? OptionalText(Object(experimental), "defaultVariant") : null;
+        return new(reference.Id, modelId, reference.ProviderId, name, enabled, variants.ToImmutable(), Fingerprint(value))
+            { DefaultVariant = defaultVariant };
     }
     private static void ModelMetadata(JsonElement value)
     {

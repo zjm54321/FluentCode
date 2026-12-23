@@ -115,6 +115,8 @@ public sealed partial class OpenCodePage
             if (tab is not null && OpenCodeSessionLink.Write(tab.SessionId) is { } link) OpenCodeLinkChipView.Copy(link);
         });
         handlers.Add("session.delete", () => DeleteSessionFromPaletteAsync(tab));
+        handlers.Add("session.export-markdown", () => tab is null ? Task.CompletedTask : ExportSessionAsync(tab, markdown: true));
+        handlers.Add("session.export-json", () => tab is null ? Task.CompletedTask : ExportSessionAsync(tab, markdown: false));
         handlers.Add("session.stop", () => InterruptSelectedSessionAsync(childStop: IsChildComposerSession));
         Action("tab.next", () => CycleCommandPaletteTab(1, fromPalette: true));
         Action("tab.previous", () => CycleCommandPaletteTab(-1, fromPalette: true));

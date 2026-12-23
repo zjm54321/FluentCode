@@ -269,6 +269,7 @@ internal sealed class OpenCodeToolRowModel
     public bool IsBackground { get; init; }
     /// <summary>A picture file this row's own strict parse named (finished image job / restored original); shown with the row's pictures.</summary>
     public string? ResultImagePath { get; init; }
+    public IReadOnlyList<string> ResultImagePaths { get; init; } = Array.Empty<string>();
     /// <summary>The server's output text when <see cref="OutputText"/> was replaced because it only instructs the model; raw-data view only.</summary>
     public string? RawOutputText { get; init; }
     public bool OpensTerminalView => Kind == OpenCodeToolKind.Shell && !string.IsNullOrEmpty(ShellId);
@@ -1085,6 +1086,7 @@ internal static class OpenCodeToolRowPresentation
             AccessibleName = accessible.ToString(),
             IsBackground = background,
             ResultImagePath = resultImage,
+            ResultImagePaths = asyncCompletion?.ImagePaths ?? Array.Empty<string>(),
             RawOutputText = rawOutput,
             GlyphOverride = part.Name == "task_message" ? OpenCodeStepRunPresentation.SubagentGlyph
                 : kind == OpenCodeToolKind.Report ? reportKind == "escalation" ? "\uE7BA" : "\uE8F2"

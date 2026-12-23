@@ -37,6 +37,7 @@ internal static partial class Program
     }
     public static async Task Main()
     {
+        await SessionExportTests();
         await SessionForkTests(); Console.WriteLine("PASS session fork: exact before/whole wire, nullable metadata, typed rejection, retained timeout/revocation, guarded page navigation/draft and actual menu commands.");
         RevertFilePolicy(); Console.WriteLine("PASS withdrawal file policy: complete no-file evidence goes directly; possible/unknown asks with only server-supported choices.");
         await RevertFileFlow(); Console.WriteLine("PASS withdrawal file flow: bounded all-tail reads, direct no-file path, file choices, failed preview/cancel fences, preserve validation and no replay.");

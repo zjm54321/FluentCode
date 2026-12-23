@@ -23,7 +23,7 @@ internal sealed record OpenCodeModelChoiceKey(string ProviderId, string ModelId,
 
 /// <summary>One catalog row. <paramref name="Variants"/> are exactly the variants offered for THIS model.</summary>
 internal sealed record OpenCodeModelPickerRow(string ProviderId, string ModelId, string Name, string? ProviderName,
-    bool Available, IReadOnlyList<string> Variants, string? Detail);
+    bool Available, IReadOnlyList<string> Variants, string? Detail, string? DefaultVariant = null);
 
 /// <summary>Current session selection as read by the page. Absence (inherited) is distinct from an explicit choice.</summary>
 internal abstract record OpenCodeModelCurrent

@@ -362,7 +362,7 @@ public sealed partial class OpenCodePage
             OwnBlankMetadata(basis);
             _blankModels = response.Data!;
             var row = new OpenCodeModelPickerRow(model.ProviderId!, model.Id!, model.Name!, null, true,
-                (model.Variants ?? new()).Select(variant => variant.Id!).ToArray(), model.Status);
+                (model.Variants ?? new()).Select(variant => variant.Id!).ToArray(), model.Status, model.DefaultVariant);
             var presentation = new OpenCodeModelPickerPresentation("新会话", new[] { row },
                 new OpenCodeModelCurrent.Explicit(new(model.ProviderId!, model.Id!, basis.Model.Variant), true), null, basis);
             result = await OpenCodeVariantPickerDialog.ShowAsync(XamlRoot, presentation, anchor: sender as FrameworkElement);
@@ -386,7 +386,7 @@ public sealed partial class OpenCodePage
         var ids = new List<string?> { null };
         foreach (var variant in model.Variants ?? new())
             if (variant.Id is { } id && !ids.Contains(id)) ids.Add(id);
-        return ids.Select(id => (id, OpenCodeModelPresentation.VariantLabel(id), id == current)).ToArray();
+        return ids.Select(id => (id, OpenCodeModelPresentation.VariantLabel(id, model), id == current)).ToArray();
     }
 
     private async Task ChooseBlankModelAsync(OpenCodeBlankDraftPreferences basis, OpenCodeComposerToken token, FrameworkElement? anchor = null,
@@ -407,7 +407,7 @@ public sealed partial class OpenCodePage
             if (operation != _blankPickerEpoch || !OwnsHome(source, client, basis.RuntimeSourceId)
                 || !OwnsBlankPreferences(basis, token) || _newSessionCreatePending) return;
             var rows = response.Data!.Select(model => new OpenCodeModelPickerRow(model.ProviderId!, model.Id!, model.Name!, null,
-                model.Enabled != false, (model.Variants ?? new()).Select(variant => variant.Id!).ToArray(), model.Status)).ToArray();
+                model.Enabled != false, (model.Variants ?? new()).Select(variant => variant.Id!).ToArray(), model.Status, model.DefaultVariant)).ToArray();
             var current = basis.Model is { } selected ? (OpenCodeModelCurrent)new OpenCodeModelCurrent.Explicit(
                 new(selected.ProviderId!, selected.Id!, selected.Variant), rows.Any(row => row.Available && row.ProviderId == selected.ProviderId && row.ModelId == selected.Id))
                 : new OpenCodeModelCurrent.Unknown();

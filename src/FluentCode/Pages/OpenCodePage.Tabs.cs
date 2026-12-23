@@ -333,6 +333,11 @@ public sealed partial class OpenCodePage
                     ? new(entry.IsArchived ? "取消归档" : "归档此会话", "\uE7B8", () => RequestSessionTabArchive(entry))
                         { Enabled = reason is null, Description = reason } : null,
                 null,
+                new("导出为 Markdown…", "\uE74E", () => { if (Current()) { var pending = ExportSessionAsync(entry, markdown: true); } })
+                    { Enabled = SourceReady && !_sessionExportPending },
+                new("导出为 JSON…", "\uE74E", () => { if (Current()) { var pending = ExportSessionAsync(entry, markdown: false); } })
+                    { Enabled = SourceReady && !_sessionExportPending },
+                null,
                 new("关闭其他标签", "\uE711", () => { if (Current()) CloseOtherSessionTabs(entry.SessionId); }),
             };
         });

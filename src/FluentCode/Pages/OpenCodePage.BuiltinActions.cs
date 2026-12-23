@@ -166,7 +166,7 @@ public sealed partial class OpenCodePage
             // membership check and guarded subsequent-provider-turn mutation, even while running.
             var rows = _agentSelector.ModelChoices.Where(m => m.Id is not null && m.ProviderId is not null && m.Name is not null)
                 .Select(m => new OpenCodeModelPickerRow(m.ProviderId!, m.Id!, m.Name!, null, m.Enabled == true,
-                    m.Variants?.Where(v => v.Id is not null).Select(v => v.Id!).ToArray() ?? Array.Empty<string>(), null)).ToImmutableArray();
+                    m.Variants?.Where(v => v.Id is not null).Select(v => v.Id!).ToArray() ?? Array.Empty<string>(), null, m.DefaultVariant)).ToImmutableArray();
             OpenCodeModelCurrent current = _agentSelector.CurrentModel is { Id: { } id, ProviderId: { } provider } model
                 ? new OpenCodeModelCurrent.Explicit(new(provider, id, model.Variant), rows.Any(r => r.ModelId == id && r.ProviderId == provider && r.Available))
                 : new OpenCodeModelCurrent.Unknown();
@@ -192,7 +192,7 @@ public sealed partial class OpenCodePage
             : new OpenCodeModelCurrent.Inherited(basis.Inherited?.Model is { } inherited
                 ? new(inherited.ProviderId, inherited.Id, null) : null);
         return new(basis.State.SessionId, basis.Catalog.Models.Select(m => new OpenCodeModelPickerRow(
-            m.ProviderId, m.Id, m.Name, null, m.Enabled, m.Variants, null)).ToImmutableArray(), current,
+            m.ProviderId, m.Id, m.Name, null, m.Enabled, m.Variants, null, m.DefaultVariant)).ToImmutableArray(), current,
             "仅影响之后的回合；确认前会重新读取，状态变化时需要重新选择。", basis);
     }
 

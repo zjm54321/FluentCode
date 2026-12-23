@@ -85,7 +85,7 @@ public sealed partial class OpenCodePage
         ToolTipService.SetToolTip(BlankAgentButton, description);
         DescribeComposerIcon(BlankModelButton, "选择模型：" + (model?.Name ?? "不可用"));
         BlankStrengthButton.Visibility = Visibility.Visible;
-        DescribeComposerIcon(BlankStrengthButton, "选择推理强度：" + OpenCodeModelPresentation.VariantLabel(selected?.Variant));
+        DescribeComposerIcon(BlankStrengthButton, "选择推理强度：" + OpenCodeModelPresentation.VariantLabel(selected?.Variant, model));
         if (!_newSessionDraftActive)
         {
             if (_agentSelector.HasPendingAgent)
@@ -93,7 +93,7 @@ public sealed partial class OpenCodePage
             if (_agentSelector.HasPendingModel)
             {
                 ToolTipService.SetToolTip(BlankModelButton, "模型：" + model?.Name);
-                ToolTipService.SetToolTip(BlankStrengthButton, "推理强度：" + OpenCodeModelPresentation.VariantLabel(selected?.Variant));
+                ToolTipService.SetToolTip(BlankStrengthButton, "推理强度：" + OpenCodeModelPresentation.VariantLabel(selected?.Variant, model));
             }
         }
         RefreshFullScreenComposerChoices(agent, color, model, selected, enabled);

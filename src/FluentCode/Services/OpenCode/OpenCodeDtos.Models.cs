@@ -28,6 +28,13 @@ public sealed record OpenCodeModelInfo
     [JsonPropertyName("variants")]
     public List<OpenCodeModelVariant>? Variants { get; init; }
 
+    [JsonPropertyName("experimental")]
+    public OpenCodeModelExperimental? Experimental { get; init; }
+
+    /// <summary>Provider default effort; display only, not an explicit variant override.</summary>
+    [JsonIgnore]
+    public string? DefaultVariant => Experimental?.DefaultVariant;
+
     [JsonPropertyName("enabled")]
     public bool? Enabled { get; init; }
 
@@ -40,6 +47,12 @@ public sealed record OpenCodeModelInfo
 
     [JsonPropertyName("limit")]
     public OpenCodeModelLimit? Limit { get; init; }
+}
+
+public sealed record OpenCodeModelExperimental
+{
+    [JsonPropertyName("defaultVariant")]
+    public string? DefaultVariant { get; init; }
 }
 
 public sealed record OpenCodeModelVariant

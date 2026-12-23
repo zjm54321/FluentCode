@@ -70,6 +70,8 @@ internal static class OpenCodeCommandPalette
             "会话", "\uE7B8", "archive unarchive 归档", detail: c.SessionTitle);
         Add(c.Session, "session.copy-id", "复制当前会话 ID", "会话", "\uE8C8", "copy id 复制");
         Add(c.Session, "session.copy-link", "复制会话链接", "会话", "\uE71B", "copy link opencode 复制 链接");
+        Add(c.Session && c.SourceReady, "session.export-markdown", "导出会话为 Markdown", "会话", "\uE74E", "export markdown md transcript 导出", detail: c.SessionTitle);
+        Add(c.Session && c.SourceReady, "session.export-json", "导出会话为 JSON", "会话", "\uE74E", "export json transcript 导出", detail: c.SessionTitle);
         Add(c.Session && c.Root && c.ManageRoot, "session.delete", "删除当前会话…", "会话", "\uE74D", "delete remove 删除", detail: c.SessionTitle);
         Add(c.Session && c.Stop, "session.stop", "停止当前生成", "会话", "\uE71A", "stop interrupt busy 停止");
         Add(c.TabCount > 1, "tab.next", "切换到下一个标签", "标签", "\uE76C", "tab next 标签 下一个", "Ctrl+Tab");

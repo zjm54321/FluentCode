@@ -8,7 +8,11 @@ namespace FluentCode.Pages.OpenCode;
 
 internal enum OpenCodeTreeStatus { Unknown, Running, Succeeded, Failed, Interrupted }
 internal enum OpenCodeTreeShellKind { Unknown, Foreground, Background }
-internal sealed record OpenCodeTreeInstance(string Id, string Title, string Model, OpenCodeTreeStatus Status);
+internal sealed record OpenCodeTreeInstance(string Id, string Title, string Model, OpenCodeTreeStatus Status)
+{
+    internal string? AgentId { get; init; }
+    internal IReadOnlyList<OpenCodeTreeInstance> Children { get; init; } = Array.Empty<OpenCodeTreeInstance>();
+}
 internal sealed record OpenCodeTreeAgent(string Id, string Name, string? Description, string? Mode, bool Hidden,
     IReadOnlyList<OpenCodeTreeInstance> Children, string? Color);
 internal sealed record OpenCodeTreeShell(string Id, string Command, string? Cwd, OpenCodeTreeShellKind Kind,
@@ -24,12 +28,25 @@ internal static class OpenCodeAgentTreeProjection
         IReadOnlyDictionary<string, OpenCodeTreeStatus> live, Func<string, bool>? inScope = null,
         IReadOnlyList<OpenCodeModelInfo>? models = null)
     {
-        var children = sessions.Where(s => s.ParentId == parentId && !string.IsNullOrWhiteSpace(s.Id)).ToArray();
+        var all = sessions.Where(s => !string.IsNullOrWhiteSpace(s.Id)).GroupBy(s => s.Id!, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var children = all.Values.Where(s => s.ParentId == parentId && s.Id != parentId).ToArray();
+        OpenCodeTreeInstance Instance(OpenCodeSessionInfo session, int depth, HashSet<string> visited)
+        {
+            visited.Add(session.Id!);
+            return new(session.Id!, string.IsNullOrWhiteSpace(session.Title) ? session.Id! : session.Title,
+                ModelName(session.Model, models), live.TryGetValue(session.Id!, out var state) ? state : Outcome(session.Outcome))
+            {
+                AgentId = session.Agent,
+                Children = depth >= 2 ? Array.Empty<OpenCodeTreeInstance>() : all.Values
+                    .Where(s => s.ParentId == session.Id && !visited.Contains(s.Id!)).OrderBy(s => s.Time?.Created)
+                    .Select(s => Instance(s, depth + 1, new HashSet<string>(visited, StringComparer.Ordinal))).ToArray(),
+            };
+        }
         return agents.Where(a => !string.IsNullOrWhiteSpace(a.Id) && a.Mode != "primary").GroupBy(a => a.Id!, StringComparer.Ordinal)
             .Select(g => g.First()).Select(a => new OpenCodeTreeAgent(a.Id!, a.Name ?? a.Id!, a.Description, a.Mode, a.Hidden,
                 children.Where(s => string.Equals(s.Agent, a.Id, StringComparison.Ordinal)).OrderBy(s => s.Time?.Created)
-                    .Select(s => new OpenCodeTreeInstance(s.Id!, string.IsNullOrWhiteSpace(s.Title) ? s.Id! : s.Title,
-                        ModelName(s.Model, models), live.TryGetValue(s.Id!, out var state) ? state : Outcome(s.Outcome))).ToArray(), a.Color))
+                    .Select(s => Instance(s, 1, new HashSet<string>(StringComparer.Ordinal) { parentId })).ToArray(), a.Color))
             .Where(a => a.Children.Count > 0 || !a.Hidden && (inScope is null || inScope(a.Id))).ToArray();
     }
 
@@ -43,10 +60,20 @@ internal static class OpenCodeAgentTreeProjection
 
     internal static IReadOnlyList<OpenCodeTreeAgent> VisibleAgents(IEnumerable<OpenCodeTreeAgent> agents, bool showAll)
         => agents.Where(a => a.Mode != "primary" && (!a.Hidden || a.Children.Count > 0)
-            && (showAll || a.Children.Any(c => c.Status == OpenCodeTreeStatus.Running))).ToArray();
+            && (showAll || a.Children.Any(Working))).ToArray();
 
     internal static IReadOnlyList<OpenCodeTreeInstance> VisibleInstances(IEnumerable<OpenCodeTreeInstance> instances, bool showAll)
-        => instances.Where(c => showAll || c.Status == OpenCodeTreeStatus.Running).ToArray();
+        => instances.Where(c => showAll || Working(c)).ToArray();
+
+    private static bool Working(OpenCodeTreeInstance instance)
+        => instance.Status == OpenCodeTreeStatus.Running || instance.Children.Any(c => c.Status == OpenCodeTreeStatus.Running);
+
+    internal static int RunningCount(IReadOnlyList<OpenCodeTreeInstance> instances)
+        => instances.Sum(c => (c.Status == OpenCodeTreeStatus.Running ? 1 : 0)
+            + c.Children.Count(nested => nested.Status == OpenCodeTreeStatus.Running));
+
+    internal static int InstanceCount(IReadOnlyList<OpenCodeTreeInstance> instances)
+        => instances.Sum(c => 1 + c.Children.Count);
 
     internal static IReadOnlyList<OpenCodeTreeShell> VisibleShells(IEnumerable<OpenCodeTreeShell> shells, bool showAll)
         => shells.Where(c => showAll || c.Status == OpenCodeTreeStatus.Running).ToArray();

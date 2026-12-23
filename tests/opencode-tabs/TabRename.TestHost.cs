@@ -205,6 +205,8 @@ namespace FluentCode.Pages
         private readonly HomeView _homeView = new();
         private sealed class HomeView { internal int Successes; internal void ShowRenameSuccess(string id) => Successes++; }
         private bool SourceReady => !_source.IsRevoked;
+        private bool _sessionExportPending => false;
+        private Task ExportSessionAsync(SessionTabEntry entry, bool markdown) => Task.CompletedTask;
         private bool HasPendingNativeAction() => NativePending;
         internal bool NativePending, FailCatalog;
         internal int Projections, Switches, RenamePublications, SavedTitleChanges;

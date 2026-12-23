@@ -177,7 +177,6 @@ public sealed partial class OpenCodePage
             {
                 _agentTree.ShowParentReturn(!_treeParentReturnBusy);
                 RefreshChildReturnButton();
-                return; // A child session replaces the entire tree card; do not load its own agent tree.
             }
             if (string.IsNullOrWhiteSpace(directory)) { _treeHint = "会话目录不可用"; RenderAgentTree(); return; }
             var agents = SelectorCurrent() && _agentSelector.CurrentSessionInfo?.Location?.Directory == directory
@@ -189,35 +188,25 @@ public sealed partial class OpenCodePage
             var childrenAt = DateTimeOffset.UtcNow;
             var childrenCoverage = CaptureHealthyEventStream();
             var children = new Dictionary<string, OpenCodeSessionInfo>(StringComparer.Ordinal);
-            var cursors = new HashSet<string>(StringComparer.Ordinal);
-            string? cursor = null;
-            do
+            await foreach (var child in OpenCodeSessionAncestry.EnumerateDescendantsAsync(
+                (query, token) => TreeReadAsync(binding, () => binding.Client.ListSessionsAsync(query, token), token),
+                binding.SessionId, ct, maxDepth: 2))
             {
-                var page = await TreeReadAsync(binding, () => binding.Client.ListSessionsAsync(new()
-                {
-                    ParentFilter = OpenCodeSessionParentFilter.Children, ParentId = binding.SessionId,
-                    Limit = 100, Cursor = cursor, Order = cursor is null ? OpenCodeSessionOrders.Asc : null
-                }, ct), ct);
                 if (!Current()) return;
-                foreach (var child in page.Data ?? new())
+                if (child.Id is not { Length: > 0 } id) continue;
+                // Session.model is a selection; only assistant.model proves the model actually used.
+                var projected = child with { Model = null };
+                try
                 {
-                    if (child.Id is not { Length: > 0 } id || child.ParentId != binding.SessionId) continue;
-                    // Session.model is a selection; only assistant.model proves the model actually used.
-                    var projected = child with { Model = null };
-                    try
-                    {
-                        var messages = await TreeReadAsync(binding, () => binding.Client.GetMessagesAsync(id,
-                            new() { Type = "assistant", Limit = 1, Order = OpenCodeSessionOrders.Desc }, ct), ct);
-                        if (!Current()) return;
-                        var assistant = messages.Data?.FirstOrDefault(m => m.Type == "assistant");
-                        projected = projected with { Model = assistant?.Model };
-                    }
-                    catch (OpenCodeException) { /* Child remains navigable; model is honestly unavailable. */ }
-                    children[id] = projected;
+                    var messages = await TreeReadAsync(binding, () => binding.Client.GetMessagesAsync(id,
+                        new() { Type = "assistant", Limit = 1, Order = OpenCodeSessionOrders.Desc }, ct), ct);
+                    if (!Current()) return;
+                    var assistant = messages.Data?.FirstOrDefault(m => m.Type == "assistant");
+                    projected = projected with { Model = assistant?.Model };
                 }
-                cursor = page.Cursor?.Next;
-                if (cursor is not null && !cursors.Add(cursor)) throw new OpenCodeProtocolException("子会话分页游标重复。");
-            } while (cursor is not null);
+                catch (OpenCodeException) { /* Child remains navigable; model is honestly unavailable. */ }
+                children[id] = projected;
+            }
             if (!Current()) return;
             _treeChildren.Clear();
             foreach (var pair in children)
@@ -274,11 +263,6 @@ public sealed partial class OpenCodePage
     {
         if (_treeBinding is not { } binding || !IsTreeCurrent(binding)) return;
         OnBrowserAgentTreeChanged();
-        if (_treeParentTarget is not null)
-        {
-            _agentTree.ShowParentReturn(!_treeParentReturnBusy);
-            return;
-        }
         var statuses = new Dictionary<string, OpenCodeTreeStatus>(_treeStatuses, StringComparer.Ordinal);
         foreach (var id in _treeChildren.Keys)
             if (!statuses.ContainsKey(id) && _liveSessionStatuses.TryGetValue(id, out var live) && live.Working)
@@ -288,8 +272,9 @@ public sealed partial class OpenCodePage
             _treeChildrenAccepted, _treeBackgroundObservedAt, _treeBackgroundCoverage);
         _treeModels = _agentSelector.ModelChoices;
         var agents = OpenCodeAgentTreeProjection.Agents(_treeAgents, _treeChildren.Values, binding.SessionId, statuses, AgentTreeScope(), _treeModels);
-        RenderSubagentCount(agents.Sum(agent => agent.Children.Count(child => child.Status == OpenCodeTreeStatus.Running)));
+        RenderSubagentCount(agents.Sum(agent => OpenCodeAgentTreeProjection.RunningCount(agent.Children)));
         _agentTree.Render(agents, _treeShells.Values.ToArray(), _treeHint);
+        if (_treeParentTarget is not null) _agentTree.ShowParentReturn(!_treeParentReturnBusy);
         SyncShellTerminalEntries();
     }
 
@@ -303,7 +288,7 @@ public sealed partial class OpenCodePage
 
     private void RefreshAgentTreeScope()
     {
-        if (_treeBinding is not null && _treeParentTarget is null
+        if (_treeBinding is not null
             && (ComposerMentionAgentId() != _treeScopeAgentId || !ReferenceEquals(_treeModels, _agentSelector.ModelChoices))) RenderAgentTree();
     }
 
@@ -498,9 +483,9 @@ public sealed partial class OpenCodePage
         var ct = lifetime.Token;
         try
         {
-            var child = await TreeReadAsync(binding, () => binding.Client.GetSessionInfoAsync(id, ct), ct);
+            if (!await TreeReadAsync(binding, () => OpenCodeSessionAncestry.IsAncestorAsync(binding.Client, id, binding.SessionId, ct), ct))
+            { ShowMessage(InfoBarSeverity.Warning, "无法确认子会话归属", "该子会话不再属于当前会话。"); return; }
             if (_treeBinding != binding || !IsTreeCurrent(binding) || ct.IsCancellationRequested) return;
-            if (child.ParentId != binding.SessionId) { ShowMessage(InfoBarSeverity.Warning, "无法确认子会话归属", "该子会话不再属于当前会话。"); return; }
             DismissSidebarDrawers();
             SelectSessionItem(id);
             await SwitchToSessionAsync(id, new SessionReturnTarget(binding.SessionId, SessionReturnKind.VisitedOrigin));

@@ -44,7 +44,7 @@ public static class OpenCodeSessionAncestry
     /// <summary>Enumerate verified descendants, including unopened grandchildren, using owner-filtered pages.</summary>
     internal static async IAsyncEnumerable<OpenCodeSessionInfo> EnumerateDescendantsAsync(
         Func<OpenCodeSessionListQuery, CancellationToken, Task<OpenCodeSessionsResponse>> read,
-        string parentSessionId, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        string parentSessionId, [EnumeratorCancellation] CancellationToken cancellationToken = default, int maxDepth = MaxDepth)
     {
         var parents = new Queue<(string Id, int Depth)>();
         var visited = new HashSet<string>(StringComparer.Ordinal) { parentSessionId };
@@ -65,7 +65,8 @@ public static class OpenCodeSessionAncestry
                     if (child.Id is not { Length: > 0 } id || child.ParentId != parent.Id || !visited.Add(id)) continue;
                     if (parent.Depth >= MaxDepth) throw new OpenCodeProtocolException("子会话层级超过祖先校验预算。");
                     yield return child;
-                    parents.Enqueue((id, parent.Depth + 1));
+                    if (parent.Depth + 1 < maxDepth || maxDepth == MaxDepth)
+                        parents.Enqueue((id, parent.Depth + 1));
                 }
                 cursor = page.Cursor?.Next;
                 if (cursor is not null && !cursors.Add(cursor)) throw new OpenCodeProtocolException("子会话分页游标重复。");
