@@ -27,6 +27,7 @@ internal static class Program
         await StagingAsync(args[1]);
         await ConsentAsync(args[1]);
         await ForegroundProtectionAsync(args[1]);
+        await DisplayProtectionAsync(args[1]);
         await PeersAsync(args[1]);
         await TransientPeerAsync(args[1]);
         await AttachPacingAsync();
@@ -603,6 +604,188 @@ internal static class Program
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
+    private static async Task DisplayProtectionAsync(string output)
+    {
+        using var fixture = new DisplayFixture(output, "display-lifecycle");
+        var guard = fixture.Guard;
+        guard.Update(false, true);
+        guard.Update(true, false);
+        Check(fixture.CreateCalls == 0 && fixture.Timers.Count == 0, "disabled or never-active CUA does not hold the display");
+        guard.Update(true, true);
+        guard.Update(true, true);
+        var first = fixture.Requests.Single();
+        Check(fixture.CreateCalls == 1 && first.Sets == 1 && first.Disposes == 0, "active CUA acquires one idempotent display hold");
+        guard.Update(true, false);
+        guard.Update(true, false);
+        var stale = fixture.Timers.Single();
+        Check(stale.Delay == TimeSpan.FromSeconds(60) && stale.Delay == OpenCodeCuaDisplayGuard.DefaultCooldown
+            && first.Clears == 0 && first.Disposes == 0, "one 60s cooldown holds the display through idle updates");
+        guard.Update(true, true);
+        Check(stale.Disposes == 1 && fixture.CreateCalls == 1 && first.Clears == 0, "activity cancels cooldown without releasing or reacquiring");
+        stale.Fire();
+        Check(first.Clears == 0, "cancelled callback cannot release an active display hold");
+        guard.Update(true, false);
+        var expires = fixture.Timers[^1];
+        stale.Fire();
+        Check(first.Clears == 0 && expires.Disposes == 0, "stale callback cannot release a newer cooldown");
+        fixture.Trace.Clear();
+        expires.Fire();
+        expires.Fire();
+        Check(first.Clears == 1 && first.Disposes == 1 && expires.Disposes == 1 && fixture.Resets == 1
+            && fixture.Trace.SequenceEqual(["clear", "dispose", "reset"]), "cooldown clears and closes before resetting display idle exactly once");
+        var lifecycleLog = await fixture.ReadLogAsync();
+        Check(lifecycleLog.Contains("source=Cua message=HoldAcquired", StringComparison.Ordinal)
+            && lifecycleLog.Contains("source=Cua message=HoldReleased reason=idle", StringComparison.Ordinal), "CUA display acquisition and idle release are logged");
+
+        guard.Update(true, true);
+        var second = fixture.Requests[^1];
+        expires.Fire();
+        Check(second.Clears == 0, "expired generation cannot release a reacquired display hold");
+        guard.Update(true, false);
+        var disabledTimer = fixture.Timers[^1];
+        guard.Update(false, false);
+        disabledTimer.Fire();
+        Check(second.Clears == 1 && second.Disposes == 1 && disabledTimer.Disposes == 1 && fixture.Resets == 1,
+            "disabling cancels cooldown and releases immediately without an idle reset");
+        Check((await fixture.ReadLogAsync()).Contains("HoldReleased reason=disabled", StringComparison.Ordinal), "disabled display release is logged");
+
+        guard.Update(true, true);
+        guard.Update(true, true, immediateRelease: true);
+        var third = fixture.Requests[^1];
+        Check(third.Clears == 0, "another active CUA root keeps the display awake during emergency stop");
+        var timerCount = fixture.Timers.Count;
+        guard.Update(true, false, immediateRelease: true);
+        guard.Update(true, false, immediateRelease: true);
+        Check(third.Clears == 1 && third.Disposes == 1 && fixture.Resets == 2 && fixture.Timers.Count == timerCount,
+            "emergency stop releases immediately without a cooldown, with one clean idle reset");
+
+        guard.Update(true, true);
+        var fourth = fixture.Requests[^1];
+        guard.Update(true, false);
+        var disposedTimer = fixture.Timers[^1];
+        guard.Dispose();
+        guard.Dispose();
+        disposedTimer.Fire();
+        guard.Update(true, true);
+        Check(fourth.Clears == 1 && fourth.Disposes == 1 && disposedTimer.Disposes == 1 && fixture.CreateCalls == 4
+            && fixture.Resets == 2, "dispose cancels cooldown, releases once and permanently ignores updates");
+        Check((await fixture.ReadLogAsync()).Contains("HoldReleased reason=disposed", StringComparison.Ordinal), "disposed display release is logged");
+
+        using var failures = new DisplayFixture(output, "display-failures");
+        failures.CreateError = 5;
+        failures.Guard.Update(true, true);
+        failures.Guard.Update(true, true);
+        Check(failures.Requests.Count == 0 && await failures.CountLogAsync("message=PowerCreateRequestFailed") == 1,
+            "create failure logs once per streak with no request leak");
+        failures.CreateError = null;
+        failures.SetError = 6;
+        failures.Guard.Update(true, true);
+        failures.Guard.Update(true, true);
+        Check(failures.Requests.All(request => request.Sets == 1 && request.Disposes == 1 && request.Clears == 0)
+            && await failures.CountLogAsync("message=PowerSetRequestFailed") == 1, "set failure closes each failed request and deduplicates errors");
+        failures.SetError = null;
+        failures.ClearError = 7;
+        failures.ResetError = 8;
+        for (var i = 0; i < 2; i++)
+        {
+            failures.Guard.Update(true, true);
+            failures.Guard.Update(true, false);
+            failures.Timers[^1].Fire();
+        }
+        Check(failures.Requests.All(request => request.Disposes == 1) && failures.Resets == 2
+            && await failures.CountLogAsync("message=PowerClearRequestFailed") == 1
+            && await failures.CountLogAsync("message=ResetIdleFailed") == 1, "clear/reset failures log once per streak and still close every hold");
+
+        failures.ClearError = failures.ResetError = null;
+        failures.Guard.Update(true, true);
+        failures.Guard.Update(true, false);
+        failures.Timers[^1].Fire();
+        failures.CreateError = 5;
+        failures.Guard.Update(true, true);
+        Check(await failures.CountLogAsync("message=PowerCreateRequestFailed") == 2, "successful create rearms create-error logging");
+        failures.CreateError = null;
+        failures.SetError = 6;
+        failures.Guard.Update(true, true);
+        Check(await failures.CountLogAsync("message=PowerSetRequestFailed") == 2, "successful set rearms set-error logging");
+        failures.SetError = null;
+        failures.ClearError = 7;
+        failures.ResetError = 8;
+        failures.Guard.Update(true, true);
+        failures.Guard.Update(true, false, immediateRelease: true);
+        Check(await failures.CountLogAsync("message=PowerClearRequestFailed") == 2
+            && await failures.CountLogAsync("message=ResetIdleFailed") == 2
+            && failures.Requests.All(request => request.Disposes == 1), "successful clear/reset rearms errors without leaking failed requests");
+    }
+
+    private sealed class DisplayFixture : IDisposable
+    {
+        internal readonly OpenCodeCuaDisplayGuard Guard;
+        internal readonly List<DisplayRequest> Requests = [];
+        internal readonly List<DisplayTimer> Timers = [];
+        internal readonly List<string> Trace = [];
+        internal int CreateCalls, Resets;
+        internal int? CreateError, SetError, ClearError, ResetError;
+        private readonly OpenCodeRuntimeLog _log = new();
+        private readonly string _path;
+
+        internal DisplayFixture(string output, string name)
+        {
+            _path = Path.Combine(output, name + ".log");
+            _log.Configure(() => _path);
+            Guard = new(Create, Reset, Schedule, OpenCodeCuaDisplayGuard.DefaultCooldown, _log);
+        }
+
+        private (IDisplayPowerRequest? Request, int? Error) Create()
+        {
+            CreateCalls++;
+            if (CreateError is { } error) return (null, error);
+            var request = new DisplayRequest(Trace, SetError, ClearError);
+            Requests.Add(request);
+            return (request, null);
+        }
+
+        private int? Reset()
+        {
+            Trace.Add("reset");
+            Resets++;
+            return ResetError;
+        }
+
+        private IDisposable Schedule(TimeSpan delay, Action callback)
+        {
+            var timer = new DisplayTimer(delay, callback);
+            Timers.Add(timer);
+            return timer;
+        }
+
+        internal async Task<string> ReadLogAsync()
+        {
+            await _log.FlushAsync(TimeSpan.FromSeconds(5));
+            return File.ReadAllText(_path);
+        }
+
+        internal async Task<int> CountLogAsync(string text)
+            => (await ReadLogAsync()).Split('\n').Count(line => line.Contains(text, StringComparison.Ordinal));
+
+        public void Dispose() => Guard.Dispose();
+    }
+
+    private sealed class DisplayRequest(List<string> trace, int? setError, int? clearError) : IDisplayPowerRequest
+    {
+        internal int Sets, Clears, Disposes;
+        public int? SetDisplayRequired() { Sets++; return setError; }
+        public int? ClearDisplayRequired() { trace.Add("clear"); Clears++; return clearError; }
+        public void Dispose() { trace.Add("dispose"); Disposes++; }
+    }
+
+    private sealed class DisplayTimer(TimeSpan delay, Action callback) : IDisposable
+    {
+        internal TimeSpan Delay { get; } = delay;
+        internal int Disposes;
+        internal void Fire() => callback(); // Simulate an already queued callback even after cancellation.
+        public void Dispose() => Disposes++;
+    }
+
     private static async Task PeersAsync(string output)
     {
         var feed = new OpenCodeCuaEventFeed();
@@ -778,5 +961,38 @@ internal static class Program
         var settings = Source("src/FluentCode/Models/AppSettings.cs");
         Check(!settings.Contains("OpenCodeCuaEnabled { get; init; } = true", StringComparison.Ordinal)
             && !settings.Contains("OpenCodeCuaAllowSystemInput { get; init; } = true", StringComparison.Ordinal), "explicit opt-in settings defaults");
+        Check(settings.Contains("OpenCodeCuaKeepDisplayAwake { get; init; } = true", StringComparison.Ordinal), "CUA display protection defaults on without opting into CUA");
+        string Body(string name) => System.Text.RegularExpressions.Regex.Match(page,
+            @"(?ms)^    (?:private|partial) [^\r\n]*\b" + name + @"\([^\r\n]*\)\r?\n    \{.*?^    \}").Value;
+        var displaySync = Body("SyncComputerUseDisplayGuard");
+        Check(page.Contains("private readonly OpenCodeCuaDisplayGuard _cuaDisplayGuard = new();", StringComparison.Ordinal)
+            && displaySync.Contains("_pageActive && SourceReady && settings.OpenCodeCuaEnabled && settings.OpenCodeCuaKeepDisplayAwake", StringComparison.Ordinal)
+            && displaySync.Contains("foreach (var id in _sessionTabs.Keys)", StringComparison.Ordinal)
+            && displaySync.Contains("_cuaPeerManager?.GetPeer(id)?.Status", StringComparison.Ordinal)
+            && displaySync.Contains("status is { HasGrant: true }", StringComparison.Ordinal)
+            && displaySync.Contains("tabState.Working == true || tabState.BackgroundChildCount > 0", StringComparison.Ordinal)
+            && !displaySync.Contains("_activeTabSessionId", StringComparison.Ordinal), "display protection scans CUA activity across all root tabs, not only the selected one");
+        Check(Body("RefreshComputerUseStatus").Contains("SyncComputerUseDisplayGuard();", StringComparison.Ordinal)
+            && Body("RefreshComputerUseSidebar").Contains("SyncComputerUseDisplayGuard();", StringComparison.Ordinal)
+            && Body("EnsureComputerUsePeers").Contains("RefreshComputerUseStatus();", StringComparison.Ordinal), "peer and workflow status refreshes synchronize display protection");
+        Check(Source("src/FluentCode/Pages/OpenCodePage.Tabs.cs").Contains(
+            "_sessionTabStates = _indicatorCaptureStates ?? states;\n        SyncComputerUseDisplayGuard();", StringComparison.Ordinal),
+            "background root workflow transitions update display protection even if the selected tab is unchanged");
+        foreach (var method in new[] { "UnsubscribeComputerUse", "RetireComputerUsePeers", "OnComputerUseEventStopped" })
+            Check(Body(method).Contains("_cuaDisplayGuard.Update(false, false, immediateRelease: true);", StringComparison.Ordinal),
+                "display hold is immediately released by " + method);
+        var stop = Body("StopComputerUseAsync");
+        Check(stop.IndexOf("SyncComputerUseDisplayGuard(immediateRelease: true);", StringComparison.Ordinal)
+            > stop.IndexOf("manager.EmergencyStopAsync(sessionId)", StringComparison.Ordinal), "local emergency stop immediately reconciles other root display activity");
+        var settingsView = Source("src/FluentCode/Pages/Settings/SettingsView.ComputerUse.cs");
+        Check(settingsView.Contains("\"SettingsCuaKeepDisplayAwake\"", StringComparison.Ordinal)
+            && settingsView.Contains("_cuaKeepDisplayAwake.IsEnabled = !_cuaSaving && _cuaEnabled.IsOn;", StringComparison.Ordinal)
+            && settingsView.Contains("OpenCodeCuaKeepDisplayAwake = keepDisplayAwake", StringComparison.Ordinal), "display setting is accessible, CUA-dependent and persisted");
+        var displayGuard = Source("src/FluentCode/Services/OpenCode/ComputerUse/OpenCodeCuaDisplayGuard.cs");
+        Check(displayGuard.Contains("PowerRequestType { DisplayRequired = 0 }", StringComparison.Ordinal)
+            && displayGuard.Contains("SafeFileHandle handle", StringComparison.Ordinal)
+            && displayGuard.Contains("EsDisplayRequired = 0x00000002u", StringComparison.Ordinal)
+            && displayGuard.Contains("SetThreadExecutionState(EsDisplayRequired)", StringComparison.Ordinal)
+            && !displayGuard.Contains("SystemRequired = 1", StringComparison.Ordinal), "CUA uses display-only power requests and a one-shot display idle reset");
     }
 }

@@ -678,6 +678,7 @@ public sealed partial class OpenCodePage
     partial void OnSessionUiStatesApplied(IReadOnlyDictionary<string, OpenCodeSessionUiState> states)
     {
         _sessionTabStates = _indicatorCaptureStates ?? states;
+        SyncComputerUseDisplayGuard();
         QueueHomeProjection();
         foreach (var entry in _sessionTabs.Values)
         {

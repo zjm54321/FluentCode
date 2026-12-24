@@ -28,7 +28,7 @@ $sources += @(
     'OpenCodeInteractionGate.cs', 'NotificationArgumentCodec.cs', 'NotificationInteractions.cs',
     'NotificationSource.cs', 'OpenCodeExecutionProjection.cs', 'OpenCodePageSource.cs'
 ) | ForEach-Object { Join-Path "$repo/src/FluentCode/Services/Notifications" $_ }
-# Include the complete production CUA core, including OpenCodeCuaForegroundGuard.cs.
+# Include the complete production CUA core, including OpenCodeCuaForegroundGuard.cs and OpenCodeCuaDisplayGuard.cs.
 $sources += Get-ChildItem "$repo/src/FluentCode/Services/OpenCode/ComputerUse/*.cs" | Sort-Object FullName | ForEach-Object FullName
 $sources += "$repo/src/FluentCode/Services/Configuration/AppDataPaths.cs"
 $sources += "$repo/src/FluentCode/Services/OpenCode/OpenCodePeerAttachPacer.cs"

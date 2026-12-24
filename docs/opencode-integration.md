@@ -31,6 +31,7 @@
 - **先订阅再 attach**，仅从现有 `/api/event` 扇出 `rpc.opencode.qol.cua.control`。按 `connectionID` 与 `sessionID` 同时过滤 `command / cancel / detached`。`command` 只唤醒 `pull`，`commandID` 在执行前去重；响应和截图不走 SSE。只有已打开、服务端已确认且目录精确的**根会话标签**可附着；查看子智能体不创建 CUA 附着。
 - 设置 `OpenCodeCuaEnabled` 与 `OpenCodeCuaAllowSystemInput` 均默认关闭。后者独立限制 `activate / show / launchApp / pressKey / sendKeyEvent / typeText / paste / scroll`、`useSystemInput: true`，以及 `performAction` 的 `Window.*`、`Transform.*`、`Dock.*`（前缀不区分大小写）；这些操作在启动或调用助手前被拒绝。本机许可不代替 OpenCode `cua` / `cua_system_input` 权限。
 - 禁用系统输入时，后台修改操作在 FluentCode 位于前台时尝试持有 Windows 前台切换锁；其他应用位于前台时，最多等 600 毫秒寻找 120 毫秒的输入空档。目标应用仍可能自行激活。焦点变化诊断只记录固定操作名和锁状态，不记录窗口或进程标识。
+- `OpenCodeCuaKeepDisplayAwake` 默认开启，仅启用 CUA 且有活动时请求 `DisplayRequired`，与全局 `SystemRequired` 分离。活动跨所有已打开的根标签汇总：正在执行 CUA，或已获应用授权且该根会话/子智能体仍在工作。最后活动结束后保持 60 秒；恢复活动取消冷却，急停（没有其他活动根标签）、关闭设置或来源/页面退出立即释放。正常释放后一次性重置显示空闲计时，不保留线程唤醒状态。此保护针对自动熄屏及其锁屏，不解锁桌面，不阻止手动 Win+L，也不能覆盖独立强制的安全锁屏策略。
 - CUA 与浏览器复用来源级 `/api/event`，切换会话不会重建订阅。CUA 重连使用进程级 `clientInstanceID` 和同一 peer 的上次 `replaceConnectionID`，旧版拒绝这两个可选字段时回退到原有 v1 请求。暂时的心跳故障会在租约内重试；重新接入不重放旧操作。
 - 自动恢复同一连接配置时保留打开的标签，在服务验证后重载所选会话与列表。已同步到前端的未发送草稿随原标签恢复，未同步的输入则保留为只读；切换连接配置或账号时旧标签及草稿仍只读，不移交给新账号。
 - `getApp` 读取助手提供的原生应用授权标识，在返回任何句柄前用 stock `ContentDialog` 请求「仅本次会话允许 / 记住并允许 / 拒绝」，默认按钮是拒绝，未显示、超时或拒绝均关闭访问。AUMID 按大小写匹配；没有 AUMID 时用忽略大小写的完整可执行路径。绝不用名称或图标认证，也不因共用宿主路径把不同 AUMID 的应用视为同一个应用。持久授权原子写入数据目录 `cua-app-grants.json`，设置可逐项或全部撤销。所有会话临时授权和不透明句柄在连接结束时清除。

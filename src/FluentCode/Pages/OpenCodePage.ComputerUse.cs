@@ -19,6 +19,7 @@ namespace FluentCode.Pages;
 public sealed partial class OpenCodePage
 {
     private readonly OpenCodeCuaEventFeed _cuaEventFeed = new();
+    private readonly OpenCodeCuaDisplayGuard _cuaDisplayGuard = new();
     private readonly SemaphoreSlim _cuaConsentGate = new(1, 1);
     private Microsoft.UI.Dispatching.DispatcherQueue? _cuaDispatcher;
     private OpenCodeCuaPeerManager? _cuaPeerManager;
@@ -46,6 +47,7 @@ public sealed partial class OpenCodePage
 
     private void UnsubscribeComputerUse()
     {
+        _cuaDisplayGuard.Update(false, false, immediateRelease: true);
         if (!_cuaSubscribed) return;
         _cuaSubscribed = false;
         _homeSettings.Changed -= OnComputerUseSettingsChanged;
@@ -75,7 +77,8 @@ public sealed partial class OpenCodePage
 
     private void EnsureComputerUsePeers()
     {
-        if (!_pageActive || !SourceReady || _client is not { } client || _source is not { } source) return;
+        if (!_pageActive || !SourceReady || _client is not { } client || _source is not { } source)
+        { SyncComputerUseDisplayGuard(); return; }
         if (_cuaPeerManager is null || !ReferenceEquals(client, _cuaPeerClient))
         {
             RetireComputerUsePeers();
@@ -105,11 +108,13 @@ public sealed partial class OpenCodePage
     private void RefreshComputerUseStatus()
     {
         foreach (var entry in _sessionTabs.Values) ApplySessionTabState(entry);
+        SyncComputerUseDisplayGuard();
         RefreshComputerUseSidebar();
     }
 
     private void RefreshComputerUseSidebar()
     {
+        SyncComputerUseDisplayGuard();
         OpenCodeCuaSidebarState? sidebarState = null;
         if (!_homeActive && _activeTabSessionId is { } root)
         {
@@ -124,6 +129,26 @@ public sealed partial class OpenCodePage
                 enabled, peer is not null, stopped, _cuaStopBusy, peer?.Status, remembered, sessionWorking);
         }
         _agentTree.RenderComputerUse(sidebarState);
+    }
+
+    private void SyncComputerUseDisplayGuard(bool immediateRelease = false)
+    {
+        var settings = _homeSettings.Current ?? new AppSettings();
+        var enabled = _pageActive && SourceReady && settings.OpenCodeCuaEnabled && settings.OpenCodeCuaKeepDisplayAwake;
+        var active = false;
+        if (enabled)
+            foreach (var id in _sessionTabs.Keys)
+            {
+                var status = _cuaPeerManager?.GetPeer(id)?.Status;
+                if (OpenCodeCuaStatusPresentation.DesktopControlActive(status)
+                    || (status is { HasGrant: true } && _sessionTabStates.TryGetValue(id, out var tabState)
+                        && (tabState.Working == true || tabState.BackgroundChildCount > 0)))
+                {
+                    active = true;
+                    break;
+                }
+            }
+        _cuaDisplayGuard.Update(enabled, active, immediateRelease);
     }
 
     private static IReadOnlyList<OpenCodeCuaAppIdentity> ReadRememberedComputerUseGrants()
@@ -172,6 +197,7 @@ public sealed partial class OpenCodePage
         try
         {
             var stopping = manager.EmergencyStopAsync(sessionId);
+            SyncComputerUseDisplayGuard(immediateRelease: true);
             var interrupt = source is not null && client is not null
                 ? InterruptComputerUseAsync(source, client, sessionId) : Task.FromResult("未发送服务端中断。");
             RefreshComputerUseStatus();
@@ -234,6 +260,7 @@ public sealed partial class OpenCodePage
 
     private void RetireComputerUsePeers()
     {
+        _cuaDisplayGuard.Update(false, false, immediateRelease: true);
         if (_cuaPeerManager is { } manager)
         {
             manager.StatusChanged -= OnComputerUseStatusChanged;
@@ -255,6 +282,7 @@ public sealed partial class OpenCodePage
     partial void OnComputerUseControl(OpenCodeEvent item) => _cuaEventFeed.Publish(item);
     partial void OnComputerUseEventStopped()
     {
+        _cuaDisplayGuard.Update(false, false, immediateRelease: true);
         _cuaEventFeed.SetConnected(false);
         RetireComputerUsePeers();
         RefreshComputerUseStatus();

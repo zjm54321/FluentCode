@@ -162,6 +162,12 @@ public sealed record AppSettings
     /// <summary>Additionally permit foreground system keyboard and mouse input.</summary>
     public bool OpenCodeCuaAllowSystemInput { get; init; }
 
+    /// <summary>
+    /// Keep the Windows display awake during active CUA work and a 60-second cooldown so automatic
+    /// display timeout/lock does not interrupt CUA; never affects normal non-CUA sessions or manual Win+L lock.
+    /// </summary>
+    public bool OpenCodeCuaKeepDisplayAwake { get; init; } = true;
+
     /// <summary>Native map provider preferences; API keys remain DPAPI credential references.</summary>
     public NativeUiMapSettings NativeUiMap { get; init; } = new();
 
