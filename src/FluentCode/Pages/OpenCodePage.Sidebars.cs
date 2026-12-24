@@ -261,6 +261,8 @@ public sealed partial class OpenCodePage
             _insightsView.ShowContext = wide;
             RefreshRightPanelMetadata();
             OnSessionInsightsVisibilityChanged(hasSessionSurface && workspaceVisible && surface.RightOpen);
+            UpdateAutomationVisibility();
+            if (hasSessionSurface && surface.LeftOpen) _ = RefreshSessionAutomationsAsync();
             if (!hasSessionSurface || (!wide && !surface.RightOpen)) _overviewFlyout.Hide();
             QueueSessionControlCardRefresh();
             UpdateDockInsets();

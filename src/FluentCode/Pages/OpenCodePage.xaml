@@ -375,7 +375,6 @@
                                                            Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                            AutomationProperties.AutomationId="OpenCodeWaitingText" />
                                             </StackPanel>
-                                            <Grid x:Name="RightPanelAutomationsSlot" Visibility="Collapsed" Margin="0,12,0,0" />
                                             <Border x:Name="RightContextDivider" Height="1" Margin="0,16,0,16"
                                                     Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
                                         </StackPanel>
@@ -995,7 +994,5 @@
         <!-- 设置标签（单例）：选中时覆盖会话区域；内容为原设置页（OpenCodePage.SettingsTab.cs）。 -->
         <Grid x:Name="SettingsTabHost" Grid.Row="1" Visibility="Collapsed"
               AutomationProperties.AutomationId="FluentCodeSettingsTabHost" />
-        <Grid x:Name="AutomationsTabHost" Grid.Row="1" Visibility="Collapsed"
-              AutomationProperties.AutomationId="FluentCodeAutomationsTabHost" />
     </Grid>
 </Page>

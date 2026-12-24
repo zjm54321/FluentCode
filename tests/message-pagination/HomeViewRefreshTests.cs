@@ -153,11 +153,21 @@ internal static partial class Program
             "archive center search and list expose dedicated accessible names");
         view.TestSnapshot(snapshot with { Revision = 2, ArchivedLoaded = true });
         view.TestChips[2].RaiseClick();
-        Check(automations == 1 && view.IsArchivedSelected && view.TestChips[2].IsChecked == false,
-            "automation chip opens workbench once without changing archive filters");
+        Check(automations == 1 && view.IsAutomationsSelected && !view.IsArchivedSelected && view.TestChips[2].IsChecked == true && view.TestAutomationsVisible,
+            "automation chip switches Home center column in-place to automations");
+        view.TestChips[2].RaiseClick();
+        Check(automations == 1 && view.IsAutomationsSelected && view.TestChips[2].IsChecked == true,
+            "clicking selected automation chip stays selected without redundant requests");
+        view.TestSelectNavigation(1);
+        Check(!view.IsAutomationsSelected && view.IsArchivedSelected && view.TestSessionsVisible && selections == 2,
+            "selecting archived from automations restores session surface");
         view.TestSelectNavigation(2);
-        Check(automations == 2 && view.IsArchivedSelected && selections == 1,
-            "wide automation navigation restores original project selection without resetting filters");
+        Check(automations == 2 && view.IsAutomationsSelected && view.TestAutomationsVisible,
+            "wide automation navigation switches center column in-place");
+        view.TestReturnHome();
+        Check(!view.IsAutomationsSelected && view.SelectedProject is null && view.TestSessionsVisible,
+            "returning to Home from another tab resets in-place automations back to sessions");
+        view.TestSelectNavigation(1);
         Check(view.TestArchivedCount == "3" && view.TestChips.Count(chip => chip.IsChecked == true) == 1 && view.TestChips[1].IsChecked == true,
             "loaded archive badge updates and archive is the sole selected chip");
         var archiveChip = view.TestChips[1];

@@ -194,8 +194,6 @@ public sealed partial class OpenCodePage
             && !insights.HasResultFor(binding!)))) OpenSessionInsightsPane();
         else if (!visible) CancelScheduledInsightsRefresh();
         if (visible) QueueVisibleBillionRead();
-        UpdateAutomationVisibility();
-        if (visible) _ = RefreshRightAutomationsAsync();
     }
 
     partial void OnSessionInsightsEvent(OpenCodeEvent item)

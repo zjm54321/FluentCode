@@ -22,7 +22,7 @@ public sealed partial class OpenCodePage
         }
         _browserStrip?.SetHostVisible(visible && _pageActive);
         UpdateAutomationVisibility();
-        if (visible && CanRefreshAutomations()) _ = RefreshAutomationsAsync();
-        if (visible && CanRefreshRightAutomations()) _ = RefreshRightAutomationsAsync();
+        if (visible && CanRefreshHomeAutomations()) _ = RefreshAutomationsAsync();
+        if (visible && CanRefreshSessionAutomations()) _ = RefreshSessionAutomationsAsync();
     }
 }

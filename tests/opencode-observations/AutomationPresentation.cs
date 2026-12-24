@@ -45,6 +45,36 @@ static partial class Checks
         Check(OpenCodeAutomationPresentation.Matches(item with { Action = new() { Type = "shell", Command = "git status" } }, OpenCodeAutomationFilter.All, "git"), "command search");
         Check(OpenCodeAutomationPresentation.Matches(item with { Action = new() { Type = "prompt", Prompt = "summarize changes", TargetSessionId = "ses_target" } },
             OpenCodeAutomationFilter.All, "summarize ses_target"), "prompt and target search");
+
+        // Sidebar projection: NEVER shows done; default shows running+active; showAll adds paused.
+        var runningItem = item with { Id = "aut_run", Name = "Beta Running", Status = "active", Running = true, NextDueAt = now.AddMinutes(5) };
+        var activeItem = item with { Id = "aut_act", Name = "Alpha Active", Status = "active", Running = false, NextDueAt = now.AddMinutes(10) };
+        var pausedItem = item with { Id = "aut_pau", Name = "Gamma Paused", Status = "paused", Running = false, NextDueAt = null };
+        var doneItem = item with { Id = "aut_done", Name = "Delta Done", Status = "done", Running = false, NextDueAt = null };
+        var mixed = new[] { doneItem, pausedItem, activeItem, runningItem };
+        Check(OpenCodeAutomationPresentation.SidebarAutomations(mixed, showAll: false).Select(x => x.Id).SequenceEqual(new[] { "aut_run", "aut_act" }),
+            "sidebar default shows running and active only, never paused or done");
+        Check(OpenCodeAutomationPresentation.SidebarAutomations(mixed, showAll: true).Select(x => x.Id).SequenceEqual(new[] { "aut_run", "aut_act", "aut_pau" }),
+            "sidebar showAll adds paused while still excluding done");
+        Check(OpenCodeAutomationPresentation.SidebarAutomations(new[] { doneItem }, showAll: true).Count == 0,
+            "done-only session produces zero sidebar rows even when showAll is on");
+        Check(OpenCodeAutomationPresentation.SidebarCountLabel(mixed, showAll: false) == "2" &&
+            OpenCodeAutomationPresentation.SidebarCountLabel(mixed, showAll: true) == "2 / 3",
+            "sidebar count excludes done items");
+        Check(OpenCodeAutomationPresentation.UnfinishedCount(mixed) == 3, "unfinished count excludes done");
+        Check(OpenCodeAutomationPresentation.CompactNextRun(runningItem, now) == "执行中" &&
+            OpenCodeAutomationPresentation.CompactNextRun(pausedItem, now) == "已暂停" &&
+            OpenCodeAutomationPresentation.CompactNextRun(activeItem, now) == "10 分钟后" &&
+            OpenCodeAutomationPresentation.CompactNextRun(activeItem with { Trigger = new() { Type = "event", Server = "s", Event = "e" }, NextDueAt = null }, now) == "MCP 事件",
+            "compact next-run captions");
+        Check(OpenCodeAutomationPresentation.ShortDirectory("/project/fluent/") == "fluent" &&
+            OpenCodeAutomationPresentation.ShortDirectory(@"C:\Users\dev\repo") == "repo", "short directory helper");
+        Check(!OpenCodeAutomationPresentation.MatchesHome(doneItem, OpenCodeAutomationFilter.All, includeDone: false, null) &&
+            OpenCodeAutomationPresentation.MatchesHome(doneItem, OpenCodeAutomationFilter.All, includeDone: true, null) &&
+            OpenCodeAutomationPresentation.MatchesHome(activeItem, OpenCodeAutomationFilter.Active, includeDone: false, null) &&
+            !OpenCodeAutomationPresentation.MatchesHome(pausedItem, OpenCodeAutomationFilter.Active, includeDone: false, null) &&
+            OpenCodeAutomationPresentation.MatchesHome(pausedItem, OpenCodeAutomationFilter.Paused, includeDone: false, null),
+            "Home filter hides done by default and reveals done only when explicitly enabled");
         return Task.CompletedTask;
     }
 
@@ -125,35 +155,51 @@ static partial class Checks
         var repo = Environment.GetEnvironmentVariable("FC_AUTOMATIONS_REPO") ?? throw new Exception("FC_AUTOMATIONS_REPO required");
         string Read(string file) => File.ReadAllText(Path.Combine(repo, "src/FluentCode", file));
         var editor = Read("Pages/OpenCode/OpenCodeAutomationEditorDialog.cs");
-        var page = Read("Pages/OpenCodePage.AutomationsTab.cs");
-        var tabs = Read("Pages/OpenCodePage.Tabs.cs");
+        var detail = Read("Pages/OpenCode/OpenCodeAutomationDetailDialog.cs");
+        var view = Read("Pages/OpenCode/OpenCodeAutomationsView.cs");
+        var tree = Read("Pages/OpenCode/OpenCodeAgentTreeView.cs");
+        var home = Read("Pages/OpenCode/OpenCodeHomeView.cs");
+        var page = Read("Pages/OpenCodePage.Automations.cs");
+        var settings = Read("Pages/OpenCodePage.SettingsTab.cs");
         var right = Read("Pages/OpenCodePage.RightPanelMetadata.cs");
         var xaml = Read("Pages/OpenCodePage.xaml");
         Check(editor.Contains("ThemeResources.CreateDialog(root)") && !editor.Contains("new ContentDialog") &&
+            detail.Contains("ThemeResources.CreateDialog(root)") && !detail.Contains("new ContentDialog") &&
             page.Contains("ThemeResources.CreateDialog(root)") && !page.Contains("new ContentDialog"), "all automation dialogs use live theme helper");
-        Check(editor.Contains("NativeUiAirspace.Begin(root.Content)") && page.Contains("NativeUiAirspace.Begin(root.Content)"), "modal airspace held synchronously");
+        Check(editor.Contains("NativeUiAirspace.Begin(root.Content)") &&
+            detail.Contains("NativeUiAirspace.Begin(root.Content)") &&
+            page.Contains("NativeUiAirspace.Begin(root.Content)"), "modal airspace held synchronously");
         Check(page.Contains("var dispatcher = DispatcherQueue;") && page.Contains("=> dispatcher.TryEnqueue") &&
             !page.Contains("XamlRoot.Content") && !right.Contains("XamlRoot.Content"), "worker callbacks use captured UI dispatcher");
         Check(page.Contains("_automationTimer.Interval = TimeSpan.FromSeconds(15)") && page.Contains("_automationTimer.Stop()") &&
-            page.Contains("_hostWindowVisible") && page.Contains("IsAutomationsTabSelected && AutomationsTabHost.Visibility == Visibility.Visible"), "visible-only timer");
-        Check(xaml.Contains("FluentCodeAutomationsTabHost") && xaml.Contains("FluentCodeSettingsTabHost") &&
-            xaml.IndexOf("RightPanelAutomationsSlot", StringComparison.Ordinal) < xaml.IndexOf("RightPanelDirectorySlot", StringComparison.Ordinal), "hosts and sidebar position");
-        Check(page.Contains("SettingsTabHost.Visibility = IsSettingsTabSelected") && page.Contains("AutomationsTabHost.Visibility = IsAutomationsTabSelected") &&
-            page.Contains("HomePageHost.Visibility = Visibility.Collapsed") && page.Contains("SessionLayoutRoot.Visibility = Visibility.Collapsed"), "exclusive utility surfaces");
-        Check(tabs.Contains("SyncAutomationsSurface(underlying)") && tabs.Contains("KeepAutomationsSelected(target)") &&
-            tabs.Contains("CloseAutomationsTab();") && page.Contains("return ReferenceEquals(SessionTabs.SelectedItem, under)"), "singleton returns without binding reset");
+            page.Contains("_hostWindowVisible") && page.Contains("_homeView.IsAutomationsSelected") &&
+            page.Contains("SessionPane.IsPaneOpen"), "visible-only timer for Home in-place and left sidebar");
+        Check(!xaml.Contains("RightPanelAutomationsSlot") && !xaml.Contains("AutomationsTabHost") &&
+            !File.Exists(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/OpenCodeRightPanelAutomationsSection.cs")) &&
+            !right.Contains("Automation"), "right panel and standalone automations tab completely removed");
+        Check(tree.Contains("x:Name=\"AutomationTree\"") && tree.Contains("x:Name=\"AutomationDivider\"") &&
+            tree.Contains("OpenCodeAutomationPresentation.SidebarAutomations") && tree.Contains("OpenCodeContextMenu.Create"),
+            "left agent tree card hosts compact automation rows with acrylic context menu");
+        Check(home.Contains("public bool IsAutomationsSelected") && home.Contains("public void SelectAutomations") &&
+            home.Contains("SetAutomationsView(") && home.Contains("_automationsBodyHost"),
+            "Home switches center column in-place on demand");
+        Check(settings.Contains("SettingsTabHost.Visibility = shown") &&
+            settings.Contains("HomePageHost.Visibility = Visibility.Collapsed") &&
+            settings.Contains("SessionLayoutRoot.Visibility = Visibility.Collapsed"), "settings utility surface remains exclusive");
         Check(page.Contains("OpenCodeInteractionGate.Shared.EnterAsync") && page.Contains("source.TryExecute") &&
             page.Contains("lease.BeginMutation") && page.Contains("NotificationInteractionStatus.OutcomeUnknown"), "fail-closed mutation admission");
         Check(page.Contains("var scope = \"automation-\"") && page.Contains("using var sessionLease") &&
             page.Contains("sessionLease.CanSubmitComposer()"), "dedicated result namespace preserves real form results while session lease arbitrates");
         Check(Read("Pages/OpenCodePage.Motion.cs").Contains("_utilityHomeVisibility = state") &&
-            page.Contains("if (!shown && wasShown) RefreshRightPanelMetadata()"), "covered layout changes and sidebar are restored without rebind");
+            settings.Contains("if (!shown && wasShown) RefreshRightPanelMetadata()"), "covered layout changes and sidebar are restored without rebind");
         Check(page.Contains("UpdateAutomationAsync(item.Id, request!, ct)") && !page.Contains("DeleteAutomationAsync(item.Id, ct); await"), "edit is PATCH, not recreate");
-        Check(right.Contains("ListAutomationsAsync(sessionId: owner.SessionId") && right.Contains("_rightAutomationsFlight == owner") &&
-            right.Contains("IsCurrentInsightsBinding(owner)") && right.Contains("CanRefreshRightAutomations()"), "session list single-flight and full binding fence");
-        Check(Read("Pages/OpenCodePage.Power.cs").Contains("UpdateAutomationVisibility()") && Read("Pages/OpenCodePage.Motion.cs").Contains("IsAutomationsTabSelected"), "power/motion integration");
-        Check(!Read("Pages/OpenCode/OpenCodeAutomationsView.cs").Contains("Colors.") &&
-            Read("Pages/OpenCode/OpenCodeAutomationsView.cs").Contains("{ThemeResource "), "theme-native workbench");
+        Check(page.Contains("ListAutomationsAsync(sessionId: owner.SessionId") && page.Contains("_sessionAutomationFlight == owner") &&
+            page.Contains("IsCurrentInsightsBinding(owner)") && page.Contains("CanRefreshSessionAutomations()"), "session list single-flight and full binding fence");
+        Check(Read("Pages/OpenCodePage.Power.cs").Contains("UpdateAutomationVisibility()") &&
+            Read("Pages/OpenCodePage.Sidebars.cs").Contains("UpdateAutomationVisibility()"), "power and left-sidebar integration");
+        Check(!view.Contains("Colors.") && view.Contains("{ThemeResource ") && !view.Contains("Consolas") &&
+            !detail.Contains("Colors.") && detail.Contains("{ThemeResource ") && !detail.Contains("Consolas") &&
+            !editor.Contains("Consolas"), "theme-native brushes and AppFonts monospace everywhere");
         foreach (var code in new[] { 400, 403, 404 })
             Check(OpenCodeAutomationPresentation.Failure(new OpenCodeApiException(code, null, "private-server-body", "private-message")).Contains("HTTP " + code) &&
                 !OpenCodeAutomationPresentation.Failure(new OpenCodeApiException(code, null, "private-server-body", "private-message")).Contains("private"), "sanitized HTTP " + code);

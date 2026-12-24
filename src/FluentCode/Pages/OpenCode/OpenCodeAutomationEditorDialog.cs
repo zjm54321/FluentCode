@@ -59,7 +59,8 @@ internal sealed class OpenCodeAutomationEditorDialog
             target.Visibility = subagent.Visibility = model.Visibility = kind == "prompt" ? Visibility.Visible : Visibility.Collapsed;
             args.Visibility = kind == "code" ? Visibility.Visible : Visibility.Collapsed;
             text.Header = kind == "code" ? "JavaScript 脚本" : kind == "shell" ? "Shell 命令" : "提示词";
-            text.FontFamily = new Microsoft.UI.Xaml.Media.FontFamily(kind == "prompt" ? "Segoe UI" : "Consolas");
+            if (kind == "prompt") text.ClearValue(Control.FontFamilyProperty);
+            else AppFonts.Apply(text, AppFontSlot.Monospace);
         }
         action.SelectionChanged += (_, _) => DynamicInputs();
         DynamicInputs();

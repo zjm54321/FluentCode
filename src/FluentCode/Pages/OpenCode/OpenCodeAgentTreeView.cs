@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using FluentCode.Services.OpenCode;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -18,6 +19,8 @@ internal sealed class OpenCodeAgentTreeView : UserControl
     private readonly TreeView _tree;
     private readonly TreeView _terminalTree;
     private readonly FrameworkElement _terminalDivider;
+    private readonly TreeView _automationTree;
+    private readonly FrameworkElement _automationDivider;
     private readonly ToggleButton _all;
     private readonly FrameworkElement _card;
     private readonly Button _parentReturn;
@@ -26,11 +29,16 @@ internal sealed class OpenCodeAgentTreeView : UserControl
     private readonly Dictionary<string, TreeViewNode> _groups = new(StringComparer.Ordinal);
     private IReadOnlyList<OpenCodeTreeAgent> _agents = Array.Empty<OpenCodeTreeAgent>();
     private IReadOnlyList<OpenCodeTreeShell> _shells = Array.Empty<OpenCodeTreeShell>();
+    private IReadOnlyList<OpenCodeAutomationInfo> _automations = Array.Empty<OpenCodeAutomationInfo>();
+    private bool _automationsBusy;
     private string? _readHint;
     private static bool _showAll;
     internal event Action<string>? SessionRequested;
     internal event Action<string>? ShellRequested;
     internal event Action? ParentReturnRequested;
+    internal event Action<OpenCodeAutomationInfo>? AutomationInvoked;
+    internal event Action<OpenCodeAutomationInfo, OpenCodeAutomationOperation>? AutomationOperationRequested;
+    internal event Action? AutomationCreateRequested;
 
     internal OpenCodeAgentTreeView()
     {
@@ -46,7 +54,7 @@ internal sealed class OpenCodeAgentTreeView : UserControl
                   <TextBlock Text="子智能体" Style="{ThemeResource BodyStrongTextBlockStyle}"
                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                   <ToggleButton x:Name="All" Grid.Column="1" Height="28" Padding="8,0" MinWidth="0"
-                                AutomationProperties.Name="全部智能体与终端" ToolTipService.ToolTip="显示全部智能体与终端">
+                                AutomationProperties.Name="全部智能体、终端与自动化" ToolTipService.ToolTip="显示全部智能体、终端与自动化">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <FontIcon Glyph="&#xE71C;" FontSize="12" />
                       <TextBlock Text="全部" FontSize="12" />
@@ -61,7 +69,7 @@ internal sealed class OpenCodeAgentTreeView : UserControl
                 <ScrollViewer x:Name="TreeScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto"
                               VerticalScrollMode="Auto" HorizontalScrollBarVisibility="Disabled"
                               HorizontalScrollMode="Disabled" ZoomMode="Disabled" IsTabStop="True"
-                              AutomationProperties.Name="子智能体与终端滚动区域">
+                              AutomationProperties.Name="子智能体、终端与自动化滚动区域">
                 <StackPanel>
                 <TreeView x:Name="Tree" SelectionMode="None" CanDragItems="False"
                           ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollMode="Disabled"
@@ -162,6 +170,11 @@ internal sealed class OpenCodeAgentTreeView : UserControl
                 <TreeView x:Name="TerminalTree" SelectionMode="None" CanDragItems="False"
                           ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollMode="Disabled"
                           CanReorderItems="False" AllowDrop="False" Visibility="Collapsed" AutomationProperties.Name="终端会话树" />
+                <Border x:Name="AutomationDivider" Height="1" Margin="4,8,4,8" Visibility="Collapsed"
+                        Style="{StaticResource OpenCodeDividerSurfaceStyle}" />
+                <TreeView x:Name="AutomationTree" SelectionMode="None" CanDragItems="False"
+                          ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollMode="Disabled"
+                          CanReorderItems="False" AllowDrop="False" Visibility="Collapsed" AutomationProperties.Name="自动化列表" />
                 </StackPanel>
                 </ScrollViewer>
               </Grid>
@@ -180,10 +193,15 @@ internal sealed class OpenCodeAgentTreeView : UserControl
         _tree = (TreeView)root.FindName("Tree");
         _terminalTree = (TreeView)root.FindName("TerminalTree");
         _terminalDivider = (FrameworkElement)root.FindName("TerminalDivider");
+        _automationTree = (TreeView)root.FindName("AutomationTree");
+        _automationDivider = (FrameworkElement)root.FindName("AutomationDivider");
         _terminalTree.ItemTemplate = _tree.ItemTemplate;
         _terminalTree.ItemContainerStyle = _tree.ItemContainerStyle;
+        _automationTree.ItemTemplate = _tree.ItemTemplate;
+        _automationTree.ItemContainerStyle = _tree.ItemContainerStyle;
         _tree.ItemInvoked += OnTreeItemInvoked;
         _terminalTree.ItemInvoked += OnTreeItemInvoked;
+        _automationTree.ItemInvoked += OnTreeItemInvoked;
         _all = (ToggleButton)root.FindName("All");
         _all.IsChecked = _showAll;
         _all.Checked += (_, _) => { _showAll = true; RenderGroups(); };
@@ -198,6 +216,7 @@ internal sealed class OpenCodeAgentTreeView : UserControl
         if (node is not null && _groups.Values.Contains(node)) node.IsExpanded = !node.IsExpanded;
         if (content is FrameworkElement { Tag: OpenCodeTreeInstance instance }) SessionRequested?.Invoke(instance.Id);
         if (content is FrameworkElement { Tag: OpenCodeTreeShell shell }) ShellRequested?.Invoke(shell.Id);
+        if (content is FrameworkElement { Tag: OpenCodeAutomationInfo automation }) AutomationInvoked?.Invoke(automation);
     }
 
     internal void Reset()
@@ -208,8 +227,13 @@ internal sealed class OpenCodeAgentTreeView : UserControl
         _terminalTree.RootNodes.Clear();
         _terminalTree.Visibility = Visibility.Collapsed;
         _terminalDivider.Visibility = Visibility.Collapsed;
+        _automationTree.RootNodes.Clear();
+        _automationTree.Visibility = Visibility.Collapsed;
+        _automationDivider.Visibility = Visibility.Collapsed;
         _agents = Array.Empty<OpenCodeTreeAgent>();
         _shells = Array.Empty<OpenCodeTreeShell>();
+        _automations = Array.Empty<OpenCodeAutomationInfo>();
+        _automationsBusy = false;
         _expanded.Clear();
         _groups.Clear();
         _readHint = "正在读取…";
@@ -224,6 +248,13 @@ internal sealed class OpenCodeAgentTreeView : UserControl
         _agents = agents;
         _shells = shells;
         _readHint = hint;
+        RenderGroups();
+    }
+
+    internal void RenderAutomations(IReadOnlyList<OpenCodeAutomationInfo> automations, bool busy = false)
+    {
+        _automations = automations;
+        _automationsBusy = busy;
         RenderGroups();
     }
 
@@ -242,6 +273,9 @@ internal sealed class OpenCodeAgentTreeView : UserControl
         _terminalTree.RootNodes.Clear();
         _terminalTree.Visibility = Visibility.Collapsed;
         _terminalDivider.Visibility = Visibility.Collapsed;
+        _automationTree.RootNodes.Clear();
+        _automationTree.Visibility = Visibility.Collapsed;
+        _automationDivider.Visibility = Visibility.Collapsed;
         foreach (var agent in OpenCodeAgentTreeProjection.VisibleAgents(_agents, _showAll))
         {
             var name = OpenCodeAgentIcons.DisplayName(agent.Name);
@@ -278,6 +312,16 @@ internal sealed class OpenCodeAgentTreeView : UserControl
                 OpenCodeAgentTreeProjection.CountLabel(_shells.Count(s => s.Status == OpenCodeTreeStatus.Running), _shells.Count, _showAll),
                 rows, false, "终端");
         }
+        var automations = OpenCodeAutomationPresentation.SidebarAutomations(_automations, _showAll);
+        if (automations.Count > 0)
+        {
+            _automationTree.Visibility = Visibility.Visible;
+            _automationDivider.Visibility = _groups.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            var rows = automations.Select(AutomationRow).ToArray();
+            Group("automation", "自动化", "\uE823",
+                OpenCodeAutomationPresentation.SidebarCountLabel(_automations, _showAll),
+                rows, false, "自动化");
+        }
         var hint = _readHint ?? OpenCodeAgentTreeProjection.EmptyHint(_groups.Count, _showAll);
         _hint.Text = hint ?? string.Empty;
         _hint.Visibility = string.IsNullOrEmpty(hint) ? Visibility.Collapsed : Visibility.Visible;
@@ -306,16 +350,17 @@ internal sealed class OpenCodeAgentTreeView : UserControl
         content.Children.Add(counter);
         foreach (var child in content.Children) child.IsHitTestVisible = false;
         ToolTipService.SetToolTip(content, tooltip);
-        NameTreeContent(content, name + "，" + count);
+        NameTreeContent(content, name + "，" + count, key == "automation" ? CreateAutomationGroupMenu() : null);
         var group = new TreeViewNode { Content = content, IsExpanded = !_expanded.TryGetValue(key, out var open) || open };
         foreach (var row in rows) group.Children.Add(new TreeViewNode { Content = row });
         _groups.Add(key, group);
         if (key == "shell") _terminalTree.RootNodes.Add(group);
+        else if (key == "automation") _automationTree.RootNodes.Add(group);
         else _tree.RootNodes.Add(group);
         return group;
     }
 
-    private static void NameTreeContent(FrameworkElement content, string name)
+    private static void NameTreeContent(FrameworkElement content, string name, FlyoutBase? contextFlyout = null)
     {
         AutomationProperties.SetName(content, name);
         // Node mode's native peer otherwise announces TreeViewNode.ToString(), not its UI content.
@@ -328,12 +373,143 @@ internal sealed class OpenCodeAgentTreeView : UserControl
                     AutomationProperties.SetName(item, name);
                     // Leaves need the finite row width for ellipsis; groups remain compact so the
                     // expansion chevron stays beside the name, not at the far edge of the card.
-                    item.HorizontalContentAlignment = content.Tag is OpenCodeTreeInstance or OpenCodeTreeShell
+                    item.HorizontalContentAlignment = content.Tag is OpenCodeTreeInstance or OpenCodeTreeShell or OpenCodeAutomationInfo
                         ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+                    if (contextFlyout is not null) item.ContextFlyout = contextFlyout;
                     break;
                 }
         };
     }
+
+    private Grid AutomationRow(OpenCodeAutomationInfo item)
+    {
+        var row = new Grid { Tag = item, ColumnSpacing = 8, Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var statusText = item.Running ? "执行中" : OpenCodeAutomationPresentation.Status(item.Status);
+        FrameworkElement indicator;
+        if (item.Running)
+        {
+            indicator = OpenCodeProgressRingSync.Create(accessibleName: statusText);
+        }
+        else
+        {
+            var dot = new Border { Width = 7, Height = 7, CornerRadius = new CornerRadius(3.5) };
+            var brush = item.Status == "paused" ? OpenCodeToolTheme.TextTertiary
+                : item.LastOutcome == "failed" ? OpenCodeToolTheme.Caution : OpenCodeToolTheme.Success;
+            OpenCodeToolTheme.Apply(dot, OpenCodeToolTheme.Border(brush));
+            indicator = dot;
+        }
+        indicator.HorizontalAlignment = HorizontalAlignment.Center;
+        indicator.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(indicator, 0);
+        row.Children.Add(indicator);
+
+        var title = new TextBlock
+        {
+            Text = OpenCodeAgentTreeProjection.RowTitle(item.Name),
+            FontSize = 12,
+            LineHeight = 16,
+            VerticalAlignment = VerticalAlignment.Center,
+            MaxLines = 1,
+            TextWrapping = TextWrapping.NoWrap,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            IsTextSelectionEnabled = false,
+        };
+        if (item.Status == "paused")
+        {
+            OpenCodeToolTheme.Apply(title, OpenCodeToolTheme.Text(OpenCodeToolTheme.TextSecondary));
+            title.FontSize = 12;
+            title.LineHeight = 16;
+        }
+        Grid.SetColumn(title, 2);
+        row.Children.Add(title);
+
+        var nextText = OpenCodeAutomationPresentation.CompactNextRun(item);
+        var caption = Caption(nextText);
+        caption.MaxWidth = 90;
+        caption.VerticalAlignment = VerticalAlignment.Center;
+        caption.HorizontalAlignment = HorizontalAlignment.Right;
+        Grid.SetColumn(caption, 3);
+        row.Children.Add(caption);
+
+        foreach (var child in row.Children) child.IsHitTestVisible = false;
+        NameTreeContent(row, item.Name + "，" + nextText + "，" + statusText, CreateAutomationRowMenu(item));
+        ToolTipService.SetToolTip(row, item.Name + " · " + statusText
+            + "\n" + OpenCodeAutomationPresentation.Trigger(item.Trigger, item.Tz)
+            + "\n下次 " + OpenCodeAutomationPresentation.Time(item.NextDueAt)
+            + " · 上次 " + OpenCodeAutomationPresentation.Outcome(item.LastOutcome));
+        return row;
+    }
+
+    private FlyoutBase CreateAutomationGroupMenu()
+        => OpenCodeContextMenu.Create(_ => new OpenCodeContextCommand?[]
+        {
+            new("新建本会话自动化…", "\uE710", () => AutomationCreateRequested?.Invoke())
+            {
+                Enabled = !_automationsBusy,
+                AutomationId = "OpenCodeAgentTreeAutomationCreate",
+            },
+        });
+
+    private FlyoutBase CreateAutomationRowMenu(OpenCodeAutomationInfo item)
+        => OpenCodeContextMenu.Create(_ =>
+        {
+            var canRun = !_automationsBusy && !item.Running && item.Trigger.Type != "event";
+            var runReason = item.Running ? "自动化正在执行" : item.Trigger.Type == "event" ? "MCP 事件自动化不支持手动运行"
+                : _automationsBusy ? "自动化操作进行中" : null;
+            var commands = new List<OpenCodeContextCommand?>
+            {
+                new("立即运行", "\uE768", () => AutomationOperationRequested?.Invoke(item, OpenCodeAutomationOperation.Run))
+                {
+                    Enabled = canRun,
+                    Description = runReason,
+                    AutomationId = "OpenCodeAgentTreeAutomationRun",
+                },
+            };
+            if (item.Status == "active")
+            {
+                commands.Add(new("暂停", "\uE769", () => AutomationOperationRequested?.Invoke(item, OpenCodeAutomationOperation.Pause))
+                {
+                    Enabled = !_automationsBusy,
+                    AutomationId = "OpenCodeAgentTreeAutomationPause",
+                });
+            }
+            else if (item.Status == "paused")
+            {
+                commands.Add(new("恢复", "\uE768", () => AutomationOperationRequested?.Invoke(item, OpenCodeAutomationOperation.Resume))
+                {
+                    Enabled = !_automationsBusy,
+                    AutomationId = "OpenCodeAgentTreeAutomationResume",
+                });
+            }
+            commands.Add(null);
+            commands.Add(new("查看详情", "\uE946", () => AutomationInvoked?.Invoke(item))
+            {
+                AutomationId = "OpenCodeAgentTreeAutomationDetail",
+            });
+            commands.Add(new("在主页自动化中查看", "\uE823", () => AutomationOperationRequested?.Invoke(item, OpenCodeAutomationOperation.ShowHome))
+            {
+                AutomationId = "OpenCodeAgentTreeAutomationShowHome",
+            });
+            commands.Add(new("编辑", "\uE70F", () => AutomationOperationRequested?.Invoke(item, OpenCodeAutomationOperation.Edit))
+            {
+                Row = true,
+                Enabled = !_automationsBusy,
+                AutomationId = "OpenCodeAgentTreeAutomationEdit",
+            });
+            commands.Add(new("删除", "\uE74D", () => AutomationOperationRequested?.Invoke(item, OpenCodeAutomationOperation.Delete))
+            {
+                Row = true,
+                Critical = true,
+                Enabled = !_automationsBusy,
+                AutomationId = "OpenCodeAgentTreeAutomationDelete",
+            });
+            return commands;
+        });
 
     private static TextBlock Caption(string text)
         => new() { Text = text, Style = OpenCodeInteractionUi.TryStyle("OpenCodeAgentTreeCaptionTextStyle") };

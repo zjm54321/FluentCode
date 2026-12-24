@@ -69,6 +69,12 @@ public sealed class OpenCodeHomeView : UserControl
     private const string ArchivedViewTag = "archived-view";
     private const string AutomationsViewTag = "automations-view";
     private ListViewItem? _automationsItem;
+    private TextBlock? _automationsCount;
+    private readonly Button _createSession;
+    private readonly ContentControl _automationsTopBarHost = new() { IsTabStop = false, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch, Visibility = Visibility.Collapsed };
+    private readonly ContentControl _automationsBodyHost = new() { IsTabStop = false, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch, Visibility = Visibility.Collapsed };
+    private readonly StackPanel _footer = new() { Spacing = 8, Padding = new Thickness(12, 0, 12, 16) };
+    private Action? _focusAutomationsSearch;
     private const string LoadingMoreKey = "load-more:loading";
     private const string LoadMoreFailedKey = "load-more:failed";
 
@@ -150,6 +156,7 @@ public sealed class OpenCodeHomeView : UserControl
     public event EventHandler<OpenCodeHomeContextEventArgs>? LoadMore;
     public event EventHandler<OpenCodeHomeContextEventArgs>? ArchivedSelected;
     public event EventHandler? AutomationsRequested;
+    public event EventHandler? AutomationsVisibilityChanged;
     public event EventHandler<OpenCodeHomeContextEventArgs>? LoadMoreArchived;
     public event EventHandler<OpenCodeHomeContextEventArgs>? RefreshArchived;
     public event EventHandler<OpenCodeHomeSessionActionEventArgs>? SessionActionRequested;
@@ -157,6 +164,7 @@ public sealed class OpenCodeHomeView : UserControl
 
     public OpenCodeHomeProjectKey? SelectedProject { get; private set; }
     public bool IsArchivedSelected { get; private set; }
+    public bool IsAutomationsSelected { get; private set; }
     public string SearchText => _search.Text;
     public bool IsNarrow => _narrow;
 
@@ -214,7 +222,7 @@ public sealed class OpenCodeHomeView : UserControl
         SetIdentity(_search, "OpenCodeHomeSearch", "搜索会话、项目或 session ID");
         ToolTipService.SetToolTip(_search, "搜索（Ctrl+K）");
         var searchShortcut = new KeyboardAccelerator { Key = VirtualKey.K, Modifiers = VirtualKeyModifiers.Control };
-        searchShortcut.Invoked += (_, e) => { _search.Focus(FocusState.Programmatic); e.Handled = true; };
+        searchShortcut.Invoked += (_, e) => { if (IsAutomationsSelected && _focusAutomationsSearch is not null) _focusAutomationsSearch(); else _search.Focus(FocusState.Programmatic); e.Handled = true; };
         KeyboardAccelerators.Add(searchShortcut);
         _search.MinHeight = 36;
         searchRow.Children.Add(_search);
@@ -223,12 +231,14 @@ public sealed class OpenCodeHomeView : UserControl
             RefreshSessions();
             Search?.Invoke(this, new(_snapshot.Revision, SelectedProject, _search.Text));
         };
-        var create = new Button { Content = IconText("\uE710", "新建", 12), MinHeight = 36, Margin = new Thickness(10, 0, 0, 0), Style = OpenCodeInteractionUi.TryStyle("AccentButtonStyle") };
+        var create = _createSession = new Button { Content = IconText("\uE710", "新建", 12), MinHeight = 36, Margin = new Thickness(10, 0, 0, 0), Style = OpenCodeInteractionUi.TryStyle("AccentButtonStyle") };
         SetIdentity(create, "OpenCodeHomeNewSession", "新建会话");
         ToolTipService.SetToolTip(create, "新建会话（/new）");
         create.Click += (_, _) => NewSession?.Invoke(this, Context());
         Grid.SetColumn(create, 1);
         searchRow.Children.Add(create);
+        Grid.SetColumnSpan(_automationsTopBarHost, 2);
+        searchRow.Children.Add(_automationsTopBarHost);
         Grid.SetColumn(_settingsHost, 2);
         searchRow.Children.Add(_settingsHost);
         Grid.SetRow(searchRow, 0);
@@ -264,19 +274,21 @@ public sealed class OpenCodeHomeView : UserControl
         };
         Grid.SetRow(_sessions, 2);
         _center.Children.Add(_sessions);
+        Grid.SetRow(_automationsBodyHost, 2);
+        Grid.SetRowSpan(_automationsBodyHost, 2);
+        _center.Children.Add(_automationsBodyHost);
         OpenCodeToolTheme.Apply(_message, OpenCodeToolTheme.Text(OpenCodeToolTheme.TextSecondary));
-        var footer = new StackPanel { Spacing = 8, Padding = new Thickness(12, 0, 12, 16) };
         var status = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         status.Children.Add(_loading);
         status.Children.Add(_message);
-        footer.Children.Add(status);
+        _footer.Children.Add(status);
         SetIdentity(_clearFilters, "OpenCodeHomeClearFilters", "清除筛选，查看全部会话");
         _clearFilters.Click += (_, _) => ClearTransientFilters();
-        footer.Children.Add(_clearFilters);
+        _footer.Children.Add(_clearFilters);
         // Infinite scroll: no "load more" button. The list's own ScrollViewer drives the next-page request.
         _sessions.Loaded += (_, _) => AttachListScroller();
-        Grid.SetRow(footer, 3);
-        _center.Children.Add(footer);
+        Grid.SetRow(_footer, 3);
+        _center.Children.Add(_footer);
         Grid.SetColumn(_center, 1);
         layout.Children.Add(_center);
 
@@ -321,6 +333,19 @@ public sealed class OpenCodeHomeView : UserControl
         _settingsHost.Content = narrowButton;
         _wideSettingsButton = wideButton;
         ApplySettingsButtonLayout();
+    }
+
+    public void SetAutomationsView(UIElement topBar, UIElement body, Action? focusSearch = null)
+    {
+        _automationsTopBarHost.Content = topBar;
+        _automationsBodyHost.Content = body;
+        _focusAutomationsSearch = focusSearch;
+    }
+
+    public void SetAutomationsCount(int count)
+    {
+        if (_automationsCount is not null)
+            _automationsCount.Text = count > 0 ? count.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
     }
 
     /// <summary>Real connection facts only: server-reported version, live connected state, and the configured
@@ -380,7 +405,7 @@ public sealed class OpenCodeHomeView : UserControl
 
     private void MaybeLoadMore()
     {
-        if (_reconcilingSessions || _openSessionMenus.Count > 0 || _requestedRevision >= 0 || !OpenCodeHomeInfiniteScroll.ShouldLoad(_scroll.Offset, _scroll.Viewport, _scroll.Extent,
+        if (IsAutomationsSelected || _reconcilingSessions || _openSessionMenus.Count > 0 || _requestedRevision >= 0 || !OpenCodeHomeInfiniteScroll.ShouldLoad(_scroll.Offset, _scroll.Viewport, _scroll.Extent,
             IsArchivedSelected ? _snapshot.HasMoreArchivedSessions : _snapshot.HasMoreSessions,
             IsArchivedSelected ? _snapshot.ArchivedLoading : _snapshot.IsLoading,
             IsArchivedSelected ? _snapshot.ArchivedLoadMoreFailed : _snapshot.LoadMoreFailed)) return;
@@ -429,12 +454,13 @@ public sealed class OpenCodeHomeView : UserControl
     /// <summary>Keep useful Home searches, but repair stale zero-row filters after visiting another tab.</summary>
     internal void ResetTransientFiltersOnHomeReturn()
     {
+        if (IsAutomationsSelected) { SelectProject(null, notify: true); return; }
         var rows = OpenCodeHomeProjection.Rows(_snapshot, SelectedProject, _search.Text,
             DateTimeOffset.UtcNow, TimeZoneInfo.Local, IsArchivedSelected, _pinnedSessionIds);
         if (rows.Count == 0 && HasTransientFilters) ClearTransientFilters();
     }
 
-    private bool HasTransientFilters => IsArchivedSelected || SelectedProject is not null || !string.IsNullOrWhiteSpace(_search.Text);
+    private bool HasTransientFilters => IsArchivedSelected || IsAutomationsSelected || SelectedProject is not null || !string.IsNullOrWhiteSpace(_search.Text);
 
     private void ClearTransientFilters()
     {
@@ -442,7 +468,11 @@ public sealed class OpenCodeHomeView : UserControl
         SelectProject(null, notify: true);
     }
 
-    internal void FocusSearch() => _search.Focus(FocusState.Programmatic);
+    internal void FocusSearch()
+    {
+        if (IsAutomationsSelected && _focusAutomationsSearch is not null) _focusAutomationsSearch();
+        else _search.Focus(FocusState.Programmatic);
+    }
 
     /// <summary>Locate a loaded session without changing its data or the transcript's search behavior.</summary>
     internal void LocateSession(string sessionId, bool archived)
@@ -480,8 +510,10 @@ public sealed class OpenCodeHomeView : UserControl
             }
             if (_automationsItem is null)
             {
-                _automationsItem = ProjectItem(AutomationsViewTag, "自动化", null, "\uE823").Item;
-                SetIdentity(_automationsItem, "OpenCodeHomeAutomations", "自动化工作台");
+                var (automationsItem, _, automationsCount) = ProjectItem(AutomationsViewTag, "自动化", null, "\uE823");
+                _automationsItem = automationsItem;
+                _automationsCount = automationsCount;
+                SetIdentity(_automationsItem, "OpenCodeHomeAutomations", "自动化");
             }
             var desired = new List<ListViewItem> { _allProjectsItem, _archivedItem, _automationsItem };
             var keys = new HashSet<OpenCodeHomeProjectKey>();
@@ -526,7 +558,7 @@ public sealed class OpenCodeHomeView : UserControl
             ? OpenCodeHomeProjection.ShortName(project.Key.Directory) : project.DisplayName;
 
     private ListViewItem? SelectedItemFor(OpenCodeHomeProjectKey? key)
-        => IsArchivedSelected ? _archivedItem : key is null ? _allProjectsItem : _projects.Items.OfType<ListViewItem>()
+        => IsAutomationsSelected ? _automationsItem : IsArchivedSelected ? _archivedItem : key is null ? _allProjectsItem : _projects.Items.OfType<ListViewItem>()
             .FirstOrDefault(item => item.Tag is OpenCodeHomeProject project && project.Key == key);
 
     private static (ListViewItem Item, ProgressRing Ring, TextBlock Count) ProjectItem(object tag, string name, string? directory, string glyph)
@@ -646,7 +678,8 @@ public sealed class OpenCodeHomeView : UserControl
     }
 
     private bool IsSelectedTag(object tag)
-        => IsArchivedSelected ? Equals(tag, ArchivedViewTag)
+        => IsAutomationsSelected ? Equals(tag, AutomationsViewTag)
+            : IsArchivedSelected ? Equals(tag, ArchivedViewTag)
             : SelectedProject is null ? Equals(tag, AllProjectsTag) : Equals(tag, SelectedProject);
 
     private ToggleButton Chip(object tag)
@@ -654,13 +687,13 @@ public sealed class OpenCodeHomeView : UserControl
         var chip = new ToggleButton { Tag = tag, CornerRadius = new CornerRadius(15), MinHeight = 30, Padding = new Thickness(12, 4, 12, 5) };
         if (tag is OpenCodeHomeProjectKey key) ToolTipService.SetToolTip(chip, key.Directory);
         if (Equals(tag, ArchivedViewTag)) SetIdentity(chip, "OpenCodeHomeArchivedChip", "已归档");
-        if (Equals(tag, AutomationsViewTag)) SetIdentity(chip, "OpenCodeHomeAutomationsChip", "自动化工作台");
+        if (Equals(tag, AutomationsViewTag)) SetIdentity(chip, "OpenCodeHomeAutomationsChip", "自动化");
         chip.Click += (_, _) =>
         {
-            if (Equals(tag, AutomationsViewTag)) { chip.IsChecked = false; AutomationsRequested?.Invoke(this, EventArgs.Empty); return; }
             if (!IsSelectedTag(tag))
             {
-                if (Equals(tag, ArchivedViewTag)) SelectArchived();
+                if (Equals(tag, AutomationsViewTag)) SelectAutomations();
+                else if (Equals(tag, ArchivedViewTag)) SelectArchived();
                 else SelectProject(tag as OpenCodeHomeProjectKey, notify: true);
             }
             // 单选：再点已选中的药丸不取消选中；选不了的项目（已不在快照里）也不留下选中外观。
@@ -692,8 +725,9 @@ public sealed class OpenCodeHomeView : UserControl
     private void SelectProject(OpenCodeHomeProjectKey? key, bool notify)
     {
         if (key is not null && !_snapshot.Projects.Any(project => project.Key == key)) return;
-        var changedView = IsArchivedSelected;
+        var changedView = IsArchivedSelected || IsAutomationsSelected;
         IsArchivedSelected = false;
+        IsAutomationsSelected = false;
         SelectedProject = key;
         RefreshSelection(changedView);
         if (notify) ProjectSelected?.Invoke(this, Context());
@@ -702,29 +736,41 @@ public sealed class OpenCodeHomeView : UserControl
     private void OnProjectSelectionChanged()
     {
         if (_refreshing) return;
-        if (_projects.SelectedItem is ListViewItem { Tag: AutomationsViewTag })
-        {
-            _refreshing = true;
-            try { _projects.SelectedItem = SelectedItemFor(SelectedProject); } finally { _refreshing = false; }
-            AutomationsRequested?.Invoke(this, EventArgs.Empty);
-            return;
-        }
-        if (_projects.SelectedItem is ListViewItem { Tag: ArchivedViewTag }) SelectArchived();
+        if (_projects.SelectedItem is ListViewItem { Tag: AutomationsViewTag }) SelectAutomations();
+        else if (_projects.SelectedItem is ListViewItem { Tag: ArchivedViewTag }) SelectArchived();
         else if (_projects.SelectedItem is ListViewItem { Tag: OpenCodeHomeProject project }) SelectProject(project.Key, notify: true);
         else if (_projects.SelectedItem is ListViewItem { Tag: AllProjectsTag }) SelectProject(null, notify: true);
     }
 
     private void SelectArchived()
     {
-        var changedView = !IsArchivedSelected;
+        var changedView = !IsArchivedSelected || IsAutomationsSelected;
         IsArchivedSelected = true;
+        IsAutomationsSelected = false;
         SelectedProject = null;
         RefreshSelection(changedView);
         ArchivedSelected?.Invoke(this, Context());
     }
 
+    public void SelectAutomations(bool notify = true)
+    {
+        var changedView = !IsAutomationsSelected;
+        IsAutomationsSelected = true;
+        IsArchivedSelected = false;
+        SelectedProject = null;
+        RefreshSelection(changedView);
+        if (notify) AutomationsRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     private void RefreshSelection(bool changedView)
     {
+        var automations = IsAutomationsSelected;
+        _search.Visibility = automations ? Visibility.Collapsed : Visibility.Visible;
+        _createSession.Visibility = automations ? Visibility.Collapsed : Visibility.Visible;
+        _sessions.Visibility = automations ? Visibility.Collapsed : Visibility.Visible;
+        _footer.Visibility = automations ? Visibility.Collapsed : Visibility.Visible;
+        _automationsTopBarHost.Visibility = automations ? Visibility.Visible : Visibility.Collapsed;
+        _automationsBodyHost.Visibility = automations ? Visibility.Visible : Visibility.Collapsed;
         if (changedView)
         {
             _requestedRevision = -1;
@@ -743,8 +789,12 @@ public sealed class OpenCodeHomeView : UserControl
         try { _projects.SelectedItem = SelectedItemFor(SelectedProject); }
         finally { _refreshing = false; }
         RebuildChips();
-        RefreshSessions();
-        if (changedView) _listScroller?.ChangeView(null, 0, null, true);
+        if (!automations) RefreshSessions();
+        if (changedView)
+        {
+            if (!automations) _listScroller?.ChangeView(null, 0, null, true);
+            AutomationsVisibilityChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private OpenCodeHomeContextEventArgs Context() => new(_snapshot.Revision, SelectedProject);

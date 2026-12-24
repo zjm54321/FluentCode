@@ -75,14 +75,66 @@ internal static class OpenCodeAutomationPresentation
     internal static string Time(DateTimeOffset? value, DateTimeOffset? now = null, TimeZoneInfo? zone = null)
     {
         if (value is not { } at) return "—";
+        var relative = RelativeTime(at, now);
+        return relative + " · " + TimeZoneInfo.ConvertTime(at, zone ?? TimeZoneInfo.Local).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+    }
+
+    internal static string RelativeTime(DateTimeOffset? value, DateTimeOffset? now = null)
+    {
+        if (value is not { } at) return "—";
         var delta = at - (now ?? DateTimeOffset.UtcNow);
         var magnitude = delta.Duration();
-        var relative = magnitude.TotalSeconds < 60 ? (delta >= TimeSpan.Zero ? "即将" : "刚刚")
+        return magnitude.TotalSeconds < 60 ? (delta >= TimeSpan.Zero ? "即将" : "刚刚")
             : (magnitude.TotalDays >= 1 ? Math.Floor(magnitude.TotalDays) + " 天"
                 : magnitude.TotalHours >= 1 ? Math.Floor(magnitude.TotalHours) + " 小时"
                 : Math.Floor(magnitude.TotalMinutes) + " 分钟") + (delta >= TimeSpan.Zero ? "后" : "前");
-        return relative + " · " + TimeZoneInfo.ConvertTime(at, zone ?? TimeZoneInfo.Local).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
     }
+
+    internal static string TriggerShort(OpenCodeAutomationTrigger trigger) => trigger.Type switch
+    {
+        "at" => "一次性",
+        "every" => "每 " + Duration(trigger.Every),
+        "cron" => "Cron " + trigger.Cron,
+        "event" => "MCP 事件",
+        _ => trigger.Type,
+    };
+
+    internal static string CompactNextRun(OpenCodeAutomationInfo item, DateTimeOffset? now = null)
+    {
+        if (item.Running) return "执行中";
+        if (item.Status == "paused") return "已暂停";
+        if (item.Status == "done") return "已完成";
+        if (item.Trigger.Type == "event") return "MCP 事件";
+        if (item.NextDueAt is { } due) return RelativeTime(due, now);
+        return TriggerShort(item.Trigger);
+    }
+
+    internal static string ShortDirectory(string? directory)
+    {
+        if (string.IsNullOrWhiteSpace(directory)) return "";
+        var trimmed = directory.Trim().TrimEnd('/', '\\');
+        if (trimmed.Length == 0) return directory.Trim();
+        var slash = trimmed.LastIndexOfAny(['/', '\\']);
+        return slash >= 0 && slash + 1 < trimmed.Length ? trimmed[(slash + 1)..] : trimmed;
+    }
+
+    /// <summary>Sidebar projection: NEVER shows done automations. Default shows running+active; showAll adds paused.</summary>
+    internal static IReadOnlyList<OpenCodeAutomationInfo> SidebarAutomations(IEnumerable<OpenCodeAutomationInfo> items, bool showAll)
+        => items.Where(item => item.Status != "done" && (showAll || item.Running || item.Status == "active"))
+            .OrderBy(item => item.Running ? 0 : item.Status == "active" ? 1 : 2)
+            .ThenBy(item => item.NextDueAt ?? DateTimeOffset.MaxValue)
+            .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+    internal static string SidebarCountLabel(IEnumerable<OpenCodeAutomationInfo> items, bool showAll)
+    {
+        var unfinished = items.Where(item => item.Status != "done").ToArray();
+        var active = unfinished.Count(item => item.Running || item.Status == "active");
+        return showAll ? $"{active} / {unfinished.Length}" : active.ToString(CultureInfo.InvariantCulture);
+    }
+
+    internal static int UnfinishedCount(IEnumerable<OpenCodeAutomationInfo> items)
+        => items.Count(item => item.Status != "done");
 
     internal static string Duration(string? value)
     {
@@ -96,6 +148,24 @@ internal static class OpenCodeAutomationPresentation
     internal static bool Matches(OpenCodeAutomationInfo item, OpenCodeAutomationFilter filter, string? query)
     {
         if (filter != OpenCodeAutomationFilter.All && item.Status != filter.ToString().ToLowerInvariant()) return false;
+        return MatchesQuery(item, query);
+    }
+
+    internal static bool MatchesHome(OpenCodeAutomationInfo item, OpenCodeAutomationFilter filter, bool includeDone, string? query)
+    {
+        if (!includeDone && item.Status == "done") return false;
+        var statusMatch = filter switch
+        {
+            OpenCodeAutomationFilter.Active => item.Running || item.Status == "active",
+            OpenCodeAutomationFilter.Paused => item.Status == "paused" && !item.Running,
+            OpenCodeAutomationFilter.Done => item.Status == "done",
+            _ => true,
+        };
+        return statusMatch && MatchesQuery(item, query);
+    }
+
+    private static bool MatchesQuery(OpenCodeAutomationInfo item, string? query)
+    {
         var text = string.Join("\n", item.Name, item.Id, item.Directory, Trigger(item.Trigger, item.Tz),
             Action(item.Action), ActionText(item.Action), item.SessionId, item.Action.TargetSessionId);
         return (query ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)

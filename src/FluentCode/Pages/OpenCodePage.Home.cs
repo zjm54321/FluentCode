@@ -126,7 +126,9 @@ public sealed partial class OpenCodePage
         // Infinite scroll: the view asks near the bottom of the list (or when the first page does not fill it).
         _homeView.LoadMore += async (_, e) => { if (HomeEventCurrent(e.Revision, e.Project)) await LoadMoreHomeSessionsAsync(); };
         _homeView.ArchivedSelected += async (_, e) => await SelectHomeArchivedAsync(e.Revision, e.Project);
-        _homeView.AutomationsRequested += (_, _) => ShowAutomationsTab();
+        _homeView.AutomationsRequested += (_, _) => { InitializeAutomations(); UpdateAutomationVisibility(); _ = RefreshAutomationsAsync(); };
+        _homeView.AutomationsVisibilityChanged += (_, _) => UpdateAutomationVisibility();
+        InitializeAutomations();
         _homeView.LoadMoreArchived += async (_, e) => { if (HomeEventCurrent(e.Revision, e.Project)) await LoadArchivedSessionsAsync(); };
         _homeView.RefreshArchived += async (_, e) => { if (HomeEventCurrent(e.Revision, e.Project)) await LoadArchivedSessionsAsync(refresh: true); };
         // Native events drive metadata/status changes. Visibility/reconnect repair the volatile
@@ -480,6 +482,7 @@ public sealed partial class OpenCodePage
         if (returning) _homeView.ResetTransientFiltersOnHomeReturn();
         var alreadyVisible = _homeRefreshVisible;
         UpdateHomeRefreshVisibility(); // Becoming visible requests catch-up itself.
+        UpdateAutomationVisibility();
         if (alreadyVisible) RequestHomeCatchUp(); // Repeated Home click also clears failed-read backoff.
         if (_sessionItems.Count == 0 && SourceReady && !_homeCatalogLoading) _ = LoadHomeCatalogAsync();
         QueueHomeProjection();

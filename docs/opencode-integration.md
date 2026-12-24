@@ -8,7 +8,7 @@
 
 ## 定时自动化（OpenCode v2.6.7）
 
-工作台、首页/命令面板入口及会话概况区见 [automations.md](automations.md)。
+左侧「子智能体」卡片条状列表、主页按需切换视图与命令面板入口见 [automations.md](automations.md)。
 
 - 客户端契约核对 `packages/schema/src/automation.ts`、`packages/protocol/src/groups/automation.ts` 与服务端 handler。`GET/POST api/experimental/automation` 列表／创建；`GET/PATCH/DELETE api/experimental/automation/{automationID}` 读取／更新／删除；`POST .../{pause,resume,run}` 控制。除删除严格要求 `204` 外，响应均为 `{ data }`。列表支持 `sessionID`、`directory`；所有 ID 和查询值独立 URL 编码。
 - `OpenCodeAutomationInfo` 保留 `projectID`、可选 `sessionID`、trigger/action、状态、运行次数、输出与原始 JSON state；`time.created/updated` 投影为 `CreatedAt/UpdatedAt`。所有 UTC 时间同时接受 epoch 毫秒数字与 ISO-8601 字符串；非法／超范围时间拒绝为脱敏协议错误。prompt 目标在线格式为 `action.to = { session }` 或 `{ subagent, model? }`，不是 action 的平铺字段。

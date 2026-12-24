@@ -204,7 +204,7 @@ public sealed partial class OpenCodePage {
 $sources += $generated
 # Source-linked native Home policy with inert control ownership/viewport/popup seams.
 $homeView = [IO.File]::ReadAllText((Production-Path "$repo/src/FluentCode/Pages/OpenCode/OpenCodeHomeView.cs"))
-$navigationMembers = @('RebuildChips', 'Chip', 'IsSelectedTag', 'OnChipKeyDown', 'SelectProject', 'SelectArchived', 'RefreshSelection', 'OnProjectSelectionChanged')
+$navigationMembers = @('RebuildChips', 'Chip', 'IsSelectedTag', 'OnChipKeyDown', 'SelectProject', 'SelectArchived', 'SelectAutomations', 'RefreshSelection', 'OnProjectSelectionChanged')
 $viewMembers = foreach ($name in (@('SetSnapshot', 'RefreshCalendar', 'RefreshProjectBadges', 'RebuildProjects', 'DistinctProjects', 'ProjectName', 'ProjectItem', 'SelectedItemFor', 'RefreshSessions', 'PreserveSessionViewport', 'IsSessionFocus',
     'RefreshSessionsCore', 'HeaderItem', 'TailItem', 'SessionKey', 'ItemKey', 'SessionItem', 'UpdateSessionItem', 'CreateSessionMenu', 'GroupLabel', 'ToneLabel', 'Dot', 'Label', 'SetIdentity',
     'AllowRowExits', 'CompletePendingRowExits', 'ResetTransientFiltersOnHomeReturn', 'ClearTransientFilters',

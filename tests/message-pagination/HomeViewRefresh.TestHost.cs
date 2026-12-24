@@ -309,9 +309,13 @@ namespace FluentCode.Pages.OpenCode
         private readonly ListView _sessions = new();
         private readonly ListView _projects = new();
         private readonly AutoSuggestBox _search = new();
+        private readonly Button _createSession = new();
+        private readonly ContentControl _automationsTopBarHost = new() { Visibility = Visibility.Collapsed };
+        private readonly ContentControl _automationsBodyHost = new() { Visibility = Visibility.Collapsed };
+        private readonly StackPanel _footer = new();
         private readonly TextBlock _message = new();
         private readonly Button _clearFilters = new();
-        private bool HasTransientFilters => IsArchivedSelected || SelectedProject is not null || !string.IsNullOrWhiteSpace(_search.Text);
+        private bool HasTransientFilters => IsArchivedSelected || IsAutomationsSelected || SelectedProject is not null || !string.IsNullOrWhiteSpace(_search.Text);
         private readonly ProgressRing _loading = new();
         private readonly StackPanel _chips = new();
         private readonly Button _projectOverflow = new();
@@ -328,16 +332,19 @@ namespace FluentCode.Pages.OpenCode
         private ListViewItem? _allProjectsItem;
         private TextBlock? _archivedCount;
         private ListViewItem? _archivedItem;
+        private TextBlock? _automationsCount;
         private ListViewItem? _automationsItem;
         private readonly ScrollViewer _listScroller = new();
         private DateTime _calendarDay = DateTime.Today;
         private string _calendarZone = TimeZoneInfo.Local.Id;
         public OpenCodeHomeProjectKey? SelectedProject { get; set; }
         public bool IsArchivedSelected { get; private set; }
+        public bool IsAutomationsSelected { get; private set; }
         public event EventHandler<OpenCodeHomeContextEventArgs>? AddProject;
         public event EventHandler<OpenCodeHomeContextEventArgs>? ProjectSelected;
         public event EventHandler<OpenCodeHomeContextEventArgs>? ArchivedSelected;
         public event EventHandler? AutomationsRequested;
+        public event EventHandler? AutomationsVisibilityChanged;
         public event EventHandler<OpenCodeHomeContextEventArgs>? LoadMore;
         public event EventHandler<OpenCodeHomeContextEventArgs>? LoadMoreArchived;
         public event EventHandler<OpenCodeHomeContextEventArgs>? RefreshArchived;
@@ -378,6 +385,10 @@ namespace FluentCode.Pages.OpenCode
             .Select(item => ((OpenCodeHomeSessionRow)item.Tag!).Session.Info.Id!).ToArray();
         internal object? TestFooter => _sessions.Footer;
         internal string TestArchivedCount => _archivedCount?.Text ?? "";
+        internal bool TestAutomationsVisible => _automationsBodyHost.Visibility == Visibility.Visible && _automationsTopBarHost.Visibility == Visibility.Visible
+            && _sessions.Visibility == Visibility.Collapsed && _search.Visibility == Visibility.Collapsed && _createSession.Visibility == Visibility.Collapsed;
+        internal bool TestSessionsVisible => _sessions.Visibility == Visibility.Visible && _search.Visibility == Visibility.Visible && _createSession.Visibility == Visibility.Visible
+            && _automationsBodyHost.Visibility == Visibility.Collapsed && _automationsTopBarHost.Visibility == Visibility.Collapsed;
         internal string TestMessage => _message.Text;
         internal Button TestClearFilters => _clearFilters;
         internal string TestQuery => _search.Text;

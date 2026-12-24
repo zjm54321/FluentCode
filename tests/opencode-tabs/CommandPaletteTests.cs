@@ -163,8 +163,9 @@ internal static class CommandPaletteTests
         Check(window.Contains("VirtualKey.W") && window.Contains("CloseCommandPaletteTab()") && window.Contains("CycleCommandPaletteTab(-1)"), "displayed tab shortcuts registered");
         Check(!dialog.Contains("Colors.") && !dialog.Contains("FromArgb"), "theme-native colors");
         Check(!Read("src/FluentCode/Pages/OpenCode/OpenCodeCommandPalette.cs").Contains("Microsoft.UI"), "pure engine has zero WinUI dependencies");
-        Check(page.Contains("Action(\"automation.open\", ShowAutomationsTab)") && page.Contains("await CreateAutomationAsync(sessionId, directory)"),
-            "automation workbench and session-prefilled create handlers");
+        Check(page.Contains("Action(\"automation.open\", ShowHomeAutomations)") && page.Contains("await CreateAutomationAsync(sessionId, directory)")
+            && !page.Contains("ShowAutomationsTab"),
+            "automation Home in-place navigation and direct session-prefilled create handlers");
         Check(home.Contains("OpenCodeHomeAutomationsChip") && home.Contains("OpenCodeHomeAutomations"), "wide and narrow home automation entrances");
     }
 }

@@ -21,6 +21,11 @@ public sealed partial class OpenCodePage
     private object? _settingsUnderItem;
     private bool _settingsSurfaceShown;
     private bool _settingsClosing;
+    private bool _utilitySurfaceShown;
+    private Visibility _utilityHomeVisibility;
+    private Visibility _utilityLayoutVisibility;
+    private Visibility _utilityBrowserVisibility;
+    private Visibility _utilityPtyVisibility;
 
     /// <summary>宿主提供的设置内容（每次打开设置标签时新建一次）。</summary>
     internal Func<FrameworkElement>? SettingsContentFactory { get; set; }
@@ -123,6 +128,43 @@ public sealed partial class OpenCodePage
         }
     }
 
+    /// <summary>Synchronous visibility boundary for the Settings overlay tab; never navigates the underlying session.</summary>
+    private void ApplyUtilitySurfaces()
+    {
+        var wasShown = _utilitySurfaceShown;
+        var shown = IsSettingsTabSelected;
+        if (shown && !_utilitySurfaceShown)
+        {
+            _utilityHomeVisibility = HomePageHost.Visibility;
+            _utilityLayoutVisibility = SessionLayoutRoot.Visibility;
+            _utilityBrowserVisibility = BrowserOverlayHost.Visibility;
+            _utilityPtyVisibility = PersistentPtyOverlayHost.Visibility;
+        }
+        SettingsTabHost.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+        if (shown)
+        {
+            SessionPane.Visibility = Visibility.Collapsed;
+            HomePageHost.Visibility = Visibility.Collapsed;
+            SessionLayoutRoot.Visibility = Visibility.Collapsed;
+            BrowserOverlayHost.Visibility = Visibility.Collapsed;
+            PersistentPtyOverlayHost.Visibility = Visibility.Collapsed;
+        }
+        else if (_utilitySurfaceShown)
+        {
+            SessionPane.Visibility = Visibility.Visible;
+            HomePageHost.Visibility = _utilityHomeVisibility;
+            SessionLayoutRoot.Visibility = _utilityLayoutVisibility;
+            BrowserOverlayHost.Visibility = _utilityBrowserVisibility;
+            PersistentPtyOverlayHost.Visibility = _utilityPtyVisibility;
+            SessionTitleChanged?.Invoke(CurrentSessionTitle);
+        }
+        _utilitySurfaceShown = shown;
+        if (!shown && wasShown) RefreshRightPanelMetadata();
+        UpdateViewAcknowledgementVisibility(!shown && HostAttentionVisible);
+        if (shown) DismissSidebarDrawers();
+        UpdateAutomationVisibility();
+    }
+
     /// <summary>静默选择（会话状态回写）在设置标签选中期间：目标未变则保持设置标签；目标变化则记为新的“被覆盖标签”。</summary>
     private bool KeepSettingsSelected(object target)
     {
@@ -165,15 +207,9 @@ public sealed partial class OpenCodePage
     /// <summary>外部导航（通知 / 跳转）前调用：设置标签保持打开，但先回到被覆盖的标签，使会话内容可见。</summary>
     internal void RevealSessionSurface()
     {
-        if (IsAutomationsTabSelected)
-        {
-            var automationTarget = _automationsUnderItem is { } item && SessionTabs.TabItems.Contains(item) ? item : HomeTab;
-            SessionTabs.SelectedItem = automationTarget;
-        }
         if (!IsSettingsTabSelected) return;
         var target = _settingsUnderItem is { } under && SessionTabs.TabItems.Contains(under) ? under : HomeTab;
         SessionTabs.SelectedItem = target;
-        if (IsAutomationsTabSelected) RevealSessionSurface();
     }
 
     /// <summary>欢迎页连接成功后进入首页标签（设置标签若仍打开则保留）。</summary>

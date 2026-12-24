@@ -60,7 +60,7 @@ public sealed partial class OpenCodePage
     /// </summary>
     private void PlayLayoutEntrance(string? state)
     {
-        if (IsSettingsTabSelected || IsAutomationsTabSelected)
+        if (IsSettingsTabSelected)
         {
             // Silent accepted navigation can change the covered layout. Retain its NEW visibility,
             // not the snapshot from when the utility tab first opened.
@@ -96,12 +96,11 @@ public sealed partial class OpenCodePage
 
     private void EnsureHomeSurfaceVisible()
     {
-        if (IsSettingsTabSelected || IsAutomationsTabSelected) { ApplyUtilitySurfaces(); return; }
+        if (IsSettingsTabSelected) { ApplyUtilitySurfaces(); return; }
         FluentMotion.Settle(HomePageHost);
         HomePageHost.Opacity = 1;
         HomePageHost.Visibility = Visibility.Visible;
         SettingsTabHost.Visibility = Visibility.Collapsed;
-        AutomationsTabHost.Visibility = Visibility.Collapsed;
     }
 
     // InfoBar collapses itself when IsOpen turns false (and NoticeDismissal relies on the CloseButton close reason),

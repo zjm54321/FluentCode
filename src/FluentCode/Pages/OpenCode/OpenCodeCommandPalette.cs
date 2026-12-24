@@ -91,7 +91,7 @@ internal static class OpenCodeCommandPalette
         Add(c.Session && c.Browser, "view.browser", "打开 / 切换内置浏览器", "视图与工具", "\uE774", "browser web 浏览器");
         Add(c.Connection, "view.connection", "打开连接与 MCP 状态", "视图与工具", "\uE968", "connection mcp status 连接 状态");
         Add(c.Session && c.Insights, "view.insights", "打开上下文与用量面板", "视图与工具", "\uE9D9", "context usage tokens billion 上下文 用量");
-        Add(c.SourceReady, "automation.open", "打开自动化工作台", "应用", "\uE823", "automation automations schedule 自动化 工作台");
+        Add(c.SourceReady, "automation.open", "查看自动化", "应用", "\uE823", "automation automations schedule 自动化 工作台");
         Add(c.SourceReady, "automation.create", "新建自动化", "应用", "\uE710", "automation create schedule 新建 自动化");
         Add(true, "app.settings", "打开设置", "应用", "\uE713", "settings preferences 设置", "Ctrl+,");
         Add(c.SourceReady, "app.refresh", "刷新会话列表", "应用", "\uE72C", "refresh reload sessions 刷新");

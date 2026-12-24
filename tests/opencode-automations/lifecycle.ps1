@@ -9,12 +9,12 @@ $output = if ($EvidenceRoot) { Join-Path $EvidenceRoot 'tab-lifecycle' } else { 
 if (Test-Path $output) { throw 'New lifecycle evidence directory required.' }
 New-Item -ItemType Directory $output | Out-Null
 $members = foreach ($entry in @(
-    @{ File = 'OpenCodePage.AutomationsTab.cs'; Names = @('ApplyUtilitySurfaces', 'SyncAutomationsSurface', 'KeepAutomationsSelected', 'CanRefreshAutomations', 'UpdateAutomationVisibility') },
-    @{ File = 'OpenCodePage.SettingsTab.cs'; Names = @('SyncSettingsSurface', 'SetSettingsSurface') }
+    @{ File = 'OpenCodePage.Automations.cs'; Names = @('CanRefreshHomeAutomations', 'CanRefreshSessionAutomations', 'UpdateAutomationVisibility') },
+    @{ File = 'OpenCodePage.SettingsTab.cs'; Names = @('ApplyUtilitySurfaces', 'SyncSettingsSurface', 'SetSettingsSurface') }
 )) {
     $source = [IO.File]::ReadAllText((Join-Path "$repo/src/FluentCode/Pages" $entry.File))
     foreach ($name in $entry.Names) {
-        $pattern = '(?ms)^    private [^\r\n]*\b' + [regex]::Escape($name) + '\([^)]*\)(?: => [^\r\n]*(?:\r?\n        [^\r\n]*)?;|\r?\n    \{.*?^    \})'
+        $pattern = '(?ms)^    private [^\r\n]*\b' + [regex]::Escape($name) + '\([^)]*\)(?: => [^\r\n]*(?:\r?\n        [^\r\n]*)*;|\r?\n    \{.*?^    \})'
         $matches = [regex]::Matches($source, $pattern)
         if ($matches.Count -ne 1) { throw "Missing/ambiguous automation lifecycle member: $name" }
         $matches[0].Value

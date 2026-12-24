@@ -52,6 +52,13 @@ public sealed partial class OpenCodePage
         _agentTree.SessionRequested += id => _ = OpenAgentTreeChildAsync(id);
         _agentTree.ParentReturnRequested += () => _ = ReturnFromAgentTreeAsync();
         _agentTree.ShellRequested += OpenTerminalView;
+        _agentTree.AutomationInvoked += item => _ = ShowAutomationDetailAsync(item);
+        _agentTree.AutomationOperationRequested += (item, operation) => _ = HandleAutomationAsync(item, operation);
+        _agentTree.AutomationCreateRequested += () =>
+        {
+            if (_sessionAutomationOwner is { } owner && IsCurrentInsightsBinding(owner))
+                _ = CreateAutomationAsync(owner.SessionId, _treeDirectory ?? _messageBinding?.Directory);
+        };
         InitializeChildReturn();
         _agentSelector.DisplayChanged += (_, _) => RefreshAgentTreeScope();
         Loaded += (_, _) => QueueAgentTreeRefresh();
@@ -99,6 +106,7 @@ public sealed partial class OpenCodePage
         _treeBackgroundCoverage = null;
         _treeReload = false;
         OnBrowserAgentTreeChanged();
+        ResetSessionAutomations();
         _agentTree.Reset();
         LeftAgentTreeSlot.Visibility = Visibility.Collapsed;
         RefreshChildReturnButton();
@@ -154,6 +162,7 @@ public sealed partial class OpenCodePage
             DispatcherQueue.TryEnqueue(() => RefreshRightPanelMetadata()); // Restore current PTY scope after the tree's generation reset.
             _treeCts = CancellationTokenSource.CreateLinkedTokenSource(_pageCts!.Token, binding.Source.RevocationToken);
         }
+        BindSessionAutomations();
         if (_treeLoading) { _treeReload = true; return; }
         _treeLoading = true;
         var ct = _treeCts!.Token;

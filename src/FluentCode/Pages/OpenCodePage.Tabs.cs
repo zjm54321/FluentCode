@@ -350,7 +350,7 @@ public sealed partial class OpenCodePage
         var target = _homeActive ? HomeTab
             : sessionId is not null && _sessionTabs.TryGetValue(sessionId, out var entry) ? entry.Item
             : sessionId is null && _newSessionDraftActive && _newSessionTab is not null ? _newSessionTab : HomeTab;
-        if (ReferenceEquals(SessionTabs.SelectedItem, target) || KeepSettingsSelected(target) || KeepAutomationsSelected(target))
+        if (ReferenceEquals(SessionTabs.SelectedItem, target) || KeepSettingsSelected(target))
         {
             return;
         }
@@ -398,13 +398,7 @@ public sealed partial class OpenCodePage
     {
         OnTabSelectionMoved();
         // 设置标签：覆盖层随选中项显示/收起（静默选择也要同步）；回到被覆盖的同一标签时不再重新导航。
-        // Flatten utility-to-utility transitions before either actor clears its pointer.
-        // Both retain the real underlying tab, never a cycle Settings ↔ Automations.
-        var underlying = ReferenceEquals(previousSelection, _settingsTab) ? _settingsUnderItem
-            : ReferenceEquals(previousSelection, _automationsTab) ? _automationsUnderItem : previousSelection;
-        var settingsHandled = SyncSettingsSurface(underlying);
-        var automationsHandled = SyncAutomationsSurface(underlying);
-        if (settingsHandled || automationsHandled)
+        if (SyncSettingsSurface(previousSelection))
         {
             return;
         }
@@ -449,7 +443,7 @@ public sealed partial class OpenCodePage
         if (SessionTabs.SelectedItem is TabViewItem { Tag: string selected }
             && _sessionTabs.TryGetValue(selected, out var tab) && ReferenceEquals(tab.Item, SessionTabs.SelectedItem))
             _reconnectActiveTabSessionId = selected;
-        else if (_settingsTab is not null && ReferenceEquals(SessionTabs.SelectedItem, _settingsTab) || IsAutomationsTabSelected)
+        else if (_settingsTab is not null && ReferenceEquals(SessionTabs.SelectedItem, _settingsTab))
             _reconnectActiveTabSessionId = _activeTabSessionId;
     }
 
@@ -545,7 +539,6 @@ public sealed partial class OpenCodePage
     {
         if (ReferenceEquals(args.Tab, HomeTab)) return;
         if (_settingsTab is not null && ReferenceEquals(args.Tab, _settingsTab)) { CloseSettingsTab(); return; }
-        if (_automationsTab is not null && ReferenceEquals(args.Tab, _automationsTab)) { CloseAutomationsTab(); return; }
         if (TryGetRetiredDraftTab(args.Tab, out _)) { CloseRetiredDraftTab(args.Tab); return; }
         if (TryGetBlankTab(args.Tab, out _))
         {
