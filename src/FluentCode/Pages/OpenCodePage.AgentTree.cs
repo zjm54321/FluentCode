@@ -332,6 +332,7 @@ public sealed partial class OpenCodePage
                 && _treeStatuses.GetValueOrDefault(id) == OpenCodeTreeStatus.Running)
                 _treeStatuses[id] = OpenCodeAgentTreeProjection.Outcome(child.Outcome);
         RenderAgentTree();
+        RefreshComputerUseSidebar();
     }
 
     partial void OnSessionBackgroundTree(string sessionId, IEnumerable<(string SessionId, OpenCodeTreeStatus Status)> children,

@@ -105,16 +105,23 @@ public sealed partial class OpenCodePage
     private void RefreshComputerUseStatus()
     {
         foreach (var entry in _sessionTabs.Values) ApplySessionTabState(entry);
+        RefreshComputerUseSidebar();
+    }
+
+    private void RefreshComputerUseSidebar()
+    {
         OpenCodeCuaSidebarState? sidebarState = null;
         if (!_homeActive && _activeTabSessionId is { } root)
         {
             var peer = _cuaPeerManager?.GetPeer(root);
             var enabled = _homeSettings.Current?.OpenCodeCuaEnabled == true;
             var stopped = _cuaPeerManager?.IsEmergencyStopped(root) == true;
+            var sessionWorking = _sessionTabStates.TryGetValue(root, out var tabState)
+                && (tabState.Working == true || tabState.BackgroundChildCount > 0);
             IReadOnlyList<OpenCodeCuaAppIdentity> remembered = enabled || peer is not null || stopped
                 ? ReadRememberedComputerUseGrants() : [];
             sidebarState = OpenCodeCuaStatusPresentation.BuildSidebarState(
-                enabled, peer is not null, stopped, _cuaStopBusy, peer?.Status, remembered);
+                enabled, peer is not null, stopped, _cuaStopBusy, peer?.Status, remembered, sessionWorking);
         }
         _agentTree.RenderComputerUse(sidebarState);
     }

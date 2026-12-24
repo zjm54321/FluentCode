@@ -164,6 +164,7 @@ namespace FluentCode.Pages
         private enum SessionIndicatorTone { Working, BackgroundWorking, Retrying, WorkingNeedsAction, NeedsAction, Failed, Interrupted, Unread, None }
         private static SessionIndicatorTone ClassifySessionIndicator(OpenCodeSessionUiState? state) => SessionIndicatorTone.None;
         private bool IsDesktopControlActive(string sessionId) => false; // Native CUA state is outside rename; exercised by TabStatusTests.
+        private void RefreshComputerUseSidebar() { }
         private readonly Dictionary<string, SessionTabEntry> _sessionTabs = new(StringComparer.Ordinal);
         private readonly Dictionary<string, FlyoutBase> _menus = new(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _sessionTitles = new(StringComparer.Ordinal);

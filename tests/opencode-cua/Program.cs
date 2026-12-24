@@ -356,22 +356,32 @@ internal static class Program
         var runningStatus = new OpenCodeCuaPeerStatus(true, active.DisplayName, true,
             [sessionOnly, sessionOnly with { ExecutablePath = @"c:\apps\PAINT.exe" }],
             [active, active with { DisplayName = "另一个名称" }, sameHost]);
-        var running = OpenCodeCuaStatusPresentation.BuildSidebarState(true, true, false, false, runningStatus, remembered);
+        var running = OpenCodeCuaStatusPresentation.BuildSidebarState(true, true, false, false, runningStatus, remembered, sessionWorking: true);
         Check(OpenCodeCuaStatusPresentation.ShowInSidebar(running, showAll: false)
             && OpenCodeCuaStatusPresentation.ShowInSidebar(running, showAll: true), "running CUA is visible in both filters");
         Check(OpenCodeCuaStatusPresentation.SidebarBadge(running) == "操控中"
             && OpenCodeCuaStatusPresentation.SidebarStatusLine(running) == "正在操作「记事本」…", "running CUA badge and detail");
         Check(running.Apps.SequenceEqual([
-            new(active, true, true), new(sameHost, false, false), new(sessionOnly, false, false), new(rememberedOnly, true, false),
-        ]), "sidebar merges identities by Matches in active/session/remembered order, preserving scopes and target");
+            new(active, true, true), new(sameHost, false, false), new(sessionOnly, false, false),
+        ]), "sidebar shows only apps touched by this session (marking remembered scope) and excludes untouched global grants");
+
+        // Between consecutive CUA commands during the same working turn, keep the sidebar steady so it never flashes.
+        var betweenCommands = OpenCodeCuaStatusPresentation.BuildSidebarState(true, true, false, false,
+            runningStatus with { Running = false }, remembered, sessionWorking: true);
+        Check(OpenCodeCuaStatusPresentation.SidebarWorking(betweenCommands)
+            && OpenCodeCuaStatusPresentation.ShowInSidebar(betweenCommands, showAll: false)
+            && OpenCodeCuaStatusPresentation.SidebarBadge(betweenCommands) == "操控中"
+            && OpenCodeCuaStatusPresentation.SidebarStatusLine(betweenCommands) == "正在操作「记事本」…"
+            && betweenCommands.Apps[0].IsActiveTarget,
+            "working session with active CUA grant stays steady between commands without flashing");
 
         var idle = OpenCodeCuaStatusPresentation.BuildSidebarState(true, true, false, true,
-            runningStatus with { Running = false }, remembered);
+            runningStatus with { Running = false }, remembered, sessionWorking: false);
         Check(idle.StopBusy && !OpenCodeCuaStatusPresentation.ShowInSidebar(idle, showAll: false)
             && OpenCodeCuaStatusPresentation.ShowInSidebar(idle, showAll: true)
             && idle.Apps.All(app => !app.IsActiveTarget), "granted idle is visible only in all filter and has no active target");
-        Check(OpenCodeCuaStatusPresentation.SidebarBadge(idle) == "已授权 4"
-            && OpenCodeCuaStatusPresentation.SidebarStatusLine(idle) == "已授权「记事本」（当前空闲）", "granted CUA lists authorization count");
+        Check(OpenCodeCuaStatusPresentation.SidebarBadge(idle) == "已授权 3"
+            && OpenCodeCuaStatusPresentation.SidebarStatusLine(idle) == "已授权「记事本」（当前空闲）", "granted CUA lists only session-touched authorization count");
         var legacy = OpenCodeCuaStatusPresentation.BuildSidebarState(true, true, false, false, new(false, HasGrant: true), []);
         Check(OpenCodeCuaStatusPresentation.SidebarBadge(legacy) == "已授权"
             && OpenCodeCuaStatusPresentation.SidebarStatusLine(legacy) == "已授权「目标应用」（当前空闲）", "grant without a snapshot keeps the idle label");
@@ -381,18 +391,19 @@ internal static class Program
             && OpenCodeCuaStatusPresentation.ShowInSidebar(stopped, showAll: true)
             && OpenCodeCuaStatusPresentation.SidebarBadge(stopped) == "已急停"
             && OpenCodeCuaStatusPresentation.SidebarStatusLine(stopped) == "已急停（重开标签可恢复）"
-            && stopped.Apps.Count == 2, "emergency stop is visible only in all filter and preserves remembered grants");
+            && stopped.Apps.Count == 0, "emergency stop is visible only in all filter and never lists untouched remembered grants");
 
-        var standby = OpenCodeCuaStatusPresentation.BuildSidebarState(true, true, false, false, new(), []);
+        var standby = OpenCodeCuaStatusPresentation.BuildSidebarState(true, true, false, false, new(), remembered);
         Check(!OpenCodeCuaStatusPresentation.ShowInSidebar(standby, showAll: false)
             && OpenCodeCuaStatusPresentation.ShowInSidebar(standby, showAll: true)
+            && standby.Apps.Count == 0
             && OpenCodeCuaStatusPresentation.SidebarBadge(standby) == "待命"
-            && OpenCodeCuaStatusPresentation.SidebarStatusLine(standby) == "已就绪 · 等待应用授权", "standby peer only appears in all filter");
+            && OpenCodeCuaStatusPresentation.SidebarStatusLine(standby) == "已就绪 · 等待应用授权", "standby peer ignores untouched global grants and only appears in all filter");
         var unattached = OpenCodeCuaStatusPresentation.BuildSidebarState(true, false, false, false, null, remembered);
         Check(!OpenCodeCuaStatusPresentation.ShowInSidebar(unattached, showAll: false)
-            && OpenCodeCuaStatusPresentation.ShowInSidebar(unattached, showAll: true)
-            && OpenCodeCuaStatusPresentation.SidebarBadge(unattached) == "已记住 2"
-            && OpenCodeCuaStatusPresentation.SidebarStatusLine(unattached) == "已启用 · 尚未附加", "remembered grants are available without a peer");
+            && !OpenCodeCuaStatusPresentation.ShowInSidebar(unattached, showAll: true)
+            && unattached.Apps.Count == 0
+            && OpenCodeCuaStatusPresentation.SidebarBadge(unattached) == "未连接", "untouched remembered grants alone never show an unattached CUA section");
         var empty = OpenCodeCuaStatusPresentation.BuildSidebarState(true, false, false, false, null, []);
         Check(!OpenCodeCuaStatusPresentation.ShowInSidebar(empty, showAll: true)
             && OpenCodeCuaStatusPresentation.SidebarBadge(empty) == "未连接", "no section without peer or grants");

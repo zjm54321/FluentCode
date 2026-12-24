@@ -707,6 +707,7 @@ public sealed partial class OpenCodePage
         var titleChanged = entry.AppliedState?.Title != title;
         entry.AppliedState = signature;
         if (titleChanged && entry.SessionId == _activeTabSessionId) SessionTitleChanged?.Invoke(CurrentSessionTitle);
+        if (entry.SessionId == _activeTabSessionId) RefreshComputerUseSidebar();
 
         entry.Title.Text = title;
         entry.Status.DesktopControlActive = desktop;

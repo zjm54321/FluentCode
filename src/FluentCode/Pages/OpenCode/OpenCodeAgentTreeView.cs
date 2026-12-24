@@ -34,6 +34,7 @@ internal sealed class OpenCodeAgentTreeView : UserControl
     private IReadOnlyList<OpenCodeTreeShell> _shells = Array.Empty<OpenCodeTreeShell>();
     private IReadOnlyList<OpenCodeAutomationInfo> _automations = Array.Empty<OpenCodeAutomationInfo>();
     private OpenCodeCuaSidebarState? _cuaState;
+    private string? _cuaVisualKey;
     private bool _automationsBusy;
     private string? _readHint;
     private static bool _showAll;
@@ -255,6 +256,7 @@ internal sealed class OpenCodeAgentTreeView : UserControl
         _shells = Array.Empty<OpenCodeTreeShell>();
         _automations = Array.Empty<OpenCodeAutomationInfo>();
         _cuaState = null;
+        _cuaVisualKey = null;
         _automationsBusy = false;
         _expanded.Clear();
         _groups.Clear();
@@ -282,8 +284,20 @@ internal sealed class OpenCodeAgentTreeView : UserControl
 
     internal void RenderComputerUse(OpenCodeCuaSidebarState? state)
     {
+        var key = CuaVisualKey(state, _showAll);
         _cuaState = state;
+        if (key == _cuaVisualKey) return;
         RenderGroups();
+    }
+
+    private static string CuaVisualKey(OpenCodeCuaSidebarState? state, bool showAll)
+    {
+        if (state is null || !OpenCodeCuaStatusPresentation.ShowInSidebar(state, showAll)) return "hidden";
+        var apps = string.Join("|", state.Apps.Select(a =>
+            $"{a.App.DisplayName}\t{a.App.Aumid}\t{a.App.ExecutablePath}\t{a.IsRemembered}\t{a.IsActiveTarget}"));
+        return $"{OpenCodeCuaStatusPresentation.SidebarWorking(state)}\n{state.EmergencyStopped}\n{state.StopBusy}\n"
+            + $"{OpenCodeCuaStatusPresentation.ShowBar(state.Status)}\n{OpenCodeCuaStatusPresentation.SidebarBadge(state)}\n"
+            + $"{OpenCodeCuaStatusPresentation.SidebarStatusLine(state)}\n{apps}";
     }
 
     internal void ShowParentReturn(bool enabled)
@@ -353,6 +367,7 @@ internal sealed class OpenCodeAgentTreeView : UserControl
                 OpenCodeAutomationPresentation.SidebarCountLabel(_automations, _showAll),
                 rows, false, "自动化");
         }
+        _cuaVisualKey = CuaVisualKey(_cuaState, _showAll);
         if (_cuaState is { } cua && OpenCodeCuaStatusPresentation.ShowInSidebar(cua, _showAll))
         {
             _cuaTree.Visibility = Visibility.Visible;
@@ -432,7 +447,7 @@ internal sealed class OpenCodeAgentTreeView : UserControl
     {
         var statusText = OpenCodeCuaStatusPresentation.SidebarStatusLine(state);
         FrameworkElement indicator;
-        if (OpenCodeCuaStatusPresentation.DesktopControlActive(state.Status))
+        if (OpenCodeCuaStatusPresentation.SidebarWorking(state))
         {
             indicator = OpenCodeProgressRingSync.Create(accessibleName: "正在操控桌面");
         }
