@@ -18,17 +18,25 @@ internal static partial class Program
         var plan = MachineMessage("msg_machine_plan_row", MachinePlanEnter("/home/server/.opencode/plan"));
         var leave = MachineMessage("msg_machine_leave_row", MachinePlanLeave);
         var goal = MachineMessage("msg_machine_goal_row", MachineGoalText, goal: true);
+        var persistent = new OpenCodeMessage
+        {
+            Id = "msg_machine_persistent_row",
+            Type = OpenCodeMessageTypes.Synthetic,
+            Text = "Persistent mode reminder: keep working until complete.",
+            Time = new() { Created = 25 },
+            Metadata = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>("{\"openai.persistent-reminder\":{\"clock\":60000,\"budget\":300000}}"),
+        };
         var user = new OpenCodeMessage { Id = "msg_machine_user_row", Type = "user", Text = "Implement the client reminder rows.", Time = new() { Created = 1 } };
 
         ConversationViewTestProbe.Reset();
         var view = new OpenCodeConversationView();
-        var history = new[] { user, plan, leave, goal };
+        var history = new[] { user, plan, leave, goal, persistent };
         view.ApplyMessages(history);
         var rows = Constructed<OpenCodeTimelineChipView>().Where(row => row.AutomationId == "OpenCodeMachineNotice").ToArray();
-        Check(rows.Length == 3 && rows.Select(row => row.Label).SequenceEqual(new[] { "计划模式提醒", "计划模式提醒", "目标续跑" }),
+        Check(rows.Length == 4 && rows.Select(row => row.Label).SequenceEqual(new[] { "计划模式提醒", "计划模式提醒", "目标续跑", "持续模式提醒" }),
             "machine.preserves-each-consecutive-message-presentation");
         var combined = VisibleChips(view).Single();
-        Check(combined.Label == "系统更新与提醒（已合并 3 项）" && !Constructed<OpenCodeToolGroupView>().Any(),
+        Check(combined.Label == "系统更新与提醒（已合并 4 项）" && !Constructed<OpenCodeToolGroupView>().Any(),
             "machine.standalone-reminders-merge-without-starting-a-processing-group");
         foreach (var (row, message) in rows.Zip(history.Skip(1)))
             Check(row.Content is { Target: "", Summary: "", Status: null, DetailMarkdown: false } content
@@ -37,17 +45,17 @@ internal static partial class Program
                 && row.LinkInvoked is null, "machine.only-the-chinese-label-is-visible-and-full-original-text-is-in-detail");
         Check(!MachineRawTextShown(view), "machine.no-english-reminder-body-in-transcript");
         Check(view.TurnOutline.Count == 1 && OpenCodeConversationView.IsUserBubble(user)
-            && !OpenCodeConversationView.IsUserBubble(plan) && !OpenCodeConversationView.IsUserBubble(goal),
+            && !OpenCodeConversationView.IsUserBubble(plan) && !OpenCodeConversationView.IsUserBubble(goal) && !OpenCodeConversationView.IsUserBubble(persistent),
             "machine.notices-are-neither-user-turns-nor-rollback-points");
 
         // Repeated accepted snapshots reuse the same rows. Prepending history adds rows without replacing the tail.
         Check(view.TryApplyRefreshedMessages(history.Select(message => message with { }).ToArray())
-            && Constructed<OpenCodeTimelineChipView>().Count() == 4 && rows.All(row => row.DisposeCount == 0),
+            && Constructed<OpenCodeTimelineChipView>().Count() == 5 && rows.All(row => row.DisposeCount == 0),
             "machine.unchanged-authoritative-history-reuses-rows");
         var older = MachineMessage("msg_machine_older_row", MachinePlanLeave);
         history = new[] { older }.Concat(history).ToArray();
         view.ApplyMessages(history);
-        Check(Constructed<OpenCodeTimelineChipView>().Count() == 5 && rows.All(row => row.DisposeCount == 0)
+        Check(Constructed<OpenCodeTimelineChipView>().Count() == 6 && rows.All(row => row.DisposeCount == 0)
             && !MachineRawTextShown(view), "machine.history-prepend-keeps-each-existing-reminder-and-detail");
 
         var reply = new OpenCodeMessage { Id = "msg_machine_stream", Type = "assistant", Time = new() { Created = 30 },
@@ -175,7 +183,8 @@ internal static partial class Program
     {
         static bool Raw(string? text) => text is not null && (text.Contains("You are in Plan mode.", StringComparison.Ordinal)
             || text.Contains("You are NO LONGER in Plan mode.", StringComparison.Ordinal)
-            || text.Contains("Continue working toward the active goal.", StringComparison.Ordinal));
+            || text.Contains("Continue working toward the active goal.", StringComparison.Ordinal)
+            || text.Contains("Persistent mode reminder:", StringComparison.Ordinal));
         static bool Walk(object? element) => element switch
         {
             TextBlock block => Raw(block.Text),

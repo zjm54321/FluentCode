@@ -41,6 +41,15 @@ internal static class NativeUiCardWidth
     internal static int Grow(int soFar, NativeUiElement root, INativeUiMetrics metrics) => Math.Max(soFar, Class(root, metrics));
     /// <summary>What a card of a class has inside its frame.</summary>
     internal static double Inside(int width, INativeUiMetrics metrics) => width - 2 * (metrics.CardPadding + Hairline);
+    /// <summary>
+    /// Horizontal offset (in DIP) that centres a card of <paramref name="cardWidth"/> inside a transcript column of
+    /// <paramref name="availableWidth"/>. Clamps to 0 when the column is no wider than the card so narrow viewports
+    /// never clip or overflow.
+    /// </summary>
+    internal static double CenterOffset(double availableWidth, double cardWidth)
+        => double.IsFinite(availableWidth) && double.IsFinite(cardWidth) && availableWidth > cardWidth
+            ? Math.Floor((availableWidth - cardWidth) / 2d)
+            : 0d;
 
     /// <summary>
     /// The Cards that are the card's own frame: when everything reached through Col and Row alone is a Card, those
@@ -170,7 +179,7 @@ internal static class NativeUiCardWidth
                     var inner = Stack(Prop(node, "children"), depth);
                     var chrome = frames.Any(frame => ReferenceEquals(frame, node))
                         ? 2 * (Units(Prop(node, "padding"), 4) + Hairline)
-                        : 2 * Units(Prop(node, "padding"), 3) + (String(node, "variant") == "soft" ? 0 : 2 * Hairline);
+                        : 2 * (Units(Prop(node, "padding"), 3) + Hairline);
                     return new(inner.Width + chrome, inner.Firm + chrome);
                 }
                 case "Row": return Row(Prop(node, "children"), Number(Prop(node, "gap"), out _) ? Units(Prop(node, "gap"), 3) : metrics.RowGap, true, depth);

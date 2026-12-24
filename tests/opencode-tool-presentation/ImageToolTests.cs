@@ -430,6 +430,42 @@ internal static partial class Program
             && page.Contains("OpenCodeSessionAncestry.IsAncestorAsync(binding.Client, id, binding.SessionId, ct)", StringComparison.Ordinal)
             && !page.Contains("do not load its own agent tree", StringComparison.Ordinal),
             "v267.tree-load-and-navigation-wiring");
+
+        foreach (var (id, expectedName) in new[]
+        {
+            ("automation.update", "更新自动化"),
+            ("automation_update", "更新自动化"),
+            ("opencode.session.create", "新建会话"),
+            ("opencode.session_create", "新建会话"),
+            ("session_create", "新建会话"),
+            ("opencode.session.prompt", "向会话发消息"),
+            ("opencode.session_prompt", "向会话发消息"),
+            ("session_prompt", "向会话发消息"),
+            ("opencode.session.interrupt", "中断会话"),
+            ("opencode.session_interrupt", "中断会话"),
+            ("session_interrupt", "中断会话"),
+            ("opencode.list_mcp_events", "列出 MCP 事件"),
+            ("list_mcp_events", "列出 MCP 事件"),
+            ("opencode.worktree_create", "创建工作树"),
+            ("worktree_create", "创建工作树"),
+            ("marketplace_manage", "管理插件市场"),
+            ("watch", "监听事件"),
+            ("cancel", "取消后台任务"),
+        })
+        {
+            var built = OpenCodeToolRowPresentation.Build(ToolPart(id, new { status = "completed", input = new { id = "x" } }));
+            Check(OpenCodeToolRowPresentation.DisplayName(id) == expectedName
+                && built.Name == expectedName
+                && built.Kind == OpenCodeToolKind.Other
+                && built.RawToolLabel.Length == 0
+                && OpenCodeExecuteInnerCatalog.Find(id)?.Name == expectedName,
+                "v26x.localized-tool." + id);
+        }
+        var manage = OpenCodeToolRowPresentation.Build(ToolPart("marketplace_manage", new { status = "completed", input = new { action = "install" } }));
+        Check(manage.Name == "管理插件市场" && manage.Target == "安装" && manage.RawToolLabel.Length == 0, "v26x.marketplace_manage-action");
+        var conversation = File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages/OpenCode/OpenCodeConversationView.cs"));
+        Check(conversation.Contains("OpenCodeMachineNoticeKind.PersistentReminder => \"持续模式提醒\",", StringComparison.Ordinal),
+            "v267.persistent-reminder-chinese-folding-label");
     }
 
     private static void CurrentBackgroundResults()

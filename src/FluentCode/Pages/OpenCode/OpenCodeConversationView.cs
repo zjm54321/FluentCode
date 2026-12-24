@@ -2276,6 +2276,7 @@ public sealed class OpenCodeConversationView : StackPanel
         {
             OpenCodeMachineNoticeKind.PlanModeReminder => "计划模式提醒",
             OpenCodeMachineNoticeKind.GoalContinuation => "目标续跑",
+            OpenCodeMachineNoticeKind.PersistentReminder => "持续模式提醒",
             _ => throw new ArgumentOutOfRangeException(nameof(notice)),
         };
         return new(label, string.Empty, string.Empty, null, label, label, Array.Empty<OpenCodeToolProperty>(), notice.Text);

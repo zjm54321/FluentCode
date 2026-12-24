@@ -7,6 +7,7 @@ internal enum OpenCodeMachineNoticeKind
 {
     PlanModeReminder,
     GoalContinuation,
+    PersistentReminder,
 }
 
 /// <summary>Pure recognition of the built-in server plugins' persisted reminders; human input is never a notice.</summary>
@@ -33,6 +34,16 @@ internal sealed record OpenCodeMachineNotice(OpenCodeMachineNoticeKind Kind, str
         if (message.Metadata is { ValueKind: JsonValueKind.Object } marker && marker.TryGetProperty("notice", out var tag)
             && tag.ValueKind == JsonValueKind.String && tag.GetString() == "instructions") return false;
         if (message.Text is not { Length: > 0 } text) return false;
+
+        // Core 2.6.7 Persistent mode injects hidden synthetic reminders identified by metadata["openai.persistent-reminder"].
+        if (message.Type == OpenCodeMessageTypes.Synthetic
+            && message.Metadata is { ValueKind: JsonValueKind.Object } persistentMeta
+            && persistentMeta.TryGetProperty("openai.persistent-reminder", out var persistentReminder)
+            && persistentReminder.ValueKind == JsonValueKind.Object)
+        {
+            notice = new(OpenCodeMachineNoticeKind.PersistentReminder, text);
+            return true;
+        }
 
         // Goal kickoff shares the source/goalID but has a description (or is an attachment-bearing user prompt).
         // Continuations and /goal resume have no description; their metadata, not their wording, identifies them.

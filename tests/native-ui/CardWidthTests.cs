@@ -56,7 +56,7 @@ internal static class CardWidthTests
         Check(Width.Frames(pair).Count == 2 && Near(Preferred(pair), 334), "Cards one under the other are each a frame; the widest decides");
         var mixed = Col(Card(Fixed(100)), Text("好的"));
         Check(Width.Frames(mixed).Count == 0 && Near(Preferred(mixed), 100 + 26 + 34), "A Card beside other content is a Card inside the frame: 12 padding and a hairline, inside the frame's 34");
-        Check(Near(Part(Card(Fixed(100))), 126) && Near(Part(Node("Card", ("children", Of(Fixed(100))), ("variant", "soft"))), 124), "A soft Card inside has no outline");
+        Check(Near(Part(Card(Fixed(100))), 126) && Near(Part(Node("Card", ("children", Of(Fixed(100))), ("variant", "soft"))), 126), "Both outline and soft nested Cards keep a 1px hairline border");
         Check(Class(Card()) == 480 && Class(Node("Card")) == 480 && Class(Node("Divider")) == 480 && Class(Node("NotInTheCatalog", ("children", Of(Fixed(900))))) == 480,
             "An empty card, and a part with no wish of its own, is compact");
 
@@ -190,6 +190,27 @@ internal static class CardWidthTests
             && Class(Card(Node("Svg", ("viewBox", "a b c d")), Node("Box", ("width", double.NaN)), Node("Carousel", ("children", "x"), ("itemWidth", double.NaN)))) == 480,
             "A model nested very deep, with gaps, lists in lists, bare values and numbers that are none, still gets one of the three classes");
 
+        // ---------------------------------------------------------------- centred card alignment in the transcript column
+        Check(Width.CenterOffset(900, 480) == 210 && Width.CenterOffset(900, 640) == 130 && Width.CenterOffset(900, 808) == 46,
+            "On a wide 900 DIP viewport, 480 / 640 / 808 cards centre at x = 210 / 130 / 46");
+        Check(Width.CenterOffset(808, 480) == 164 && Width.CenterOffset(808, 640) == 84 && Width.CenterOffset(808, 808) == 0,
+            "Inside an 808 DIP column, compact and medium cards centre cleanly while wide cards fill flush at x = 0");
+        Check(Width.CenterOffset(420, Math.Min(420, 480)) == 0 && Width.CenterOffset(420, Math.Min(420, 640)) == 0 && Width.CenterOffset(420, Math.Min(420, 808)) == 0
+            && Width.CenterOffset(420, 480) == 0 && Width.CenterOffset(0, 480) == 0,
+            "On a narrow 420 DIP viewport, every card width clamps to x = 0 without clipping or horizontal overflow");
+        Check(Width.CenterOffset(801, 480) == 160 && Width.CenterOffset(double.PositiveInfinity, 480) == 0 && Width.CenterOffset(900, double.NaN) == 0,
+            "Odd viewport widths snap down to whole DIPs and non-finite inputs clamp cleanly to 0");
+
+        // ---------------------------------------------------------------- Windows 11 Fluent surface hierarchy tokens
+        Check(NativeUiTokens.CardSurfaceBackground == "CardBackgroundFillColorDefaultBrush"
+            && NativeUiTokens.CardSurfaceBorder == "CardStrokeColorDefaultBrush"
+            && NativeUiTokens.NestedSoftBackground == "CardBackgroundFillColorSecondaryBrush"
+            && NativeUiTokens.NestedSoftBorder == "CardStrokeColorDefaultBrush"
+            && NativeUiTokens.NestedOutlineBorder == "ControlStrokeColorDefaultBrush"
+            && NativeUiTokens.TableHeaderBackground == "SubtleFillColorSecondaryBrush"
+            && NativeUiTokens.NestedCardRadius == 6,
+            "Two-tier Fluent card surfaces and table header use stock WinUI 3 ThemeResource keys only");
+
         // ---------------------------------------------------------------- how the width reaches the layout
         var folder = Path.Combine(repo, "src/FluentCode/Pages/OpenCode/NativeUi");
         string Source(string name) => File.ReadAllText(Path.Combine(folder, name));
@@ -197,9 +218,18 @@ internal static class CardWidthTests
         var view = Source("OpenCodeNativeUiPartView.cs"); var renderer = Source("NativeUiRenderer.cs");
         Check(!rule.Contains("Microsoft.UI", StringComparison.Ordinal) && !rule.Contains("Windows.", StringComparison.Ordinal), "The rule names no WinUI or Windows type");
         Check(host.Contains("var width = Math.Min(availableSize.Width, _class);", StringComparison.Ordinal) && host.Contains("child.Measure(new Size(width, double.PositiveInfinity));", StringComparison.Ordinal)
-            && host.Contains("HorizontalAlignment = HorizontalAlignment.Left;", StringComparison.Ordinal)
+            && host.Contains("HorizontalAlignment = HorizontalAlignment.Stretch;", StringComparison.Ordinal)
+            && host.Contains("var left = NativeUiCardWidth.CenterOffset(finalSize.Width, width);", StringComparison.Ordinal)
+            && host.Contains("child.Arrange(new Rect(left, top, width, child.DesiredSize.Height));", StringComparison.Ordinal)
             && new[] { "SizeChanged", "LayoutUpdated", "Loaded", "DispatcherQueue", "Timer" }.All(word => !host.Contains(word, StringComparison.Ordinal)),
-            "The card's place gives the card min(what the transcript offers, its class) in its measure pass, at the start; it listens to nothing");
+            "The card's place stretches across the transcript column, gives the card min(what the transcript offers, its class) in measure, centres it in arrange, and listens to nothing");
+        Check(theme.Contains("(\"Background\", NativeUiTokens.CardSurfaceBackground), (\"BorderBrush\", NativeUiTokens.CardSurfaceBorder)", StringComparison.Ordinal)
+            && theme.Contains("Corner(\"OverlayCornerRadius\", 8)", StringComparison.Ordinal)
+            && theme.Contains("(\"Background\", NativeUiTokens.NestedSoftBackground), (\"BorderBrush\", NativeUiTokens.NestedSoftBorder)", StringComparison.Ordinal)
+            && theme.Contains("(\"BorderBrush\", NativeUiTokens.NestedOutlineBorder)", StringComparison.Ordinal)
+            && theme.Contains("Role(NativeUiTokens.TableHeaderBackground, theme)", StringComparison.Ordinal)
+            && !theme.Contains("SolidBackgroundFillColorQuarternaryBrush", StringComparison.Ordinal),
+            "Outer card, nested soft/outline cards and table header use the two-tier Fluent ThemeResource tokens without flat quaternary surfaces");
         Check(renderer.Contains("Class = NativeUiCardWidth.Grow(Class, root, NativeUiMetrics.Current);", StringComparison.Ordinal)
             && renderer.IndexOf("Class = NativeUiCardWidth.Grow(", StringComparison.Ordinal) < renderer.IndexOf("var element = Node(root, \"root\", 0);", StringComparison.Ordinal)
             && view.Contains("_renderer.Render(root);", StringComparison.Ordinal) && view.Contains("_root.Class = _renderer.Class;", StringComparison.Ordinal)

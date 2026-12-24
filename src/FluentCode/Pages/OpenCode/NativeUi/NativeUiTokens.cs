@@ -27,6 +27,25 @@ internal static class NativeUiTokens
     /// <summary>The border of a tile that is selected.</summary>
     internal const string SelectedStroke = "AccentFillColorDefaultBrush";
 
+    // ---------------------------------------------------------------- surface roles
+    // Two-tier WinUI 3 Fluent card hierarchy using stock ThemeResources only (never hard-coded colours), so Light,
+    // Dark and High Contrast follow Windows 11 card surfaces automatically and match Home/Settings/Overlay cards.
+
+    /// <summary>Outer card surface fill.</summary>
+    internal const string CardSurfaceBackground = "CardBackgroundFillColorDefaultBrush";
+    /// <summary>Outer card 1px hairline border.</summary>
+    internal const string CardSurfaceBorder = "CardStrokeColorDefaultBrush";
+    /// <summary>Nested soft card fill: a quieter secondary surface separated from the outer card.</summary>
+    internal const string NestedSoftBackground = "CardBackgroundFillColorSecondaryBrush";
+    /// <summary>Nested soft card 1px hairline border (also preserves delineation in High Contrast).</summary>
+    internal const string NestedSoftBorder = "CardStrokeColorDefaultBrush";
+    /// <summary>Nested outline/solid card 1px hairline border.</summary>
+    internal const string NestedOutlineBorder = "ControlStrokeColorDefaultBrush";
+    /// <summary>Table column header strip fill.</summary>
+    internal const string TableHeaderBackground = "SubtleFillColorSecondaryBrush";
+    /// <summary>Nested card corner radius in DIP (concentric inside the 8 DIP outer OverlayCornerRadius).</summary>
+    internal const double NestedCardRadius = 6;
+
     // ---------------------------------------------------------------- type ramp
     // Windows' own ramp and no size outside it. A line of text is exactly as high as its step says (16, 20, 24, 28,
     // 36, 52) whatever face a glyph falls back to, so a block of text keeps the 4 grid.

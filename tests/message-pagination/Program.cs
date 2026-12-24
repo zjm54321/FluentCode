@@ -461,6 +461,7 @@ internal static partial class Program
                 ("background refresh: a tab or kept session whose run ended is read once", PrefetchSettledSession),
                 ("background refresh: large newest tails survive repeated refresh within memory bounds", PrefetchLargeTail),
                 ("switch visuals: no hidden phase when warm, loading text only after its delay, one step for arriving rows", SwitchVisualStates),
+                ("persistent mode internal reminder: synthetic metadata recognition, rejection of human/malformed messages, and Chinese folding label", PersistentReminderNotice),
             })
             {
                 var before = _assertions;
@@ -476,6 +477,53 @@ internal static partial class Program
             Console.WriteLine("FAIL: " + ex);
             return 1;
         }
+    }
+
+    private static Task PersistentReminderNotice()
+    {
+        var withBudget = new OpenCodeMessage
+        {
+            Id = "msg_persistent_1",
+            Type = OpenCodeMessageTypes.Synthetic,
+            Text = "Persistent mode reminder: continue verifying remaining work.",
+            Metadata = JsonSerializer.Deserialize<JsonElement>("{\"openai.persistent-reminder\":{\"clock\":120000,\"budget\":600000}}"),
+        };
+        Check(OpenCodeMachineNotice.TryRead(withBudget, out var notice)
+            && notice.Kind == OpenCodeMachineNoticeKind.PersistentReminder
+            && notice.Text == withBudget.Text,
+            "persistent reminder with clock and budget is recognized as PersistentReminder");
+
+        var clockOnly = withBudget with
+        {
+            Id = "msg_persistent_2",
+            Metadata = JsonSerializer.Deserialize<JsonElement>("{\"openai.persistent-reminder\":{\"clock\":45000}}"),
+        };
+        Check(OpenCodeMachineNotice.TryRead(clockOnly, out var second)
+            && second.Kind == OpenCodeMachineNoticeKind.PersistentReminder
+            && second.Text == clockOnly.Text,
+            "persistent reminder with clock only (optional budget omitted) is recognized");
+
+        foreach (var wrongType in new[] { OpenCodeMessageTypes.User, OpenCodeMessageTypes.Assistant, OpenCodeMessageTypes.System, OpenCodeMessageTypes.Skill })
+            Check(!OpenCodeMachineNotice.TryRead(withBudget with { Type = wrongType }, out _),
+                "persistent reminder never hides non-synthetic message type: " + wrongType);
+
+        foreach (var badMeta in new JsonElement?[]
+        {
+            null,
+            JsonSerializer.Deserialize<JsonElement>("null"),
+            JsonSerializer.Deserialize<JsonElement>("{}"),
+            JsonSerializer.Deserialize<JsonElement>("{\"openai.persistent-reminder\":null}"),
+            JsonSerializer.Deserialize<JsonElement>("{\"openai.persistent-reminder\":true}"),
+            JsonSerializer.Deserialize<JsonElement>("{\"openai.persistent-reminder\":\"clock\"}"),
+        })
+            Check(!OpenCodeMachineNotice.TryRead(withBudget with { Metadata = badMeta }, out _),
+                "persistent reminder requires an object openai.persistent-reminder metadata property");
+
+        Check(!OpenCodeMachineNotice.TryRead(withBudget with { Text = null }, out _)
+            && !OpenCodeMachineNotice.TryRead(withBudget with { Text = "" }, out _),
+            "persistent reminder without body text is not recognized");
+
+        return Task.CompletedTask;
     }
 
     private static void Check(bool condition, string message)

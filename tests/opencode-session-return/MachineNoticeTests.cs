@@ -133,6 +133,22 @@ internal static partial class Program
         Check(!OpenCodeMachineNotice.TryRead(goal with { Type = OpenCodeMessageTypes.User,
             Files = JsonSerializer.SerializeToElement(new[] { new { name = "spec.txt", mime = "text/plain", data = "attached objective" } }) }, out _),
             "machine.goal-kickoff-with-user-attachments-stays-a-user-prompt");
+        var persistent = new OpenCodeMessage
+        {
+            Id = "msg_machine_persistent",
+            Type = OpenCodeMessageTypes.Synthetic,
+            Text = "Persistent mode reminder: continue until verified.",
+            Time = new() { Created = 20 },
+            Metadata = JsonSerializer.Deserialize<JsonElement>("{\"openai.persistent-reminder\":{\"clock\":30000,\"budget\":300000}}"),
+        };
+        Check(OpenCodeMachineNotice.TryRead(persistent, out var persistentNotice)
+            && persistentNotice.Kind == OpenCodeMachineNoticeKind.PersistentReminder
+            && persistentNotice.Text == persistent.Text,
+            "machine.persistent-reminder-matches-synthetic-metadata");
+        Check(!OpenCodeMachineNotice.TryRead(persistent with { Type = OpenCodeMessageTypes.User }, out _)
+            && !OpenCodeMachineNotice.TryRead(persistent with { Type = OpenCodeMessageTypes.System }, out _)
+            && !OpenCodeMachineNotice.TryRead(persistent with { Metadata = JsonSerializer.Deserialize<JsonElement>("{\"openai.persistent-reminder\":true}") }, out _),
+            "machine.persistent-reminder-requires-synthetic-and-object-metadata");
         Check(!OpenCodeMachineNotice.TryRead(null, out _), "machine.null-message-is-not-a-notice");
         Console.WriteLine($"PASS machine notice recognition: {_assertions - before} assertions; exact upstream Plan/goal strings, pure client recognizer.");
     }

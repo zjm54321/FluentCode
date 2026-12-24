@@ -290,7 +290,7 @@ internal sealed class OpenCodeToolRowModel
     public string RawToolLabel => ToolName.Contains('_', StringComparison.Ordinal)
         && ToolName is not ("apply_patch" or "task_status" or "task_result" or "task_message" or "task_report" or "task_revive" or "task_cancel" or "wait_for_user" or "acp_status" or "search_context" or "acp_run"
             or ImageGenerateTool or LegacyImageGenerateTool or OriginalImageTool or "generate_video" or "codemode"
-            or "task_reply" or "codegraph_codegraph_explore" or "ast_grep_search" or "ast_grep_replace" or "marketplace_inspect" or "native_ui")
+            or "task_reply" or "codegraph_codegraph_explore" or "ast_grep_search" or "ast_grep_replace" or "marketplace_inspect" or "marketplace_manage" or "automation_update" or "native_ui")
         && OpenCodeExecuteInnerCatalog.FindNonFile(ToolName) is null
         && OpenCodeBrowserToolPresentation.Action(ToolName) is null
         && OpenCodeCuaPresentation.Find(ToolName) is null
@@ -421,6 +421,15 @@ internal static class OpenCodeToolRowPresentation
         "git_diff" => "Git 差异",
         "git_diff_summary" => "Git 差异摘要",
         "marketplace_inspect" => "查看插件市场",
+        "marketplace_manage" => "管理插件市场",
+        "automation.update" or "automation_update" => "更新自动化",
+        "opencode.session.create" or "opencode.session_create" or "session_create" => "新建会话",
+        "opencode.session.prompt" or "opencode.session_prompt" or "session_prompt" => "向会话发消息",
+        "opencode.session.interrupt" or "opencode.session_interrupt" or "session_interrupt" => "中断会话",
+        "opencode.list_mcp_events" or "list_mcp_events" => "列出 MCP 事件",
+        "opencode.worktree_create" or "worktree_create" => "创建工作树",
+        "watch" => "监听事件",
+        "cancel" => "取消后台任务",
         "honcho_create_conclusion" => "记录结论（Honcho）",
         "interview_submit_state" => "提交访谈状态",
         "invalid" => "无效的工具调用",
@@ -865,6 +874,15 @@ internal static class OpenCodeToolRowPresentation
                         break;
                     case "marketplace_inspect":
                         target = FirstString(input, "action") switch { "status" => "状态", "request_reload" => "请求重新加载", { } action => OpenCodeDisplayText.Line(action), _ => string.Empty };
+                        break;
+                    case "marketplace_manage":
+                        target = FirstString(input, "action") switch
+                        {
+                            "install" => "安装", "uninstall" => "卸载", "remove" => "移除", "update" => "更新",
+                            "enable" => "启用", "disable" => "停用", "list" => "列表",
+                            { } action => OpenCodeDisplayText.Line(action),
+                            _ => target,
+                        };
                         break;
                     case "session_diff":
                         // The summary comes from what the answer says (OpenCodeSessionToolData.Changes): metadata.files is 0

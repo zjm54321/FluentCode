@@ -45,6 +45,10 @@ internal static class NativeUiTheme
 
     internal static double Gap(object? value, double fallback = 3) => 4 * Math.Clamp(value is int integer ? integer : value is double n && double.IsFinite(n) ? n : fallback, 0, 16);
     private static double Number(string resource, double fallback) => Application.Current.Resources.TryGetValue(resource, out var value) && value is double number ? number : fallback;
+    private static CornerRadius Corner(string resource, double fallback)
+        => Application.Current.Resources.TryGetValue(resource, out var value)
+            ? value is CornerRadius corner ? corner : value is double number ? new CornerRadius(number) : new CornerRadius(fallback)
+            : new CornerRadius(fallback);
     private static Style? Style(string name) => Application.Current.Resources.TryGetValue(name, out var style) ? style as Style : null;
     internal static object? Prop(NativeUiElement node, string name) => node.Props.GetValueOrDefault(name);
     internal static string String(NativeUiElement node, string name) => NativeUiValues.Text(Prop(node, name));
@@ -70,9 +74,9 @@ internal static class NativeUiTheme
     }
     private static void Frame(Border border, double padding = 16)
     {
-        border.Style = OpenCodeThemedXaml.BrushStyle("Border", ("Background", "SolidBackgroundFillColorQuarternaryBrush"), ("BorderBrush", "CardStrokeColorDefaultBrush"));
+        border.Style = OpenCodeThemedXaml.BrushStyle("Border", ("Background", NativeUiTokens.CardSurfaceBackground), ("BorderBrush", NativeUiTokens.CardSurfaceBorder));
         border.BorderThickness = new Thickness(Number("CardBorderThemeThickness", 1));
-        border.CornerRadius = new CornerRadius(Number("OverlayCornerRadius", 8));
+        border.CornerRadius = Corner("OverlayCornerRadius", 8);
         border.Padding = new Thickness(padding);
     }
 
@@ -94,7 +98,7 @@ internal static class NativeUiTheme
     // (split bars, funnels, progress tracks), border/surface-strong are the neutral greys.
     private static string Background(string color) => color switch
     {
-        "surface" => "SolidBackgroundFillColorQuarternaryBrush",
+        "surface" => NativeUiTokens.CardSurfaceBackground,
         "success" => "SystemFillColorSuccessBackgroundBrush", "warning" => "SystemFillColorCautionBackgroundBrush", "danger" => "SystemFillColorCriticalBackgroundBrush",
         "info" => NativeUiTokens.InfoFill,
         "purple" => Palette ? "NativeUiPurpleTintBrush" : "ControlAltFillColorTertiaryBrush", "pink" => Palette ? "NativeUiPinkTintBrush" : "ControlAltFillColorTertiaryBrush",
@@ -211,11 +215,15 @@ internal static class NativeUiTheme
         if (SurfaceCards.TryGetValue(node, out _)) Frame(border, Gap(Prop(node, "padding"), 4));
         else
         {
-            var soft = String(node, "variant") == "soft";
-            border.Style = soft ? OpenCodeThemedXaml.BrushStyle("Border", ("Background", "SubtleFillColorSecondaryBrush"))
-                : OpenCodeThemedXaml.BrushStyle("Border", ("BorderBrush", "CardStrokeColorDefaultBrush"));
-            border.BorderThickness = new Thickness(soft ? 0 : Number("CardBorderThemeThickness", 1));
-            border.CornerRadius = new CornerRadius(SmallRadius);
+            var variant = String(node, "variant");
+            border.Style = variant switch
+            {
+                "soft" => OpenCodeThemedXaml.BrushStyle("Border", ("Background", NativeUiTokens.NestedSoftBackground), ("BorderBrush", NativeUiTokens.NestedSoftBorder)),
+                "solid" => OpenCodeThemedXaml.BrushStyle("Border", ("Background", NativeUiTokens.CardSurfaceBackground), ("BorderBrush", NativeUiTokens.NestedOutlineBorder)),
+                _ => OpenCodeThemedXaml.BrushStyle("Border", ("BorderBrush", NativeUiTokens.NestedOutlineBorder)),
+            };
+            border.BorderThickness = new Thickness(Number("CardBorderThemeThickness", 1));
+            border.CornerRadius = new CornerRadius(NativeUiTokens.NestedCardRadius);
             border.Padding = new Thickness(Gap(Prop(node, "padding")));
         }
     }
@@ -377,7 +385,8 @@ internal static class NativeUiTheme
     {
         new Setter(Control.FontSizeProperty, 12d), new Setter(Control.FontWeightProperty, FontWeights.SemiBold),
         new Setter(Control.ForegroundProperty, Brush("muted", theme: theme)),
-        new Setter(Control.BackgroundProperty, new SolidColorBrush(Microsoft.UI.Colors.Transparent)),
+        new Setter(Control.BackgroundProperty, Role(NativeUiTokens.TableHeaderBackground, theme)),
+        new Setter(Control.CornerRadiusProperty, new CornerRadius(first ? SmallRadius : 0, last ? SmallRadius : 0, 0, 0)),
         new Setter(Control.PaddingProperty, new Thickness(first ? 16 : 12, 0, last ? 16 : 12, 0)),
         new Setter(Control.HorizontalContentAlignmentProperty, numeric ? HorizontalAlignment.Right : HorizontalAlignment.Left),
     } };
