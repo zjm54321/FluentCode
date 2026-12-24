@@ -107,6 +107,14 @@ internal sealed class OpenCodeRuntimeLog
             or "attaching" or "attached" or "sse-down" or "heartbeat-failed" or "http-503" or "http-5xx"
             or "unavailable" or "replaced" or "server-detached" or "tab-closed" or "source-closed" or "unsupported"
             or "attach-failed" or "connection-lost" or "protocol-failed" or "command-failed"
+            or "fg-changed:invoke:locked" or "fg-changed:invoke:unlocked"
+            or "fg-changed:setValue:locked" or "fg-changed:setValue:unlocked"
+            or "fg-changed:performAction:locked" or "fg-changed:performAction:unlocked"
+            or "fg-changed:selectText:locked" or "fg-changed:selectText:unlocked"
+            or "fg-changed:click:locked" or "fg-changed:click:unlocked"
+            or "fg-changed:toggleMouse:locked" or "fg-changed:toggleMouse:unlocked"
+            or "fg-changed:drag:locked" or "fg-changed:drag:unlocked"
+            or "fg-changed:mouseMove:locked" or "fg-changed:mouseMove:unlocked"
             or "disabled" or "tab-or-policy-changed" or "emergency-stop" or "local-grant-revoked" => code!,
         _ => "redacted-diagnostic",
     };

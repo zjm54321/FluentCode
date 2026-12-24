@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using FluentCode.Services.OpenCode;
+using FluentCode.Services.OpenCode.ComputerUse;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -21,6 +22,8 @@ internal sealed class OpenCodeAgentTreeView : UserControl
     private readonly FrameworkElement _terminalDivider;
     private readonly TreeView _automationTree;
     private readonly FrameworkElement _automationDivider;
+    private readonly TreeView _cuaTree;
+    private readonly FrameworkElement _cuaDivider;
     private readonly ToggleButton _all;
     private readonly FrameworkElement _card;
     private readonly Button _parentReturn;
@@ -30,6 +33,7 @@ internal sealed class OpenCodeAgentTreeView : UserControl
     private IReadOnlyList<OpenCodeTreeAgent> _agents = Array.Empty<OpenCodeTreeAgent>();
     private IReadOnlyList<OpenCodeTreeShell> _shells = Array.Empty<OpenCodeTreeShell>();
     private IReadOnlyList<OpenCodeAutomationInfo> _automations = Array.Empty<OpenCodeAutomationInfo>();
+    private OpenCodeCuaSidebarState? _cuaState;
     private bool _automationsBusy;
     private string? _readHint;
     private static bool _showAll;
@@ -39,6 +43,9 @@ internal sealed class OpenCodeAgentTreeView : UserControl
     internal event Action<OpenCodeAutomationInfo>? AutomationInvoked;
     internal event Action<OpenCodeAutomationInfo, OpenCodeAutomationOperation>? AutomationOperationRequested;
     internal event Action? AutomationCreateRequested;
+    internal event Action? ComputerUseStopRequested;
+    internal event Action<OpenCodeCuaAppIdentity>? ComputerUseRevokeRememberedRequested;
+    internal event Action? ComputerUseSettingsRequested;
 
     internal OpenCodeAgentTreeView()
     {
@@ -54,7 +61,8 @@ internal sealed class OpenCodeAgentTreeView : UserControl
                   <TextBlock Text="子智能体" Style="{ThemeResource BodyStrongTextBlockStyle}"
                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                   <ToggleButton x:Name="All" Grid.Column="1" Height="28" Padding="8,0" MinWidth="0"
-                                AutomationProperties.Name="全部智能体、终端与自动化" ToolTipService.ToolTip="显示全部智能体、终端与自动化">
+                                AutomationProperties.Name="全部智能体、终端、自动化与桌面操控"
+                                ToolTipService.ToolTip="显示全部智能体、终端、自动化与桌面操控">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <FontIcon Glyph="&#xE71C;" FontSize="12" />
                       <TextBlock Text="全部" FontSize="12" />
@@ -64,12 +72,12 @@ internal sealed class OpenCodeAgentTreeView : UserControl
                 <TextBlock x:Name="Hint" Grid.Row="1" Margin="4,0,0,0" TextWrapping="Wrap"
                            Style="{ThemeResource CaptionSubtleTextBlockStyle}" />
                 <!-- LeftDock's star row bounds this viewport; only the tree content scrolls.
-                     A bare StackPanel measured both TreeViews at infinite height, so neither
-                     native viewer ever had overflow. One native viewer also keeps terminals reachable. -->
+                     A bare StackPanel measured its TreeViews at infinite height, so the native
+                     viewers never had overflow. One shared viewer keeps every section reachable. -->
                 <ScrollViewer x:Name="TreeScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto"
                               VerticalScrollMode="Auto" HorizontalScrollBarVisibility="Disabled"
                               HorizontalScrollMode="Disabled" ZoomMode="Disabled" IsTabStop="True"
-                              AutomationProperties.Name="子智能体、终端与自动化滚动区域">
+                              AutomationProperties.Name="子智能体、终端、自动化与桌面操控滚动区域">
                 <StackPanel>
                 <TreeView x:Name="Tree" SelectionMode="None" CanDragItems="False"
                           ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollMode="Disabled"
@@ -175,6 +183,11 @@ internal sealed class OpenCodeAgentTreeView : UserControl
                 <TreeView x:Name="AutomationTree" SelectionMode="None" CanDragItems="False"
                           ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollMode="Disabled"
                           CanReorderItems="False" AllowDrop="False" Visibility="Collapsed" AutomationProperties.Name="自动化列表" />
+                <Border x:Name="CuaDivider" Height="1" Margin="4,8,4,8" Visibility="Collapsed"
+                        Style="{StaticResource OpenCodeDividerSurfaceStyle}" />
+                <TreeView x:Name="CuaTree" SelectionMode="None" CanDragItems="False"
+                          ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollMode="Disabled"
+                          CanReorderItems="False" AllowDrop="False" Visibility="Collapsed" AutomationProperties.Name="桌面操控（CUA）" />
                 </StackPanel>
                 </ScrollViewer>
               </Grid>
@@ -195,13 +208,18 @@ internal sealed class OpenCodeAgentTreeView : UserControl
         _terminalDivider = (FrameworkElement)root.FindName("TerminalDivider");
         _automationTree = (TreeView)root.FindName("AutomationTree");
         _automationDivider = (FrameworkElement)root.FindName("AutomationDivider");
+        _cuaTree = (TreeView)root.FindName("CuaTree");
+        _cuaDivider = (FrameworkElement)root.FindName("CuaDivider");
         _terminalTree.ItemTemplate = _tree.ItemTemplate;
         _terminalTree.ItemContainerStyle = _tree.ItemContainerStyle;
         _automationTree.ItemTemplate = _tree.ItemTemplate;
         _automationTree.ItemContainerStyle = _tree.ItemContainerStyle;
+        _cuaTree.ItemTemplate = _tree.ItemTemplate;
+        _cuaTree.ItemContainerStyle = _tree.ItemContainerStyle;
         _tree.ItemInvoked += OnTreeItemInvoked;
         _terminalTree.ItemInvoked += OnTreeItemInvoked;
         _automationTree.ItemInvoked += OnTreeItemInvoked;
+        _cuaTree.ItemInvoked += OnTreeItemInvoked;
         _all = (ToggleButton)root.FindName("All");
         _all.IsChecked = _showAll;
         _all.Checked += (_, _) => { _showAll = true; RenderGroups(); };
@@ -230,9 +248,13 @@ internal sealed class OpenCodeAgentTreeView : UserControl
         _automationTree.RootNodes.Clear();
         _automationTree.Visibility = Visibility.Collapsed;
         _automationDivider.Visibility = Visibility.Collapsed;
+        _cuaTree.RootNodes.Clear();
+        _cuaTree.Visibility = Visibility.Collapsed;
+        _cuaDivider.Visibility = Visibility.Collapsed;
         _agents = Array.Empty<OpenCodeTreeAgent>();
         _shells = Array.Empty<OpenCodeTreeShell>();
         _automations = Array.Empty<OpenCodeAutomationInfo>();
+        _cuaState = null;
         _automationsBusy = false;
         _expanded.Clear();
         _groups.Clear();
@@ -258,6 +280,12 @@ internal sealed class OpenCodeAgentTreeView : UserControl
         RenderGroups();
     }
 
+    internal void RenderComputerUse(OpenCodeCuaSidebarState? state)
+    {
+        _cuaState = state;
+        RenderGroups();
+    }
+
     internal void ShowParentReturn(bool enabled)
     {
         _card.Visibility = Visibility.Visible;
@@ -276,6 +304,9 @@ internal sealed class OpenCodeAgentTreeView : UserControl
         _automationTree.RootNodes.Clear();
         _automationTree.Visibility = Visibility.Collapsed;
         _automationDivider.Visibility = Visibility.Collapsed;
+        _cuaTree.RootNodes.Clear();
+        _cuaTree.Visibility = Visibility.Collapsed;
+        _cuaDivider.Visibility = Visibility.Collapsed;
         foreach (var agent in OpenCodeAgentTreeProjection.VisibleAgents(_agents, _showAll))
         {
             var name = OpenCodeAgentIcons.DisplayName(agent.Name);
@@ -322,6 +353,15 @@ internal sealed class OpenCodeAgentTreeView : UserControl
                 OpenCodeAutomationPresentation.SidebarCountLabel(_automations, _showAll),
                 rows, false, "自动化");
         }
+        if (_cuaState is { } cua && OpenCodeCuaStatusPresentation.ShowInSidebar(cua, _showAll))
+        {
+            _cuaTree.Visibility = Visibility.Visible;
+            _cuaDivider.Visibility = _groups.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            var rows = new List<FrameworkElement> { CuaStatusRow(cua) };
+            rows.AddRange(cua.Apps.Select(app => CuaAppRow(cua, app)));
+            Group("cua", "桌面操控", "\uE7F4", OpenCodeCuaStatusPresentation.SidebarBadge(cua), rows,
+                dimmed: false, tooltip: "Windows 桌面操控（CUA）");
+        }
         var hint = _readHint ?? OpenCodeAgentTreeProjection.EmptyHint(_groups.Count, _showAll);
         _hint.Text = hint ?? string.Empty;
         _hint.Visibility = string.IsNullOrEmpty(hint) ? Visibility.Collapsed : Visibility.Visible;
@@ -350,12 +390,18 @@ internal sealed class OpenCodeAgentTreeView : UserControl
         content.Children.Add(counter);
         foreach (var child in content.Children) child.IsHitTestVisible = false;
         ToolTipService.SetToolTip(content, tooltip);
-        NameTreeContent(content, name + "，" + count, key == "automation" ? CreateAutomationGroupMenu() : null);
+        NameTreeContent(content, name + "，" + count, key switch
+        {
+            "automation" => CreateAutomationGroupMenu(),
+            "cua" => CreateCuaGroupMenu(),
+            _ => null,
+        });
         var group = new TreeViewNode { Content = content, IsExpanded = !_expanded.TryGetValue(key, out var open) || open };
         foreach (var row in rows) group.Children.Add(new TreeViewNode { Content = row });
         _groups.Add(key, group);
         if (key == "shell") _terminalTree.RootNodes.Add(group);
         else if (key == "automation") _automationTree.RootNodes.Add(group);
+        else if (key == "cua") _cuaTree.RootNodes.Add(group);
         else _tree.RootNodes.Add(group);
         return group;
     }
@@ -373,13 +419,104 @@ internal sealed class OpenCodeAgentTreeView : UserControl
                     AutomationProperties.SetName(item, name);
                     // Leaves need the finite row width for ellipsis; groups remain compact so the
                     // expansion chevron stays beside the name, not at the far edge of the card.
-                    item.HorizontalContentAlignment = content.Tag is OpenCodeTreeInstance or OpenCodeTreeShell or OpenCodeAutomationInfo
+                    item.HorizontalContentAlignment = content.Tag is OpenCodeTreeInstance or OpenCodeTreeShell
+                        or OpenCodeAutomationInfo or OpenCodeCuaSidebarState or OpenCodeCuaSidebarApp
                         ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
                     if (contextFlyout is not null) item.ContextFlyout = contextFlyout;
                     break;
                 }
         };
     }
+
+    private Grid CuaStatusRow(OpenCodeCuaSidebarState state)
+    {
+        var statusText = OpenCodeCuaStatusPresentation.SidebarStatusLine(state);
+        FrameworkElement indicator;
+        if (OpenCodeCuaStatusPresentation.DesktopControlActive(state.Status))
+        {
+            indicator = OpenCodeProgressRingSync.Create(accessibleName: "正在操控桌面");
+        }
+        else
+        {
+            var dot = new Border { Width = 7, Height = 7, CornerRadius = new CornerRadius(3.5) };
+            var brush = state.EmergencyStopped ? OpenCodeToolTheme.Caution
+                : state.Status is { HasGrant: true } ? OpenCodeToolTheme.Success : OpenCodeToolTheme.TextTertiary;
+            OpenCodeToolTheme.Apply(dot, OpenCodeToolTheme.Border(brush));
+            indicator = dot;
+        }
+
+        var row = CuaRow(state, statusText, indicator);
+        if (!state.StopBusy && OpenCodeCuaStatusPresentation.ShowBar(state.Status))
+        {
+            var stop = new Button
+            {
+                Content = "急停", FontSize = 11, Height = 22, MinHeight = 22, MinWidth = 0,
+                Padding = new Thickness(7, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center,
+            };
+            AutomationProperties.SetAutomationId(stop, "OpenCodeComputerUseStop");
+            ToolTipService.SetToolTip(stop, "立即停止桌面操控并清除本次会话授权");
+            stop.Click += (_, _) => ComputerUseStopRequested?.Invoke();
+            Grid.SetColumn(stop, 3);
+            row.Children.Add(stop);
+        }
+        ToolTipService.SetToolTip(row, statusText);
+        NameTreeContent(row, statusText, CreateCuaMenu(state, "桌面操控设置"));
+        return row;
+    }
+
+    private Grid CuaAppRow(OpenCodeCuaSidebarState state, OpenCodeCuaSidebarApp app)
+    {
+        var statusText = $"正在操作「{app.App.DisplayName}」";
+        FrameworkElement indicator = app.IsActiveTarget ? OpenCodeProgressRingSync.Create(accessibleName: statusText)
+            : new FontIcon { Glyph = "\uE73E", FontSize = 11, Style = OpenCodeToolTheme.Icon(OpenCodeToolTheme.Success) };
+        var row = CuaRow(app, app.App.DisplayName, indicator);
+        var caption = Caption(app.IsRemembered ? "始终允许" : "本次会话");
+        caption.IsHitTestVisible = false;
+        Grid.SetColumn(caption, 3);
+        row.Children.Add(caption);
+        var scope = app.IsRemembered ? "授权范围：始终允许（右键可撤销）" : "授权范围：仅本次会话";
+        ToolTipService.SetToolTip(row, app.App.DisplayName + "\n" + (app.App.ExecutablePath ?? app.App.Aumid ?? "") + "\n" + scope);
+        NameTreeContent(row, (app.IsActiveTarget ? statusText : app.App.DisplayName) + "，" + caption.Text,
+            CreateCuaMenu(state, "打开桌面操控设置", app));
+        return row;
+    }
+
+    private static Grid CuaRow(object tag, string text, FrameworkElement indicator)
+    {
+        var row = new Grid { Tag = tag, ColumnSpacing = 8, Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        indicator.HorizontalAlignment = HorizontalAlignment.Center;
+        indicator.VerticalAlignment = VerticalAlignment.Center;
+        indicator.IsHitTestVisible = false;
+        row.Children.Add(indicator);
+        var title = new TextBlock
+        {
+            Text = text, FontSize = 12, LineHeight = 16, MaxLines = 1, VerticalAlignment = VerticalAlignment.Center,
+            TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, IsHitTestVisible = false,
+        };
+        Grid.SetColumn(title, 2);
+        row.Children.Add(title);
+        return row;
+    }
+
+    private FlyoutBase CreateCuaGroupMenu() => CreateCuaMenu(_cuaState!, "打开桌面操控设置");
+
+    private FlyoutBase CreateCuaMenu(OpenCodeCuaSidebarState state, string settingsLabel, OpenCodeCuaSidebarApp? app = null)
+        => OpenCodeContextMenu.Create(_ =>
+        {
+            var commands = new List<OpenCodeContextCommand?>();
+            if (app is { IsRemembered: true })
+                commands.Add(new($"撤销「{app.App.DisplayName}」永久授权", "\uE74D",
+                    () => ComputerUseRevokeRememberedRequested?.Invoke(app.App)) { Critical = true });
+            else if (OpenCodeCuaStatusPresentation.ShowBar(state.Status))
+                commands.Add(new("急停并清除会话授权", "\uE71A", () => ComputerUseStopRequested?.Invoke())
+                    { Critical = true, Enabled = !state.StopBusy });
+            commands.Add(new(settingsLabel, "\uE713", () => ComputerUseSettingsRequested?.Invoke()));
+            return commands;
+        });
 
     private Grid AutomationRow(OpenCodeAutomationInfo item)
     {

@@ -23,8 +23,10 @@ internal static class Program
         EventFeed();
         await NativeProtocolAsync(args[0]);
         Grants(args[1]);
+        SidebarPresentation();
         await StagingAsync(args[1]);
         await ConsentAsync(args[1]);
+        await ForegroundProtectionAsync(args[1]);
         await PeersAsync(args[1]);
         await TransientPeerAsync(args[1]);
         await AttachPacingAsync();
@@ -201,6 +203,19 @@ internal static class Program
         }
         OpenCodeCuaNativeProtocol.CheckPolicy(Command("activate", new { appHandle = "app" }), true);
         Check(true, "explicit system setting allowed");
+        foreach (var action in new[] { "Window.SetWindowVisualState", "Window.Close", "Transform.Move", "Transform.Resize", "Dock.SetDockPosition", "wInDoW.Close" })
+        {
+            var command = Command("performAction", new { action });
+            Refuses(() => OpenCodeCuaNativeProtocol.CheckPolicy(command, false), "background window action denied " + action);
+            OpenCodeCuaNativeProtocol.CheckPolicy(command, true);
+            Check(true, "explicit system setting allows window action " + action);
+        }
+        foreach (var action in new[] { "SelectionItem.Select", "ExpandCollapse.Expand", "Invoke.Invoke", "Toggle.Toggle",
+            "Value.SetValue", "RangeValue.SetValue", "Scroll.Scroll", "ScrollItem.ScrollIntoView" })
+        {
+            OpenCodeCuaNativeProtocol.CheckPolicy(Command("performAction", new { action }), false);
+            Check(true, "background element action allowed " + action);
+        }
         foreach (var method in new[] { "findApps", "paste", "drag", "getState" })
         {
             var parameters = OpenCodeCuaNativeProtocol.NativeParameters(Command(method, method switch
@@ -309,8 +324,11 @@ internal static class Program
         Check(session.Allows(app with { DisplayName = "renamed" }) && store.Remembered().Count == 0, "session grant memory-only");
         Check(!session.Allows(app with { Aumid = "vendor.app" }), "AUMID case-sensitive");
         Check(!session.Allows(app with { Aumid = "Other.App" }), "shared executable never merges distinct AUMIDs");
+        session.Allow(app with { DisplayName = "renamed" });
+        var snapshot = session.Snapshot();
         session.Clear();
         Check(!session.Allows(app), "session grant clears on detach");
+        Check(snapshot.SequenceEqual([app]) && session.Snapshot().Count == 0, "session grant snapshot is deduplicated and survives clearing");
         store.Remember(app);
         Check(new OpenCodeCuaAppGrantStore(Path.Combine(output, "grants")).Allows(app), "remembered grant persists atomically");
         var pathApp = new OpenCodeCuaAppIdentity("Path App", null, @"C:\Apps\Only.exe");
@@ -326,6 +344,61 @@ internal static class Program
         Check(store.Remembered().Count == 0, "explicit revoke-all repairs corrupt grants");
         Check(!new OpenCodeCuaAppIdentity("unsafe", null, "relative.exe").IsValid, "non-absolute path does not authorize");
         Check(Directory.GetFiles(Path.Combine(output, "grants"), "*.tmp").Length == 0, "atomic temp removed");
+    }
+
+    private static void SidebarPresentation()
+    {
+        var active = new OpenCodeCuaAppIdentity("记事本", "Vendor.Notepad", @"C:\Apps\Host.exe");
+        var sameHost = new OpenCodeCuaAppIdentity("其他应用", "Vendor.Other", active.ExecutablePath);
+        var sessionOnly = new OpenCodeCuaAppIdentity("画图", null, @"C:\Apps\Paint.exe");
+        var rememberedOnly = new OpenCodeCuaAppIdentity("计算器", "Vendor.Calc", null);
+        OpenCodeCuaAppIdentity[] remembered = [active with { DisplayName = "旧名称" }, rememberedOnly, rememberedOnly];
+        var runningStatus = new OpenCodeCuaPeerStatus(true, active.DisplayName, true,
+            [sessionOnly, sessionOnly with { ExecutablePath = @"c:\apps\PAINT.exe" }],
+            [active, active with { DisplayName = "另一个名称" }, sameHost]);
+        var running = OpenCodeCuaStatusPresentation.BuildSidebarState(true, true, false, false, runningStatus, remembered);
+        Check(OpenCodeCuaStatusPresentation.ShowInSidebar(running, showAll: false)
+            && OpenCodeCuaStatusPresentation.ShowInSidebar(running, showAll: true), "running CUA is visible in both filters");
+        Check(OpenCodeCuaStatusPresentation.SidebarBadge(running) == "操控中"
+            && OpenCodeCuaStatusPresentation.SidebarStatusLine(running) == "正在操作「记事本」…", "running CUA badge and detail");
+        Check(running.Apps.SequenceEqual([
+            new(active, true, true), new(sameHost, false, false), new(sessionOnly, false, false), new(rememberedOnly, true, false),
+        ]), "sidebar merges identities by Matches in active/session/remembered order, preserving scopes and target");
+
+        var idle = OpenCodeCuaStatusPresentation.BuildSidebarState(true, true, false, true,
+            runningStatus with { Running = false }, remembered);
+        Check(idle.StopBusy && !OpenCodeCuaStatusPresentation.ShowInSidebar(idle, showAll: false)
+            && OpenCodeCuaStatusPresentation.ShowInSidebar(idle, showAll: true)
+            && idle.Apps.All(app => !app.IsActiveTarget), "granted idle is visible only in all filter and has no active target");
+        Check(OpenCodeCuaStatusPresentation.SidebarBadge(idle) == "已授权 4"
+            && OpenCodeCuaStatusPresentation.SidebarStatusLine(idle) == "已授权「记事本」（当前空闲）", "granted CUA lists authorization count");
+        var legacy = OpenCodeCuaStatusPresentation.BuildSidebarState(true, true, false, false, new(false, HasGrant: true), []);
+        Check(OpenCodeCuaStatusPresentation.SidebarBadge(legacy) == "已授权"
+            && OpenCodeCuaStatusPresentation.SidebarStatusLine(legacy) == "已授权「目标应用」（当前空闲）", "grant without a snapshot keeps the idle label");
+
+        var stopped = OpenCodeCuaStatusPresentation.BuildSidebarState(false, false, true, false, null, remembered);
+        Check(!OpenCodeCuaStatusPresentation.ShowInSidebar(stopped, showAll: false)
+            && OpenCodeCuaStatusPresentation.ShowInSidebar(stopped, showAll: true)
+            && OpenCodeCuaStatusPresentation.SidebarBadge(stopped) == "已急停"
+            && OpenCodeCuaStatusPresentation.SidebarStatusLine(stopped) == "已急停（重开标签可恢复）"
+            && stopped.Apps.Count == 2, "emergency stop is visible only in all filter and preserves remembered grants");
+
+        var standby = OpenCodeCuaStatusPresentation.BuildSidebarState(true, true, false, false, new(), []);
+        Check(!OpenCodeCuaStatusPresentation.ShowInSidebar(standby, showAll: false)
+            && OpenCodeCuaStatusPresentation.ShowInSidebar(standby, showAll: true)
+            && OpenCodeCuaStatusPresentation.SidebarBadge(standby) == "待命"
+            && OpenCodeCuaStatusPresentation.SidebarStatusLine(standby) == "已就绪 · 等待应用授权", "standby peer only appears in all filter");
+        var unattached = OpenCodeCuaStatusPresentation.BuildSidebarState(true, false, false, false, null, remembered);
+        Check(!OpenCodeCuaStatusPresentation.ShowInSidebar(unattached, showAll: false)
+            && OpenCodeCuaStatusPresentation.ShowInSidebar(unattached, showAll: true)
+            && OpenCodeCuaStatusPresentation.SidebarBadge(unattached) == "已记住 2"
+            && OpenCodeCuaStatusPresentation.SidebarStatusLine(unattached) == "已启用 · 尚未附加", "remembered grants are available without a peer");
+        var empty = OpenCodeCuaStatusPresentation.BuildSidebarState(true, false, false, false, null, []);
+        Check(!OpenCodeCuaStatusPresentation.ShowInSidebar(empty, showAll: true)
+            && OpenCodeCuaStatusPresentation.SidebarBadge(empty) == "未连接", "no section without peer or grants");
+        var disabled = OpenCodeCuaStatusPresentation.BuildSidebarState(false, false, false, false, null, remembered);
+        Check(disabled.Apps.Count == 0 && !OpenCodeCuaStatusPresentation.ShowInSidebar(disabled, showAll: true)
+            && !OpenCodeCuaStatusPresentation.ShowInSidebar(null, showAll: true), "disabled CUA and absent tab hide the section");
     }
 
     private static async Task StagingAsync(string output)
@@ -357,18 +430,24 @@ internal static class Program
         var store = new OpenCodeCuaAppGrantStore(Path.Combine(output, "consent"));
         var fake = new FakeCuaRuntime();
         var calls = 0;
+        var statuses = new List<OpenCodeCuaPeerStatus>();
         var session = new OpenCodeCuaSession("ses_consent", OpenCodeCuaNativeProtocol.Methods, store,
             (_, _, _) => { calls++; return Task.FromResult(OpenCodeCuaGrantDecision.AllowSession); }, false,
-            _ => Task.FromResult<IOpenCodeCuaNativeRuntime>(fake), _ => { });
+            _ => Task.FromResult<IOpenCodeCuaNativeRuntime>(fake), statuses.Add, OpenCodeCuaForegroundGuard.None);
         await RefusesAsync(async () => await session.ExecuteAsync(Command("activate", new { appHandle = "handle" }), default), "local denial before helper");
         Check(fake.Calls.Count == 0, "policy rejection never touches helper");
         await RefusesAsync(async () => await session.ExecuteAsync(Command("click", new { appHandle = "handle" }), default), "unknown handle denied before helper");
         var selected = await session.ExecuteAsync(Command("getApp", new { selector = "selector" }), default);
         Check(calls == 1 && selected["appHandle"]!.GetValue<string>() == "handle" && store.Remembered().Count == 0, "consent before public handle; session-only");
+        Check(statuses[^2] is { Running: true, HasGrant: false, ActiveApps.Count: 0, SessionGrants.Count: 0 }
+            && statuses[^1] is { Running: false, HasGrant: true, ActiveApps.Count: 1, SessionGrants.Count: 1 },
+            "app snapshots publish only after local consent");
         await session.ExecuteAsync(Command("getApp", new { selector = "selector" }), default);
         Check(calls == 1, "active session grant suppresses repeated consent");
         await session.ResetAsync(clearGrants: true);
         Check(fake.Released == 1 && fake.Disposed == 1, "reset invokes release and clean dispose");
+        Check(statuses[^1] is { Running: false, HasGrant: false, ActiveApps.Count: 0, SessionGrants.Count: 0 },
+            "detach clears app snapshots");
         await RefusesAsync(async () => await session.ExecuteAsync(Command("click", new { appHandle = "handle" }), default), "old handles invalid after reconnect");
         await session.ExecuteAsync(Command("getApp", new { selector = "selector" }), default);
         Check(calls == 2, "reconnect clears session grants");
@@ -381,11 +460,136 @@ internal static class Program
         })
         {
             var denied = new OpenCodeCuaSession("ses_denied", OpenCodeCuaNativeProtocol.Methods, store, handler, false,
-                _ => Task.FromResult<IOpenCodeCuaNativeRuntime>(new FakeCuaRuntime()), _ => { });
+                _ => Task.FromResult<IOpenCodeCuaNativeRuntime>(new FakeCuaRuntime()), _ => { }, OpenCodeCuaForegroundGuard.None);
             await RefusesAsync(async () => await denied.ExecuteAsync(Command("getApp", new { selector = "selector" }), default), "no handler/deny/failed UI fail closed");
             await RefusesAsync(async () => await denied.ExecuteAsync(Command("click", new { appHandle = "handle" }), default), "denied helper handle not admitted");
             await denied.ResetAsync(clearGrants: true);
         }
+    }
+
+    private static async Task ForegroundProtectionAsync(string output)
+    {
+        Check(OpenCodeCuaForegroundGuard.IdleMilliseconds(1200, 1080) == 120
+            && OpenCodeCuaForegroundGuard.IdleMilliseconds(3, uint.MaxValue - 4) == 8,
+            "idle clock counts elapsed milliseconds across the 32-bit tick wrap");
+
+        var trace = new List<string>();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var guard = new RecordingForegroundGuard(trace);
+        var store = new OpenCodeCuaAppGrantStore(Path.Combine(output, "foreground"));
+        var app = OpenCodeCuaAppIdentity.ReadNative(FakeCuaRuntime.Selected);
+        store.Remember(app);
+        var fail = false;
+        var block = false;
+        async Task<JsonElement> Execute(string method, CancellationToken ct)
+        {
+            trace.Add("runtime:" + method);
+            if (fail) throw new IOException("inert runtime failure");
+            if (block)
+            {
+                entered.TrySetResult();
+                await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            }
+            return method switch
+            {
+                "getApp" => FakeCuaRuntime.Selected,
+                "getState" => JsonSerializer.SerializeToElement(new { appHandle = "handle", windowId = "win",
+                    snapshotId = "snap", tree = "", windows = Array.Empty<object>(), truncated = false }),
+                "screenshot" => Screenshot(),
+                "listWindows" => JsonSerializer.SerializeToElement(Array.Empty<object>()),
+                _ => JsonSerializer.SerializeToElement(new { dispatched = true }),
+            };
+        }
+
+        OpenCodeCuaSession Session(bool allowSystemInput) => new("ses_foreground", OpenCodeCuaNativeProtocol.Methods,
+            store, null, allowSystemInput, _ => Task.FromResult<IOpenCodeCuaNativeRuntime>(new ForegroundFixtureRuntime(Execute)),
+            _ => { }, guard);
+        OpenCodeCuaCommand Operation(string method) => Command(method,
+            new { appHandle = "handle", windowId = "win", action = "SelectionItem.Select" });
+        async Task SelectAsync(OpenCodeCuaSession session)
+        {
+            trace.Clear();
+            await session.ExecuteAsync(Command("getApp", new { selector = "selector" }), default);
+            Check(trace.SequenceEqual(["runtime:getApp"]), "selection runs without the foreground guard");
+        }
+        bool WasProtected(string method) => trace.SequenceEqual(["protect:" + method, "runtime:" + method, "release"]);
+
+        var session = Session(allowSystemInput: false);
+        await SelectAsync(session);
+        foreach (var method in new[] { "setValue", "invoke", "click", "performAction", "selectText", "toggleMouse", "drag" })
+        {
+            trace.Clear();
+            await session.ExecuteAsync(Operation(method), default);
+            Check(WasProtected(method), "foreground lease brackets native background " + method);
+        }
+        foreach (var method in new[] { "getState", "screenshot", "listWindows" })
+        {
+            trace.Clear();
+            await session.ExecuteAsync(Operation(method), default);
+            Check(trace.SequenceEqual(["runtime:" + method]), "foreground guard skipped for " + method);
+        }
+        trace.Clear();
+        fail = true;
+        try
+        {
+            await session.ExecuteAsync(Operation("invoke"), default);
+            throw new InvalidOperationException("fixture runtime did not fail");
+        }
+        catch (IOException) { Check(WasProtected("invoke"), "runtime failure releases foreground lease"); }
+        fail = false;
+
+        trace.Clear();
+        block = true;
+        using var cancel = new CancellationTokenSource();
+        var pending = session.ExecuteAsync(Operation("setValue"), cancel.Token);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        cancel.Cancel();
+        try
+        {
+            await pending;
+            throw new InvalidOperationException("fixture runtime did not cancel");
+        }
+        catch (OperationCanceledException) { Check(WasProtected("setValue"), "runtime cancellation releases foreground lease"); }
+        block = false;
+
+        trace.Clear();
+        guard.OnProtect = () => store.Revoke(app);
+        await RefusesAsync(() => session.ExecuteAsync(Operation("invoke"), default), "consent revoked during foreground wait");
+        Check(trace.SequenceEqual(["protect:invoke", "release"]), "refusal releases foreground lease without dispatch");
+        await session.ResetAsync(clearGrants: true);
+
+        store.Remember(app);
+        var optIn = Session(allowSystemInput: true);
+        await SelectAsync(optIn);
+        trace.Clear();
+        await optIn.ExecuteAsync(Operation("invoke"), default);
+        Check(trace.SequenceEqual(["runtime:invoke"]), "foreground guard skipped with explicit system input opt-in");
+        await optIn.ResetAsync(clearGrants: true);
+    }
+
+    private sealed class RecordingForegroundGuard(List<string> trace) : IOpenCodeCuaForegroundGuard
+    {
+        internal Action? OnProtect;
+
+        public Task<IDisposable> ProtectAsync(string method, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            trace.Add("protect:" + method);
+            OnProtect?.Invoke();
+            return Task.FromResult<IDisposable>(new Lease(trace));
+        }
+
+        private sealed class Lease(List<string> trace) : IDisposable
+        {
+            public void Dispose() => trace.Add("release");
+        }
+    }
+
+    private sealed class ForegroundFixtureRuntime(Func<string, CancellationToken, Task<JsonElement>> execute) : IOpenCodeCuaNativeRuntime
+    {
+        public Task<JsonElement> ExecuteAsync(string method, JsonObject parameters, CancellationToken ct) => execute(method, ct);
+        public Task ReleaseHeldInputsAsync(CancellationToken ct) => Task.CompletedTask;
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private static async Task PeersAsync(string output)
@@ -400,7 +604,8 @@ internal static class Program
         var consentCalls = 0;
         var manager = new OpenCodeCuaPeerManager(client, feed, store,
             (_, _, _) => { Interlocked.Increment(ref consentCalls); return Task.FromResult(OpenCodeCuaGrantDecision.AllowSession); },
-            _ => { var runtime = new FakeCuaRuntime(); runtimes.Add(runtime); return Task.FromResult<IOpenCodeCuaNativeRuntime>(runtime); }, default);
+            _ => { var runtime = new FakeCuaRuntime(); runtimes.Add(runtime); return Task.FromResult<IOpenCodeCuaNativeRuntime>(runtime); }, default,
+            foregroundGuard: OpenCodeCuaForegroundGuard.None);
         manager.SyncTabs([new("ses_child", "/child", "ses_parent")], true, false);
         Check(manager.GetPeer("ses_child") is null && handler.Attaches.Count == 0, "viewing child never attaches CUA");
         manager.SyncTabs([new("ses_root", "/root", null)], false, false);
@@ -439,6 +644,7 @@ internal static class Program
         Check(fake.Cancelled == 1 && !handler.Responses.ContainsKey(blocked), "cancel stops native and releases held input, no replay/success");
         Check(!OpenCodeCuaStatusPresentation.DesktopControlActive(peer.Status) && !OpenCodeCuaStatusPresentation.ShowBar(peer.Status),
             "cancel clears active tab and bar immediately after native release");
+        Check(peer.Status is { ActiveApps.Count: 0, SessionGrants.Count: 1 }, "cancel drops active handles but retains session consent");
         var stale = handler.Submit("ses_root", "invoke", new { appHandle = "handle", snapshotId = "snap", elementId = "el" });
         await WaitAsync(() => handler.Responses.ContainsKey(stale));
         Check(!handler.Responses[stale].GetProperty("ok").GetBoolean(), "cancel invalidates opaque handles");
@@ -473,6 +679,7 @@ internal static class Program
         await WaitAsync(() => handler.Responses.ContainsKey(again));
         var stopped = await manager.EmergencyStopAsync("ses_root");
         Check(stopped && manager.GetPeer("ses_root") is null && runtimes.Sum(runtime => runtime.Released) == 4, "emergency stop release/detach");
+        Check(manager.IsEmergencyStopped("ses_root") && !manager.IsEmergencyStopped("ses_child"), "emergency stop state belongs to its root tab");
         Check(!OpenCodeCuaStatusPresentation.DesktopControlActive(manager.GetPeer("ses_root")?.Status)
             && !OpenCodeCuaStatusPresentation.ShowBar(manager.GetPeer("ses_root")?.Status), "emergency stop restores normal tab state and closes bar");
         manager.SyncTabs([new("ses_root", null, null)], false, false);
@@ -481,7 +688,7 @@ internal static class Program
         manager.SyncTabs([], true, false);
         manager.SyncTabs([new("ses_root", "/root", null)], true, false);
         await WaitAsync(() => handler.Attaches["ses_root"] == 4);
-        Check(manager.GetPeer("ses_root") is not null, "explicit tab reopen permits new attach");
+        Check(manager.GetPeer("ses_root") is not null && !manager.IsEmergencyStopped("ses_root"), "explicit tab reopen permits new attach");
         await manager.DisposeAsync();
         Check(handler.UnexpectedEventConnections == 0, "peer lifecycle has no second SSE");
 
@@ -537,8 +744,18 @@ internal static class Program
         Check(page.Contains("foreach (var entry in _sessionTabs.Values) ApplySessionTabState(entry);", StringComparison.Ordinal)
             && page.Contains("OpenCodeCuaStatusPresentation.DesktopControlActive(_cuaPeerManager?.GetPeer(sessionId)?.Status)", StringComparison.Ordinal),
             "every root tab reads actual peer Running on status refresh");
-        Check(page.Contains("InfoBarSeverity.Warning : InfoBarSeverity.Informational", StringComparison.Ordinal)
-            && page.Contains("OpenCodeCuaStatusPresentation.Message(status)", StringComparison.Ordinal), "bar active/idle severity follows tested status projection");
+        var xaml = Source("src/FluentCode/Pages/OpenCodePage.xaml");
+        Check(!xaml.Contains("ComputerUseBar", StringComparison.Ordinal) && !page.Contains("ComputerUseBar", StringComparison.Ordinal),
+            "CUA status no longer appears in the floating notice stack");
+        var tree = Source("src/FluentCode/Pages/OpenCode/OpenCodeAgentTreeView.cs");
+        Check(tree.Contains("x:Name=\"CuaTree\"", StringComparison.Ordinal) && tree.Contains("x:Name=\"CuaDivider\"", StringComparison.Ordinal)
+            && tree.Contains("OpenCodeProgressRingSync.Create(accessibleName: \"正在操控桌面\")", StringComparison.Ordinal)
+            && tree.Contains("\"OpenCodeComputerUseStop\"", StringComparison.Ordinal)
+            && tree.Contains("OpenCodeCuaStatusPresentation.ShowInSidebar", StringComparison.Ordinal), "agent sidebar hosts CUA visibility, activity ring and stop action");
+        Check(page.Contains("if (!_homeActive && _activeTabSessionId is { } root)", StringComparison.Ordinal)
+            && page.Contains("_agentTree.RenderComputerUse(sidebarState);", StringComparison.Ordinal)
+            && page.Contains("RememberedChanged += OnComputerUseGrantsChanged", StringComparison.Ordinal)
+            && page.Contains("RememberedChanged -= OnComputerUseGrantsChanged", StringComparison.Ordinal), "CUA sidebar follows active root and remembered grants");
         var events = Source("src/FluentCode/Pages/OpenCodePage.EventSync.cs");
         Check(events.IndexOf("OnComputerUseControl(item);", StringComparison.Ordinal) < events.IndexOf("_workflowEventQueue.Enqueue(queued)", StringComparison.Ordinal), "CUA controls before workflow buffering");
         var overlay = Source("src/FluentCode/Pages/OpenCode/OpenCodeComputerUseOverlay.cs");

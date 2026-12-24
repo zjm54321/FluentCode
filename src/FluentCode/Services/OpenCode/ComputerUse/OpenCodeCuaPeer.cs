@@ -31,6 +31,7 @@ internal sealed class OpenCodeCuaPeer : IAsyncDisposable
     private readonly Func<string, OpenCodeCuaAppIdentity, CancellationToken, Task<OpenCodeCuaGrantDecision>>? _consent;
     private readonly bool _allowSystemInput;
     private readonly Func<CancellationToken, Task<IOpenCodeCuaNativeRuntime>> _startRuntime;
+    private readonly IOpenCodeCuaForegroundGuard? _foregroundGuard;
     private readonly CancellationTokenSource _stop;
     private readonly Func<CancellationToken, Task>? _waitForAttach;
     private readonly Channel<long> _epochs = Channel.CreateBounded<long>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest });
@@ -46,7 +47,7 @@ internal sealed class OpenCodeCuaPeer : IAsyncDisposable
         OpenCodeCuaAppGrantStore grants,
         Func<string, OpenCodeCuaAppIdentity, CancellationToken, Task<OpenCodeCuaGrantDecision>>? consent,
         bool allowSystemInput, Func<CancellationToken, Task<IOpenCodeCuaNativeRuntime>> startRuntime, CancellationToken lifetime,
-        Func<CancellationToken, Task>? waitForAttach = null)
+        Func<CancellationToken, Task>? waitForAttach = null, IOpenCodeCuaForegroundGuard? foregroundGuard = null)
     {
         SessionId = sessionId;
         Directory = directory;
@@ -56,6 +57,7 @@ internal sealed class OpenCodeCuaPeer : IAsyncDisposable
         _consent = consent;
         _allowSystemInput = allowSystemInput;
         _startRuntime = startRuntime;
+        _foregroundGuard = foregroundGuard;
         _stop = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         _waitForAttach = waitForAttach;
     }
@@ -164,7 +166,7 @@ internal sealed class OpenCodeCuaPeer : IAsyncDisposable
         lock (_sync) attempt.Binding = binding;
         OpenCodeRuntimeLog.Peer(OpenCodeRuntimeLog.Source.Cua, "attached");
         var session = new OpenCodeCuaSession(SessionId, attachment.AcceptedMethods,
-            _grants, _consent, _allowSystemInput, _startRuntime, SetStatus);
+            _grants, _consent, _allowSystemInput, _startRuntime, SetStatus, _foregroundGuard);
         var heartbeat = HeartbeatAsync(binding, attempt, leaseStart);
         var queued = new Queue<string>();
         var seen = new HashSet<string>(StringComparer.Ordinal);

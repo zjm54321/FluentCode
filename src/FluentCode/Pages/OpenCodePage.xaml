@@ -159,17 +159,6 @@
                           VerticalScrollMode="Auto" VerticalScrollBarVisibility="Auto"
                           IsTabStop="False">
                 <StackPanel x:Name="NoticeStack" Spacing="8" Padding="12,8,12,20">
-                    <InfoBar x:Name="ComputerUseBar" IsOpen="False" Visibility="Collapsed"
-                             Severity="Warning" IsClosable="False" Title="Windows 桌面操控（CUA）"
-                             AutomationProperties.AutomationId="OpenCodeComputerUseBar">
-                        <InfoBar.IconSource>
-                            <FontIconSource Glyph="&#xE7F4;" FontFamily="{ThemeResource SymbolThemeFontFamily}" />
-                        </InfoBar.IconSource>
-                        <InfoBar.ActionButton>
-                            <Button Content="急停" Click="ComputerUseStop_Click"
-                                    AutomationProperties.AutomationId="OpenCodeComputerUseStop" />
-                        </InfoBar.ActionButton>
-                    </InfoBar>
                     <Border x:Name="ArchivedSessionBarSurface" Visibility="Collapsed" Translation="0,0,32"
                             Style="{StaticResource OpenCodeFloatingNoticeSurfaceStyle}">
                         <Border.Shadow><ThemeShadow /></Border.Shadow>

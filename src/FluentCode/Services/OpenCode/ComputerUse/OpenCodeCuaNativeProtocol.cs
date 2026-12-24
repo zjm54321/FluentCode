@@ -56,6 +56,11 @@ internal static class OpenCodeCuaNativeProtocol
         if (!allowSystemInput && (flag.ValueKind == JsonValueKind.True || command.Method is
             "activate" or "show" or "launchApp" or "pressKey" or "sendKeyEvent" or "typeText" or "paste" or "scroll"))
             throw new OpenCodeCuaRefusal("设置中的「允许前景系统键鼠输入」已关闭，不能执行可能激活窗口或抢占焦点的操作；请改用后台 UI Automation。");
+        if (!allowSystemInput && command.Method == "performAction" && OpenCodeCuaJson.String(command.Parameters, "action") is { } action
+            && (action.StartsWith("Window.", StringComparison.OrdinalIgnoreCase)
+                || action.StartsWith("Transform.", StringComparison.OrdinalIgnoreCase)
+                || action.StartsWith("Dock.", StringComparison.OrdinalIgnoreCase)))
+            throw new OpenCodeCuaRefusal("设置中的「允许前景系统键鼠输入」已关闭，不能执行可能改变窗口状态或抢占焦点的动作；请改用后台元素操作。");
     }
 
     internal static JsonObject NativeParameters(OpenCodeCuaCommand command)

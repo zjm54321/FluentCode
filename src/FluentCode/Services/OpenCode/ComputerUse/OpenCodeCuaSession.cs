@@ -1,13 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace FluentCode.Services.OpenCode.ComputerUse;
 
-internal sealed record OpenCodeCuaPeerStatus(bool Running = false, string? AppName = null, bool HasGrant = false);
+internal sealed record OpenCodeCuaPeerStatus(
+    bool Running = false,
+    string? AppName = null,
+    bool HasGrant = false,
+    IReadOnlyList<OpenCodeCuaAppIdentity>? SessionGrants = null,
+    IReadOnlyList<OpenCodeCuaAppIdentity>? ActiveApps = null);
 
 /// <summary>One live binding owns its grants, native connection, selected handles and coordinate observations.</summary>
 internal sealed class OpenCodeCuaSession(
@@ -17,10 +23,12 @@ internal sealed class OpenCodeCuaSession(
     Func<string, OpenCodeCuaAppIdentity, CancellationToken, Task<OpenCodeCuaGrantDecision>>? consent,
     bool allowSystemInput,
     Func<CancellationToken, Task<IOpenCodeCuaNativeRuntime>> startRuntime,
-    Action<OpenCodeCuaPeerStatus> status)
+    Action<OpenCodeCuaPeerStatus> status,
+    IOpenCodeCuaForegroundGuard? foregroundGuard = null)
 {
     private readonly Dictionary<string, OpenCodeCuaAppIdentity> _apps = new(StringComparer.Ordinal);
     private readonly OpenCodeCuaSessionGrants _sessionGrants = new();
+    private readonly IOpenCodeCuaForegroundGuard _foregroundGuard = foregroundGuard ?? OpenCodeCuaForegroundGuard.System;
     private OpenCodeCuaCoordinates _coordinates = new();
     private IOpenCodeCuaNativeRuntime? _runtime;
     private OpenCodeCuaAppIdentity? _lastApp;
@@ -38,23 +46,28 @@ internal sealed class OpenCodeCuaSession(
                 && (appHandle is null || !_apps.TryGetValue(appHandle, out target) || !IsAllowed(target)))
                 throw new OpenCodeCuaRefusal("此应用未获本机授权，请先重新选择应用。");
 
-            status(new(true, target?.DisplayName, _lastApp is not null));
+            ReportStatus(running: true, target?.DisplayName);
             var parameters = OpenCodeCuaNativeProtocol.NativeParameters(command);
             var window = OpenCodeCuaJson.String(command.Parameters, "windowId");
             _coordinates.Prepare(parameters);
             if (command.Method == "screenshot" && appHandle is not null && window is not null)
                 _coordinates.InvalidateScreenshot(appHandle, window);
             _runtime ??= await startRuntime(ct).ConfigureAwait(false);
-            ct.ThrowIfCancellationRequested();
-            // Recheck remembered consent after a potentially slow helper startup.
-            if (target is not null && !IsAllowed(target)) throw new OpenCodeCuaRefusal("此应用的本机授权已撤销。");
-            var raw = await _runtime.ExecuteAsync(command.Method, parameters, ct).ConfigureAwait(false);
+            JsonElement raw;
+            using (var fg = !allowSystemInput && OpenCodeCuaForegroundGuard.IsMutatingMethod(command.Method)
+                ? await _foregroundGuard.ProtectAsync(command.Method, ct).ConfigureAwait(false) : null)
+            {
+                ct.ThrowIfCancellationRequested();
+                // Startup and the quiet-input wait can both outlive a remembered grant.
+                if (target is not null && !IsAllowed(target)) throw new OpenCodeCuaRefusal("此应用的本机授权已撤销。");
+                raw = await _runtime.ExecuteAsync(command.Method, parameters, ct).ConfigureAwait(false);
+            }
             ct.ThrowIfCancellationRequested();
             if (command.Method == "getApp")
             {
                 target = OpenCodeCuaAppIdentity.ReadNative(raw);
                 if (!target.IsValid) throw new OpenCodeCuaRefusal("此 Windows 应用没有可授权的标识。");
-                status(new(true, target.DisplayName, _lastApp is not null));
+                ReportStatus(running: true, target.DisplayName);
                 if (!IsAllowed(target)) await RequestGrantAsync(target, ct).ConfigureAwait(false);
                 ct.ThrowIfCancellationRequested();
                 var handle = OpenCodeCuaJson.String(raw, "appHandle");
@@ -69,8 +82,16 @@ internal sealed class OpenCodeCuaSession(
         }
         finally
         {
-            status(new(false, _lastApp?.DisplayName, _lastApp is not null));
+            ReportStatus(running: false, _lastApp?.DisplayName);
         }
+    }
+
+    private void ReportStatus(bool running, string? appName)
+    {
+        List<OpenCodeCuaAppIdentity> activeApps = [];
+        foreach (var app in _apps.Values)
+            if (!activeApps.Any(existing => existing.Matches(app))) activeApps.Add(app);
+        status(new(running, appName, _lastApp is not null, _sessionGrants.Snapshot(), activeApps.ToArray()));
     }
 
     private bool IsAllowed(OpenCodeCuaAppIdentity app) => _sessionGrants.Allows(app) || grants.Allows(app);
@@ -110,7 +131,7 @@ internal sealed class OpenCodeCuaSession(
         _coordinates = new();
         _lastApp = null;
         if (clearGrants) _sessionGrants.Clear();
-        status(new());
+        ReportStatus(running: false, appName: null);
         var runtime = _runtime;
         _runtime = null;
         if (runtime is null) return;

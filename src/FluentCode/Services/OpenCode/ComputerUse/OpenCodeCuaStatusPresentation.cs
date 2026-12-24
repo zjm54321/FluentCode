@@ -1,4 +1,17 @@
+using System.Collections.Generic;
+using System.Linq;
+
 namespace FluentCode.Services.OpenCode.ComputerUse;
+
+internal sealed record OpenCodeCuaSidebarApp(OpenCodeCuaAppIdentity App, bool IsRemembered, bool IsActiveTarget);
+
+internal sealed record OpenCodeCuaSidebarState(
+    bool Enabled,
+    bool HasPeer,
+    bool EmergencyStopped,
+    bool StopBusy,
+    OpenCodeCuaPeerStatus? Status,
+    IReadOnlyList<OpenCodeCuaSidebarApp> Apps);
 
 /// <summary>实际执行与已授权空闲的展示边界；授权本身不会点亮活动指示器。</summary>
 internal static class OpenCodeCuaStatusPresentation
@@ -9,4 +22,39 @@ internal static class OpenCodeCuaStatusPresentation
         => status is { Running: true } ? status.AppName is { Length: > 0 } app
             ? $"正在操作「{app}」…" : "正在操控桌面…"
             : status is { HasGrant: true } ? $"已授权「{status.AppName ?? "目标应用"}」（当前空闲）" : "";
+
+    internal static OpenCodeCuaSidebarState BuildSidebarState(bool enabled, bool hasPeer, bool emergencyStopped,
+        bool stopBusy, OpenCodeCuaPeerStatus? status, IReadOnlyList<OpenCodeCuaAppIdentity> rememberedGrants)
+    {
+        List<OpenCodeCuaSidebarApp> apps = [];
+        if (enabled || hasPeer || emergencyStopped)
+        {
+            var candidates = (status?.ActiveApps ?? []).Concat(status?.SessionGrants ?? []).Concat(rememberedGrants);
+            foreach (var app in candidates)
+            {
+                if (apps.Any(existing => existing.App.Matches(app))) continue;
+                apps.Add(new(app, rememberedGrants.Any(grant => grant.Matches(app)),
+                    status is { Running: true } && status.AppName == app.DisplayName));
+            }
+        }
+        return new(enabled, hasPeer, emergencyStopped, stopBusy, status, apps);
+    }
+
+    internal static bool ShowInSidebar(OpenCodeCuaSidebarState? state, bool showAll)
+        => state is not null && (DesktopControlActive(state.Status)
+            || (showAll && (state.Status is { HasGrant: true } || state.EmergencyStopped
+                || (state.Enabled && (state.HasPeer || state.Apps.Count > 0)))));
+
+    internal static string SidebarBadge(OpenCodeCuaSidebarState state)
+        => DesktopControlActive(state.Status) ? "操控中"
+            : state.EmergencyStopped ? "已急停"
+            : state.Status is { HasGrant: true } ? state.Apps.Count > 0 ? $"已授权 {state.Apps.Count}" : "已授权"
+            : state.Apps.Count > 0 ? $"已记住 {state.Apps.Count}"
+            : state.HasPeer ? "待命" : "未连接";
+
+    internal static string SidebarStatusLine(OpenCodeCuaSidebarState state)
+        => DesktopControlActive(state.Status) ? Message(state.Status)
+            : state.EmergencyStopped ? "已急停（重开标签可恢复）"
+            : state.Status is { HasGrant: true } ? Message(state.Status)
+            : state.HasPeer ? "已就绪 · 等待应用授权" : "已启用 · 尚未附加";
 }

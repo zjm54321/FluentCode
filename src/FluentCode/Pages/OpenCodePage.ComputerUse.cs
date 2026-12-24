@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentCode.Models;
@@ -10,7 +12,6 @@ using FluentCode.Services.Configuration;
 using FluentCode.Services.Notifications;
 using FluentCode.Services.OpenCode;
 using FluentCode.Services.OpenCode.ComputerUse;
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace FluentCode.Pages;
@@ -28,12 +29,16 @@ public sealed partial class OpenCodePage
     private void InitializeComputerUse()
     {
         _cuaDispatcher = DispatcherQueue;
+        _agentTree.ComputerUseStopRequested += () => _ = StopComputerUseAsync();
+        _agentTree.ComputerUseRevokeRememberedRequested += RevokeComputerUseGrant;
+        _agentTree.ComputerUseSettingsRequested += ShowSettingsTab;
         Loaded += (_, _) =>
         {
             if (_cuaSubscribed) return;
             _cuaSubscribed = true;
             _homeSettings.Changed += OnComputerUseSettingsChanged;
             OpenCodeCuaAppGrantStore.Shared.RememberedRevoked += OnComputerUseGrantRevoked;
+            OpenCodeCuaAppGrantStore.Shared.RememberedChanged += OnComputerUseGrantsChanged;
             EnsureComputerUsePeers();
         };
         Unloaded += (_, _) => UnsubscribeComputerUse();
@@ -45,6 +50,7 @@ public sealed partial class OpenCodePage
         _cuaSubscribed = false;
         _homeSettings.Changed -= OnComputerUseSettingsChanged;
         OpenCodeCuaAppGrantStore.Shared.RememberedRevoked -= OnComputerUseGrantRevoked;
+        OpenCodeCuaAppGrantStore.Shared.RememberedChanged -= OnComputerUseGrantsChanged;
     }
 
     private void OnComputerUseSettingsChanged(object? sender, AppSettingsChangedEventArgs args)
@@ -56,6 +62,16 @@ public sealed partial class OpenCodePage
             _cuaPeerManager?.RecallGrants();
             EnsureComputerUsePeers();
         });
+
+    private void OnComputerUseGrantsChanged(object? sender, EventArgs args)
+        => _cuaDispatcher?.TryEnqueue(() => { if (_cuaSubscribed) RefreshComputerUseStatus(); });
+
+    private void RevokeComputerUseGrant(OpenCodeCuaAppIdentity app)
+    {
+        try { OpenCodeCuaAppGrantStore.Shared.Revoke(app); }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or UnauthorizedAccessException)
+        { ShowMessage(InfoBarSeverity.Error, "未能撤销应用授权", "无法更新本机应用授权文件。"); }
+    }
 
     private void EnsureComputerUsePeers()
     {
@@ -89,12 +105,25 @@ public sealed partial class OpenCodePage
     private void RefreshComputerUseStatus()
     {
         foreach (var entry in _sessionTabs.Values) ApplySessionTabState(entry);
-        var status = !_homeActive && _activeTabSessionId is { } root ? _cuaPeerManager?.GetPeer(root)?.Status : null;
-        var shown = !_cuaStopBusy && OpenCodeCuaStatusPresentation.ShowBar(status);
-        ComputerUseBar.Severity = OpenCodeCuaStatusPresentation.DesktopControlActive(status) ? InfoBarSeverity.Warning : InfoBarSeverity.Informational;
-        ComputerUseBar.Message = shown ? OpenCodeCuaStatusPresentation.Message(status) : "";
-        ComputerUseBar.IsOpen = shown;
-        ComputerUseBar.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+        OpenCodeCuaSidebarState? sidebarState = null;
+        if (!_homeActive && _activeTabSessionId is { } root)
+        {
+            var peer = _cuaPeerManager?.GetPeer(root);
+            var enabled = _homeSettings.Current?.OpenCodeCuaEnabled == true;
+            var stopped = _cuaPeerManager?.IsEmergencyStopped(root) == true;
+            IReadOnlyList<OpenCodeCuaAppIdentity> remembered = enabled || peer is not null || stopped
+                ? ReadRememberedComputerUseGrants() : [];
+            sidebarState = OpenCodeCuaStatusPresentation.BuildSidebarState(
+                enabled, peer is not null, stopped, _cuaStopBusy, peer?.Status, remembered);
+        }
+        _agentTree.RenderComputerUse(sidebarState);
+    }
+
+    private static IReadOnlyList<OpenCodeCuaAppIdentity> ReadRememberedComputerUseGrants()
+    {
+        try { return OpenCodeCuaAppGrantStore.Shared.Remembered(); }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or UnauthorizedAccessException)
+        { return []; }
     }
 
     private bool IsDesktopControlActive(string sessionId)
@@ -125,10 +154,10 @@ public sealed partial class OpenCodePage
         return await completion.Task.WaitAsync(ct).ConfigureAwait(false);
     }
 
-    private async void ComputerUseStop_Click(object sender, RoutedEventArgs args)
+    private async Task StopComputerUseAsync()
     {
         if (_cuaStopBusy || _homeActive || _activeTabSessionId is not { } sessionId
-            || _cuaPeerManager is not { } manager || manager.GetPeer(sessionId) is not { } peer) return;
+            || _cuaPeerManager is not { } manager || manager.GetPeer(sessionId) is null) return;
         _cuaStopBusy = true;
         var source = _source;
         var client = _client;

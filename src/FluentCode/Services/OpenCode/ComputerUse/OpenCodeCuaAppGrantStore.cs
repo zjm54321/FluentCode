@@ -114,11 +114,26 @@ internal sealed class OpenCodeCuaAppGrantStore
 
 internal sealed class OpenCodeCuaSessionGrants
 {
+    private readonly object _sync = new();
     private readonly List<OpenCodeCuaAppIdentity> _grants = [];
-    internal bool Allows(OpenCodeCuaAppIdentity app) => app.IsValid && _grants.Any(grant => grant.Matches(app));
+    internal bool Allows(OpenCodeCuaAppIdentity app)
+    {
+        lock (_sync) return app.IsValid && _grants.Any(grant => grant.Matches(app));
+    }
+
     internal void Allow(OpenCodeCuaAppIdentity app)
     {
-        if (app.IsValid && !Allows(app)) _grants.Add(app);
+        lock (_sync)
+            if (app.IsValid && !_grants.Any(grant => grant.Matches(app))) _grants.Add(app);
     }
-    internal void Clear() => _grants.Clear();
+
+    internal void Clear()
+    {
+        lock (_sync) _grants.Clear();
+    }
+
+    internal IReadOnlyList<OpenCodeCuaAppIdentity> Snapshot()
+    {
+        lock (_sync) return _grants.ToArray();
+    }
 }

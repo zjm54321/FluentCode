@@ -109,6 +109,7 @@ public sealed partial class OpenCodePage
         ResetSessionAutomations();
         _agentTree.Reset();
         LeftAgentTreeSlot.Visibility = Visibility.Collapsed;
+        RefreshComputerUseStatus();
         RefreshChildReturnButton();
         RenderSubagentCount(0);
     }
@@ -163,6 +164,7 @@ public sealed partial class OpenCodePage
             _treeCts = CancellationTokenSource.CreateLinkedTokenSource(_pageCts!.Token, binding.Source.RevocationToken);
         }
         BindSessionAutomations();
+        RefreshComputerUseStatus();
         if (_treeLoading) { _treeReload = true; return; }
         _treeLoading = true;
         var ct = _treeCts!.Token;
