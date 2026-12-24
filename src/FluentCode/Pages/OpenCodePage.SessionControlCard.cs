@@ -67,7 +67,6 @@ public sealed partial class OpenCodePage
                 model is null ? "强度未就绪" : BlankStrengthText(model, value?.Model),
                 "新会话草稿：仅用于首次发送，尚未保存为会话选择。", enabled && BlankAgentButton.IsEnabled,
                 enabled && BlankModelButton.IsEnabled, enabled && BlankStrengthButton.IsEnabled, agent?.Description);
-            card.RenderPersistentBudget(model is not null && OpenCodeComposerEffort.IsPersistent(value?.Model?.Variant), null);
             return;
         }
 
@@ -92,14 +91,18 @@ public sealed partial class OpenCodePage
         // The same rule as the box itself (RenderNativePickerChoices): a level this model does not offer reads 默认.
         var offered = selected is null ? null
             : _agentSelector.ModelChoices.FirstOrDefault(m => m.Id == selected.Id && m.ProviderId == selected.ProviderId);
+        var variantTooltip = IsSelectedRootSession() && OpenCodeComposerEffort.IsPersistent(selected?.Variant)
+            && latestBudget is { IsActive: true }
+            ? "推理强度：" + BlankStrengthText(offered, selected) + "（" + latestBudget.SummaryText() + "）"
+            : null;
         card.Render(ownsSelection ? _agentSelector.CurrentAgentDisplay ?? "智能体不可用" : "智能体不可用",
             ownsSelection ? _agentSelector.CurrentAgentColor : null, selected?.Id, modelName ?? "模型不可用",
             selected?.Id is null ? "强度不可用" : BlankStrengthText(offered, selected),
             "仅修改当前会话；模型与强度选择仅影响之后的回合。", enabled && ownsSelection,
             enabled, enabled && selected?.Id is not null, ownsSelection ? _agentSelector.CurrentAgentDescription : null,
             pendingAgent: ownsSelection && _agentSelector.HasPendingAgent,
-            pendingModel: ownsSelection && _agentSelector.HasPendingModel);
-        card.RenderPersistentBudget(IsSelectedRootSession() && OpenCodeComposerEffort.IsPersistent(selected?.Variant), latestBudget);
+            pendingModel: ownsSelection && _agentSelector.HasPendingModel,
+            variantTooltip: variantTooltip);
     }
 
     private bool IsSelectedRootSession()

@@ -369,9 +369,9 @@ internal static partial class Program
             {"id":"m","enabled":true,"variants":[{"id":"persistent"},{"id":"high"}],
              "experimental":{"defaultVariant":"persistent","future":true}}
             """)!;
-        Check(model.DefaultVariant == "persistent" && OpenCodeModelPresentation.VariantLabel("persistent") == "持续深入",
+        Check(model.DefaultVariant == "persistent" && OpenCodeModelPresentation.VariantLabel("persistent") == "持续",
             "v267.persistent-label-and-nested-defaultVariant");
-        Check(OpenCodeModelPresentation.VariantLabel(null, model) == "默认（持续深入）"
+        Check(OpenCodeModelPresentation.VariantLabel(null, model) == "默认（持续）"
             && OpenCodeModelPresentation.VariantLabel("high", model) == "高", "v267.default-effort-only-without-override");
         Check(OpenCodeModelPresentation.VariantLabel(null, model with { Experimental = new() { DefaultVariant = "unknown" } }) == "默认",
             "v267.unavailable-default-is-not-invented");

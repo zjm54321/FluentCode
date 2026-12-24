@@ -21,7 +21,7 @@ internal static class OpenCodeModelPresentation
         "high" => "高",
         "extra high" or "extra_high" or "extra-high" or "xhigh" => "极高",
         "max" => "最高",
-        "persistent" => "持续深入",
+        "persistent" => "持续",
         _ => id,
     };
 

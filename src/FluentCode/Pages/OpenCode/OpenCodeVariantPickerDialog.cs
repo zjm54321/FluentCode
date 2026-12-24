@@ -1,6 +1,5 @@
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -21,34 +20,13 @@ internal static class OpenCodeVariantPickerDialog
         state.SelectModel(row.ProviderId, row.ModelId);
         var original = presentation.Current switch { OpenCodeModelCurrent.Explicit e when e.Key.Variant != "default" => e.Key.Variant, _ => null };
         state.SelectVariant(original);
-        var list = new ListView { SelectionMode = ListViewSelectionMode.Single, IsItemClickEnabled = true,
-            Width = row.Variants.Any(OpenCodeComposerEffort.IsPersistent) ? System.Math.Clamp(owner.Size.Width - 24, 168, 300) : 168,
+        var list = new ListView { SelectionMode = ListViewSelectionMode.Single, IsItemClickEnabled = true, Width = 168,
             MaxHeight = System.Math.Max(32, owner.Size.Height - 80) };
         AutomationProperties.SetAutomationId(list, "OpenCodeStrengthPickerOptions");
         AutomationProperties.SetName(list, "推理强度");
         list.Items.Add(new ListViewItem { Content = OpenCodeModelPresentation.VariantLabel(null, row.DefaultVariant, row.Variants), Tag = null, MinHeight = 34 });
         foreach (var variant in row.Variants.OrderBy(OpenCodeComposerEffort.IsPersistent))
-        {
-            var name = OpenCodeModelPresentation.VariantLabel(variant);
-            var item = new ListViewItem { Content = name, Tag = variant, MinHeight = 34 };
-            if (OpenCodeComposerEffort.IsPersistent(variant))
-            {
-                const string caption = "24 小时滚动自检，直至任务验证完成 · 仅主会话";
-                item.Content = new StackPanel
-                {
-                    Children =
-                    {
-                        new TextBlock { Text = name, FontWeight = FontWeights.SemiBold,
-                            Style = OpenCodeToolTheme.Text("AccentTextFillColorPrimaryBrush") },
-                        new TextBlock { Text = caption, FontSize = 11, TextWrapping = TextWrapping.Wrap,
-                            Style = OpenCodeToolTheme.Text("TextFillColorSecondaryBrush") },
-                    },
-                };
-                item.MinHeight = 44;
-                AutomationProperties.SetName(item, name + " · " + caption);
-            }
-            list.Items.Add(item);
-        }
+            list.Items.Add(new ListViewItem { Content = OpenCodeModelPresentation.VariantLabel(variant), Tag = variant, MinHeight = 34 });
         list.SelectedIndex = original is null ? 0 : -1;
         for (var i = 1; i < list.Items.Count; i++)
             if (list.Items[i] is ListViewItem { Tag: string id } && id == original) list.SelectedIndex = i;

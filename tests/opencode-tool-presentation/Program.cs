@@ -74,18 +74,17 @@ internal static partial class Program
         string Read(string path) => File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages", path));
         var gauge = Read("OpenCode/OpenCodeComposerEffortGauge.cs");
         Check(gauge.Contains("_ticks.Count == 1 && _ticks[0].IsPersistent")
-            && gauge.Contains("InfinityPath(8, 1.6, quiet, closed: true)")
+            && gauge.Contains("InfinityPath(Tick, selected ? accent : quiet)")
             && gauge.Contains("new PathGeometry") && gauge.Contains("new BezierSegment")
             && gauge.Contains("OpenCodeThemedXaml.BrushStyle(\"Path\", (\"Stroke\", brush))"),
-            "persistent effort uses a closed themed vector infinity rail with a separate highlight");
+            "persistent effort uses a single crisp themed vector infinity glyph");
         var card = Read("OpenCode/OpenCodeSessionControlCard.cs");
+        var combo = Read("OpenCode/OpenCodeNativeComboBox.cs");
         var page = Read("OpenCodePage.SessionControlCard.cs");
-        Check(card.Contains("Grid.SetRow(_persistentBudgetStrip, 2)")
-            && card.Contains("isPersistentSelected || active") && card.Contains("RenderPersistentBudget(false, null)")
-            && card.Contains("IsIndeterminate = false") && card.Contains("ProgressFraction")
+        Check(!card.Contains("_persistentBudgetStrip") && !combo.Contains("PersistentEffortPopup")
             && page.Contains("OpenCodePersistentBudget.FindLatest(MergeMessageHistory())")
             && page.Contains("IsSelectedRootSession() && _selectedSessionId"),
-            "budget strip is root/draft-only with determinate elapsed progress from accepted history");
+            "persistent keeps native combo/card geometry while surfacing budget in tooltip and timeline");
     }
 
     private const string ListOutput = "[\n  {\n    \"id\": \"ses_a1\",\n    \"title\": \"Fix login\",\n    \"directory\": \"C:\\\\src\\\\app\",\n    \"updated\": 1700000000000\n  },\n"

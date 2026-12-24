@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using FluentCode.Services.OpenCode;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -15,7 +14,7 @@ internal sealed record OpenCodeEffortChoice(string? Id);
 public sealed class OpenCodeNativeComboBox : ComboBox
 {
     internal sealed record Choice(object Key, string Name, Func<FrameworkElement> CreateVisual, string Identity,
-        Func<FrameworkElement>? CreateCompactVisual = null, Func<FrameworkElement>? CreatePopupVisual = null)
+        Func<FrameworkElement>? CreateCompactVisual = null)
     {
         public FrameworkElement Visual => CreateVisual();
         public override string ToString() => Name; // Native incremental text search uses the display name.
@@ -28,23 +27,11 @@ public sealed class OpenCodeNativeComboBox : ComboBox
         internal ChoiceItem(Choice choice)
         {
             _choice = choice;
-            _visual = CreatePopupVisual();
+            _visual = choice.CreateVisual();
             Content = _visual;
-            if (choice.CreatePopupVisual is not null)
-                RegisterPropertyChangedCallback(IsSelectedProperty, (_, _) =>
-                {
-                    if (_visual is PersistentEffortPopup persistent) persistent.SetSelected(IsSelected);
-                });
         }
 
         public override string ToString() => _choice.Name;
-
-        private FrameworkElement CreatePopupVisual()
-        {
-            var visual = (_choice.CreatePopupVisual ?? _choice.CreateVisual)();
-            if (visual is PersistentEffortPopup persistent) persistent.SetSelected(IsSelected);
-            return visual;
-        }
 
         // Stock ComboBox moves the selected UIElement row into its closed ContentPresenter and, when the
         // drop-down reopens, writes *whatever that presenter then holds* straight into this item's template
@@ -66,31 +53,9 @@ public sealed class OpenCodeNativeComboBox : ComboBox
         {
             if (_presenter is null || _presenter.Content is null || ReferenceEquals(_presenter.Content, _visual)) return;
             // The original row may still be parented by the closed selection presenter; never share one element.
-            if (Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(_visual) is not null) { _visual = CreatePopupVisual(); Content = _visual; }
+            if (Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(_visual) is not null) { _visual = _choice.CreateVisual(); Content = _visual; }
             _presenter.Content = _visual;
         }
-    }
-
-    private sealed class PersistentEffortPopup : Grid
-    {
-        private readonly OpenCodeComposerEffortGauge _gauge = new() { VerticalAlignment = VerticalAlignment.Center };
-
-        internal PersistentEffortPopup(string name)
-        {
-            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Children.Add(new Border { Height = 1, Margin = new Thickness(0, 2, 0, 4),
-                Style = OpenCodeThemedXaml.BrushStyle("Border", ("Background", "DividerStrokeColorDefaultBrush")) });
-            var lines = new StackPanel();
-            lines.Children.Add(PersistentTitle(name));
-            lines.Children.Add(new TextBlock { Text = "24 小时滚动自检 · 仅主会话", FontSize = 11,
-                Style = OpenCodeToolTheme.Text("TextFillColorSecondaryBrush") });
-            var row = PersistentRow(_gauge, lines);
-            SetRow(row, 1);
-            Children.Add(row);
-        }
-
-        internal void SetSelected(bool selected) => _gauge.RenderPersistent(selected);
     }
 
     private bool _rendering;
@@ -233,40 +198,17 @@ public sealed class OpenCodeNativeComboBox : ComboBox
         gauge.Render(ticks ?? OpenCodeComposerEffort.SemanticTicks(id));
         return gauge;
     }
-    private static TextBlock PersistentTitle(string label) => new()
-    {
-        Text = label, Style = OpenCodeToolTheme.Text("AccentTextFillColorPrimaryBrush"), FontWeight = FontWeights.SemiBold,
-        TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1, VerticalAlignment = VerticalAlignment.Center,
-    };
-
-    private static Grid PersistentRow(FrameworkElement gauge, FrameworkElement text)
-    {
-        var row = new Grid { ColumnSpacing = 6 };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.Children.Add(gauge);
-        Grid.SetColumn(text, 1);
-        row.Children.Add(text);
-        return row;
-    }
-
     internal static Choice Effort(string? id, string? label = null, IReadOnlyList<OpenCodeEffortTick>? ticks = null)
     {
-        var key = new OpenCodeEffortChoice(id);
         var name = label ?? OpenCodeModelPresentation.VariantLabel(id);
-        var identity = "effort:" + (id ?? "<null>") + "\t" + label;
-        if (OpenCodeComposerEffort.IsPersistent(id))
-            return new(key, name, () => PersistentRow(EffortGauge(id, null), PersistentTitle(name)), identity,
-                () => EffortGauge(id, null), () => new PersistentEffortPopup(name));
-
-        return new(key, name, () =>
+        return new(new OpenCodeEffortChoice(id), name, () =>
         {
             var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             panel.Children.Add(EffortGauge(id, ticks));
             panel.Children.Add(new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center });
             return panel;
-        }, identity + "\t" + string.Join("|", ticks?.Select(tick => tick.Id + ":" + tick.Angle + ":" + tick.Selected) ?? Array.Empty<string>()),
+        }, "effort:" + (id ?? "<null>") + "\t" + label + "\t" + string.Join("|", ticks?.Select(tick => tick.Id + ":" + tick.Angle + ":" + tick.Selected + ":" + tick.IsPersistent) ?? Array.Empty<string>()),
             () => EffortGauge(id, ticks));
     }
 
