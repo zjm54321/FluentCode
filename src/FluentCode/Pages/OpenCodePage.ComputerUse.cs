@@ -139,10 +139,10 @@ public sealed partial class OpenCodePage
         if (enabled)
             foreach (var id in _sessionTabs.Keys)
             {
-                var status = _cuaPeerManager?.GetPeer(id)?.Status;
-                if (OpenCodeCuaStatusPresentation.DesktopControlActive(status)
-                    || (status is { HasGrant: true } && _sessionTabStates.TryGetValue(id, out var tabState)
-                        && (tabState.Working == true || tabState.BackgroundChildCount > 0)))
+                // Track actual CUA execution only; session grants persist for the tab's lifetime and must not keep
+                // the display awake during subsequent non-CUA turns or coding subagents. The 60s cooldown bridges
+                // model-thinking pauses between consecutive CUA commands.
+                if (OpenCodeCuaStatusPresentation.DesktopControlActive(_cuaPeerManager?.GetPeer(id)?.Status))
                 {
                     active = true;
                     break;

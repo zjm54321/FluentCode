@@ -968,10 +968,11 @@ internal static class Program
         Check(page.Contains("private readonly OpenCodeCuaDisplayGuard _cuaDisplayGuard = new();", StringComparison.Ordinal)
             && displaySync.Contains("_pageActive && SourceReady && settings.OpenCodeCuaEnabled && settings.OpenCodeCuaKeepDisplayAwake", StringComparison.Ordinal)
             && displaySync.Contains("foreach (var id in _sessionTabs.Keys)", StringComparison.Ordinal)
-            && displaySync.Contains("_cuaPeerManager?.GetPeer(id)?.Status", StringComparison.Ordinal)
-            && displaySync.Contains("status is { HasGrant: true }", StringComparison.Ordinal)
-            && displaySync.Contains("tabState.Working == true || tabState.BackgroundChildCount > 0", StringComparison.Ordinal)
-            && !displaySync.Contains("_activeTabSessionId", StringComparison.Ordinal), "display protection scans CUA activity across all root tabs, not only the selected one");
+            && displaySync.Contains("OpenCodeCuaStatusPresentation.DesktopControlActive(_cuaPeerManager?.GetPeer(id)?.Status)", StringComparison.Ordinal)
+            && !displaySync.Contains("HasGrant", StringComparison.Ordinal)
+            && !displaySync.Contains("_sessionTabStates", StringComparison.Ordinal)
+            && !displaySync.Contains("_activeTabSessionId", StringComparison.Ordinal),
+            "display protection scans actual CUA execution across all root tabs without latching onto persistent grants during non-CUA turns");
         Check(Body("RefreshComputerUseStatus").Contains("SyncComputerUseDisplayGuard();", StringComparison.Ordinal)
             && Body("RefreshComputerUseSidebar").Contains("SyncComputerUseDisplayGuard();", StringComparison.Ordinal)
             && Body("EnsureComputerUsePeers").Contains("RefreshComputerUseStatus();", StringComparison.Ordinal), "peer and workflow status refreshes synchronize display protection");
