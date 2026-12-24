@@ -127,7 +127,8 @@ public sealed partial class OpenCodePage
         PageRoot.Children.Add(overlay);
     }
 
-    private void RefreshFullScreenComposerChoices(string? agent, string? color, OpenCodeModelInfo? model, OpenCodeModelRef? selected, bool enabled)
+    private void RefreshFullScreenComposerChoices(string? agent, string? color, OpenCodeModelInfo? model, OpenCodeModelRef? selected,
+        bool enabled, OpenCodePersistentBudget? latestBudget)
     {
         if (!FullScreenComposerActive) return;
         if (_fullScreenBinding is not { } binding || !OwnsComposerBinding(binding) || IsChildComposerSession)
@@ -146,7 +147,7 @@ public sealed partial class OpenCodePage
         { buttons[i].MinWidth = 0; buttons[i].Width = expanded[i] ? double.NaN : 36; buttons[i].Height = 32; buttons[i].Padding = expanded[i] ? new Thickness(8, 0, 8, 0) : new Thickness(0); }
         DescribeComposerIcon(_fullScreenAgent, "选择智能体：" + OpenCodeAgentIcons.DisplayName(agent ?? "不可用"));
         DescribeComposerIcon(_fullScreenModel, "选择模型：" + (model?.Name ?? "不可用"));
-        DescribeComposerIcon(_fullScreenEffort, "选择推理强度：" + OpenCodeModelPresentation.VariantLabel(selected?.Variant, model));
+        DescribeComposerEffort(_fullScreenEffort, selected, model, latestBudget);
         _fullScreenCount!.Visibility = _fullScreenComposer.ActualWidth >= 600 ? Visibility.Visible : Visibility.Collapsed;
         _fullScreenAgent.IsEnabled = _fullScreenModel.IsEnabled = enabled;
         _fullScreenEffort.IsEnabled = enabled && model is not null;

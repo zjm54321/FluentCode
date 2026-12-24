@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 
 namespace FluentCode.Services.OpenCode;
@@ -10,8 +13,71 @@ internal enum OpenCodeMachineNoticeKind
     PersistentReminder,
 }
 
+internal sealed record OpenCodePersistentBudget(long ClockMs, long? DeadlineMs, long? RenewedMs)
+{
+    private const long RollingWindowMs = 86_400_000;
+    private const long MinuteMs = 60_000;
+    internal bool IsActive => DeadlineMs is not null;
+
+    internal double? ProgressFraction(long referenceMs)
+    {
+        if (DeadlineMs is not { } deadline) return null;
+        var start = RenewedMs is { } renewed && renewed < deadline ? renewed : deadline - RollingWindowMs;
+        return Math.Clamp((referenceMs - (double)start) / (deadline - (double)start), 0, 1);
+    }
+
+    internal long? RemainingMs(long referenceMs)
+        => DeadlineMs is { } deadline ? Math.Max(0, deadline - referenceMs) : null;
+
+    internal static string FormatDuration(long ms)
+    {
+        if (ms <= 0) return "已到期";
+        var minutes = ms / MinuteMs;
+        if (minutes == 0) return "< 1 分钟";
+        return minutes < 60 ? $"{minutes} 分钟" : $"{minutes / 60} 小时 {minutes % 60} 分";
+    }
+
+    internal static string FormatLocalDeadline(long epochMs, DateTimeOffset referenceLocal)
+    {
+        var epoch = DateTimeOffset.FromUnixTimeMilliseconds(epochMs);
+        var deadline = referenceLocal.Offset == TimeZoneInfo.Local.GetUtcOffset(referenceLocal)
+            ? epoch.ToLocalTime() : epoch.ToOffset(referenceLocal.Offset);
+        var days = (deadline.Date - referenceLocal.Date).Days;
+        var time = deadline.ToString("HH:mm", CultureInfo.InvariantCulture);
+        return days switch
+        {
+            0 => "今天 " + time,
+            1 => "明天 " + time,
+            _ => deadline.ToString("MM-dd HH:mm", CultureInfo.InvariantCulture),
+        };
+    }
+
+    internal static string FormatLocalTimestamp(long epochMs)
+        => DateTimeOffset.FromUnixTimeMilliseconds(epochMs).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+
+    internal string SummaryText(DateTimeOffset? referenceLocal = null)
+    {
+        if (DeadlineMs is not { } deadline) return "预算已结束";
+        var now = referenceLocal ?? DateTimeOffset.Now;
+        var remaining = Math.Max(0, deadline - now.ToUnixTimeMilliseconds());
+        var duration = FormatDuration(remaining);
+        return (remaining > 0 ? "剩 " + duration : duration) + " · 截止 " + FormatLocalDeadline(deadline, now);
+    }
+
+    internal static OpenCodePersistentBudget? FindLatest(IEnumerable<OpenCodeMessage> messages)
+    {
+        // Accepted history is already in server order. Do not skip the end of a budget.
+        var ordered = messages as IReadOnlyList<OpenCodeMessage> ?? messages.ToArray();
+        for (var i = ordered.Count - 1; i >= 0; i--)
+            if (ordered[i] is { Type: OpenCodeMessageTypes.Synthetic } message
+                && OpenCodeMachineNotice.TryRead(message, out var notice) && notice.Kind == OpenCodeMachineNoticeKind.PersistentReminder)
+                return notice.PersistentBudget;
+        return null;
+    }
+}
+
 /// <summary>Pure recognition of the built-in server plugins' persisted reminders; human input is never a notice.</summary>
-internal sealed record OpenCodeMachineNotice(OpenCodeMachineNoticeKind Kind, string Text)
+internal sealed record OpenCodeMachineNotice(OpenCodeMachineNoticeKind Kind, string Text, OpenCodePersistentBudget? PersistentBudget = null)
 {
     private const string LegacyOpen = "<system-reminder>\n";
     private const string LegacyClose = "\n</system-reminder>";
@@ -41,7 +107,7 @@ internal sealed record OpenCodeMachineNotice(OpenCodeMachineNoticeKind Kind, str
             && persistentMeta.TryGetProperty("openai.persistent-reminder", out var persistentReminder)
             && persistentReminder.ValueKind == JsonValueKind.Object)
         {
-            notice = new(OpenCodeMachineNoticeKind.PersistentReminder, text);
+            notice = new(OpenCodeMachineNoticeKind.PersistentReminder, text, ReadPersistentBudget(persistentReminder));
             return true;
         }
 
@@ -64,6 +130,24 @@ internal sealed record OpenCodeMachineNotice(OpenCodeMachineNoticeKind Kind, str
             return false;
         notice = new(OpenCodeMachineNoticeKind.PlanModeReminder, text);
         return true;
+    }
+
+    private static OpenCodePersistentBudget? ReadPersistentBudget(JsonElement reminder)
+    {
+        if (ReadEpochMs(reminder, "clock") is not { } clock) return null;
+        if (!reminder.TryGetProperty("budget", out var budget)) return new(clock, null, null);
+        // Keep recognizing reminders with an unknown budget shape, without treating them as an explicit end.
+        if (budget.ValueKind != JsonValueKind.Object || ReadEpochMs(budget, "deadline") is not { } deadline) return null;
+        return new(clock, deadline, ReadEpochMs(budget, "renewed"));
+    }
+
+    private static long? ReadEpochMs(JsonElement parent, string key)
+    {
+        if (!parent.TryGetProperty(key, out var value) || value.ValueKind != JsonValueKind.Number
+            || !value.TryGetDouble(out var number) || !double.IsFinite(number)
+            || number < -62_135_596_800_000 || number > 253_402_300_799_999) // DateTimeOffset Unix milliseconds range
+            return null;
+        return value.TryGetInt64(out var integer) ? integer : (long)number;
     }
 
     // Core 2.4.4 writes agent instruction updates as system messages. A mixed update stays in the safe,

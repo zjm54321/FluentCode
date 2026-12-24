@@ -23,6 +23,7 @@ internal static partial class Program
         AgentIdentityTable();
         SidebarPrimaryScope();
         SidebarModelNames();
+        PersistentEffort(args[0]);
         SessionToolViews();
         SessionReader();
         QuestionAndDuration();
@@ -44,6 +45,47 @@ internal static partial class Program
         ImageNoticeAndTool(args[0]);
         CuaPresentation(args[0]);
         Console.WriteLine($"PASS {_checks} focused tool naming, glyph, OMO reports/controls/mention scopes, generic-detail, session-tool parsing, question/duration formatting, working-activity, step-summary, home-settings layout, header-affordance, preview theme/placement and unified running-indicator checks.");
+    }
+
+    private static void PersistentEffort(string repo)
+    {
+        Check(OpenCodeComposerEffort.IsPersistent("persistent") && OpenCodeComposerEffort.IsPersistent("PERSISTENT")
+            && !OpenCodeComposerEffort.IsPersistent(null) && !OpenCodeComposerEffort.IsPersistent("high"), "persistent identifier is case-insensitive");
+        Check(OpenCodeComposerEffort.SemanticTicks("persistent").Single() is { Id: "persistent", Selected: true, IsPersistent: true },
+            "historical persistent turn gets its own glyph rather than the unknown-effort needle");
+
+        var model = new OpenCodeModelInfo
+        {
+            Variants = new[] { "low", "medium", "persistent", "high", "xhigh", "max" }
+                .Select(id => new OpenCodeModelVariant { Id = id }).ToList(),
+        };
+        Check(OpenCodeComposerEffort.Ticks(model, "persistent").Single() is { Selected: true, IsPersistent: true },
+            "catalog persistent selection gets a single infinity tick");
+        var dial = OpenCodeComposerEffort.Ticks(model, "high");
+        Check(dial.Select(t => t.Id).SequenceEqual(new[] { "low", "medium", "high", "xhigh", "max" })
+            && dial.All(t => !t.IsPersistent) && dial.Single(t => t.Selected) is { Id: "high", Angle: -90 }
+            && dial[0].Angle == -160 && dial[^1].Angle == -20,
+            "persistent never alters the order or sweep of the regular five-tick dial");
+        var persistentOnly = model with { Variants = new() { new() { Id = "Persistent" } } };
+        Check(OpenCodeComposerEffort.Ticks(persistentOnly, null).Count == 0
+            && OpenCodeComposerEffort.Ticks(persistentOnly, "Persistent").Single().IsPersistent,
+            "persistent-only catalog still has an empty regular scale for default and an infinity selection");
+
+        string Read(string path) => File.ReadAllText(Path.Combine(repo, "src/FluentCode/Pages", path));
+        var gauge = Read("OpenCode/OpenCodeComposerEffortGauge.cs");
+        Check(gauge.Contains("_ticks.Count == 1 && _ticks[0].IsPersistent")
+            && gauge.Contains("InfinityPath(8, 1.6, quiet, closed: true)")
+            && gauge.Contains("new PathGeometry") && gauge.Contains("new BezierSegment")
+            && gauge.Contains("OpenCodeThemedXaml.BrushStyle(\"Path\", (\"Stroke\", brush))"),
+            "persistent effort uses a closed themed vector infinity rail with a separate highlight");
+        var card = Read("OpenCode/OpenCodeSessionControlCard.cs");
+        var page = Read("OpenCodePage.SessionControlCard.cs");
+        Check(card.Contains("Grid.SetRow(_persistentBudgetStrip, 2)")
+            && card.Contains("isPersistentSelected || active") && card.Contains("RenderPersistentBudget(false, null)")
+            && card.Contains("IsIndeterminate = false") && card.Contains("ProgressFraction")
+            && page.Contains("OpenCodePersistentBudget.FindLatest(MergeMessageHistory())")
+            && page.Contains("IsSelectedRootSession() && _selectedSessionId"),
+            "budget strip is root/draft-only with determinate elapsed progress from accepted history");
     }
 
     private const string ListOutput = "[\n  {\n    \"id\": \"ses_a1\",\n    \"title\": \"Fix login\",\n    \"directory\": \"C:\\\\src\\\\app\",\n    \"updated\": 1700000000000\n  },\n"

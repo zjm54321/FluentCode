@@ -35,6 +35,10 @@ public sealed partial class OpenCodePage
     }
 
     private void RefreshComposerToolbar()
+        => RefreshComposerToolbar(OpenCodeComposerEffort.IsPersistent(_agentSelector.CurrentModel?.Variant)
+            ? LatestPersistentBudgetForRootSession() : null);
+
+    private void RefreshComposerToolbar(OpenCodePersistentBudget? latestBudget)
     {
         var labels = ComposerChoiceLabels(ComposerInputLayout.ActualWidth);
         RefreshChildComposerVisibility();
@@ -85,7 +89,7 @@ public sealed partial class OpenCodePage
         ToolTipService.SetToolTip(BlankAgentButton, description);
         DescribeComposerIcon(BlankModelButton, "选择模型：" + (model?.Name ?? "不可用"));
         BlankStrengthButton.Visibility = Visibility.Visible;
-        DescribeComposerIcon(BlankStrengthButton, "选择推理强度：" + OpenCodeModelPresentation.VariantLabel(selected?.Variant, model));
+        DescribeComposerEffort(BlankStrengthButton, selected, model, latestBudget);
         if (!_newSessionDraftActive)
         {
             if (_agentSelector.HasPendingAgent)
@@ -93,10 +97,11 @@ public sealed partial class OpenCodePage
             if (_agentSelector.HasPendingModel)
             {
                 ToolTipService.SetToolTip(BlankModelButton, "模型：" + model?.Name);
-                ToolTipService.SetToolTip(BlankStrengthButton, "推理强度：" + OpenCodeModelPresentation.VariantLabel(selected?.Variant, model));
+                if (!OpenCodeComposerEffort.IsPersistent(selected?.Variant))
+                    ToolTipService.SetToolTip(BlankStrengthButton, "推理强度：" + OpenCodeModelPresentation.VariantLabel(selected?.Variant, model));
             }
         }
-        RefreshFullScreenComposerChoices(agent, color, model, selected, enabled);
+        RefreshFullScreenComposerChoices(agent, color, model, selected, enabled, latestBudget);
     }
 
     private static FrameworkElement ComposerChoiceLabel(string glyph, string text, bool expanded)
@@ -111,6 +116,15 @@ public sealed partial class OpenCodePage
     {
         AutomationProperties.SetName(button, name);
         ToolTipService.SetToolTip(button, name);
+    }
+
+    private static void DescribeComposerEffort(Control button, OpenCodeModelRef? selected, OpenCodeModelInfo? model,
+        OpenCodePersistentBudget? latestBudget)
+    {
+        var name = "选择推理强度：" + OpenCodeModelPresentation.VariantLabel(selected?.Variant, model);
+        DescribeComposerIcon(button, name);
+        if (OpenCodeComposerEffort.IsPersistent(selected?.Variant))
+            ToolTipService.SetToolTip(button, name + "（" + (latestBudget is { IsActive: true } ? latestBudget.SummaryText() : "持续自检至验证完成，仅主会话生效") + "）");
     }
 
     private void ComposerAgentButton_Click(object sender, RoutedEventArgs e)

@@ -73,6 +73,33 @@ internal static partial class Program
 
         ConversationViewTestProbe.Reset();
         view = new OpenCodeConversationView();
+        var now = DateTimeOffset.Now;
+        var clock = now.ToUnixTimeMilliseconds();
+        var deadline = now.AddHours(24).ToUnixTimeMilliseconds();
+        var active = persistent with { Metadata = System.Text.Json.JsonSerializer.SerializeToElement(
+            new Dictionary<string, object> { ["openai.persistent-reminder"] = new { clock, budget = new { deadline, renewed = clock } } }) };
+        view.ApplyMessages(new[] { active });
+        var budgetRow = VisibleChips(view).Single().Content;
+        Check(budgetRow.Name == "持续模式提醒" && budgetRow.Target.StartsWith("剩 ", StringComparison.Ordinal)
+            && budgetRow.AccessibleName == "持续模式提醒 · " + budgetRow.Target
+            && budgetRow.Properties.Select(p => p.Key).SequenceEqual(new[] { "状态", "剩余预算", "任务截止", "上次续期", "记录时间" })
+            && budgetRow.Properties[0].Value == "持续模式进行中" && budgetRow.DetailText == persistent.Text,
+            "machine.active-persistent-notice-keeps-label-and-renders-budget-summary-and-detail");
+        var ended = active with { Id = "msg_machine_persistent_ended",
+            Metadata = System.Text.Json.JsonSerializer.SerializeToElement(
+                new Dictionary<string, object> { ["openai.persistent-reminder"] = new { clock } }) };
+        view.ApplyMessages(new[] { active, ended });
+        var foldedBudget = VisibleChips(view).Single().Content;
+        var endedRow = Constructed<OpenCodeTimelineChipView>().Single(row => row.Content.Target == "预算已结束").Content;
+        Check(endedRow.Name == "持续模式提醒" && endedRow.Properties.Select(p => p.Key).SequenceEqual(new[] { "状态", "记录时间" })
+            && endedRow.Properties[0].Value == "已结束"
+            && foldedBudget.Properties.Any(p => p is { Depth: 1, Key: "任务截止" })
+            && foldedBudget.Properties.Any(p => p is { Depth: 1, Key: "状态", Value: "已结束" }),
+            "machine.ended-persistent-notice-and-folded-details-retain-budget-state");
+        view.ClearMessages();
+
+        ConversationViewTestProbe.Reset();
+        view = new OpenCodeConversationView();
         var current = CurrentPlanMessage("msg_plan_current_row", CurrentPlanEnter("/home/server/.opencode/plan"), "core/agent");
         var currentLeave = CurrentPlanMessage("msg_plan_current_leave", CurrentPlanLeave, "core/agent");
         var reducer = new OpenCodeEventReducer("ses_plan");

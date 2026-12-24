@@ -2264,7 +2264,10 @@ public sealed class OpenCodeConversationView : StackPanel
         var chip = new OpenCodeTimelineChipView("OpenCodeMachineNotice", "\uE946");
         void Apply(OpenCodeMessage current)
         {
-            if (OpenCodeMachineNotice.TryRead(current, out var notice)) chip.UpdateRow(MachineNoticeRow(notice));
+            if (!OpenCodeMachineNotice.TryRead(current, out var notice)) return;
+            var row = MachineNoticeRow(notice);
+            chip.UpdateRow(row);
+            ToolTipService.SetToolTip(chip.Element, notice.PersistentBudget is not null ? row.AccessibleName : null);
         }
         Apply(message);
         return new(chip.Element, chip.Dispose, Apply, Chip: chip);
@@ -2279,6 +2282,22 @@ public sealed class OpenCodeConversationView : StackPanel
             OpenCodeMachineNoticeKind.PersistentReminder => "持续模式提醒",
             _ => throw new ArgumentOutOfRangeException(nameof(notice)),
         };
+        if (notice.Kind == OpenCodeMachineNoticeKind.PersistentReminder && notice.PersistentBudget is { } budget)
+        {
+            var now = DateTimeOffset.Now;
+            var target = budget.SummaryText(now);
+            var properties = new List<OpenCodeToolProperty>();
+            void Add(string key, string value) => properties.Add(new(0, key, value, OpenCodeToolPropertyKind.Text));
+            Add("状态", budget.IsActive ? "持续模式进行中" : "已结束");
+            if (budget.DeadlineMs is { } deadline && budget.RemainingMs(now.ToUnixTimeMilliseconds()) is { } remaining)
+            {
+                Add("剩余预算", OpenCodePersistentBudget.FormatDuration(remaining));
+                Add("任务截止", OpenCodePersistentBudget.FormatLocalTimestamp(deadline));
+            }
+            if (budget.RenewedMs is { } renewed) Add("上次续期", OpenCodePersistentBudget.FormatLocalTimestamp(renewed));
+            Add("记录时间", OpenCodePersistentBudget.FormatLocalTimestamp(budget.ClockMs));
+            return new(label, target, string.Empty, null, label + " · " + target, label, properties.ToArray(), notice.Text);
+        }
         return new(label, string.Empty, string.Empty, null, label, label, Array.Empty<OpenCodeToolProperty>(), notice.Text);
     }
 
@@ -3719,7 +3738,9 @@ public sealed class OpenCodeConversationView : StackPanel
                 break;
             case NoticeKind.Machine:
                 OpenCodeMachineNotice.TryRead(message, out var machine);
-                label = MachineNoticeRow(machine).Name;
+                var row = MachineNoticeRow(machine);
+                label = row.Name;
+                foreach (var property in row.Properties) properties.Add(property with { Depth = depth + property.Depth });
                 Add("原文", machine.Text, OpenCodeToolPropertyKind.Block);
                 break;
             case NoticeKind.Skill:

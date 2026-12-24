@@ -4,11 +4,12 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
+using Windows.Foundation;
 
 namespace FluentCode.Pages.OpenCode;
 
 /// <summary>
-/// Small speedometer glyph for the composer toolbar. Presentation only: tick count, order and selection come from
+/// Small speedometer or infinity glyph for the composer toolbar. Tick count, order and selection come from
 /// <see cref="OpenCodeComposerEffort.Ticks"/>. Strokes use themed styles so light/dark/high-contrast switch live.
 /// </summary>
 internal sealed class OpenCodeComposerEffortGauge : Canvas
@@ -33,6 +34,8 @@ internal sealed class OpenCodeComposerEffortGauge : Canvas
 
     internal void Render(IReadOnlyList<OpenCodeEffortTick> ticks) { _ticks = ticks; Draw(); }
 
+    internal void RenderPersistent(bool selected) => Render(new[] { new OpenCodeEffortTick("persistent", -90, selected, IsPersistent: true) });
+
     /// <summary>Mirrors the host button's enabled state (a Canvas has no disabled visual of its own).</summary>
     internal bool Dimmed
     {
@@ -45,6 +48,12 @@ internal sealed class OpenCodeComposerEffortGauge : Canvas
         Children.Clear();
         var accent = _dimmed ? "TextFillColorDisabledBrush" : "AccentTextFillColorPrimaryBrush";
         var quiet = _dimmed ? "TextFillColorDisabledBrush" : "TextFillColorTertiaryBrush";
+        if (_ticks.Count == 1 && _ticks[0].IsPersistent)
+        {
+            _needleAngle = null;
+            DrawPersistent(_ticks[0].Selected, accent, quiet);
+            return;
+        }
         // Scale fills up to the chosen level (like a speedometer sweep); levels above it stay quiet.
         var selectedIndex = -1;
         for (var i = 0; i < _ticks.Count; i++) if (_ticks[i].Selected) { selectedIndex = i; break; }
@@ -66,6 +75,44 @@ internal sealed class OpenCodeComposerEffortGauge : Canvas
         SetLeft(pivot, PivotX - Pivot / 2);
         SetTop(pivot, PivotY - Pivot / 2);
         Children.Add(pivot);
+    }
+
+    private void DrawPersistent(bool selected, string accent, string quiet)
+    {
+        Children.Add(InfinityPath(8, 1.6, quiet, closed: true));
+        var sweep = InfinityPath(selected ? 5 : 4, selected ? 2 : 1.6, accent);
+        sweep.Opacity = selected ? 1 : 0.55;
+        Children.Add(sweep);
+        if (!selected) return;
+        const double headSize = 3.2, headX = 18, headY = 15;
+        var head = new Ellipse { Width = headSize, Height = headSize,
+            Style = OpenCodeThemedXaml.BrushStyle("Ellipse", ("Fill", accent)) };
+        SetLeft(head, headX - headSize / 2);
+        SetTop(head, headY - headSize / 2);
+        Children.Add(head);
+    }
+
+    private static Path InfinityPath(int segments, double thickness, string brush, bool closed = false)
+    {
+        var figure = new PathFigure { StartPoint = new Point(12, 10), IsClosed = closed, IsFilled = false };
+        void Add(double x1, double y1, double x2, double y2, double x3, double y3)
+        {
+            if (figure.Segments.Count < segments)
+                figure.Segments.Add(new BezierSegment { Point1 = new Point(x1, y1), Point2 = new Point(x2, y2), Point3 = new Point(x3, y3) });
+        }
+        Add(9.6, 13, 8, 15, 6, 15);
+        Add(4, 15, 3, 12.6, 3, 10);
+        Add(3, 7.4, 4, 5, 6, 5);
+        Add(8, 5, 9.6, 7, 12, 10);
+        Add(14.4, 13, 16, 15, 18, 15);
+        Add(20, 15, 21, 12.6, 21, 10);
+        Add(21, 7.4, 20, 5, 18, 5);
+        Add(16, 5, 14.4, 7, 12, 10);
+        var geometry = new PathGeometry();
+        geometry.Figures.Add(figure);
+        return new Path { Data = geometry, StrokeThickness = thickness,
+            StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+            Style = OpenCodeThemedXaml.BrushStyle("Path", ("Stroke", brush)) };
     }
 
     private static Line Ray(double degrees, double from, double to, double thickness, string brush)

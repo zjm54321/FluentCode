@@ -481,6 +481,41 @@ internal static partial class Program
 
     private static Task PersistentReminderNotice()
     {
+        var renewed = new DateTimeOffset(2026, 12, 24, 6, 10, 0, TimeSpan.FromHours(8));
+        var reference = renewed.AddMinutes(15);
+        var deadline = renewed.AddDays(1);
+        var renewedMs = renewed.ToUnixTimeMilliseconds();
+        var clockMs = reference.ToUnixTimeMilliseconds();
+        var deadlineMs = deadline.ToUnixTimeMilliseconds();
+        OpenCodeMessage Reminder(string id, string reminder) => new()
+        {
+            Id = id,
+            Type = OpenCodeMessageTypes.Synthetic,
+            Text = "Persistent mode reminder: continue verifying remaining work.",
+            Metadata = JsonSerializer.Deserialize<JsonElement>("{\"openai.persistent-reminder\":" + reminder + "}"),
+        };
+        var active = Reminder("msg_persistent_active", FormattableString.Invariant(
+            $"{{\"clock\":{clockMs}.0,\"budget\":{{\"deadline\":{deadlineMs},\"renewed\":{renewedMs}}}}}"));
+        Check(OpenCodeMachineNotice.TryRead(active, out var activeNotice)
+            && activeNotice.PersistentBudget == new OpenCodePersistentBudget(clockMs, deadlineMs, renewedMs),
+            "structured persistent reminder parses integer and floating-point epoch milliseconds");
+        var budget = activeNotice.PersistentBudget!;
+        Check(budget.IsActive && budget.ProgressFraction(clockMs) == 15d / (24 * 60)
+            && budget.RemainingMs(clockMs) == 85_500_000,
+            "budget progress uses the renewal plus deadline to show elapsed and remaining time");
+        Check(budget.ProgressFraction(renewedMs - 1) == 0 && budget.ProgressFraction(deadlineMs + 1) == 1
+            && budget.RemainingMs(deadlineMs + 1) == 0
+            && (budget with { RenewedMs = null }).ProgressFraction(clockMs) == budget.ProgressFraction(clockMs),
+            "elapsed progress clamps at both ends and falls back to the 24-hour window without a renewal");
+        Check(budget.SummaryText(reference) == "剩 23 小时 45 分 · 截止 明天 06:10"
+            && budget.SummaryText(deadline) == "已到期 · 截止 今天 06:10"
+            && OpenCodePersistentBudget.FormatLocalDeadline(deadline.AddDays(1).ToUnixTimeMilliseconds(), reference) == "12-26 06:10",
+            "budget summary shows remaining time and deadline in local calendar terms");
+        Check(OpenCodePersistentBudget.FormatDuration(2_520_000) == "42 分钟"
+            && OpenCodePersistentBudget.FormatDuration(59_999) == "< 1 分钟"
+            && OpenCodePersistentBudget.FormatDuration(0) == "已到期",
+            "duration formatting preserves short and expired budget states");
+
         var withBudget = new OpenCodeMessage
         {
             Id = "msg_persistent_1",
@@ -500,8 +535,27 @@ internal static partial class Program
         };
         Check(OpenCodeMachineNotice.TryRead(clockOnly, out var second)
             && second.Kind == OpenCodeMachineNoticeKind.PersistentReminder
-            && second.Text == clockOnly.Text,
-            "persistent reminder with clock only (optional budget omitted) is recognized");
+            && second.Text == clockOnly.Text
+            && second.PersistentBudget is { IsActive: false, ClockMs: 45000, DeadlineMs: null, RenewedMs: null } ended
+            && ended.RemainingMs(clockMs) is null && ended.ProgressFraction(clockMs) is null
+            && ended.SummaryText(reference) == "预算已结束",
+            "persistent reminder with clock only explicitly ends the previous budget");
+        var user = active with { Type = OpenCodeMessageTypes.User };
+        Check(OpenCodePersistentBudget.FindLatest(new[] { active, user }) == budget
+            && OpenCodePersistentBudget.FindLatest(new[] { active, clockOnly, user }) == second.PersistentBudget
+            && OpenCodePersistentBudget.FindLatest(new[] { user }) is null,
+            "lookup follows accepted message order and does not skip an ended budget");
+
+        foreach (var malformed in new[]
+        {
+            "{\"clock\":1e500}", "{\"clock\":\"60000\"}", "{\"clock\":253402300800000}",
+            "{\"clock\":60000,\"budget\":{\"deadline\":1e500}}", "{\"clock\":60000,\"budget\":[]}",
+        })
+            Check(OpenCodeMachineNotice.TryRead(Reminder("msg_persistent_malformed", malformed), out var unknown)
+                && unknown.PersistentBudget is null, "malformed metadata does not throw or report an active/ended budget: " + malformed);
+        Check(OpenCodeMachineNotice.TryRead(Reminder("msg_persistent_renewal", "{\"clock\":60000,\"budget\":{\"deadline\":90000,\"renewed\":\"bad\"}}"), out var noRenewal)
+            && noRenewal.PersistentBudget is { IsActive: true, DeadlineMs: 90000, RenewedMs: null },
+            "a malformed optional renewal does not discard a valid deadline");
 
         foreach (var wrongType in new[] { OpenCodeMessageTypes.User, OpenCodeMessageTypes.Assistant, OpenCodeMessageTypes.System, OpenCodeMessageTypes.Skill })
             Check(!OpenCodeMachineNotice.TryRead(withBudget with { Type = wrongType }, out _),

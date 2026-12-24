@@ -17,7 +17,7 @@ public sealed partial class OpenCodePage
         LeftBottomCardSlot.Children.Add(_sessionControlCard);
         _agentSelector.DisplayChanged += (_, _) => QueueSessionControlCardRefresh();
         _composerView!.StateChanged += (_, _) => QueueSessionControlCardRefresh();
-        // Conversation changes include child agent/model switch rows even when token/context totals did not change.
+        // ConversationViews queues the same refresh on idle-viewport invalidation, including new persistent reminders.
         BindNativePickerChoices(_sessionControlCard.AgentButton, _sessionControlCard.ModelButton, _sessionControlCard.VariantButton);
         QueueSessionControlCardRefresh();
     }
@@ -42,7 +42,8 @@ public sealed partial class OpenCodePage
 
     private void RefreshSessionControlCard()
     {
-        RefreshComposerToolbar();
+        var latestBudget = LatestPersistentBudgetForRootSession();
+        RefreshComposerToolbar(latestBudget);
         if (_sessionControlCard is not { } card) return;
         // Layout D: the agent/model card docks bottom-left only in wide mode; narrow pages show the same
         // choices in the composer's second row, so the narrow drawer holds only the 子智能体 tree.
@@ -66,6 +67,7 @@ public sealed partial class OpenCodePage
                 model is null ? "强度未就绪" : BlankStrengthText(model, value?.Model),
                 "新会话草稿：仅用于首次发送，尚未保存为会话选择。", enabled && BlankAgentButton.IsEnabled,
                 enabled && BlankModelButton.IsEnabled, enabled && BlankStrengthButton.IsEnabled, agent?.Description);
+            card.RenderPersistentBudget(model is not null && OpenCodeComposerEffort.IsPersistent(value?.Model?.Variant), null);
             return;
         }
 
@@ -97,7 +99,18 @@ public sealed partial class OpenCodePage
             enabled, enabled && selected?.Id is not null, ownsSelection ? _agentSelector.CurrentAgentDescription : null,
             pendingAgent: ownsSelection && _agentSelector.HasPendingAgent,
             pendingModel: ownsSelection && _agentSelector.HasPendingModel);
+        card.RenderPersistentBudget(IsSelectedRootSession() && OpenCodeComposerEffort.IsPersistent(selected?.Variant), latestBudget);
     }
+
+    private bool IsSelectedRootSession()
+        => !_newSessionDraftActive && _selectedSessionId is { } sessionId && _agentSelectorSessionId == sessionId
+        && ReferenceEquals(_agentSelectorSource, _source) && _agentSelectorRevision == _sourceRevision
+        && _agentSelector.CurrentSessionInfo is { ParentId: null } info && info.Id == sessionId;
+
+    private OpenCodePersistentBudget? LatestPersistentBudgetForRootSession()
+        => _messageWindowAccepted && IsSelectedRootSession() && _selectedSessionId is { } sessionId
+        && IsSameMessageBinding(sessionId, _messageBinding?.Directory)
+            ? OpenCodePersistentBudget.FindLatest(MergeMessageHistory()) : null;
 
     private void OpenSessionControlModelPicker(bool variantOnly, FrameworkElement? anchor = null)
     {
